@@ -55,6 +55,7 @@ Each app deploys independently to Cloudflare Workers. The web worker routes `/ap
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
+- A PostgreSQL database for local development (the committed defaults point to `localhost:5432`)
 - [VS Code](https://code.visualstudio.com/) with our [recommended extensions](.vscode/extensions.json)
 - [React Developer Tools](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi?hl=en) browser extension (recommended)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
@@ -90,7 +91,19 @@ cp .env .env.local  # then replace placeholder values with real ones
 
 Also check [`wrangler.jsonc`](./apps/api/wrangler.jsonc) for Worker configuration and bindings.
 
-### 4. Start Development
+### 4. Initialize Database
+
+Configure PostgreSQL connections in `.env.local` before starting the app. `DATABASE_URL` is used by Drizzle Kit, while the API connects through the two `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables. The committed defaults point to `postgres://postgres:postgres@localhost:5432/example`; change them to match your local database, and replace the placeholder `BETTER_AUTH_SECRET` with a random value.
+
+```bash
+bun db:push              # Push schema directly to a loopback database (quick dev setup)
+bun db:seed              # Seed with sample data (optional)
+bun db:studio            # Open database GUI
+```
+
+`db:push` is for local prototyping only and refuses non-loopback hosts by default. For a hosted database such as Neon, use the staging or production migration workflow instead. See the [database guide](https://reactstarter.com/database/) for connection and migration details.
+
+### 5. Start Development
 
 ```bash
 # Launch all apps in development mode (web, api, and app)
@@ -101,18 +114,6 @@ bun web:dev  # Marketing site
 bun app:dev  # Main application
 bun api:dev  # API server
 ```
-
-### 5. Initialize Database
-
-Ensure `DATABASE_URL` is configured in your `.env.local` file, then set up the schema:
-
-```bash
-bun db:push              # Push schema directly (quick dev setup)
-bun db:seed              # Seed with sample data (optional)
-bun db:studio            # Open database GUI
-```
-
-`db:push` is for local prototyping only. Staging and production apply migrations instead: `bun db:migrate:staging`, `bun db:migrate:production`.
 
 | App            | URL                     |
 | -------------- | ----------------------- |

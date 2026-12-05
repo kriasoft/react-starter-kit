@@ -9,7 +9,9 @@ outline: [2, 3]
 ```bash
 git clone -o seed -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
-cd my-app && bun install && bun dev
+cd my-app && bun install
+cp .env .env.local  # configure PostgreSQL and BETTER_AUTH_SECRET
+bun db:push && bun dev
 ```
 
 :::
@@ -17,7 +19,8 @@ cd my-app && bun install && bun dev
 ## Prerequisites
 
 - **[Bun](https://bun.sh)** 1.4.0 or later
-- A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account (free tier works)
+- A PostgreSQL database for local development (the defaults use `localhost:5432`)
+- A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
 ::: info
 
@@ -74,6 +77,25 @@ Commit or stash your work first – the workflow requires a clean working tree. 
 Treat upstream migrations and changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases.
 
 :::
+
+## Configure the Database
+
+Copy the committed environment defaults to `.env.local` if you have not already done so:
+
+```bash
+cp .env .env.local
+```
+
+Set `BETTER_AUTH_SECRET` to a random value and make the PostgreSQL connection strings match your database. `DATABASE_URL` is used by Drizzle Kit for schema commands. The API uses the two `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables, so configure those as well; see [Environment Variables](./environment-variables.md) and [Database](../database/index.md) for the distinction.
+
+Then initialize the local schema:
+
+```bash
+bun db:push
+bun db:seed  # optional sample data
+```
+
+`db:push` is intended for local prototyping and refuses non-loopback database hosts by default. For a hosted database such as Neon, use the [migration workflow](../database/migrations.md) instead.
 
 ## Start the Dev Server
 
