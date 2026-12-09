@@ -20,6 +20,7 @@
   "dependencies": {
     "@better-auth/passkey": "^1.7.4",
     "@better-auth/stripe": "^1.7.4",
+    "@mockatoo/connect-better-auth": "^0.3.3",
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
