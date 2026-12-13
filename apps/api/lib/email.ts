@@ -60,7 +60,8 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
     if (!env.SEQUENZY_API_KEY) {
       throw new Error("SEQUENZY_API_KEY environment variable is required");
     }
-    const from = options.from || env.SEQUENZY_EMAIL_FROM || env.RESEND_EMAIL_FROM;
+    const from =
+      options.from || env.SEQUENZY_EMAIL_FROM || env.RESEND_EMAIL_FROM;
     if (!from) {
       throw new Error("SEQUENZY_EMAIL_FROM environment variable is required");
     }

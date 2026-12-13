@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+
 import { sendViaSequenzy } from "./sequenzy";
 
 describe("sendViaSequenzy", () => {
@@ -12,7 +13,10 @@ describe("sendViaSequenzy", () => {
     let capturedUrl = "";
     let capturedInit: RequestInit | undefined;
 
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
       capturedUrl = String(input);
       capturedInit = init;
       return new Response(
@@ -37,9 +41,8 @@ describe("sendViaSequenzy", () => {
       "https://api.sequenzy.com/api/v1/transactional/send",
     );
     expect(capturedInit?.method).toBe("POST");
-    expect((capturedInit?.headers as Record<string, string>).Authorization).toBe(
-      "Bearer sq_test_key",
-    );
+    const headers = capturedInit?.headers as Record<string, string> | undefined;
+    expect(headers?.Authorization).toBe("Bearer sq_test_key");
     expect(JSON.parse(String(capturedInit?.body))).toEqual({
       to: "user@example.com",
       from: "noreply@example.com",
@@ -50,7 +53,10 @@ describe("sendViaSequenzy", () => {
 
   it("escapes plain text fallback when HTML is omitted", async () => {
     let capturedBody = "";
-    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = (async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
       capturedBody = String(init?.body ?? "");
       return new Response(
         JSON.stringify({ success: true, emailSendId: "send_456" }),
@@ -78,7 +84,7 @@ describe("sendViaSequenzy", () => {
       new Response(JSON.stringify({ success: false, error: "Invalid key" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },
-      })) as typeof fetch;
+      })) as unknown as typeof fetch;
 
     let caught: Error | undefined;
     try {

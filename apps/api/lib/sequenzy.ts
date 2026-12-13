@@ -26,8 +26,7 @@ export async function sendViaSequenzy(
   options: SequenzyClientOptions,
 ): Promise<{ emailSendId?: string }> {
   const endpoint = options.apiUrl?.trim() || DEFAULT_SEQUENZY_API_URL;
-  const body =
-    payload.html ?? `<pre>${escapeHtml(payload.text ?? "")}</pre>`;
+  const body = payload.html ?? `<pre>${escapeHtml(payload.text ?? "")}</pre>`;
 
   const response = await fetch(endpoint, {
     method: "POST",
