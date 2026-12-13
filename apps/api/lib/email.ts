@@ -9,6 +9,7 @@ import { Resend } from "resend";
 import { z } from "zod";
 
 import type { Env } from "./env";
+import { sendViaSequenzy } from "./sequenzy";
 
 export interface EmailOptions {
   to: string | string[];
@@ -19,14 +20,28 @@ export interface EmailOptions {
   from?: string;
 }
 
-type EmailEnv = Pick<Env, "RESEND_API_KEY" | "RESEND_EMAIL_FROM">;
+type EmailEnv = Pick<
+  Env,
+  | "EMAIL_PROVIDER"
+  | "RESEND_API_KEY"
+  | "RESEND_EMAIL_FROM"
+  | "SEQUENZY_API_KEY"
+  | "SEQUENZY_EMAIL_FROM"
+  | "SEQUENZY_API_URL"
+>;
 
 type TemplateEnv = EmailEnv & Pick<Env, "APP_NAME" | "APP_ORIGIN">;
 
+function shouldUseSequenzy(env: EmailEnv): boolean {
+  if (env.EMAIL_PROVIDER === "sequenzy") return true;
+  if (env.EMAIL_PROVIDER === "resend") return false;
+  return Boolean(env.SEQUENZY_API_KEY && !env.RESEND_API_KEY);
+}
+
 /**
- * Send an email using the Resend client.
+ * Send an email using Resend (default) or Sequenzy when configured.
  *
- * @param env Environment variables containing Resend configuration
+ * @param env Environment variables containing email provider configuration
  * @param options Email configuration
  */
 export async function sendEmail(env: EmailEnv, options: EmailOptions) {
@@ -38,6 +53,37 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
     const result = emailSchema.safeParse(email);
     if (!result.success) {
       throw new Error(`Invalid email address: ${email}`);
+    }
+  }
+
+  if (shouldUseSequenzy(env)) {
+    if (!env.SEQUENZY_API_KEY) {
+      throw new Error("SEQUENZY_API_KEY environment variable is required");
+    }
+    const from = options.from || env.SEQUENZY_EMAIL_FROM || env.RESEND_EMAIL_FROM;
+    if (!from) {
+      throw new Error("SEQUENZY_EMAIL_FROM environment variable is required");
+    }
+    try {
+      const { emailSendId } = await sendViaSequenzy(
+        {
+          from,
+          to: options.to,
+          subject: options.subject,
+          html: options.html,
+          text: options.text,
+        },
+        {
+          apiKey: env.SEQUENZY_API_KEY,
+          apiUrl: env.SEQUENZY_API_URL,
+        },
+      );
+      return { data: { id: emailSendId ?? "" }, error: null };
+    } catch (error) {
+      throw new Error(
+        `Failed to send email: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { cause: error },
+      );
     }
   }
 
