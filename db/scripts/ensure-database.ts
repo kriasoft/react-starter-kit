@@ -28,7 +28,7 @@ try {
 
 async function createDatabase(name: string) {
   const maintenanceUrl = new URL(url);
-  maintenanceUrl.pathname = "/postgres"; // Every server has this one by default.
+  maintenanceUrl.pathname = "/postgres"; // Exists on every server by default.
   const maintenanceClient = new Client({
     connectionString: maintenanceUrl.href,
   });

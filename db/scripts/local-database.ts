@@ -1,18 +1,14 @@
-/** @file Which connection strings can only reach this machine. */
-
 import { Client } from "pg";
 
 /**
  * Whether a connection string can only reach this machine.
  *
- * Classified rather than matched against a list of four spellings, because the
- * cost of getting it wrong is asymmetric: a refused local database teaches the
- * developer to reach for the override, and an override reached for by habit is
- * no longer a control. So every form that is genuinely local has to pass.
+ * Every form that is genuinely local has to pass: refusing one teaches the
+ * developer to set `ALLOW_REMOTE_DB_PUSH` by habit, and then it protects
+ * nothing.
  *
- * It does not try to outwit anyone. A `localhost` port forwarded to production
- * looks local and is allowed; the check is aimed at the obvious mistake, which
- * is the one that actually happens.
+ * It catches mistakes, not intent: a `localhost` port forwarded to production
+ * looks local and is allowed.
  */
 export function isLocalDatabase(databaseUrl: string): boolean {
   // Ask the driver, without connecting: a `host` parameter overrides the URL's

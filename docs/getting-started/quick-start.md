@@ -96,7 +96,7 @@ bun run setup
 bun db:seed  # optional sample data
 ```
 
-It is safe to run again. A hosted database must already exist: setup migrates it but never creates one.
+If the database is hosted, it must already exist: setup migrates it but never creates it.
 
 ## Start the Dev Server
 

@@ -86,7 +86,7 @@ Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
-bun db:seed  # sample data (optional)
+bun db:seed  # optional sample data
 ```
 
 Put real credentials in `.env.local` too. It is git-ignored and overrides `.env`, which is committed and holds only shared defaults.

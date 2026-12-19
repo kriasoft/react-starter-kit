@@ -3,17 +3,12 @@
  *
  * `push` diffs the schema and reshapes whatever it is pointed at, inferring the
  * change rather than applying a reviewed migration. That is fine against a
- * throwaway local database and is not fine anywhere holding real rows.
+ * throwaway local database but not against one holding real rows, and
+ * `.env.local` can point at either.
  *
- * The rule already existed – `docs/security/checklist.md` and the command table
- * in `docs/database/index.md` both state it. It was a rule someone had to
- * remember, and the moment `.env.local` points `DATABASE_URL` at a hosted
- * branch the dangerous thing becomes the easy thing. This makes it a control.
- *
- * Importing the Drizzle config for its side effects rather than re-reading the
- * env files: it already resolves `DATABASE_URL` through the cascade and
- * validates the format, and a second copy of that logic would eventually
- * disagree with the one that decides where `push` actually goes.
+ * Imports the Drizzle config for its side effects: a second copy of the logic
+ * that resolves `DATABASE_URL` would eventually disagree with the one that
+ * decides where `push` actually goes.
  */
 
 import { Client } from "pg";

@@ -2,15 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isLocalDatabase } from "./local-database";
 
-/**
- * Decides where `db:push` may run and where `db:migrate` may create a database.
- *
- * Both directions are load-bearing and in opposite ways. A remote database
- * wrongly allowed is an unreviewed migration against real data. A local one
- * wrongly refused is worse than it looks: it teaches the developer to reach for
- * `ALLOW_REMOTE_DB_PUSH`, and an override reached for by habit has stopped
- * being a control.
- */
+// Decides where `db:push` may run and where `db:migrate` may create a database,
+// so a wrong answer in either direction does harm.
 describe("isLocalDatabase", () => {
   afterEach(() => vi.unstubAllEnvs());
 
