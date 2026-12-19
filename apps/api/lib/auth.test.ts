@@ -2,7 +2,7 @@ import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { findInitialOrganization } from "./auth";
+import { createAuth, findInitialOrganization } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -114,5 +114,24 @@ describe("findInitialOrganization", () => {
     await expect(findInitialOrganization(db, userId)).resolves.toBe(
       secondOrgId,
     );
+  });
+});
+
+describe("createAuth", () => {
+  it.each([
+    ["http://localhost:5173", "better-auth-5173.session_token"],
+    ["https://example.com", "__Secure-better-auth.session_token"],
+  ])("names the session cookie for %s", async (APP_ORIGIN, name) => {
+    const auth = createAuth(db, {
+      ENVIRONMENT: "development",
+      APP_NAME: "Example",
+      APP_ORIGIN,
+      BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
+      RESEND_API_KEY: "re_test",
+      RESEND_EMAIL_FROM: "noreply@example.com",
+    });
+    const { authCookies } = await auth.$context;
+
+    expect(authCookies.sessionToken.name).toBe(name);
   });
 });

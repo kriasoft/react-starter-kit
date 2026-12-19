@@ -115,8 +115,10 @@ This starts three services concurrently:
 | Service | URL                     | Description               |
 | ------- | ----------------------- | ------------------------- |
 | App     | `http://localhost:5173` | React SPA with hot reload |
-| API     | `http://localhost:8787` | Hono + tRPC server        |
+| API     | `http://127.0.0.1:8787` | Hono + tRPC server        |
 | Web     | `http://localhost:4321` | Astro marketing site      |
+
+If a port is taken, `bun dev` stops with an error. [Change the port](./environment-variables.md#application) in `.env.local`.
 
 You can also start services individually:
 
@@ -140,7 +142,7 @@ With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code
 ## Explore the Stack
 
 - **App** at `http://localhost:5173` – your React app with TanStack Router
-- **API** at `http://localhost:8787` – tRPC endpoints
+- **API** at `http://127.0.0.1:8787` – tRPC endpoints
 - **Database GUI** – run `bun db:studio` to open Drizzle Studio
 - **Email preview** – run `bun email:dev` for template preview at `http://localhost:3001`
 

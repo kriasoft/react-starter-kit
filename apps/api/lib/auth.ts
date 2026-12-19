@@ -187,7 +187,7 @@ export async function findInitialOrganization(
  * runtime error on the first auth request, not here.
  */
 export function createAuth(db: Database, env: AuthEnv): Auth {
-  const rpID = new URL(env.APP_ORIGIN).hostname;
+  const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
@@ -261,6 +261,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     ],
 
     advanced: {
+      // Browsers share cookies across ports, so under the default name two local
+      // checkouts would sign each other out. Deployed origins have no port.
+      cookiePrefix: port ? `better-auth-${port}` : undefined,
       database: {
         generateId: ({ model }) => generateAuthId(model as AuthModel),
       },
