@@ -66,15 +66,10 @@ app.use("/api/trpc/*", (c) => {
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
       const db = c.get("db");
-      const dbCached = c.get("dbCached");
       const auth = c.get("auth");
 
       if (!db) {
         throw new Error("Database not available in context");
-      }
-
-      if (!dbCached) {
-        throw new Error("Cached database not available in context");
       }
 
       if (!auth) {
@@ -92,7 +87,6 @@ app.use("/api/trpc/*", (c) => {
         info,
         env: c.env,
         db,
-        dbCached,
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };

@@ -47,22 +47,14 @@ Worker naming convention: `<project>-<worker>-<env>`. Production omits the envir
 
 ## Hyperdrive
 
-[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) provides connection pooling between Workers and Neon PostgreSQL. The API worker declares two bindings per environment:
-
-| Binding               | Caching  | Purpose                                |
-| --------------------- | -------- | -------------------------------------- |
-| `HYPERDRIVE_CACHED`   | Enabled  | Read-heavy queries                     |
-| `HYPERDRIVE_UNCACHED` | Disabled | Writes and consistency-sensitive reads |
+[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) provides connection pooling between Workers and Neon PostgreSQL. The API worker declares one binding per environment:
 
 ```jsonc
 // apps/api/wrangler.jsonc
-"hyperdrive": [
-  { "binding": "HYPERDRIVE_CACHED", "id": "your-hyperdrive-cached-id-here" },
-  { "binding": "HYPERDRIVE_UNCACHED", "id": "your-hyperdrive-uncached-id-here" }
-]
+"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }]
 ```
 
-Each environment has its own Hyperdrive IDs pointing to the corresponding Neon database branch.
+Each environment has its own Hyperdrive ID pointing to the corresponding Neon database branch. Query caching is turned off; see [ADR-008](/adr/008-no-hyperdrive-query-cache).
 
 The connection code in `apps/api/lib/db.ts`:
 
@@ -73,7 +65,7 @@ import postgres from "postgres";
 
 export function createDb(hyperdrive: Hyperdrive) {
   const client = postgres(hyperdrive.connectionString, {
-    max: 1, // Two clients per request share the connection budget
+    max: 1,
     connect_timeout: 10,
     idle_timeout: 20,
     max_lifetime: 60 * 30,
@@ -84,7 +76,7 @@ export function createDb(hyperdrive: Hyperdrive) {
 }
 ```
 
-Key settings: `max: 1` per client, because every request builds two of them and Workers caps concurrent external connections. Prepared statements are left enabled – [Hyperdrive only caches queries it sees prepared](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/postgres-js/), so turning them off would cost the cache and add a round-trip. That is also why the origin must be an unpooled host: a transaction-mode pooler in front of Postgres breaks prepared statements.
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
 
 ## Static Assets
 
@@ -153,13 +145,13 @@ Terraform provisions what the workers consume. Wrangler owns the workers themsel
 ```
 infra/
 ├── modules/
-│   └── cloudflare/    # Hyperdrive pair, optional R2 bucket
+│   └── cloudflare/    # Hyperdrive, optional R2 bucket
 └── envs/              # One root = one HCP Terraform workspace = one state
     ├── staging/
     └── production/
 ```
 
-Each environment gets a cached and an uncached Hyperdrive configuration:
+Each environment gets one Hyperdrive configuration:
 
 ```hcl
 module "edge" {
@@ -172,7 +164,7 @@ module "edge" {
 }
 ```
 
-Applying it outputs the two IDs, which you paste into the matching environment block of `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
+Applying it outputs `hyperdrive_id`, which you paste into the matching environment block of `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
 
 ## Local Development
 
@@ -184,7 +176,7 @@ Applying it outputs the two IDs, which you paste into the matching environment b
 | web     | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and Hyperdrive bindings, with both bindings pointed at `DATABASE_URL`.
+The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
 
 ::: tip
 

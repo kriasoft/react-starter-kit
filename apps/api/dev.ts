@@ -1,6 +1,6 @@
 /**
  * @file Local development server. Runs on Bun, not workerd; Wrangler supplies
- * only the vars and Hyperdrive bindings from wrangler.jsonc.
+ * only the vars and the Hyperdrive binding from wrangler.jsonc.
  */
 
 import { parseArgs } from "node:util";
@@ -26,8 +26,7 @@ const { values: args } = parseArgs({
 });
 
 type CloudflareEnv = {
-  HYPERDRIVE_CACHED: Hyperdrive;
-  HYPERDRIVE_UNCACHED: Hyperdrive;
+  HYPERDRIVE: Hyperdrive;
 } & Env;
 
 /**
@@ -40,7 +39,7 @@ const localEnvKeys = Object.keys(envSchema.shape).filter(
   (key) => !SPECIAL_ENV_KEYS.has(key),
 );
 
-// Point both Hyperdrive bindings at `DATABASE_URL`, so the API and the `db:*`
+// Point the Hyperdrive binding at `DATABASE_URL`, so the API and the `db:*`
 // commands share a database. Validated here because Wrangler rejects a URL with
 // any of these parts missing, in errors that never mention `DATABASE_URL`.
 const databaseUrl = process.env.DATABASE_URL ?? "";
@@ -50,9 +49,7 @@ if (!/^postgres(ql)?:\/\/[^:@/]+:[^@/]+@[^/]+\/[^?]/.test(databaseUrl)) {
       "Set it in .env.local or .env.",
   );
 }
-process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED =
-  databaseUrl;
-process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED =
+process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
   databaseUrl;
 
 // persist:true maintains state across restarts in .wrangler directory
@@ -64,8 +61,8 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 
 // One client for all requests, or each would leave a connection open until it
 // idles out. `worker.ts` can't do this: Workers forbids sharing I/O objects
-// across requests. Doubles as `dbCached`, since local Hyperdrive has no cache.
-const db = createDb(cf.env.HYPERDRIVE_UNCACHED);
+// across requests.
+const db = createDb(cf.env.HYPERDRIVE);
 
 const app = new Hono<AppContext>();
 
@@ -97,7 +94,6 @@ app.use(async (c, next) => {
   };
 
   c.set("db", db);
-  c.set("dbCached", db);
   c.set("auth", createAuth(db, env)); // Per request: env depends on a header
   c.env = env; // tRPC copies c.env into ctx.env; keep it in sync with auth
   await next();

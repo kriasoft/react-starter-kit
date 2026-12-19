@@ -10,28 +10,12 @@ Defined in `apps/api/lib/context.ts`, the context provides:
 | --- | --- | --- |
 | `req` | `Request` | The incoming HTTP request |
 | `info` | `CreateHTTPContextOptions["info"]` | tRPC request metadata (headers, connection info) |
-| `db` | [`Database`](/database/#importing-schemas) | Drizzle client via uncached Hyperdrive |
-| `dbCached` | [`Database`](/database/#importing-schemas) | Drizzle client via cached Hyperdrive |
+| `db` | [`Database`](/database/#importing-schemas) | Drizzle client, connected through Hyperdrive |
 | `session` | `AuthSession \| null` | Authenticated session from Better Auth |
 | `user` | `AuthUser \| null` | Authenticated user data |
 | `res?` | `Response` | Optional HTTP response from Hono context |
 | `resHeaders?` | `Headers` | Response headers (for setting cookies, etc.) |
 | `env` | `Env` | Environment variables and secrets |
-
-### Two Database Connections
-
-The context provides two database connections with different caching behaviors:
-
-- **`ctx.db`** – the default, uncached connection. Use for writes, transactions, auth, permissions, billing, and reads that must see the latest data.
-- **`ctx.dbCached`** – opts into Hyperdrive's query cache. The staleness window is Terraform-owned; see [Production Database](/deployment/production-database).
-
-```ts
-// Read with caching when staleness is acceptable
-const users = await ctx.dbCached.select().from(user);
-
-// Writes and fresh reads use the default connection
-await ctx.db.insert(post).values({ title: "Hello" });
-```
 
 ## How Context is Constructed
 
@@ -45,12 +29,9 @@ app.use("/api/trpc/*", (c) => {
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
       const db = c.get("db");
-      const dbCached = c.get("dbCached");
       const auth = c.get("auth");
 
       if (!db) throw new Error("Database not available in context");
-      if (!dbCached)
-        throw new Error("Cached database not available in context");
       if (!auth)
         throw new Error("Authentication service not available in context");
 
@@ -65,7 +46,6 @@ app.use("/api/trpc/*", (c) => {
         info,
         env: c.env,
         db,
-        dbCached,
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };
@@ -75,7 +55,7 @@ app.use("/api/trpc/*", (c) => {
 });
 ```
 
-The `db`, `dbCached`, and `auth` values come from the Hono middleware layer (set in `worker.ts`). The tRPC context adds session resolution on top.
+The `db` and `auth` values come from the Hono middleware layer (set in `worker.ts`). The tRPC context adds session resolution on top.
 
 ## Middleware Chain
 
@@ -91,7 +71,7 @@ Request
   ├── requestId()           ← generates X-Request-Id (uses CF-Ray if available)
   ├── logger()              ← logs request method, path, status, duration
   │
-  ├── context init          ← creates db, dbCached, auth; sets on Hono context
+  ├── context init          ← creates db and auth; sets on Hono context
   │
   └── app.ts routes
         ├── /api/auth/*     ← Better Auth (session resolved internally)

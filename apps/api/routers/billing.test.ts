@@ -61,7 +61,6 @@ function testCtx({
       name: "Test User",
     },
     db,
-    dbCached: db,
     env: (billingEnabled
       ? {
           STRIPE_SECRET_KEY: "sk_test",

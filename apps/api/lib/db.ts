@@ -1,29 +1,16 @@
-/**
- * @file Database client using Neon PostgreSQL via Cloudflare Hyperdrive.
- *
- * Two bindings available: HYPERDRIVE_UNCACHED (always fresh, the default) and
- * HYPERDRIVE_CACHED (served from the cache window Terraform configures).
- */
+/** @file Drizzle client for PostgreSQL over Cloudflare Hyperdrive. */
 
 import { schema } from "@repo/db";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-/**
- * Creates a database client using Drizzle ORM and Cloudflare Hyperdrive.
- *
- * @param hyperdrive - Binding that provides the connection string
- */
 export function createDb(hyperdrive: Hyperdrive) {
   const client = postgres(hyperdrive.connectionString, {
-    // `worker.ts` builds two clients per request (cached + uncached), and Workers
-    // caps concurrent external connections. One apiece stays well inside that.
+    // Runs a request's queries one at a time, batched tRPC calls included.
+    // Workers caps how many connections a request can open at once, so check
+    // that limit before raising this.
     max: 1,
     connect_timeout: 10,
-    // Prepared statements left on (postgres.js default). Hyperdrive only caches
-    // queries it sees prepared; `prepare: false` would cost it the cache and an
-    // extra round-trip. This is why the origin must be an unpooled host – a
-    // transaction-mode pooler in front of Postgres breaks prepared statements.
     idle_timeout: 20,
     max_lifetime: 60 * 30,
     transform: {

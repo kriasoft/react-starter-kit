@@ -51,7 +51,7 @@ variable "database_url" {
 }
 
 variable "origin_connection_limit" {
-  description = "Soft maximum connections each Hyperdrive configuration opens to the origin; Cloudflare may briefly exceed it. Both configurations use this value, so budget at least twice it plus headroom."
+  description = "Soft maximum connections Hyperdrive opens to the origin; Cloudflare may briefly exceed it, so leave headroom in the database's max_connections."
   type        = number
   default     = 20
 }
@@ -66,22 +66,12 @@ module "edge" {
   origin_connection_limit = var.origin_connection_limit
 }
 
-output "hyperdrive_cached_id" {
-  description = "Hyperdrive ID for the HYPERDRIVE_CACHED binding."
-  value       = module.edge.hyperdrive_cached_id
-}
-
-output "hyperdrive_uncached_id" {
-  description = "Hyperdrive ID for the HYPERDRIVE_UNCACHED binding."
-  value       = module.edge.hyperdrive_uncached_id
+output "hyperdrive_id" {
+  description = "Hyperdrive ID for the matching environment block of apps/api/wrangler.jsonc."
+  value       = module.edge.hyperdrive_id
 }
 
 output "uploads_bucket_name" {
   description = "R2 uploads bucket name, or null when uploads are not enabled."
   value       = module.edge.uploads_bucket_name
-}
-
-output "wrangler_hyperdrive_bindings" {
-  description = "Paste into the matching environment block of apps/api/wrangler.jsonc."
-  value       = module.edge.wrangler_hyperdrive_bindings
 }

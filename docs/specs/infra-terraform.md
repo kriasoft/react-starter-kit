@@ -6,12 +6,12 @@ Terraform provisions the durable Cloudflare resources the workers consume. It do
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |
-| `cloudflare_hyperdrive_config` × 2/env | Worker names, code, versions, deployments |
+| `cloudflare_hyperdrive_config` | Worker names, code, versions, deployments |
 | `cloudflare_r2_bucket` + `_cors` (opt-in) | Routes, custom domains, service bindings, vars, secrets, assets |
 
 The uploads bucket carries its own CORS policy: browsers reject a presigned `PUT` to a bucket without one, so the policy belongs with the Terraform-owned bucket rather than as a dashboard step. It allows `PUT` with `Content-Type` from `uploads_cors_origins`, which must be explicit – a `*` origin is rejected at plan time.
 
-**Invariant:** no field is configured by both tools. The only values crossing the boundary are stable, non-secret resource identifiers – the two Hyperdrive IDs, plus the R2 bucket name when uploads are enabled.
+**Invariant:** no field is configured by both tools. The only values crossing the boundary are stable, non-secret resource identifiers – the Hyperdrive ID, plus the R2 bucket name when uploads are enabled.
 
 **Non-goals:** worker deployment, DNS, multi-region orchestration, blue-green deploys, autoscaling.
 
@@ -40,16 +40,9 @@ Version constraints live in env roots; the module declares `source` only. Lock f
 
 ## Hyperdrive
 
-Two configurations per environment, matching the two bindings in `apps/api/`:
+One configuration per environment, named `<slug>-<env>` and bound as `HYPERDRIVE` in `apps/api/`. `caching.disabled` is set explicitly because Cloudflare caches by default. See [ADR-008](/adr/008-no-hyperdrive-query-cache).
 
-| Name                    | `caching.disabled` | Binding               |
-| ----------------------- | ------------------ | --------------------- |
-| `<slug>-<env>-cached`   | `false`            | `HYPERDRIVE_CACHED`   |
-| `<slug>-<env>-uncached` | `true`             | `HYPERDRIVE_UNCACHED` |
-
-`cache_max_age_seconds` (60) and `cache_stale_while_revalidate_seconds` (15) are set explicitly rather than inherited, so the staleness window is reviewable in the configuration.
-
-`origin_connection_limit` is a soft maximum per configuration – Cloudflare may briefly exceed it. It defaults to 20, inside Cloudflare's Workers Free ceiling so the starter works on any plan. Both env roots expose it so it can be raised per deployment; the origin sees twice the value.
+`origin_connection_limit` is a soft maximum – Cloudflare may briefly exceed it. It defaults to 20, inside Cloudflare's Workers Free ceiling so the starter works on any plan. Both env roots expose it so it can be raised per deployment.
 
 ### Connection URL
 
@@ -67,7 +60,7 @@ Three failures are rejected at plan time rather than surfacing later as connecti
 | --- | --- |
 | Malformed URL | Nothing to parse. |
 | Percent-encoded credentials | Terraform has no `urldecode`, so the escape sequence would be stored verbatim. |
-| A `-pooler` host | Hyperdrive is the pool; Neon's transaction-mode pooler breaks its prepared statements. |
+| A `-pooler` host | Hyperdrive is already the pool; a second would compete for the same connections. |
 
 ## State
 
@@ -109,7 +102,7 @@ Setting a workspace's execution mode to **Local** stores state remotely but runs
 
 Resource values use `{project_slug}-{environment}[-role]`, lowercase `^[a-z0-9-]+$`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`.
 
-Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.cached`); module names describe the architectural role (`module.edge`).
+Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.database`); module names describe the architectural role (`module.edge`).
 
 ## CI
 

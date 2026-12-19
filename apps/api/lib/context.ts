@@ -11,15 +11,7 @@ export type TRPCContext = {
   /** tRPC request metadata (headers, connection info) */
   info: CreateHTTPContextOptions["info"];
 
-  /** Always-fresh reads. The default choice. */
   db: Database;
-
-  /**
-   * Reads served from Hyperdrive's cache window and never invalidated on
-   * write. Opt in only where that staleness is acceptable – never for auth,
-   * permissions, billing state, or a read after a write.
-   */
-  dbCached: Database;
 
   /** Null until authenticated; `protectedProcedure` narrows both. */
   session: AuthSession | null;
@@ -42,7 +34,6 @@ export type AppContext = {
   Bindings: Env;
   Variables: {
     db: Database;
-    dbCached: Database;
     auth: Auth;
   };
 };

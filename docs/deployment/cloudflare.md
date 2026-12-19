@@ -22,17 +22,14 @@ The **web** worker is the edge router. It receives all traffic via route pattern
 }
 ```
 
-The **api** worker has `nodejs_compat` enabled and connects to Neon through two Hyperdrive bindings (cached and uncached):
+The **api** worker has `nodejs_compat` enabled and connects to Neon through a Hyperdrive binding:
 
 ```jsonc
 // apps/api/wrangler.jsonc (simplified)
 {
   "name": "example-api",
   "compatibility_flags": ["nodejs_compat"],
-  "hyperdrive": [
-    { "binding": "HYPERDRIVE_CACHED", "id": "your-hyperdrive-cached-id" },
-    { "binding": "HYPERDRIVE_UNCACHED", "id": "your-hyperdrive-uncached-id" },
-  ],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }],
 }
 ```
 
@@ -152,7 +149,7 @@ To serve a second worker from a path on the same hostname, switch back to plain 
 
 ## Infrastructure with Terraform
 
-Terraform creates the Hyperdrive configurations. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-002](/adr/002-terraform-wrangler-boundary)).
+Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-002](/adr/002-terraform-wrangler-boundary)).
 
 ```bash
 # One-time, per environment

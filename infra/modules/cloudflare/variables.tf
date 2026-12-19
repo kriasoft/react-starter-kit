@@ -53,9 +53,8 @@ variable "database_url" {
     EOT
   }
 
-  # Hyperdrive is itself the connection pool. Neon's pooled endpoint runs in
-  # transaction mode, which breaks the prepared statements Hyperdrive caches on,
-  # and stacks a second pool competing for the same connection budget.
+  # Hyperdrive is itself the connection pool. Neon's pooled endpoint would stack
+  # a second one competing for the same connection budget.
   validation {
     condition     = !can(regex("-pooler\\.", var.database_url))
     error_message = "Use Neon's unpooled connection string with Hyperdrive: remove \"-pooler\" from the hostname."
@@ -63,30 +62,17 @@ variable "database_url" {
 }
 
 variable "origin_connection_limit" {
-  description = "Soft maximum connections each Hyperdrive configuration opens to the origin; Cloudflare may briefly exceed it. Both configurations use this value, so budget at least twice it plus headroom."
+  description = "Soft maximum connections Hyperdrive opens to the origin; Cloudflare may briefly exceed it, so leave headroom in the database's max_connections."
   type        = number
   default     = 20
 
   # Cloudflare's own ceiling is ~20 per configuration on the Workers Free plan
   # and ~100 on Paid, with a floor of 5. The default stays inside the free
-  # ceiling so the starter works on every plan; raise it once you are on Paid
-  # and have confirmed the database's max_connections has room for 2x.
+  # ceiling so the starter works on every plan.
   validation {
     condition     = var.origin_connection_limit >= 5 && var.origin_connection_limit <= 100
     error_message = "origin_connection_limit must be between 5 and 100."
   }
-}
-
-variable "cache_max_age_seconds" {
-  description = "How long a cached query result is served before revalidation."
-  type        = number
-  default     = 60
-}
-
-variable "cache_stale_while_revalidate_seconds" {
-  description = "How long a stale result may still be served while it refreshes in the background."
-  type        = number
-  default     = 15
 }
 
 variable "uploads_enabled" {

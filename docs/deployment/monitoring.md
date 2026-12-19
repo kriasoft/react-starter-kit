@@ -59,7 +59,7 @@ Wrangler rollback reverts worker code but not database migrations. If a deploy i
 
 **Database connection issues** – If queries fail or time out:
 
-- Verify Hyperdrive IDs in `wrangler.jsonc` match Terraform output
+- Verify the Hyperdrive ID in `wrangler.jsonc` matches the Terraform output
 - Check Neon dashboard for connection limit exhaustion
 - Confirm the database isn't in auto-suspended state (first request after suspend is slower)
 

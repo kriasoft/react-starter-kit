@@ -29,36 +29,16 @@ locals {
   }
 }
 
-# Cached reads. Safe for anything that tolerates the configured cache window –
-# marketing copy, dashboards, list views. Reads through this binding can miss a
-# write made moments earlier; anything that must not, uses `uncached` below.
-resource "cloudflare_hyperdrive_config" "cached" {
+# The pool the API worker connects through.
+resource "cloudflare_hyperdrive_config" "database" {
   account_id = var.account_id
-  name       = "${var.project_slug}-${var.environment}-cached"
+  name       = "${var.project_slug}-${var.environment}"
 
   origin                  = local.origin
   origin_connection_limit = var.origin_connection_limit
 
-  # Set explicitly rather than inherited, so the staleness window is reviewable
-  # here instead of being whatever Cloudflare currently defaults to.
-  caching = {
-    disabled               = false
-    max_age                = var.cache_max_age_seconds
-    stale_while_revalidate = var.cache_stale_while_revalidate_seconds
-  }
-}
-
-# Fresh reads and every write. Sessions, permissions, billing and read-after-write
-# must never see a stale row, so this configuration disables caching entirely.
-# Still pooled by Hyperdrive – only the query cache is off, which is why it is
-# named "uncached" rather than "direct".
-resource "cloudflare_hyperdrive_config" "uncached" {
-  account_id = var.account_id
-  name       = "${var.project_slug}-${var.environment}-uncached"
-
-  origin                  = local.origin
-  origin_connection_limit = var.origin_connection_limit
-
+  # Cloudflare caches query results unless told not to, and a write does not
+  # invalidate them. See docs/adr/008-no-hyperdrive-query-cache.md.
   caching = {
     disabled = true
   }

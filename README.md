@@ -139,13 +139,13 @@ The short version. The [deployment guide](https://reactstarter.com/deployment/) 
 
 ### 1. Provision Infrastructure
 
-Terraform creates the Hyperdrive configurations the API worker connects through:
+Terraform creates the Hyperdrive configuration the API worker connects through:
 
 ```bash
 bun infra:production apply
 ```
 
-Paste the two IDs it prints into the `hyperdrive` block of `apps/api/wrangler.jsonc`.
+Paste the `hyperdrive_id` it prints into the `hyperdrive` block of `apps/api/wrangler.jsonc`.
 
 ### 2. Environment Setup
 

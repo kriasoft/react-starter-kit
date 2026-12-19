@@ -91,11 +91,9 @@ worker.use(logger());
 
 // Initialize shared context
 worker.use(async (c, next) => {
-  const db = createDb(c.env.HYPERDRIVE_UNCACHED);
-  const dbCached = createDb(c.env.HYPERDRIVE_CACHED);
+  const db = createDb(c.env.HYPERDRIVE);
   c.set("db", db);
-  c.set("dbCached", dbCached);
-  c.set("auth", createAuth(db, c.env)); // Sessions must not be stale
+  c.set("auth", createAuth(db, c.env));
   await next();
 });
 
@@ -135,14 +133,7 @@ Naming convention: `<project>-<worker>-<env>` (e.g. `example-api-staging`). See 
 
 The API worker connects to [Neon PostgreSQL](https://neon.tech) via [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) – a connection pool that sits between Workers and your database.
 
-Two bindings are available:
-
-| Binding               | Caching  | Use case                             |
-| --------------------- | -------- | ------------------------------------ |
-| `HYPERDRIVE_CACHED`   | Enabled  | Opt-in reads that tolerate staleness |
-| `HYPERDRIVE_UNCACHED` | Disabled | Default for writes and fresh reads   |
-
-Both bindings are initialized in the API worker middleware and available on every request context as `db` (uncached) and `dbCached` (cached). See [Database](/database/) for schema and query patterns.
+The worker reaches it through the `HYPERDRIVE` binding and exposes the client on every request context as `db`. See [Database](/database/) for schema and query patterns.
 
 ## Auth Hint Cookie
 
@@ -168,7 +159,7 @@ See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessi
 | Staging | `*-staging` | `staging.example.com` | Main branch | `wrangler deploy --env staging` |
 | Production | `*` (no suffix) | `example.com` | Main branch | `wrangler deploy --env=""` |
 
-Staging and production each have their own deployed Hyperdrive and service bindings. Local development points both Hyperdrive bindings at `DATABASE_URL` and connects straight to Postgres, so neither pooling nor query caching is active. Vite proxies API requests directly to the Bun server.
+Staging and production each have their own deployed Hyperdrive and service bindings. Local development points the Hyperdrive binding at `DATABASE_URL` and connects straight to Postgres, without Hyperdrive's pooling. Vite proxies API requests directly to the Bun server.
 
 ## Build Order
 

@@ -40,7 +40,6 @@ export const billingRouter = router({
     // The active organization selects the billing scope; it does not prove the
     // caller still belongs to it. A session outlives a membership removal, so
     // without this an ex-member keeps reading their old organization's plan.
-    // `ctx.db`, never `dbCached` – a stale answer here is an authorization hole.
     // The role rides along on the same lookup: every member may see the plan,
     // but only owners and admins may change it, and the UI has no other way to
     // know that before Better Auth rejects the checkout.

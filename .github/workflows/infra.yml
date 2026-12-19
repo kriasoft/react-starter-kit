@@ -220,8 +220,10 @@ jobs:
         env:
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
 
-      # Hyperdrive IDs are non-secret and belong in apps/api/wrangler.jsonc.
-      - name: Hyperdrive bindings
+      # Safe to print: the ID is not a secret. Commit it to apps/api/wrangler.jsonc.
+      - name: Publish Hyperdrive ID
         env:
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
-        run: terraform output -raw wrangler_hyperdrive_bindings >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          id=$(terraform output -raw hyperdrive_id)
+          echo "Hyperdrive ID: \`$id\`" >> "$GITHUB_STEP_SUMMARY"

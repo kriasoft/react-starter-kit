@@ -30,7 +30,7 @@ worker.ts / dev.ts
   ├── secureHeaders()
   ├── requestId()
   ├── logger()
-  ├── context init (db, dbCached, auth)
+  ├── context init (db, auth)
   └── mount app.ts
         ├── GET  /api          → API info (JSON)
         ├── GET  /health       → health check
@@ -52,12 +52,10 @@ worker.use(logger());
 
 // Initialize shared context
 worker.use(async (c, next) => {
-  const db = createDb(c.env.HYPERDRIVE_UNCACHED);
-  const dbCached = createDb(c.env.HYPERDRIVE_CACHED);
+  const db = createDb(c.env.HYPERDRIVE);
 
   c.set("db", db);
-  c.set("dbCached", dbCached);
-  c.set("auth", createAuth(db, c.env)); // Sessions must not be stale
+  c.set("auth", createAuth(db, c.env));
   await next();
 });
 

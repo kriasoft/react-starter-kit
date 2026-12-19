@@ -21,8 +21,7 @@ import {
 } from "./lib/middleware.js";
 
 type CloudflareEnv = {
-  HYPERDRIVE_CACHED: Hyperdrive;
-  HYPERDRIVE_UNCACHED: Hyperdrive;
+  HYPERDRIVE: Hyperdrive;
 } & Env;
 
 const worker = new Hono<{
@@ -41,16 +40,10 @@ worker.use(logger());
 
 // Initialize shared context for all requests
 worker.use(async (c, next) => {
-  const db = createDb(c.env.HYPERDRIVE_UNCACHED);
-  const dbCached = createDb(c.env.HYPERDRIVE_CACHED);
-  // Better Auth owns its own SQL, so it gets the default client: a session or
-  // permission row read from cache could be seconds behind a sign-out or a
-  // role change.
-  const auth = createAuth(db, c.env);
+  const db = createDb(c.env.HYPERDRIVE);
 
   c.set("db", db);
-  c.set("dbCached", dbCached);
-  c.set("auth", auth);
+  c.set("auth", createAuth(db, c.env));
 
   await next();
 });
