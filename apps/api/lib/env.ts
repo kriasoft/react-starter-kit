@@ -2,8 +2,8 @@ import { z } from "zod";
 
 /** Environment contract and source for the inferred `Env` type. */
 export const envSchema = z.object({
-  // No DATABASE_URL: the API gets its database from Hyperdrive bindings. Only
-  // `dev.ts` and the `db/` tooling read that variable, both outside this schema.
+  // No DATABASE_URL: the API reaches Postgres through Hyperdrive bindings, which
+  // `dev.ts` derives from that variable locally.
   ENVIRONMENT: z.enum(["production", "staging", "development"]),
   // Required: the SPA build fails without it and every Wrangler env sets it.
   APP_NAME: z.string(),

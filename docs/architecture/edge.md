@@ -184,7 +184,7 @@ Applying it outputs the two IDs, which you paste into the matching environment b
 | web     | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only to emulate the two Hyperdrive bindings, both pointed at `DATABASE_URL`.
+The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and Hyperdrive bindings, with both bindings pointed at `DATABASE_URL`.
 
 ::: tip
 

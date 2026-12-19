@@ -10,8 +10,8 @@
 - Two Hyperdrive connections when deployed: `db` (uncached, always fresh) and `dbCached` (served from the cache window Terraform configures). Default to `db`; reach for `dbCached` only when you can say why staleness is acceptable. Never use it for auth, permissions, billing state, or a read after a write – Hyperdrive does not invalidate on write.
 - Prepared statements stay enabled; Hyperdrive only caches queries it sees prepared. Requires an unpooled origin.
 - `max: 1` connection per client, because `worker.ts` builds two clients per request.
-- In local development `DATABASE_URL` is the only connection string: `dev.ts` points both Hyperdrive bindings at it, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` value. All requests share one client, and `dbCached` is that same client, so stale reads never show up locally.
-- Inside a `db.transaction()` callback, query only through `tx`. With `max: 1`, awaiting `db` there waits forever for the connection the transaction holds. Awaiting `dbCached` works when deployed but hangs the local API, for every request, until it restarts.
+- Locally, `dev.ts` points both Hyperdrive bindings at `DATABASE_URL` and shares one client between all requests. `dbCached` is that same client, so stale reads never show up locally.
+- Inside a `db.transaction()` callback, query only through `tx`. With `max: 1`, awaiting `db` there waits forever for the connection the transaction holds. Awaiting `dbCached` works when deployed but hangs the whole local API.
 - `transform: { undefined: null }` converts JS `undefined` to SQL `NULL`.
 - `TRPCContext["db"]` is `Database` from `@repo/db` – bound to the schema, not to a driver. Tests pass a PGlite client from `@repo/db/testing` into the same field with no cast.
 

@@ -54,13 +54,13 @@ In local development, the API dev server points both bindings at `DATABASE_URL`,
 
 ### Database
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | Local API and `db:*` | PostgreSQL connection string; deployed Workers use the Hyperdrive bindings instead |
+| Variable       | Required             | Description                  |
+| -------------- | -------------------- | ---------------------------- |
+| `DATABASE_URL` | Local API and `db:*` | PostgreSQL connection string |
 
 Use an **unpooled** connection string – the Neon host without `-pooler`. Prepared statements stay enabled, and a transaction-mode pooler breaks them.
 
-Include a username and password, even if your Postgres doesn't ask for them. Wrangler's local Hyperdrive requires both, so the API won't start with `postgres://localhost/app`.
+Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both.
 
 ### Authentication
 

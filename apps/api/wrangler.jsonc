@@ -48,8 +48,7 @@
     // Command: bun dev (apps/api/dev.ts selects this env via getPlatformProxy)
     //
     // Local development provisions nothing: the IDs below are placeholders that
-    // Wrangler never resolves. `dev.ts` points both bindings at DATABASE_URL,
-    // which can be any Postgres instance.
+    // Wrangler never resolves. `dev.ts` points both bindings at DATABASE_URL.
     "dev": {
       "vars": {
         "ENVIRONMENT": "development",

@@ -42,7 +42,7 @@ export function createDb(hyperdrive: Hyperdrive) {
 
 ::: info
 
-In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive bindings and connects straight to Postgres, so neither pooling nor query caching is active. `ctx.db` and `ctx.dbCached` are the same client, shared by all requests. Inside a `db.transaction()` callback, query only through `tx`: the client has one connection, so awaiting `ctx.db` or `ctx.dbCached` there hangs the API until you restart it.
+In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive bindings and connects straight to Postgres, so neither pooling nor query caching is active. `ctx.db` and `ctx.dbCached` are the same client, shared by all requests.
 
 :::
 

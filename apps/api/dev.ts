@@ -1,7 +1,6 @@
 /**
- * @file Local development server emulating Cloudflare Workers runtime.
- *
- * Requires wrangler.jsonc with HYPERDRIVE_CACHED and HYPERDRIVE_UNCACHED bindings.
+ * @file Local development server. Runs on Bun, not workerd; Wrangler supplies
+ * only the vars and Hyperdrive bindings from wrangler.jsonc.
  */
 
 import { parseArgs } from "node:util";
@@ -52,10 +51,9 @@ app.use(secureHeaders());
 app.use(requestId());
 app.use(logger());
 
-// `DATABASE_URL` is the only connection string in local development, so the API
-// and the `db:*` commands cannot use different databases. Wrangler resolves the
-// Hyperdrive bindings from these variables. Checked here because it needs
-// every part of the URL, and its failures never mention `DATABASE_URL`.
+// Point both Hyperdrive bindings at `DATABASE_URL`, so the API and the `db:*`
+// commands share a database. Validated here because Wrangler rejects a URL with
+// any of these parts missing, in errors that never mention `DATABASE_URL`.
 const databaseUrl = process.env.DATABASE_URL ?? "";
 if (!/^postgres(ql)?:\/\/[^:@/]+:[^@/]+@[^/]+\/[^?]/.test(databaseUrl)) {
   throw new Error(
@@ -75,9 +73,9 @@ const cf = await getPlatformProxy<CloudflareEnv>({
   persist: true,
 });
 
-// One client for the life of the process. Workers forbids sharing I/O objects
-// across requests, so `worker.ts` builds its clients per request; Bun has no
-// such limit. It also serves as `dbCached`: local Hyperdrive has no cache.
+// One client for all requests, or each would leave a connection open until it
+// idles out. `worker.ts` can't do this: Workers forbids sharing I/O objects
+// across requests. Doubles as `dbCached`, since local Hyperdrive has no cache.
 const db = createDb(cf.env.HYPERDRIVE_UNCACHED);
 
 app.use(async (c, next) => {
