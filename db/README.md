@@ -69,7 +69,7 @@ import { organization, member } from "@repo/db/schema/organization";
 import { createTestDatabase } from "@repo/db/testing";
 ```
 
-`Database` is the schema-bound client type, independent of the driver – postgres-js in production, PGlite in tests.
+`Database` is the schema-bound client type, independent of the driver – node-postgres in production, PGlite in tests.
 
 ## Testing
 

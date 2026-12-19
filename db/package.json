@@ -31,18 +31,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "^3.3.0",
-    "postgres": "^3.4.9"
+    "@paralleldrive/cuid2": "^3.3.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.4.2",
     "@types/node": "^26.2.0",
+    "@types/pg": "^8.23.1",
     "better-auth": "^1.7.4",
     "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
+    "pg": "^8.23.1",
     "typescript": "~7.0.2",
     "vitest": "~5.0.0"
   },

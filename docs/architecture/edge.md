@@ -12,7 +12,7 @@ Each worker has its own `wrangler.jsonc` in its workspace directory:
 | app | `apps/app/wrangler.jsonc` | No | SPA bundle | – |
 | api | `apps/api/wrangler.jsonc` | Yes | – | – |
 
-The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `postgres`, `crypto`). The web and app workers don't need it – they only serve static assets and proxy requests.
+The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `pg`, `crypto`). The web and app workers don't need it – they only serve static assets and proxy requests.
 
 ## Service Bindings
 

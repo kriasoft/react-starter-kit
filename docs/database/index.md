@@ -26,14 +26,14 @@ The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Au
 ```ts
 // apps/api/lib/db.ts (simplified)
 export function createDb(connectionString: string) {
-  const client = postgres(connectionString, {
-    max: 1,
-  });
-  return drizzle(client, { schema, casing: "snake_case" });
+  const pool = new Pool({ connectionString, max: 1 });
+  return drizzle(pool, { schema, casing: "snake_case" });
 }
 ```
 
 With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+
+The driver is [node-postgres](https://node-postgres.com/) (`pg`). Don't replace it with postgres.js: Cloudflare [doesn't support](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/) that driver with Drizzle over Hyperdrive.
 
 ::: info
 
@@ -136,4 +136,4 @@ async function findMembership(db: Database, userId: string, orgId: string) {
 }
 ```
 
-It names the schema, not the driver – postgres-js over Hyperdrive in production, PGlite in tests – so a helper written against it works in both without a cast.
+It names the schema, not the driver – node-postgres over Hyperdrive in production, PGlite in tests – so a helper written against it works in both without a cast.

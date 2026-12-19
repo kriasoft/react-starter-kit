@@ -4,16 +4,14 @@
 // Development and staging only. These seeds create test accounts, so there is
 // no production variant – put real reference data in a migration instead.
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
 
 import * as schema from "../schema";
 import { seedUsers } from "../seeds/users";
 // Import drizzle config to trigger environment loading
 import "../drizzle.config";
 
-const client = postgres(process.env.DATABASE_URL!, { max: 1 });
-const db = drizzle(client, { schema, casing: "snake_case" });
+const db = drizzle(process.env.DATABASE_URL!, { schema, casing: "snake_case" });
 
 console.log("🌱 Starting database seeding...");
 
@@ -25,5 +23,5 @@ try {
   console.error(error);
   process.exitCode = 1;
 } finally {
-  await client.end();
+  await db.$client.end();
 }

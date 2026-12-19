@@ -62,6 +62,8 @@ Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon
 
 Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both.
 
+Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a security warning. You can ignore it: version 8 verifies the server's certificate, and the warning is that version 9 won't. Don't switch to `verify-full` to silence it, because `bun db:export` would then need a [root certificate file](https://www.postgresql.org/docs/current/libpq-ssl.html). If your server uses a private CA, add `sslrootcert=/path/to/ca.pem`.
+
 ### Authentication
 
 | Variable | Required | Description |
