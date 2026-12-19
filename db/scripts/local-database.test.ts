@@ -11,6 +11,7 @@ describe("isLocalDatabase", () => {
     ["postgresql://u:p@localhost:5432/db", "localhost"],
     ["postgresql://u:p@127.0.0.1:5432/db", "127.0.0.1"],
     ["postgresql://u:p@127.0.0.2:5432/db", "the rest of 127.0.0.0/8"],
+    ["postgresql://u:p@0.0.0.0:5432/db", "0.0.0.0"],
     ["postgresql://u:p@[::1]:5432/db", "an IPv6 literal, brackets and all"],
     ["postgresql://u:p@localhost.:5432/db", "a fully qualified trailing dot"],
     ["postgresql://u:p@db.localhost:5432/db", "anything under .localhost"],
