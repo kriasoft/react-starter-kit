@@ -326,7 +326,7 @@ The environment has to exist first: Cloudflare documents that `versions upload` 
 
 `pr-title.yml` checks the pull request title against the [Conventional Commits](https://www.conventionalcommits.org/) spec using `amannn/action-semantic-pull-request`. The title, not the commits: with the repository configured for squash merging as below, that title becomes the commit title on `main`.
 
-It runs on `pull_request_target`, which executes the workflow definition from the base branch and is the mode the action documents for pull requests from forks. That trigger deserves care, and it is safe here for two reasons that must both stay true: the job never checks out or executes the pull request's code, and its token is read-only.
+It runs on `pull_request`, which works for pull requests from forks because the check only reads the title. The workflow file comes from the pull request, so an author could edit the check away: treat it as a helper and read the title when merging. GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) on public repositories.
 
 ### Repository Settings
 
