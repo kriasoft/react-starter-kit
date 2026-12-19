@@ -173,7 +173,6 @@ function testCtx(userId: string) {
       name: "Test User",
     },
     db,
-    dbCached: db,
     env: {
       STRIPE_SECRET_KEY: "sk_test",
       STRIPE_WEBHOOK_SECRET: "whsec_test",
@@ -199,7 +198,6 @@ describe("billing.subscription", () => {
 Key points:
 
 - `createCallerFactory(router)` from `lib/trpc` – calls procedures in-process with the same tRPC configuration and no network layer
-- `db` and `dbCached` both point at the test database; the distinction between them is a Hyperdrive caching concern, not a query one
 - external dependencies still use focused fakes or mocks; the example supplies only the environment variables the procedure reads
 
 ## Testing Utility Functions

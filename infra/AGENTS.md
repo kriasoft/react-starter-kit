@@ -2,16 +2,16 @@ Terraform for the durable Cloudflare resources the Workers consume. [`README.md`
 
 ## Ownership Boundary
 
-- Terraform provisions what the Workers consume: the two Hyperdrive configurations and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – adding a `cloudflare_workers_*` or DNS resource here is the change that breaks the design, and it will not announce itself as a conflict until a deploy overwrites something.
-- The handoff is manual and non-secret: Hyperdrive IDs and the R2 bucket name are pasted into `wrangler.jsonc` once per environment. A change to a handoff output is incomplete without the corresponding `wrangler.jsonc` update.
+- Terraform provisions what the Workers consume: one Hyperdrive configuration per environment and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – adding a `cloudflare_workers_*` or DNS resource here is the change that breaks the design, and it will not announce itself as a conflict until a deploy overwrites something.
+- The handoff is manual and non-secret: the Hyperdrive ID and the R2 bucket name are pasted into `wrangler.jsonc` once per environment. A change to a handoff output is incomplete without the corresponding `wrangler.jsonc` update.
 
 ## Layout and Naming
 
 - The two roots stay structurally parallel: same provider constraints, same module interface, same variable and output names. A structural change to one belongs in the other.
 - Their _values_ may differ on purpose. Enabling an optional resource in staging before production is a supported rollout, not drift – see the [file uploads recipe](../docs/recipes/file-uploads.md). Do not copy an environment-specific value across unless the change is meant for both.
 - Resource logic lives in `modules/cloudflare`. Each root holds its environment identity, provider and `cloud` configuration, root variables and outputs, and the module call.
-- Resource values follow `{project_slug}-{environment}[-role]`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`, or the bindings point at resources that do not exist.
-- Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.cached`); module names describe the role (`module.edge`).
+- Resource values follow `{project_slug}-{environment}[-role]`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`, so a project's Workers and resources share one prefix.
+- Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.database`); module names describe the role (`module.edge`).
 
 ## Variables and Outputs
 

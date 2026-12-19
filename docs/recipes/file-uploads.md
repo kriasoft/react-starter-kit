@@ -78,8 +78,7 @@ Add the binding type in `apps/api/worker.ts`:
 
 ```ts
 type CloudflareEnv = {
-  HYPERDRIVE_CACHED: Hyperdrive;
-  HYPERDRIVE_UNCACHED: Hyperdrive;
+  HYPERDRIVE: Hyperdrive;
   // Optional: the binding only exists where uploads are enabled, and the
   // handlers below check for it. Declaring it required would type-check a
   // deployment that cannot work.

@@ -11,9 +11,9 @@
 
 ## Decision
 
-- Terraform provisions only what the Workers consume: two Hyperdrive configurations per environment, plus an opt-in R2 uploads bucket. Wrangler owns worker names, code, routes, custom domains, bindings, vars and secrets. No field is managed by both.
+- Terraform provisions only what the Workers consume: the Hyperdrive configuration, plus an opt-in R2 uploads bucket. Wrangler owns worker names, code, routes, custom domains, bindings, vars and secrets. No field is managed by both.
 - The public hostname moves to a Wrangler [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), since the `web` worker is the origin. Wrangler creates the DNS record and certificate, so Terraform owns no DNS and needs no zone permissions.
-- The only values crossing the boundary are stable, non-secret resource identifiers: the two Hyperdrive IDs, plus the R2 bucket name when the optional uploads bucket is enabled.
+- The only values crossing the boundary are stable, non-secret resource identifiers: the Hyperdrive ID, plus the R2 bucket name when the optional uploads bucket is enabled.
 
 ## Alternatives (brief)
 
@@ -24,7 +24,7 @@
 ## Impact
 
 - Positive: application deploys never run Terraform; Terraform's API token needs only Hyperdrive access, plus R2 when the uploads bucket is enabled – never workers, routes or DNS; there is one answer to "which tool owns this field".
-- Negative/Risks: Hyperdrive IDs are copied into `wrangler.jsonc` by hand once per environment. A Custom Domain claims the whole hostname, so serving a second Worker from a path on it requires switching back to routes plus a DNS record.
+- Negative/Risks: the Hyperdrive ID is copied into `wrangler.jsonc` by hand once per environment. A Custom Domain claims the whole hostname, so serving a second Worker from a path on it requires switching back to routes plus a DNS record.
 
 ## Links
 

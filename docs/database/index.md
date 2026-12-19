@@ -1,6 +1,6 @@
 # Database
 
-The `db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools and caches connections at the edge.
+The `db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections.
 
 ## Workspace Structure
 
@@ -19,30 +19,25 @@ Schema files are organized by domain – one file per entity group (e.g., `user.
 
 ## Connection Architecture
 
-The API worker connects to Neon through Cloudflare Hyperdrive, which provides connection pooling and optional query caching at the edge.
+The API worker connects to Neon through the `HYPERDRIVE` binding. Hyperdrive pools the connections. Its query cache is turned off: it isn't invalidated on write, so a session or role check could read a stale row. Cache in TanStack Query instead, or with `Cache-Control` on public responses.
 
-Two Hyperdrive bindings are available:
-
-| Binding | Cache | Use for |
-| --- | --- | --- |
-| `HYPERDRIVE_CACHED` | 60 s + 15 s stale by default | Read-heavy queries where staleness is acceptable |
-| `HYPERDRIVE_UNCACHED` | None | Writes and anything requiring fresh data |
-
-Both are exposed in [tRPC context](/api/context) as `ctx.db` (uncached) and `ctx.dbCached` (cached). Better Auth uses `db`, since a stale session or role row would outlive a sign-out or permission change:
+The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Auth uses the same one:
 
 ```ts
 // apps/api/lib/db.ts (simplified)
-export function createDb(hyperdrive: Hyperdrive) {
-  const client = postgres(hyperdrive.connectionString, {
-    max: 1, // two clients per request share the connection budget
+export function createDb(connectionString: string) {
+  const client = postgres(connectionString, {
+    max: 1,
   });
   return drizzle(client, { schema, casing: "snake_case" });
 }
 ```
 
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+
 ::: info
 
-In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive bindings and connects straight to Postgres, so neither pooling nor query caching is active. `ctx.db` and `ctx.dbCached` are the same client, shared by all requests.
+In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive binding and connects straight to Postgres, without Hyperdrive's pooling. All requests share one client.
 
 :::
 

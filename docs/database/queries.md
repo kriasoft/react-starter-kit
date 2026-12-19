@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Query Patterns
 
-Common patterns for querying the database in tRPC procedures. Use `ctx.db` by default; opt into `ctx.dbCached` only for reads whose configured staleness window is acceptable.
+Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
@@ -81,7 +81,7 @@ If a procedure grows past what those two cover, reach for a batching library suc
 
 ## Transactions
 
-Inside a `db.transaction()` callback, query only through `tx`. Each client has a single connection, which the transaction holds, so awaiting `ctx.db` there never returns. Awaiting `ctx.dbCached` works when deployed, but in development it is the same client as `ctx.db`, shared by all requests, so the whole API hangs until you restart it.
+Inside a `db.transaction()` callback, query only through `tx`. The client has a single connection, which the transaction holds, so awaiting `ctx.db` there never returns. In development all requests share that client, so the whole API hangs until you restart it.
 
 ## Access Control
 

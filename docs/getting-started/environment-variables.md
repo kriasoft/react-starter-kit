@@ -37,9 +37,9 @@ In production, environment variables are set as Worker secrets or bindings – n
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 ```
 
-Database connections use [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) bindings (`HYPERDRIVE_CACHED`, `HYPERDRIVE_UNCACHED`) instead of raw connection strings. See [Deployment](/deployment/) for production setup.
+The deployed API connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](/deployment/) for production setup.
 
-In local development, the API dev server points both bindings at `DATABASE_URL`, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` value.
+In local development, the API dev server points that binding at `DATABASE_URL`, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value.
 
 ## Variable Reference
 
@@ -58,7 +58,7 @@ In local development, the API dev server points both bindings at `DATABASE_URL`,
 | -------------- | -------------------- | ---------------------------- |
 | `DATABASE_URL` | Local API and `db:*` | PostgreSQL connection string |
 
-Use an **unpooled** connection string – the Neon host without `-pooler`. Prepared statements stay enabled, and a transaction-mode pooler breaks them.
+Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
 
 Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both.
 
