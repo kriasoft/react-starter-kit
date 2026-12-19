@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Usage: bun scripts/seed.ts        (ENVIRONMENT=staging to target staging)
+// Usage: bun scripts/seed.ts        (DATABASE_ENV=staging to target staging)
 //
 // Development and staging only. These seeds create test accounts, so there is
 // no production variant – put real reference data in a migration instead.
@@ -10,6 +10,12 @@ import * as schema from "../schema";
 import { seedUsers } from "../seeds/users";
 // Import drizzle config to trigger environment loading
 import "../drizzle.config";
+
+if (process.env.DATABASE_ENV === "production") {
+  throw new Error(
+    "Refusing to seed production: the seeds create test accounts.",
+  );
+}
 
 const db = drizzle(process.env.DATABASE_URL!, { schema, casing: "snake_case" });
 

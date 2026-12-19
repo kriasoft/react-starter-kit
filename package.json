@@ -10,6 +10,7 @@
   ],
   "type": "module",
   "scripts": {
+    "setup": "bun install && bun db:migrate",
     "dev": "bun run --parallel --filter @repo/web --filter @repo/api --filter @repo/app dev",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "format": "oxfmt",

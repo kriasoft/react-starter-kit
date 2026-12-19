@@ -9,12 +9,12 @@ outline: [2, 3]
 ```bash
 git clone -o seed -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
-cd my-app && bun install
-cp .env .env.local
-bun db:migrate && bun dev
+cd my-app
+bun run setup
+bun dev
 ```
 
-This assumes PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
+This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 :::
 
@@ -41,7 +41,6 @@ Node.js Optional This project runs entirely on Bun. You don't need Node.js unles
 ```bash
 git clone https://github.com/YOUR_USERNAME/YOUR_PROJECT.git
 cd YOUR_PROJECT
-bun install
 ```
 
 ::: tip
@@ -58,7 +57,6 @@ Clone with a custom remote name so you can pull template updates later:
 git clone -o seed -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
 cd my-app
-bun install
 ```
 
 Add your own repository as `origin`:
@@ -82,27 +80,23 @@ Treat upstream migrations and changes to live-data semantics as decisions, not r
 
 ## Set Up the Database
 
-Copy the committed defaults to `.env.local`, which is gitignored and overrides `.env`:
-
-```bash
-cp .env .env.local
-```
-
-The defaults expect PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
 
 ```bash
 docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
+  -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-To use a different database, change `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
+To use a different server or a hosted database, set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
 
-Then create the tables:
+Then install the dependencies, create the database and apply the migrations:
 
 ```bash
-bun db:migrate
+bun run setup
 bun db:seed  # optional sample data
 ```
+
+If the database is hosted, it must already exist: setup migrates it but never creates it.
 
 ## Start the Dev Server
 

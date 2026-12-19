@@ -17,10 +17,11 @@ Different tools read different files; staging and production application Workers
 
 Terraform needs no env file: each root in `infra/envs/` names its HCP organization and workspace inline. See [Infrastructure](https://github.com/kriasoft/react-starter-kit/tree/main/infra#setup).
 
-For normal local development, `.env.local` takes precedence over `.env`. Create it by copying `.env` and filling in real values:
+In local development, `.env.local` overrides `.env`. The file is optional and needs only the values you change:
 
 ```bash
-cp .env .env.local
+# .env.local
+RESEND_API_KEY=re_xxxxx
 ```
 
 ::: warning
@@ -65,7 +66,7 @@ The API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and shoul
 
 Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
 
-Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both.
+Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both. Percent-encode special characters in the password, such as `%24` for `$`, which Bun would otherwise expand as a variable.
 
 Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a security warning. You can ignore it: version 8 verifies the server's certificate, and the warning is that version 9 won't. Don't switch to `verify-full` to silence it, because `bun db:export` would then need a [root certificate file](https://www.postgresql.org/docs/current/libpq-ssl.html). If your server uses a private CA, add `sslrootcert=/path/to/ca.pem`.
 

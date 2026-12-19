@@ -72,7 +72,7 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 | Command            | Description                                         |
 | ------------------ | --------------------------------------------------- |
 | `bun db:generate`  | Generate migration SQL from schema changes          |
-| `bun db:migrate`   | Apply pending migrations                            |
+| `bun db:migrate`   | Apply migrations; create a local database if needed |
 | `bun db:push`      | Push schema directly (skips migration files)        |
 | `bun db:studio`    | Open Drizzle Studio browser UI                      |
 | `bun db:seed`      | Run seed scripts                                    |
@@ -82,11 +82,20 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 
 ## Environment Targeting
 
-Database scripts select the environment through the `ENVIRONMENT` variable (falls back to `NODE_ENV`). There are three: `dev`, `staging` and `production`. Development cascades through env files, first value wins, and an exported value beats both:
+Database commands target development. Only the `:staging` and `:production` variants select another environment, by setting `DATABASE_ENV`; `ENVIRONMENT` and `NODE_ENV` have no effect. Development cascades through env files, first value wins, and an exported value beats both:
 
 ```
 .env.local  →  .env
 ```
+
+The exception is a non-local `DATABASE_URL`: commands without a suffix refuse one that only the shell defines, because it may be left over from work on production. Set a hosted development database, or one in another container such as `db:5432`, in `.env.local`. In CI, for example with a preview database, write the file first:
+
+```bash
+printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env.local
+bun db:migrate
+```
+
+`bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
 
@@ -107,9 +116,9 @@ The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` con
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
 ```
 
-That is the deliberate way past it, for a remote database that is genuinely disposable. Reaching for it by habit means it has stopped being a control.
+That is the deliberate way past it, for a remote database that is set in `.env.local` and genuinely disposable. Reaching for it by habit means it has stopped being a control.
 
-There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string – and `ENVIRONMENT=test` fails loudly rather than falling through to whichever database `.env.local` points at.
+There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string.
 
 See [Environment Variables](/getting-started/environment-variables) for full details.
 

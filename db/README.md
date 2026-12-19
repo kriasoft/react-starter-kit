@@ -19,8 +19,8 @@ db/
 
 ## Environment
 
-- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.local` → `.env`. An exported value beats both. The local API resolves it the same way.
-- Environment selection: `ENVIRONMENT` takes priority, otherwise `NODE_ENV=production|staging` maps directly to the same name; default is `dev`. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
+- In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
+- Commands target development. The `:staging` and `:production` variants set `DATABASE_ENV` to select another environment. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
 Example `.env.local` (at repo root):
 
@@ -34,7 +34,7 @@ From the repo root:
 
 ```bash
 bun db:generate   # Generate migration from schema changes
-bun db:migrate    # Run pending migrations
+bun db:migrate    # Run pending migrations; creates a missing local database
 bun db:push       # Sync schema without a migration (disposable databases only)
 bun db:studio     # Open Drizzle Studio
 bun db:seed       # Run seed scripts

@@ -3,33 +3,20 @@ import { resolve } from "node:path";
 import { configDotenv } from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
-// No "test": tests run against PGlite in-process (`@repo/db/testing`), so
-// there is no test connection string to resolve. Leaving the name accepted
-// would have `ENVIRONMENT=test bun db:push` fall through to `.env.local` and
-// reshape whichever database that points at.
-const ENVIRONMENTS = ["dev", "staging", "production"] as const;
-type Environment = (typeof ENVIRONMENTS)[number];
+import { isLocalDatabase } from "./scripts/local-database";
 
-// Validate the explicit selector so a typo cannot fall through to development
-// and target the wrong database. Unknown NODE_ENV values remain development
-// because tooling uses that variable for unrelated modes.
-const envName: Environment = (() => {
-  const requested = process.env.ENVIRONMENT;
+// Only the `:staging` and `:production` scripts set this; unset means
+// development. Not `ENVIRONMENT` or `NODE_ENV`: one left in the shell would
+// redirect every other command. No "test" either, since tests run against
+// PGlite in-process (`@repo/db/testing`).
+const target = process.env.DATABASE_ENV;
 
-  if (requested) {
-    const name = requested === "development" ? "dev" : requested;
-    if (!ENVIRONMENTS.includes(name as Environment)) {
-      throw new Error(
-        `Unknown ENVIRONMENT "${requested}". Expected one of: ${ENVIRONMENTS.join(", ")}.`,
-      );
-    }
-    return name as Environment;
-  }
-
-  if (process.env.NODE_ENV === "production") return "production";
-  if (process.env.NODE_ENV === "staging") return "staging";
-  return "dev";
-})();
+// A typo or an empty value must not fall through to development.
+if (target !== undefined && target !== "staging" && target !== "production") {
+  throw new Error(
+    `Unknown DATABASE_ENV "${target}". Expected "staging" or "production"; leave it unset for development.`,
+  );
+}
 
 const envFile = (name: string) => resolve(__dirname, "..", name);
 
@@ -38,16 +25,16 @@ const envFile = (name: string) => resolve(__dirname, "..", name);
 // convenient locally but dangerous here – a missing file or a value left
 // exported by an earlier command would silently point an environment-named
 // migration at a different database, with no output saying so.
-if (envName === "staging" || envName === "production") {
+if (target) {
   const { error, parsed } = configDotenv({
-    path: envFile(`.env.${envName}.local`),
+    path: envFile(`.env.${target}.local`),
     override: true,
     quiet: true,
   });
 
   if (error) {
     throw new Error(
-      `Missing .env.${envName}.local – refusing to target ${envName}. ` +
+      `Missing .env.${target}.local – refusing to target ${target}. ` +
         `Create it with that environment's DATABASE_URL rather than letting ` +
         `the command fall through to another database.`,
     );
@@ -55,16 +42,28 @@ if (envName === "staging" || envName === "production") {
 
   if (!parsed?.DATABASE_URL) {
     throw new Error(
-      `.env.${envName}.local must define DATABASE_URL – refusing to reuse ` +
+      `.env.${target}.local must define DATABASE_URL – refusing to reuse ` +
         `a value inherited from the shell or another tool.`,
     );
   }
 } else {
-  // Development: first value wins, so an explicit shell variable still beats
-  // the files, matching Vite's convention. Keep the list in step with the API's
-  // `dev` script, or migrations and the app could use different databases.
-  for (const name of [".env.local", ".env"]) {
-    configDotenv({ path: envFile(name), quiet: true });
+  // Development: first value wins, so a shell variable beats the files, as in
+  // Vite. Keep the list in step with the API's `dev` script, or migrations and
+  // the app could use different databases.
+  const { parsed } = configDotenv({
+    path: [envFile(".env.local"), envFile(".env")],
+    quiet: true,
+  });
+
+  // A non-local URL from the shell may be left over from work on production. One
+  // that matches the files is fine: Bun can load `.env.local` before this runs.
+  const url = process.env.DATABASE_URL;
+  if (url && url !== parsed?.DATABASE_URL && !isLocalDatabase(url)) {
+    throw new Error(
+      "Refusing the non-local DATABASE_URL exported in the shell. Unset it, or " +
+        "set it in .env.local if it is your development database. For staging " +
+        "and production, use the :staging and :production commands.",
+    );
   }
 }
 
