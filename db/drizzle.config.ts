@@ -55,12 +55,12 @@ if (target) {
     quiet: true,
   });
 
-  // A hosted URL left in the shell may be production. Compared with the files,
+  // A non-local URL left in the shell may be production. Compared with the files,
   // not just detected: Bun can load `.env.local` before this runs.
   const url = process.env.DATABASE_URL;
   if (url && url !== parsed?.DATABASE_URL && !isLocalDatabase(url)) {
     throw new Error(
-      "Refusing the hosted DATABASE_URL exported in the shell. Unset it, or " +
+      "Refusing the non-local DATABASE_URL exported in the shell. Unset it, or " +
         "set it in .env.local if it is your development database. For staging " +
         "and production, use the :staging and :production commands.",
     );
