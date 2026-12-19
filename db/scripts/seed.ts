@@ -11,6 +11,12 @@ import { seedUsers } from "../seeds/users";
 // Import drizzle config to trigger environment loading
 import "../drizzle.config";
 
+if (process.env.DATABASE_ENV === "production") {
+  throw new Error(
+    "Refusing to seed production: the seeds create test accounts.",
+  );
+}
+
 const db = drizzle(process.env.DATABASE_URL!, { schema, casing: "snake_case" });
 
 console.log("🌱 Starting database seeding...");

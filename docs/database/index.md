@@ -88,7 +88,7 @@ Database commands target development. Only the `:staging` and `:production` vari
 .env.local  →  .env
 ```
 
-A hosted `DATABASE_URL` is the exception: commands without a suffix refuse one that is exported in the shell, because it may be left over from work on production. Set your hosted development database in `.env.local`. In CI, for example with a preview database, write the file first:
+A hosted `DATABASE_URL` is the exception: commands without a suffix refuse one that is exported in the shell, because it may be left over from work on production. Set your hosted development database in `.env.local`. The same applies to a database in another container, such as `db:5432`. In CI, for example with a preview database, write the file first:
 
 ```bash
 printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env.local

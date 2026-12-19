@@ -1,11 +1,27 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+
+import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const configured = "postgres://u:p@dev.example.com/app";
 
-// Stands in for the developer's own env files.
-vi.mock("dotenv", () => ({
-  configDotenv: () => ({ parsed: { DATABASE_URL: configured } }),
-}));
+const dir = mkdtempSync(join(tmpdir(), "drizzle-config-"));
+writeFileSync(join(dir, ".env"), "DATABASE_URL=postgres://u:p@localhost/app");
+writeFileSync(join(dir, ".env.local"), `DATABASE_URL=${configured}`);
+
+// Reads these files instead of the developer's own, with the real dotenv: the
+// refusal relies on `parsed` holding the files' value, not the shell's.
+vi.mock("dotenv", async (importOriginal) => {
+  const { configDotenv } = await importOriginal<typeof import("dotenv")>();
+  return {
+    configDotenv: ({ path, ...options }: { path: string[] }) =>
+      configDotenv({
+        ...options,
+        path: path.map((file) => join(dir, basename(file))),
+      }),
+  };
+});
 
 beforeEach(() => {
   vi.resetModules();
@@ -13,6 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllEnvs());
+afterAll(() => rmSync(dir, { recursive: true }));
 
 it("refuses a hosted URL that only the shell defines", async () => {
   vi.stubEnv("DATABASE_URL", "postgres://u:p@prod.example.com/app");
@@ -20,10 +37,15 @@ it("refuses a hosted URL that only the shell defines", async () => {
 });
 
 it.each([
-  ["the hosted URL from the env files", configured],
-  ["a local URL from the shell", "postgres://u:p@localhost:5433/app"],
-])("accepts %s", async (_, url) => {
-  vi.stubEnv("DATABASE_URL", url);
+  ["no URL in the shell", undefined, configured],
+  ["the same hosted URL in the shell", configured, configured],
+  [
+    "a local URL in the shell",
+    "postgres://u:p@localhost:5433/app",
+    "postgres://u:p@localhost:5433/app",
+  ],
+])("accepts %s", async (_, exported, url) => {
+  vi.stubEnv("DATABASE_URL", exported);
   const { default: config } = await import("./drizzle.config");
   expect(config).toMatchObject({ dbCredentials: { url } });
 });
