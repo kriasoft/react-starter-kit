@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { configDotenv } from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
+import { isLocalDatabase } from "./scripts/local-database";
+
 // Only the `:staging` and `:production` scripts set this; unset means
 // development. Not `ENVIRONMENT` or `NODE_ENV`: one left in the shell would
 // redirect every other command. No "test" either, since tests run against
@@ -48,8 +50,20 @@ if (target) {
   // Development: first value wins, so an explicit shell variable still beats
   // the files, matching Vite's convention. Keep the list in step with the API's
   // `dev` script, or migrations and the app could use different databases.
-  for (const name of [".env.local", ".env"]) {
-    configDotenv({ path: envFile(name), quiet: true });
+  const { parsed } = configDotenv({
+    path: [envFile(".env.local"), envFile(".env")],
+    quiet: true,
+  });
+
+  // A hosted URL left in the shell may be production. Compared with the files,
+  // not just detected: Bun can load `.env.local` before this runs.
+  const url = process.env.DATABASE_URL;
+  if (url && url !== parsed?.DATABASE_URL && !isLocalDatabase(url)) {
+    throw new Error(
+      "Refusing the hosted DATABASE_URL exported in the shell. Unset it, or " +
+        "set it in .env.local if it is your development database. For staging " +
+        "and production, use the :staging and :production commands.",
+    );
   }
 }
 

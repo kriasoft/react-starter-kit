@@ -88,6 +88,13 @@ Database commands target development. Only the `:staging` and `:production` vari
 .env.local  →  .env
 ```
 
+A hosted `DATABASE_URL` is the exception: commands without a suffix refuse one that is exported in the shell, because it may be left over from work on production. Set your hosted development database in `.env.local`. In CI, for example with a preview database, write the file first:
+
+```bash
+printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env.local
+bun db:migrate
+```
+
 `bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
