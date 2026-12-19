@@ -55,6 +55,7 @@ Each app deploys independently to Cloudflare Workers. The web worker routes `/ap
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
+- [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - [VS Code](https://code.visualstudio.com/) with our [recommended extensions](.vscode/extensions.json)
 - [React Developer Tools](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi?hl=en) browser extension (recommended)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
@@ -85,12 +86,30 @@ This project follows [Vite env conventions](https://vite.dev/guide/env-and-mode#
 - `.env.local` values override `.env`
 
 ```bash
-cp .env .env.local  # then replace placeholder values with real ones
+cp .env .env.local  # the defaults work for local development
 ```
 
 Also check [`wrangler.jsonc`](./apps/api/wrangler.jsonc) for Worker configuration and bindings.
 
-### 4. Start Development
+### 4. Initialize Database
+
+The defaults expect PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+
+```bash
+docker run -d --name example-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
+```
+
+To use a different database, change all three connection strings in `.env.local`: `DATABASE_URL` for the `db:*` commands, and both `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables for the API. For Neon, use the unpooled connection string.
+
+```bash
+bun db:migrate           # Create the tables
+bun db:seed              # Seed with sample data (optional)
+```
+
+To browse the data, run `bun db:studio` in another terminal. See the [database guide](https://reactstarter.com/database/) for schema changes and other environments.
+
+### 5. Start Development
 
 ```bash
 # Launch all apps in development mode (web, api, and app)
@@ -102,23 +121,13 @@ bun app:dev  # Main application
 bun api:dev  # API server
 ```
 
-### 5. Initialize Database
-
-Ensure `DATABASE_URL` is configured in your `.env.local` file, then set up the schema:
-
-```bash
-bun db:push              # Push schema directly (quick dev setup)
-bun db:seed              # Seed with sample data (optional)
-bun db:studio            # Open database GUI
-```
-
-`db:push` is for local prototyping only. Staging and production apply migrations instead: `bun db:migrate:staging`, `bun db:migrate:production`.
-
 | App            | URL                     |
 | -------------- | ----------------------- |
 | React app      | <http://localhost:5173> |
 | Marketing site | <http://localhost:4321> |
 | API server     | <http://localhost:8787> |
+
+To sign in, open the React app, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal (`OTP code for …`). With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
 
 ## Keep Your Project Updated
 
