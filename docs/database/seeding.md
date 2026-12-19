@@ -23,7 +23,7 @@ db/
     └── seed.ts           # Entry point – connects to DB, calls seed functions
 ```
 
-The seed runner imports your Drizzle config for environment resolution, creates a single-connection client, and calls each seed function in sequence.
+The seed runner imports your Drizzle config for environment resolution, connects to the database, and calls each seed function in sequence.
 
 ## Writing a Custom Seed
 

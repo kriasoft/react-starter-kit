@@ -88,7 +88,7 @@ Database commands target development. Only the `:staging` and `:production` vari
 .env.local  →  .env
 ```
 
-A hosted `DATABASE_URL` is the exception: commands without a suffix refuse one that is exported in the shell, because it may be left over from work on production. Set your hosted development database in `.env.local`. The same applies to a database in another container, such as `db:5432`. In CI, for example with a preview database, write the file first:
+The exception is a non-local `DATABASE_URL`: commands without a suffix refuse one that only the shell defines, because it may be left over from work on production. Set a hosted development database, or one in another container such as `db:5432`, in `.env.local`. In CI, for example with a preview database, write the file first:
 
 ```bash
 printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env.local
@@ -116,7 +116,7 @@ The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` con
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
 ```
 
-That is the deliberate way past it, for a remote database that is genuinely disposable. Reaching for it by habit means it has stopped being a control.
+That is the deliberate way past it, for a remote database that is set in `.env.local` and genuinely disposable. Reaching for it by habit means it has stopped being a control.
 
 There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string.
 

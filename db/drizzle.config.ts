@@ -47,16 +47,16 @@ if (target) {
     );
   }
 } else {
-  // Development: first value wins, so an explicit shell variable still beats
-  // the files, matching Vite's convention. Keep the list in step with the API's
-  // `dev` script, or migrations and the app could use different databases.
+  // Development: first value wins, so a shell variable beats the files, as in
+  // Vite. Keep the list in step with the API's `dev` script, or migrations and
+  // the app could use different databases.
   const { parsed } = configDotenv({
     path: [envFile(".env.local"), envFile(".env")],
     quiet: true,
   });
 
-  // A non-local URL left in the shell may be production. Compared with the files,
-  // not just detected: Bun can load `.env.local` before this runs.
+  // A non-local URL from the shell may be left over from work on production. One
+  // that matches the files is fine: Bun can load `.env.local` before this runs.
   const url = process.env.DATABASE_URL;
   if (url && url !== parsed?.DATABASE_URL && !isLocalDatabase(url)) {
     throw new Error(
