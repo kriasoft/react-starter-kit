@@ -10,16 +10,18 @@ outline: [2, 3]
 git clone -o seed -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
 cd my-app && bun install
-cp .env .env.local  # configure PostgreSQL and BETTER_AUTH_SECRET
-bun db:push && bun dev
+cp .env .env.local
+bun db:migrate && bun dev
 ```
+
+This assumes PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 :::
 
 ## Prerequisites
 
 - **[Bun](https://bun.sh)** 1.4.0 or later
-- A PostgreSQL database for local development (the defaults use `localhost:5432`)
+- **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
 ::: info
@@ -78,24 +80,29 @@ Treat upstream migrations and changes to live-data semantics as decisions, not r
 
 :::
 
-## Configure the Database
+## Set Up the Database
 
-Copy the committed environment defaults to `.env.local` if you have not already done so:
+Copy the committed defaults to `.env.local`, which is gitignored and overrides `.env`:
 
 ```bash
 cp .env .env.local
 ```
 
-Set `BETTER_AUTH_SECRET` to a random value and make the PostgreSQL connection strings match your database. `DATABASE_URL` is used by Drizzle Kit for schema commands. The API uses the two `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables, so configure those as well; see [Environment Variables](./environment-variables.md) and [Database](../database/index.md) for the distinction.
-
-Then initialize the local schema:
+The defaults expect PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
 
 ```bash
-bun db:push
-bun db:seed  # optional sample data
+docker run -d --name example-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
 ```
 
-`db:push` is intended for local prototyping and refuses non-loopback database hosts by default. For a hosted database such as Neon, use the [migration workflow](../database/migrations.md) instead.
+To use a different database, change all three connection strings in `.env.local`: `DATABASE_URL` for the `db:*` commands, and both `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables for the API. For Neon, use the unpooled connection string. See [Environment Variables](./environment-variables.md#database).
+
+Then create the tables:
+
+```bash
+bun db:migrate
+bun db:seed  # optional sample data
+```
 
 ## Start the Dev Server
 
@@ -119,6 +126,16 @@ bun api:dev     # API server only
 bun web:dev     # Marketing site only
 bun email:dev   # Email template preview at http://localhost:3001
 ```
+
+## Sign In
+
+Open `http://localhost:5173`, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal:
+
+```txt
+OTP code for you@example.com: 482901
+```
+
+With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
 
 ## Explore the Stack
 
@@ -147,6 +164,6 @@ bun run build    # Production build for all deployable workspaces
 
 ::: info
 
-After modifying tRPC routes, types update automatically – no manual sync needed. After editing `db/schema/`, run `bun db:generate` then `bun db:push` to apply changes.
+After modifying tRPC routes, types update automatically – no manual sync needed. After editing `db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.
 
 :::
