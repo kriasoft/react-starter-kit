@@ -30,12 +30,7 @@ infra/
 
 Each root hard-codes its own `environment` and workspace name, so which resources it creates and which state it writes are fixed by the file rather than by the shell it runs in.
 
-Two environments, matching the two that CI deploys. There is no `dev` root: local development needs no cloud resources. Point the local Hyperdrive bindings at any Postgres instance instead.
-
-```bash
-export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED="postgres://..."
-export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED="postgres://..."
-```
+Two environments, matching the two that CI deploys. There is no `dev` root: local development needs no cloud resources, only a Postgres instance at `DATABASE_URL`.
 
 To add an environment, copy a root, change the two names in it, and add a matching block to each `wrangler.jsonc`.
 

@@ -48,8 +48,7 @@
     // Command: bun dev (apps/api/dev.ts selects this env via getPlatformProxy)
     //
     // Local development provisions nothing: the IDs below are placeholders that
-    // Wrangler never resolves. Point the bindings at any Postgres instance with
-    // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_{CACHED,UNCACHED}.
+    // Wrangler never resolves. `dev.ts` points both bindings at DATABASE_URL.
     "dev": {
       "vars": {
         "ENVIRONMENT": "development",

@@ -79,6 +79,10 @@ const creators = await ctx.db.query.user.findMany({
 
 If a procedure grows past what those two cover, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
 
+## Transactions
+
+Inside a `db.transaction()` callback, query only through `tx`. Each client has a single connection, which the transaction holds, so awaiting `ctx.db` there never returns. Awaiting `ctx.dbCached` works when deployed, but in development it is the same client as `ctx.db`, shared by all requests, so the whole API hangs until you restart it.
+
 ## Access Control
 
 Verify organization membership before returning data:

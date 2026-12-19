@@ -168,7 +168,7 @@ See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessi
 | Staging | `*-staging` | `staging.example.com` | Main branch | `wrangler deploy --env staging` |
 | Production | `*` (no suffix) | `example.com` | Main branch | `wrangler deploy --env=""` |
 
-Staging and production each have their own deployed Hyperdrive and service bindings. Local development maps each Hyperdrive binding to its `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` value, which connects straight to Postgres – so neither pooling nor query caching is active locally, and `DATABASE_URL` is not involved at all: that one belongs to the Drizzle tooling in `db/`. Vite proxies API requests directly to the Bun server.
+Staging and production each have their own deployed Hyperdrive and service bindings. Local development points both Hyperdrive bindings at `DATABASE_URL` and connects straight to Postgres, so neither pooling nor query caching is active. Vite proxies API requests directly to the Bun server.
 
 ## Build Order
 

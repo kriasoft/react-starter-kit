@@ -71,8 +71,8 @@ import { schema } from "@repo/db";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-export function createDb(db: Hyperdrive) {
-  const client = postgres(db.connectionString, {
+export function createDb(hyperdrive: Hyperdrive) {
+  const client = postgres(hyperdrive.connectionString, {
     max: 1, // Two clients per request share the connection budget
     connect_timeout: 10,
     idle_timeout: 20,
@@ -184,7 +184,7 @@ Applying it outputs the two IDs, which you paste into the matching environment b
 | web     | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only to emulate the two Hyperdrive bindings, which it resolves from the `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` variables – not from `DATABASE_URL`, which belongs to the Drizzle tooling in `db/`.
+The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and Hyperdrive bindings, with both bindings pointed at `DATABASE_URL`.
 
 ::: tip
 

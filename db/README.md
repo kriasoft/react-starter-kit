@@ -19,10 +19,10 @@ db/
 
 ## Environment
 
-- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.<environment>.local` → `.env.local` → `.env`.
+- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.local` → `.env`. An exported value beats both. The local API resolves it the same way.
 - Environment selection: `ENVIRONMENT` takes priority, otherwise `NODE_ENV=production|staging` maps directly to the same name; default is `dev`. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
-Example `.env.dev.local` (at repo root):
+Example `.env.local` (at repo root):
 
 ```txt
 DATABASE_URL=postgresql://user:password@host:5432/database
