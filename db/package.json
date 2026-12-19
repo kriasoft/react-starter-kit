@@ -31,8 +31,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "^3.3.0",
-    "pg": "^8.23.1"
+    "@paralleldrive/cuid2": "^3.3.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -44,6 +43,7 @@
     "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
+    "pg": "^8.23.1",
     "typescript": "~7.0.2",
     "vitest": "~5.0.0"
   },
