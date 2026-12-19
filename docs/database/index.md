@@ -25,8 +25,8 @@ The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Au
 
 ```ts
 // apps/api/lib/db.ts (simplified)
-export function createDb(hyperdrive: Hyperdrive) {
-  const client = postgres(hyperdrive.connectionString, {
+export function createDb(connectionString: string) {
+  const client = postgres(connectionString, {
     max: 1,
   });
   return drizzle(client, { schema, casing: "snake_case" });

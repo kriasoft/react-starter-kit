@@ -1,11 +1,11 @@
-/** @file Drizzle client for PostgreSQL over Cloudflare Hyperdrive. */
+/** @file Drizzle client for PostgreSQL. */
 
 import { schema } from "@repo/db";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-export function createDb(hyperdrive: Hyperdrive) {
-  const client = postgres(hyperdrive.connectionString, {
+export function createDb(connectionString: string) {
+  const client = postgres(connectionString, {
     // Runs a request's queries one at a time, batched tRPC calls included.
     // Workers caps how many connections a request can open at once, so check
     // that limit before raising this.

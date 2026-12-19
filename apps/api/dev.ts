@@ -62,7 +62,7 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // One client for all requests, or each would leave a connection open until it
 // idles out. `worker.ts` can't do this: Workers forbids sharing I/O objects
 // across requests.
-const db = createDb(cf.env.HYPERDRIVE);
+const db = createDb(cf.env.HYPERDRIVE.connectionString);
 
 const app = new Hono<AppContext>();
 

@@ -52,7 +52,7 @@ worker.use(logger());
 
 // Initialize shared context
 worker.use(async (c, next) => {
-  const db = createDb(c.env.HYPERDRIVE);
+  const db = createDb(c.env.HYPERDRIVE.connectionString);
 
   c.set("db", db);
   c.set("auth", createAuth(db, c.env));
