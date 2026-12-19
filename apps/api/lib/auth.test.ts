@@ -27,25 +27,6 @@ async function insertOrganization(slug: string) {
   return row.id;
 }
 
-describe("createAuth", () => {
-  it.each([
-    ["http://localhost:21550", "better-auth-21550.session_token"],
-    ["https://example.com", "__Secure-better-auth.session_token"],
-  ])("names the session cookie for %s", async (APP_ORIGIN, name) => {
-    const auth = createAuth(db, {
-      ENVIRONMENT: "development",
-      APP_NAME: "Example",
-      APP_ORIGIN,
-      BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-      RESEND_API_KEY: "re_test",
-      RESEND_EMAIL_FROM: "noreply@example.com",
-    });
-    const { authCookies } = await auth.$context;
-
-    expect(authCookies.sessionToken.name).toBe(name);
-  });
-});
-
 describe("findInitialOrganization", () => {
   it("returns the organization the user belongs to", async () => {
     const userId = await insertUser("owner@example.com");
@@ -133,5 +114,24 @@ describe("findInitialOrganization", () => {
     await expect(findInitialOrganization(db, userId)).resolves.toBe(
       secondOrgId,
     );
+  });
+});
+
+describe("createAuth", () => {
+  it.each([
+    ["http://localhost:5173", "better-auth-5173.session_token"],
+    ["https://example.com", "__Secure-better-auth.session_token"],
+  ])("names the session cookie for %s", async (APP_ORIGIN, name) => {
+    const auth = createAuth(db, {
+      ENVIRONMENT: "development",
+      APP_NAME: "Example",
+      APP_ORIGIN,
+      BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
+      RESEND_API_KEY: "re_test",
+      RESEND_EMAIL_FROM: "noreply@example.com",
+    });
+    const { authCookies } = await auth.$context;
+
+    expect(authCookies.sessionToken.name).toBe(name);
   });
 });

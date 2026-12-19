@@ -49,13 +49,13 @@ In local development, the API dev server points that binding at `DATABASE_URL`, 
 | --- | --- | --- |
 | `APP_NAME` | Yes | Display name in emails, passkey prompts, and the app header |
 | `APP_ORIGIN` | Yes | Full origin URL (e.g., `http://localhost:5173`) |
-| `WEB_ORIGIN` | Yes | Marketing site URL (e.g., `http://localhost:4321`) |
+| `WEB_ORIGIN` | Yes | Local marketing site URL (e.g., `http://localhost:4321`); deployed, the site is at `APP_ORIGIN` |
 | `API_ORIGIN` | Dev only | API URL that Vite proxies `/api` to (e.g., `http://127.0.0.1:8787`) |
 | `ENVIRONMENT` | Yes | `development`, `staging`, or `production` |
 
-In development, each server listens on the port in its own URL: the app in `APP_ORIGIN`, the marketing site in `WEB_ORIGIN`, and the API in `API_ORIGIN`. To change a port, edit that URL in `.env.local` and restart the server. If the port is taken, the server fails to start instead of moving to the next one.
+In development, the app, marketing site and API listen on the ports in `APP_ORIGIN`, `WEB_ORIGIN` and `API_ORIGIN`. To change a port, edit its URL in `.env.local` and restart. A server whose port is taken fails to start instead of moving to the next one.
 
-The API listens on `127.0.0.1` only, and `API_ORIGIN` must include a port. Write `127.0.0.1` there rather than `localhost`, which on macOS can reach another process listening on all interfaces on the same port.
+The API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and should say `127.0.0.1`: on macOS, `localhost` can reach another server that listens on all interfaces on the same port.
 
 ### Database
 

@@ -12,6 +12,8 @@ bun web:build     # Build for production
 bun web:deploy    # Deploy to Cloudflare Workers
 ```
 
+The `dev` script sets `ASTRO_DEV_BACKGROUND=0` because Astro otherwise moves to the background when an AI agent starts it, and keeps running after `bun dev` stops.
+
 ## Routing
 
 - `/api/*` → API worker
