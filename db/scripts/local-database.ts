@@ -13,7 +13,7 @@ import { Client } from "pg";
 export function isLocalDatabase(databaseUrl: string): boolean {
   // Ask the driver, without connecting: a `host` parameter overrides the URL's
   // host, and `PGHOST` fills in a missing one.
-  const host = new Client({ connectionString: databaseUrl }).host
+  const host = new Client(databaseUrl).host
     // A trailing dot is the same name, fully qualified.
     .replace(/\.$/, "")
     .toLowerCase();

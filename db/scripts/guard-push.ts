@@ -27,7 +27,7 @@ if (
 }
 
 // The host the driver would use, which the URL alone may not show.
-const { host } = new Client({ connectionString: process.env.DATABASE_URL! });
+const { host } = new Client(process.env.DATABASE_URL!);
 
 console.error(
   [

@@ -19,7 +19,7 @@ db/
 
 ## Environment
 
-- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.local` → `.env`. An exported value beats both, but a non-local one is [refused](https://reactstarter.com/database/#environment-targeting). The local API uses the same order, without that check.
+- In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
 - Commands target development. The `:staging` and `:production` variants set `DATABASE_ENV` to select another environment. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
 Example `.env.local` (at repo root):

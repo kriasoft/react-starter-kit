@@ -53,7 +53,7 @@ bun db:migrate:staging
 bun db:migrate:production
 ```
 
-These set `DATABASE_ENV` internally and load only the matching `.env.{env}.local` file. They fail when that file is missing instead of falling back to a local URL, and its `DATABASE_URL` overrides an inherited shell value.
+Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](/database/#environment-targeting).
 
 ## Migration History Checks
 

@@ -12,7 +12,7 @@ import "../drizzle.config";
 import { isLocalDatabase } from "./local-database";
 
 const url = process.env.DATABASE_URL!;
-const client = new Client({ connectionString: url });
+const client = new Client(url);
 
 try {
   // The target comes first, so a role that can't create databases still works
@@ -29,9 +29,7 @@ try {
 async function createDatabase(name: string) {
   const maintenanceUrl = new URL(url);
   maintenanceUrl.pathname = "/postgres"; // Exists on every server by default.
-  const maintenanceClient = new Client({
-    connectionString: maintenanceUrl.href,
-  });
+  const maintenanceClient = new Client(maintenanceUrl.href);
   try {
     await maintenanceClient.connect();
     await maintenanceClient.query(`create database ${escapeIdentifier(name)}`);
