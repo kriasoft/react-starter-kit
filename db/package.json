@@ -11,7 +11,7 @@
   },
   "scripts": {
     "generate": "bun --bun drizzle-kit generate",
-    "migrate": "ENVIRONMENT=dev bun scripts/create.ts && ENVIRONMENT=dev bun --bun drizzle-kit migrate",
+    "migrate": "ENVIRONMENT=dev bun scripts/ensure-database.ts && ENVIRONMENT=dev bun --bun drizzle-kit migrate",
     "migrate:staging": "ENVIRONMENT=staging bun --bun drizzle-kit migrate",
     "migrate:production": "ENVIRONMENT=production bun --bun drizzle-kit migrate",
     "push": "bun scripts/guard-push.ts && bun --bun drizzle-kit push",

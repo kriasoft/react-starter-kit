@@ -1,9 +1,9 @@
 /**
- * @file Creates the development database if it is missing and local, so that
- * `db:migrate` works on a fresh clone.
+ * @file Ensures that the development database exists, so that `db:migrate`
+ * works on a fresh clone. Creates a missing one only if it is local.
  *
- * Connects to hosted databases too, but never creates one: Drizzle Kit exits
- * without a message when it can't connect, and this reports the reason.
+ * Connects to hosted databases too: Drizzle Kit exits without a message when it
+ * can't connect, and this reports the reason.
  */
 
 import { Client, DatabaseError, escapeIdentifier } from "pg";
@@ -27,14 +27,16 @@ try {
 }
 
 async function createDatabase(name: string) {
-  const serverUrl = new URL(url);
-  serverUrl.pathname = "/postgres"; // Every server has this one by default.
-  const server = new Client({ connectionString: serverUrl.href });
+  const maintenanceUrl = new URL(url);
+  maintenanceUrl.pathname = "/postgres"; // Every server has this one by default.
+  const maintenanceClient = new Client({
+    connectionString: maintenanceUrl.href,
+  });
   try {
-    await server.connect();
-    await server.query(`create database ${escapeIdentifier(name)}`);
+    await maintenanceClient.connect();
+    await maintenanceClient.query(`create database ${escapeIdentifier(name)}`);
     console.log(`Created database ${name}`);
   } finally {
-    await server.end();
+    await maintenanceClient.end();
   }
 }

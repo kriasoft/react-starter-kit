@@ -32,7 +32,7 @@ describe("isLocalDatabase", () => {
     ["postgresql://u:p@10.0.0.5:5432/db", "another machine on the network"],
     ["postgresql://u:p@127.0.0.1.evil.com/db", "a loopback-shaped prefix"],
     ["postgresql://u:p@notlocalhost/db", "a name merely ending in the word"],
-    ["postgresql://u:p@localhost/db?host=10.0.0.5", "a `host` that overrides"],
+    ["postgresql://u:p@localhost/db?host=10.0.0.5", "a remote host parameter"],
   ])("refuses %s – %s", (url) => {
     expect(isLocalDatabase(url)).toBe(false);
   });

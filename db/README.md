@@ -11,7 +11,7 @@ db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Seed scripts (e.g., users)
-├── scripts/            # DB utilities (create/seed/export)
+├── scripts/            # DB utilities (seed/export)
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps
