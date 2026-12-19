@@ -94,22 +94,22 @@ This convention is specific to the starter kit. A project generated from it shou
    bun run test --run && bun lint && bun run format:check && bun typecheck
    ```
 
-4. **Write clear commit messages** using [conventional commits](https://www.conventionalcommits.org/):
+4. **Open a pull request** against `main` with a clear description. Reference related issues and include screenshots for UI changes.
+
+   CI checks that the title follows [Conventional Commits](https://www.conventionalcommits.org/), because it becomes the commit title on `main`:
 
    ```
    type: description
    type(scope): description
    ```
 
-   The scope is optional. [`pr-title.yml`](workflows/pr-title.yml) lists the accepted types.
-
-5. **Open a pull request** against `main` with a clear description. Reference related issues and include screenshots for UI changes. Give the pull request a title in the same form – CI validates that one, and it is what a squash merge records on `main`.
+   The scope is optional. [`pr-title.yml`](workflows/pr-title.yml) lists the accepted types. Commit messages can use any format, but each needs a [DCO sign-off](#developer-certificate-of-origin-dco).
 
 ### Review Process
 
 - Maintainers will review your PR within a few days
 - Address requested changes promptly
-- Keep your branch up to date with `main`
+- Update your branch when it conflicts with `main`
 
 ## Coding Standards
 
