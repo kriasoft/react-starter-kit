@@ -100,7 +100,7 @@ docker run -d --name example-db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
 ```
 
-To use a different database, change all three connection strings in `.env.local`: `DATABASE_URL` for the `db:*` commands, and both `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables for the API. For Neon, use the unpooled connection string.
+To use a different database, change `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. Include a username and password even if Postgres doesn't ask for them, because the API won't start without both. For Neon, use the unpooled connection string.
 
 ```bash
 bun db:migrate           # Create the tables

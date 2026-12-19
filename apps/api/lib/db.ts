@@ -16,8 +16,8 @@ import postgres from "postgres";
  */
 export function createDb(db: Hyperdrive) {
   const client = postgres(db.connectionString, {
-    // Each request builds two clients (cached + uncached), and Workers caps
-    // concurrent external connections. One apiece stays well inside that.
+    // `worker.ts` builds two clients per request (cached + uncached), and Workers
+    // caps concurrent external connections. One apiece stays well inside that.
     max: 1,
     connect_timeout: 10,
     // Prepared statements left on (postgres.js default). Hyperdrive only caches
