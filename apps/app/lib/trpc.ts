@@ -3,6 +3,7 @@ import {
   createTRPCClient,
   httpBatchLink,
   loggerLink,
+  routerType,
   type TRPCLink,
 } from "@trpc/client";
 
@@ -44,4 +45,7 @@ links.push(
 
 // Query modules in `lib/queries/` wrap this client in `queryOptions()`
 // factories, so cache keys and freshness rules live in one place per concern.
-export const trpcClient = createTRPCClient<AppRouter>({ links });
+export const trpcClient = createTRPCClient({
+  router: routerType<AppRouter>(),
+  links,
+});

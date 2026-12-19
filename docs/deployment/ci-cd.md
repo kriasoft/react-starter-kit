@@ -38,8 +38,7 @@ steps:
   - run: bun infra:check
 
   # Build and test
-  - run: bun typecheck # tsc --build; apps/api references apps/email, so it builds too
-  - run: bun --filter @repo/web check # .astro templates (tsc can't parse them)
+  - run: bun typecheck # tsc --build, .astro included; builds apps/email for apps/api
   - run: bun run test -- --run # Vitest
   - run: bun --filter @repo/web build
   - run: bun --filter @repo/api build
@@ -49,7 +48,7 @@ steps:
   # Fails the run if a deployable directory is missing or empty
   - name: Verify build output
   # Only on runs that can deploy
-  - uses: actions/upload-artifact@... # v7.0.1
+  - uses: actions/upload-artifact@... # v7.0.2
 ```
 
 The artifact carries what the deploy job consumes, which is not the same as everything the build produces: `apps/email/dist`, `apps/web/dist` and `apps/app/dist`. `apps/api` deploys from source – Wrangler bundles `worker.ts` – so it contributes no `dist` of its own, but it imports `@repo/email`, whose package exports resolve through `apps/email/dist`. Drop that directory and the deploy fails at bundling with `Could not resolve "@repo/email"`. The API's own `bun api:build` output targets the container image instead, so CI runs it as a compile check without shipping it.

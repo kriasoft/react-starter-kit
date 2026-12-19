@@ -22,7 +22,7 @@ if (!existsSync("./.env.local")) {
 }
 
 try {
-  await execa("bun", ["run", "tsc", "--build"], { stdin: "inherit" });
+  await execa("bun", ["run", "typecheck"], { stdin: "inherit" });
 } catch {
   // A fresh clone may not typecheck yet; post-install must not fail the install.
 }

@@ -103,7 +103,7 @@ The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fa
 
 ```tsx
 // apps/email/templates/invitation.tsx
-import { Button, Heading, Text } from "@react-email/components";
+import { Button, Heading, Text } from "react-email";
 import { BaseTemplate } from "../components/BaseTemplate";
 
 interface InvitationProps {

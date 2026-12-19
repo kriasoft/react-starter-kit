@@ -47,11 +47,11 @@ const authSignupRoute = authSignupRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof appIndexRoute
   '/members': typeof appMembersRoute
   '/settings': typeof appSettingsRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
-  '/': typeof appIndexRoute
 }
 export interface FileRoutesByTo {
   '/members': typeof appMembersRoute
@@ -71,7 +71,7 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/members' | '/settings' | '/login' | '/signup' | '/'
+  fullPaths: '/' | '/members' | '/settings' | '/login' | '/signup'
   fileRoutesByTo: FileRoutesByTo
   to: '/members' | '/settings' | '/login' | '/signup' | '/'
   id:
@@ -95,7 +95,7 @@ declare module '@tanstack/react-router' {
     '/(app)': {
       id: '/(app)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof appRouteRouteImport
       parentRoute: typeof rootRouteImport
     }

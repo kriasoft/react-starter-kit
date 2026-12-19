@@ -18,31 +18,31 @@
     "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
   },
   "dependencies": {
-    "@better-auth/passkey": "^1.7.4",
-    "@better-auth/stripe": "^1.7.4",
+    "@better-auth/passkey": "^1.7.31",
+    "@better-auth/stripe": "^1.7.31",
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
-    "@trpc/server": "^11.18.0",
-    "better-auth": "^1.7.4",
-    "drizzle-orm": "^0.45.2",
+    "@trpc/server": "^11.37.2",
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
-    "resend": "^6.27.0",
-    "stripe": "^22.6.2"
+    "resend": "^6.50.0",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260911.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@repo/typescript-config": "workspace:*",
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
-    "hono": "^4.13.7",
-    "typescript": "~7.0.2",
-    "vitest": "~5.0.0",
-    "wrangler": "^4.131.0",
-    "zod": "^4.6.2"
+    "hono": "^5.0.3",
+    "typescript": "~7.1.2",
+    "vitest": "~5.1.2",
+    "wrangler": "^4.176.0",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "hono": "^4.13.7",
-    "zod": "^4.6.2"
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
   }
 }

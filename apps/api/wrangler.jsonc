@@ -5,7 +5,7 @@
   // API worker accessed via service binding from web worker (no routes needed).
   "name": "example-api",
   "main": "./worker.ts",
-  "compatibility_date": "2026-08-08",
+  "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "upload_source_maps": true,

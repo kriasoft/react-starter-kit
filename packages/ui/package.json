@@ -34,15 +34,15 @@
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.44.0",
-    "radix-ui": "^1.6.7",
-    "tailwind-merge": "^3.6.0"
+    "lucide-react": "^1.94.0",
+    "radix-ui": "^1.9.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "tailwindcss": "^4.3.3",
-    "typescript": "~7.0.2"
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.1.2"
   },
   "peerDependencies": {
     "react": ">=19.2.4",

@@ -1,9 +1,18 @@
 ---
-import BaseLayout from '#layouts/BaseLayout.astro';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@repo/ui";
+
+import BaseLayout from "#layouts/BaseLayout.astro";
 
 const title = "Pricing - React Starter Kit";
-const description = "React Starter Kit is free and open source. Choose the support level that's right for your team.";
+const description =
+  "React Starter Kit is free and open source. Choose the support level that's right for your team.";
 
 const plans = [
   {
@@ -17,11 +26,11 @@ const plans = [
       "Community support",
       "GitHub issues",
       "Regular updates",
-      "All features included"
+      "All features included",
     ],
     cta: "Get Started",
     href: "https://github.com/kriasoft/react-starter-kit",
-    variant: "outline" as const
+    variant: "outline" as const,
   },
   {
     name: "Professional",
@@ -35,11 +44,11 @@ const plans = [
       "Private Discord channel",
       "Code review sessions",
       "Architecture consultation",
-      "Custom deployment help"
+      "Custom deployment help",
     ],
     cta: "Contact Sales",
     href: "mailto:hello@kriasoft.com?subject=React Starter Kit Professional",
-    variant: "default" as const
+    variant: "default" as const,
   },
   {
     name: "Enterprise",
@@ -52,12 +61,12 @@ const plans = [
       "Custom integrations",
       "Training workshops",
       "Dedicated support team",
-      "White-label options"
+      "White-label options",
     ],
     cta: "Contact Us",
     href: "mailto:hello@kriasoft.com?subject=React Starter Kit Enterprise",
-    variant: "outline" as const
-  }
+    variant: "outline" as const,
+  },
 ];
 ---
 
@@ -77,7 +86,9 @@ const plans = [
     <!-- Pricing Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
       {plans.map((plan) => (
-        <Card className={plan.popular ? "border-primary shadow-lg relative" : ""}>
+        <Card
+          className={plan.popular ? "border-primary shadow-lg relative" : ""}
+        >
           {plan.popular && (
             <div class="absolute -top-3 left-1/2 -translate-x-1/2">
               <span class="bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full">
@@ -99,16 +110,16 @@ const plans = [
             <ul class="space-y-3 mb-6">
               {plan.features.map((feature) => (
                 <li class="flex items-start">
-                  <svg 
-                    class="h-5 w-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" 
-                    fill="none" 
-                    stroke="currentColor" 
+                  <svg
+                    class="h-5 w-5 text-green-500 mr-2 mt-0.5 flex-shrink-0"
+                    fill="none"
+                    stroke="currentColor"
                     viewBox="0 0 24 24"
                   >
-                    <path 
-                      stroke-linecap="round" 
-                      stroke-linejoin="round" 
-                      stroke-width="2" 
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
@@ -116,16 +127,8 @@ const plans = [
                 </li>
               ))}
             </ul>
-            <Button
-              variant={plan.variant}
-              className="w-full"
-              asChild
-            >
-              <a 
-                href={plan.href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            <Button variant={plan.variant} className="w-full" asChild>
+              <a href={plan.href} target="_blank" rel="noopener noreferrer">
                 {plan.cta}
               </a>
             </Button>
@@ -147,8 +150,9 @@ const plans = [
           </CardHeader>
           <CardContent>
             <p class="text-sm text-muted-foreground">
-              Yes! React Starter Kit is completely free and open source under the MIT license.
-              You can use it for personal or commercial projects without any restrictions.
+              Yes! React Starter Kit is completely free and open source under
+              the MIT license. You can use it for personal or commercial
+              projects without any restrictions.
             </p>
           </CardContent>
         </Card>
@@ -159,8 +163,9 @@ const plans = [
           </CardHeader>
           <CardContent>
             <p class="text-sm text-muted-foreground">
-              Professional and Enterprise support includes direct access to our team for
-              technical questions, code reviews, and deployment assistance.
+              Professional and Enterprise support includes direct access to our
+              team for technical questions, code reviews, and deployment
+              assistance.
             </p>
           </CardContent>
         </Card>
@@ -171,8 +176,8 @@ const plans = [
           </CardHeader>
           <CardContent>
             <p class="text-sm text-muted-foreground">
-              Absolutely! You can start with the open source version and upgrade to
-              Professional or Enterprise support whenever you need it.
+              Absolutely! You can start with the open source version and upgrade
+              to Professional or Enterprise support whenever you need it.
             </p>
           </CardContent>
         </Card>
@@ -183,8 +188,9 @@ const plans = [
           </CardHeader>
           <CardContent>
             <p class="text-sm text-muted-foreground">
-              Yes, our Enterprise plan includes custom development and integration services.
-              Contact us to discuss your specific requirements.
+              Yes, our Enterprise plan includes custom development and
+              integration services. Contact us to discuss your specific
+              requirements.
             </p>
           </CardContent>
         </Card>

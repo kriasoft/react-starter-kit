@@ -10,27 +10,27 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "typecheck": "tsc --noEmit --runExternalCode",
     "deploy": "wrangler deploy --env-file ../../.env --env-file ../../.env.local",
     "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
   },
   "dependencies": {
-    "@astrojs/react": "^6.0.5",
+    "@astrojs/react": "^7.1.10",
     "@repo/ui": "workspace:*",
-    "astro": "^7.3.2",
-    "hono": "^4.13.7",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "astro": "^7.5.2",
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@cloudflare/workers-types": "^5.20260911.1",
+    "@astrojs/ts-content-mapper": "^0.2.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@repo/typescript-config": "workspace:*",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "tailwindcss": "^4.3.3",
-    "typescript": "npm:@typescript/typescript6@~6.0.2",
-    "wrangler": "^4.131.0"
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.1.2",
+    "wrangler": "^4.176.0"
   }
 }

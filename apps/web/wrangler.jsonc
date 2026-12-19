@@ -5,7 +5,7 @@
   // Edge router that receives all traffic and routes to api/app via service bindings.
   "name": "example-web",
   "main": "./worker.ts",
-  "compatibility_date": "2026-08-08",
+  "compatibility_date": "2026-12-16",
   "workers_dev": false,
   "observability": { "enabled": true },
 

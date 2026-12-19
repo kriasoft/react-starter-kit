@@ -34,20 +34,20 @@
     "@paralleldrive/cuid2": "^3.3.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite": "^0.6.3",
     "@repo/typescript-config": "workspace:*",
-    "@types/bun": "^1.4.2",
-    "@types/node": "^26.2.0",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "better-auth": "^1.7.4",
-    "dotenv": "^17.4.2",
-    "drizzle-kit": "^0.31.10",
-    "drizzle-orm": "^0.45.2",
+    "better-auth": "^1.7.31",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
-    "typescript": "~7.0.2",
-    "vitest": "~5.0.0"
+    "typescript": "~7.1.2",
+    "vitest": "~5.1.2"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.4"
   }
 }

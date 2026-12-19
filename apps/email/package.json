@@ -21,15 +21,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.1.0",
-    "react": "^19.3.0"
+    "react": "^19.3.1",
+    "react-email": "^6.11.21"
   },
   "devDependencies": {
-    "@react-email/ui": "^6.9.5",
+    "@react-email/ui": "^6.11.21",
     "@repo/typescript-config": "workspace:*",
-    "@types/react": "^19.3.0",
-    "react-email": "^6.9.5",
-    "typescript": "~7.0.2"
+    "@types/react": "^19.3.4",
+    "typescript": "~7.1.2"
   }
 }
