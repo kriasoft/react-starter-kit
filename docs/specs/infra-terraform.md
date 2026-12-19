@@ -40,7 +40,7 @@ Version constraints live in env roots; the module declares `source` only. Lock f
 
 ## Hyperdrive
 
-One configuration per environment, named `<slug>-<env>` and bound as `HYPERDRIVE` in `apps/api/`. `caching.disabled` is set explicitly because Cloudflare caches by default. See [ADR-008](/adr/008-no-hyperdrive-query-cache).
+One configuration per environment, named `<slug>-<env>` and bound as `HYPERDRIVE` in `apps/api/`. `caching.disabled` is set explicitly because Cloudflare caches by default and does not invalidate on write.
 
 `origin_connection_limit` is a soft maximum – Cloudflare may briefly exceed it. It defaults to 20, inside Cloudflare's Workers Free ceiling so the starter works on any plan. Both env roots expose it so it can be raised per deployment.
 

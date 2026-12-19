@@ -38,7 +38,7 @@ resource "cloudflare_hyperdrive_config" "database" {
   origin_connection_limit = var.origin_connection_limit
 
   # Cloudflare caches query results unless told not to, and a write does not
-  # invalidate them. See docs/adr/008-no-hyperdrive-query-cache.md.
+  # invalidate them, so session and role checks could read stale rows.
   caching = {
     disabled = true
   }

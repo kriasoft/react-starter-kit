@@ -7,7 +7,7 @@ Use this checklist when changing authentication, authorization, data access, or 
 - The browser uses one public origin. The web worker forwards API requests over a service binding, so the default deployment needs no CORS policy.
 - Better Auth validates its own requests against `APP_ORIGIN`; sessions use HTTP-only cookies.
 - `protectedProcedure` rejects requests without both a session and user.
-- Hyperdrive's query cache is [turned off](/adr/008-no-hyperdrive-query-cache), so session, membership, and billing checks read current rows.
+- Hyperdrive's query cache is [turned off](/database/#connection-architecture), so session, membership, and billing checks read current rows.
 - API responses pass through Hono's `secureHeaders()` middleware. Static web assets have a CSP and other headers in `apps/web/public/_headers`.
 - Wrangler requires `BETTER_AUTH_SECRET` and `RESEND_API_KEY` before a deployed API version is accepted. Optional integrations validate complete credential sets at their feature boundary.
 - CI runs formatting, linting, type checking, tests, builds, and Terraform validation. Application deployment remains disabled in the starter kit until credentials are configured.

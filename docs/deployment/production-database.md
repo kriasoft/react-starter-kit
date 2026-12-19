@@ -12,7 +12,7 @@ The connection string format: `postgresql://user:pass@host/dbname?sslmode=requir
 
 ## Hyperdrive Configuration
 
-Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare/` splits the connection string into the fields Hyperdrive stores, and creates one configuration per environment, with query caching [turned off](/adr/008-no-hyperdrive-query-cache):
+Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare/` splits the connection string into the fields Hyperdrive stores, and creates one configuration per environment, with query caching [turned off](/database/#connection-architecture):
 
 ```bash
 # Provision Hyperdrive for staging

@@ -19,7 +19,7 @@ Schema files are organized by domain – one file per entity group (e.g., `user.
 
 ## Connection Architecture
 
-The API worker connects to Neon through the `HYPERDRIVE` binding. Hyperdrive pools the connections, but its query cache is [turned off](/adr/008-no-hyperdrive-query-cache), so every read is current.
+The API worker connects to Neon through the `HYPERDRIVE` binding. Hyperdrive pools the connections. Its query cache is turned off: it isn't invalidated on write, so a session or role check could read a stale row. Cache in TanStack Query instead, or with `Cache-Control` on public responses.
 
 The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Auth uses the same one:
 

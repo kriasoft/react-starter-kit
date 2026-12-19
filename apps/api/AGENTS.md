@@ -7,7 +7,7 @@
 
 ## Database
 
-- `db` is the only client, and Hyperdrive's query cache is off, so every read is current. Do not add a cached client; see `docs/adr/008-no-hyperdrive-query-cache.md`.
+- `db` is the only client, and Hyperdrive's query cache is off. Do not add a cached client: the cache is not invalidated on write, so an auth, permission or billing check could read a stale row.
 - `max: 1` connection per client, so a request's queries run one at a time, even under `Promise.all`.
 - Locally, `dev.ts` points the Hyperdrive binding at `DATABASE_URL` and shares one client between all requests.
 - Inside a `db.transaction()` callback, query only through `tx`. With `max: 1`, awaiting `db` there waits forever for the connection the transaction holds, and locally that hangs the whole API.
