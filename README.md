@@ -2,7 +2,7 @@
 
 # React Starter Kit
 
-<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant"><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f?logo=openai&logoColor=white" height="20"></a> <a href="https://gemini.google.com/gem/1IXFElQ2UvvZY86iL6uZLeoC-r8mp-OB-?usp=sharing"><img src="https://img.shields.io/badge/Ask_Gemini-8E75B2?logo=googlegemini&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
+<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit."><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f" height="20"></a> <a href="https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit."><img src="https://img.shields.io/badge/Ask_Claude-D97757?logo=claude&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
 
 </div>
 
@@ -30,7 +30,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 | **Marketing** | [Astro](https://astro.build/) |
 | **Backend** | [Hono](https://hono.dev/), [tRPC](https://trpc.io/), [Better Auth](https://www.better-auth.com/), [Stripe](https://stripe.com/) |
 | **Database** | [Drizzle ORM](https://orm.drizzle.team/), [Neon PostgreSQL](https://get.neon.com/HD157BR) |
-| **Toolchain** | [Bun](https://bun.sh/), [TypeScript](https://www.typescriptlang.org/) 7.1, [Vite](https://vitejs.dev/), [Vitest](https://vitest.dev/), [Oxlint](https://oxc.rs/docs/guide/usage/linter), [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) |
+| **Toolchain** | [Bun](https://bun.sh/), [TypeScript](https://www.typescriptlang.org/) 7.1, [Vite](https://vite.dev/), [Vitest](https://vitest.dev/), [Oxlint](https://oxc.rs/docs/guide/usage/linter), [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) |
 
 ## Monorepo Architecture
 
@@ -57,7 +57,7 @@ Each app deploys independently to Cloudflare Workers. The web worker routes `/ap
 - [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
 - [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - [VS Code](https://code.visualstudio.com/) with our [recommended extensions](.vscode/extensions.json)
-- [React Developer Tools](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi?hl=en) browser extension (recommended)
+- [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) browser extension (recommended)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
 
 ## Quick Start
@@ -200,15 +200,15 @@ CI runs the same script, so a release from your machine and one from GitHub Acti
 
 **[Documentation](https://reactstarter.com/)** covers auth, database, billing, deployment, and more.
 
-Our AI assistant is trained on this codebase – ask it anything on [ChatGPT](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant) or [Gemini](https://gemini.google.com/gem/1IXFElQ2UvvZY86iL6uZLeoC-r8mp-OB-?usp=sharing). Try these questions:
+You can also ask [ChatGPT](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit.) or [Claude](https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit.). These questions open in ChatGPT with a link to the relevant docs page:
 
-- [How do I add a new tRPC endpoint?](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=How%20do%20I%20add%20a%20new%20tRPC%20endpoint%3F)
-- [Help me create a database table](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=Help%20me%20create%20a%20database%20table)
-- [How does authentication work?](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=How%20does%20authentication%20work%3F)
-- [Explain the project structure](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=Explain%20the%20project%20structure)
-- [How do I deploy to Cloudflare?](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=How%20do%20I%20deploy%20to%20Cloudflare%3F)
-- [Add a new page with routing](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=Add%20a%20new%20page%20with%20routing)
-- [How do I send emails?](https://chatgpt.com/g/g-69564f0a23088191846aa4072bd9397d-react-starter-kit-assistant?prompt=How%20do%20I%20send%20emails%3F)
+- [How do I add a new tRPC endpoint?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-procedure%20and%20explain%20how%20to%20add%20a%20new%20tRPC%20endpoint%20in%20React%20Starter%20Kit.)
+- [Help me create a database table](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-table%20and%20help%20me%20create%20a%20database%20table%20in%20React%20Starter%20Kit.)
+- [How does authentication work?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fauth%2F%20and%20explain%20how%20authentication%20works%20in%20React%20Starter%20Kit.)
+- [Explain the project structure](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2Fproject-structure%20and%20explain%20the%20project%20structure%20of%20React%20Starter%20Kit.)
+- [How do I deploy to Cloudflare?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fdeployment%2F%20and%20explain%20how%20to%20deploy%20to%20Cloudflare%20in%20React%20Starter%20Kit.)
+- [Add a new page with routing](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-page%20and%20help%20me%20add%20a%20new%20page%20with%20routing%20in%20React%20Starter%20Kit.)
+- [How do I send emails?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Femail%20and%20explain%20how%20to%20send%20emails%20in%20React%20Starter%20Kit.)
 
 ## Contributing
 
@@ -220,4 +220,4 @@ Copyright © 2014-present Kriasoft. This source code is licensed under the MIT l
 
 ---
 
-<sup>Made with ♥ by Konstantin Tarkus ([@koistya](https://twitter.com/koistya), [blog](https://medium.com/@koistya)) and [contributors](https://github.com/kriasoft/react-starter-kit/graphs/contributors).</sup>
+<sup>Made with ♥ by Konstantin Tarkus ([@koistya](https://x.com/koistya), [blog](https://medium.com/@koistya)) and [contributors](https://github.com/kriasoft/react-starter-kit/graphs/contributors).</sup>
