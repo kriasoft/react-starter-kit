@@ -81,7 +81,7 @@ If a procedure grows past what those two cover, reach for a batching library suc
 
 ## Transactions
 
-Inside a `db.transaction()` callback, query only through `tx`. The client has a single connection, which the transaction holds, so awaiting `ctx.db` there waits 10 seconds, then throws `timeout exceeded when trying to connect` and rolls the transaction back.
+Inside a `db.transaction()` callback, query only through `tx`. The client has a single connection, which the transaction holds, so awaiting `ctx.db` there fails with `timeout exceeded when trying to connect` and rolls the transaction back.
 
 ## Access Control
 
