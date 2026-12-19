@@ -82,13 +82,13 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 
 ## Environment Targeting
 
-Database scripts select the environment through the `ENVIRONMENT` variable (falls back to `NODE_ENV`). There are three: `dev`, `staging` and `production`. Development cascades through env files, first value wins, and an exported value beats both:
+Database commands target development. Only the `:staging` and `:production` variants select another environment, by setting `DATABASE_ENV`; `ENVIRONMENT` and `NODE_ENV` have no effect. Development cascades through env files, first value wins, and an exported value beats both:
 
 ```
 .env.local  →  .env
 ```
 
-Without a suffix, `db:migrate` and `db:seed` ignore `ENVIRONMENT` and `NODE_ENV` and target development. `db:migrate` also creates the database if it is missing and local; a hosted one must already exist.
+`bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
 

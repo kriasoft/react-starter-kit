@@ -10,8 +10,8 @@
  *   bun scripts/export.ts -- --inserts       # Pass pg_dump flags directly
  *
  * Environment:
- *   ENVIRONMENT=staging bun scripts/export.ts
- *   ENVIRONMENT=production bun scripts/export.ts
+ *   DATABASE_ENV=staging bun scripts/export.ts
+ *   DATABASE_ENV=production bun scripts/export.ts
  *
  * REQUIREMENTS:
  * - DATABASE_URL environment variable must be set and valid PostgreSQL connection string
@@ -84,7 +84,9 @@ pgDumpArgs.push(...passThrough);
 
 // Generate filename based on options with high precision timestamp
 const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-const envSuffix = process.env.ENVIRONMENT ? `-${process.env.ENVIRONMENT}` : "";
+const envSuffix = process.env.DATABASE_ENV
+  ? `-${process.env.DATABASE_ENV}`
+  : "";
 const typeSuffix = dataOnly ? "-data" : includeData ? "-full" : "-schema";
 const tableSuffix = table ? `-${table}` : "";
 
