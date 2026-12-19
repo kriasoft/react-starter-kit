@@ -101,4 +101,16 @@ app.use(async (c, next) => {
 
 app.route("/", api);
 
-export default app;
+// Exit on failure: `bun --watch` would keep waiting for a file change, and the
+// app would proxy to whichever server holds the port.
+try {
+  const { port } = new URL(process.env.API_ORIGIN ?? "");
+  if (!port) throw new Error("API_ORIGIN must include a port.");
+  // Not `localhost`: on Linux that lets two servers share a port, one on ::1
+  // and one on 127.0.0.1, so a second checkout would not notice the conflict.
+  const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: app.fetch });
+  console.log(`Started development server: ${server.url.origin}`);
+} catch (error) {
+  console.error(error);
+  process.exit(1);
+}

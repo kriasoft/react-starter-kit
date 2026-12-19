@@ -7,7 +7,7 @@ Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs o
 ## Development
 
 ```bash
-bun api:dev       # Start dev server (http://localhost:8787)
+bun api:dev       # Start dev server (http://127.0.0.1:8787)
 bun api:build     # Build for production
 bun api:deploy    # Deploy to Cloudflare Workers
 ```

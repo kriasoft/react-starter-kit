@@ -76,6 +76,10 @@ export default defineProject(({ mode }) => {
     ],
 
     server: {
+      // Fail when the port is taken: on the next free one, the app would not be
+      // at APP_ORIGIN. A deployed origin has no port, so the default applies.
+      port: Number(new URL(env.APP_ORIGIN).port) || undefined,
+      strictPort: true,
       proxy: {
         // Proxy API requests to the backend server during development
         "/api": {

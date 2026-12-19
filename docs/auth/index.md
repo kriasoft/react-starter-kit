@@ -85,6 +85,8 @@ The `account` model is renamed to `identity` to better describe its purpose – 
 account: { modelName: "identity" },
 ```
 
+When `APP_ORIGIN` has a port, as in local development, Better Auth's cookie names start with `better-auth-<port>` instead of `better-auth`. Browsers share cookies across ports, so two local projects would otherwise sign each other out.
+
 ### ID Generation
 
 All auth tables use prefixed CUID2 IDs generated at the application level:

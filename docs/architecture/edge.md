@@ -154,6 +154,8 @@ Applying it outputs `hyperdrive_id`, which you paste into the matching environme
 | web     | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
+These are the defaults; each port comes from a [URL in `.env.local`](/getting-started/environment-variables#application).
+
 The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
 
 ::: tip

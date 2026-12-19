@@ -125,7 +125,9 @@ bun api:dev  # API server
 | -------------- | ----------------------- |
 | React app      | <http://localhost:5173> |
 | Marketing site | <http://localhost:4321> |
-| API server     | <http://localhost:8787> |
+| API server     | <http://127.0.0.1:8787> |
+
+If a port is taken, its server fails to start. [Change the port](https://reactstarter.com/getting-started/environment-variables#application) in `.env.local`.
 
 To sign in, open the React app, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal (`OTP code for …`). With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
 
