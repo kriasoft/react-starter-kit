@@ -40,17 +40,6 @@ const localEnvKeys = Object.keys(envSchema.shape).filter(
   (key) => !SPECIAL_ENV_KEYS.has(key),
 );
 
-const app = new Hono<AppContext>();
-
-// Error and 404 handlers (must be on top-level app)
-app.onError(errorHandler);
-app.notFound(notFoundHandler);
-
-// Standard middleware
-app.use(secureHeaders());
-app.use(requestId());
-app.use(logger());
-
 // Point both Hyperdrive bindings at `DATABASE_URL`, so the API and the `db:*`
 // commands share a database. Validated here because Wrangler rejects a URL with
 // any of these parts missing, in errors that never mention `DATABASE_URL`.
@@ -77,6 +66,17 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // idles out. `worker.ts` can't do this: Workers forbids sharing I/O objects
 // across requests. Doubles as `dbCached`, since local Hyperdrive has no cache.
 const db = createDb(cf.env.HYPERDRIVE_UNCACHED);
+
+const app = new Hono<AppContext>();
+
+// Error and 404 handlers (must be on top-level app)
+app.onError(errorHandler);
+app.notFound(notFoundHandler);
+
+// Standard middleware
+app.use(secureHeaders());
+app.use(requestId());
+app.use(logger());
 
 app.use(async (c, next) => {
   // Prefer local .env values for the remaining schema fields, falling back to
