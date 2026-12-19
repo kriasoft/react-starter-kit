@@ -47,36 +47,14 @@ Worker naming convention: `<project>-<worker>-<env>`. Production omits the envir
 
 ## Hyperdrive
 
-[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) provides connection pooling between Workers and Neon PostgreSQL. The API worker declares one binding per environment:
+[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools connections between the API worker and Neon PostgreSQL. Like service bindings, `hyperdrive` is non-inheritable, so each environment declares its own:
 
 ```jsonc
 // apps/api/wrangler.jsonc
 "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }]
 ```
 
-Each environment has its own Hyperdrive ID pointing to the corresponding Neon database branch. Query caching is turned off; see [ADR-008](/adr/008-no-hyperdrive-query-cache).
-
-The connection code in `apps/api/lib/db.ts`:
-
-```ts
-import { schema } from "@repo/db";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-
-export function createDb(hyperdrive: Hyperdrive) {
-  const client = postgres(hyperdrive.connectionString, {
-    max: 1,
-    connect_timeout: 10,
-    idle_timeout: 20,
-    max_lifetime: 60 * 30,
-    transform: { undefined: null },
-    onnotice: () => {}, // Suppress PostgreSQL NOTICE messages
-  });
-  return drizzle(client, { schema, casing: "snake_case" });
-}
-```
-
-With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+Each ID points to that environment's database. See [Production Database](/deployment/production-database#hyperdrive-configuration) to create one, and [Connection Architecture](/database/#connection-architecture) for the client built on it.
 
 ## Static Assets
 
@@ -180,6 +158,6 @@ The deployed service-binding topology is not reproduced locally. Vite proxies `/
 
 ::: tip
 
-Email templates must be built before starting the API dev server. The `bun dev` script handles this automatically by running `bun email:build` first.
+Email templates must be built before starting the API dev server. `bun dev` handles this: the API's `predev` script builds them.
 
 :::

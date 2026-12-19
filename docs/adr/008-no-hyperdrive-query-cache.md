@@ -27,4 +27,4 @@
 ## Links
 
 - Code/Docs: `apps/api/lib/db.ts`, `infra/modules/cloudflare/main.tf`, [Query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)
-- Related ADRs: [ADR-002](/adr/002-terraform-wrangler-boundary), which counts two Hyperdrive configurations per environment; there is now one
+- Related ADRs: [ADR-002](/adr/002-terraform-wrangler-boundary)

@@ -33,6 +33,8 @@ export function createDb(hyperdrive: Hyperdrive) {
 }
 ```
 
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+
 ::: info
 
 In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive binding and connects straight to Postgres, without Hyperdrive's pooling. All requests share one client.

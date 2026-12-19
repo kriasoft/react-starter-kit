@@ -14,7 +14,7 @@
 - Use a `cloud` block against HCP Terraform, with the host, organization and workspace committed in each root – `app.terraform.io` plus placeholder organization and workspace names that adopters replace with their own. A fork that has not renamed them cannot initialize against its own HCP setup, so it touches nothing by accident.
 - Commit the coordinates rather than passing `TF_WORKSPACE`. Terraform refuses to run when `TF_WORKSPACE` disagrees with `workspaces.name`, and consults `TF_CLOUD_HOSTNAME` only when `hostname` is omitted, so ambient shell state cannot retarget a root at another environment's state or another Terraform host. That covers commands an output `precondition` never could: `output`, `import` and the `state` subcommands do not evaluate output preconditions, whatever else they read.
 - Use Remote execution mode, with the Cloudflare token and Terraform inputs held as workspace variables. A remote run receives `TF_VAR_*` from the caller but no other environment variables, so the provider credential can only come from the workspace; CI needs exactly one secret (`TF_API_TOKEN`). Inputs such as `database_url` are defaults a caller can still override per run.
-- Ship one backend, not a choice of several. At two environments and four resources, options cost more than they give.
+- Ship one backend, not a choice of several. At two environments and a handful of resources, options cost more than they give.
 
 ## Alternatives (brief)
 
