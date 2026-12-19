@@ -4,9 +4,17 @@ outline: [2, 3]
 
 # Social Providers
 
-Google OAuth ships wired up but **off** until you supply credentials. The flow redirects users to Google's consent screen, then back to your app where Better Auth creates or links the account.
+Google OAuth ships wired up but **off** until you supply credentials – except in local development, where sign-in goes through Mockatoo, a hosted mock provider ([see below](#local-development-without-credentials)). The flow redirects users to Google's consent screen, then back to your app where Better Auth creates or links the account.
 
-Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` together or not at all. With neither, the provider stays disabled and the sign-in form hides its button; with only one, `createAuth` throws naming the missing variable, because a half-configured provider is a mistake rather than a choice.
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` together or not at all. With neither, staging and production keep the provider disabled and the sign-in form hides its button, while local development uses the Mockatoo mock ([see below](#local-development-without-credentials)); with only one, `createAuth` throws naming the missing variable, because a half-configured provider is a mistake rather than a choice.
+
+## Local Development Without Credentials
+
+With both Google variables unset, local development (`ENVIRONMENT=development`) signs in with Google through [Mockatoo](https://mockatoo.globalunderdog.com), a free hosted mock OAuth provider, via its [Better Auth connector](https://github.com/mockatoo/connectors/tree/main/packages/connect-better-auth). The connector replaces the `google` provider's endpoints, so `signIn.social({ provider: "google" })` and the `/api/auth/callback/google` route work unchanged, and the sign-in form still renders the Google button.
+
+To sign in, create a free test account at [app.mockatoo.globalunderdog.com](https://app.mockatoo.globalunderdog.com) and use its email and password on the mock's login page. Staging and production never see the mock: they keep Google off until both real credentials are set, and credentials in `.env.local` take precedence over it.
+
+The API tests cover the mock: a short test always checks that sign-in redirects to Mockatoo, and a full round-trip test signing in with a real Mockatoo account runs only when `MOCKATOO_TEST_EMAIL` and `MOCKATOO_TEST_PASSWORD` are set – CI skips it on pull requests from forks, which receive no secrets.
 
 ## Server Configuration
 

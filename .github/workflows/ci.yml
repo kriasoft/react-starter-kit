@@ -98,7 +98,16 @@ jobs:
       # on TypeScript 6 – see ADR-004 and apps/web/package.json.
       - run: bun --filter @repo/web check
 
-      - run: bun run test -- --run
+      # Pull requests from forks get no secrets, so there the full Mockatoo
+      # Google sign-in test skips itself and CI stays green without them.
+      - run: |
+          if [[ -z "${MOCKATOO_TEST_EMAIL:-}" ]]; then
+            echo "::notice::MOCKATOO_TEST_EMAIL and MOCKATOO_TEST_PASSWORD are not set, so the full Google sign-in test is skipped."
+          fi
+          bun run test -- --run
+        env:
+          MOCKATOO_TEST_EMAIL: ${{ secrets.MOCKATOO_TEST_EMAIL }}
+          MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
 
       # The API build targets the container image (apps/api/Dockerfile) –
       # Wrangler bundles `worker.ts` from source – so it runs here as a compile

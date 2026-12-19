@@ -1,5 +1,6 @@
 import { passkey } from "@better-auth/passkey";
 import { stripe } from "@better-auth/stripe";
+import { mockGoogle } from "@mockatoo/connect-better-auth";
 import {
   schema as Db,
   generateAuthId,
@@ -69,14 +70,30 @@ function googleProvider(env: AuthEnv) {
 }
 
 /**
+ * True when Google sign-in should go through Mockatoo, the hosted mock OAuth
+ * provider. A fresh clone can then sign in with Google without creating a
+ * Google Cloud OAuth client. Staging and production never use it, and real
+ * credentials in `.env.local` take precedence over the mock.
+ */
+function usesMockGoogle(env: AuthEnv) {
+  return (
+    env.ENVIRONMENT === "development" &&
+    !env.GOOGLE_CLIENT_ID &&
+    !env.GOOGLE_CLIENT_SECRET
+  );
+}
+
+/**
  * Social provider names this deployment can actually complete a sign-in with.
  *
  * Read by the SPA so it renders only buttons that work. Derived from the same
- * call that configures Better Auth, so the button and the provider cannot
+ * helpers that configure Better Auth, so the button and the provider cannot
  * disagree – a separate flag would eventually drift from the credentials.
  */
 export function configuredSocialProviders(env: AuthEnv): string[] {
-  return Object.keys(googleProvider(env));
+  const google =
+    usesMockGoogle(env) || Object.keys(googleProvider(env)).length > 0;
+  return google ? ["google"] : [];
 }
 
 /**
@@ -257,6 +274,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         expiresIn: 300, // 5 minutes
         allowedAttempts: 3,
       }),
+      ...(usesMockGoogle(env) ? [mockGoogle()] : []),
       ...stripePlugin(db, env),
     ],
 
