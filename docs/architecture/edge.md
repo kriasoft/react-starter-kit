@@ -71,8 +71,8 @@ import { schema } from "@repo/db";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-export function createDb(db: Hyperdrive) {
-  const client = postgres(db.connectionString, {
+export function createDb(hyperdrive: Hyperdrive) {
+  const client = postgres(hyperdrive.connectionString, {
     max: 1, // Two clients per request share the connection budget
     connect_timeout: 10,
     idle_timeout: 20,

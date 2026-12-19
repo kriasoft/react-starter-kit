@@ -12,10 +12,10 @@ import postgres from "postgres";
 /**
  * Creates a database client using Drizzle ORM and Cloudflare Hyperdrive.
  *
- * @param db - Cloudflare Hyperdrive binding providing connection string
+ * @param hyperdrive - Binding that provides the connection string
  */
-export function createDb(db: Hyperdrive) {
-  const client = postgres(db.connectionString, {
+export function createDb(hyperdrive: Hyperdrive) {
+  const client = postgres(hyperdrive.connectionString, {
     // `worker.ts` builds two clients per request (cached + uncached), and Workers
     // caps concurrent external connections. One apiece stays well inside that.
     max: 1,
@@ -34,5 +34,3 @@ export function createDb(db: Hyperdrive) {
 
   return drizzle(client, { schema, casing: "snake_case" });
 }
-
-export { schema as Db };
