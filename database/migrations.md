@@ -39,7 +39,13 @@ bun db:studio
 | `bun db:migrate:<env>` | Applies pending migrations to named DB | Staging and production |
 | `bun db:push` | Syncs schema directly, no migration files | Local development, rapid prototyping |
 
-`push` is faster during development since it skips migration file generation. Switch to `migrate` when you need reproducible, reviewable changes.
+Use `push` only for a disposable prototyping database. It is faster because it skips migration file generation, but it records nothing in the migration history.
+
+::: warning
+
+Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Recreate the local database first.
+
+:::
 
 ## Targeting Environments
 

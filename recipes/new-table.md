@@ -68,7 +68,7 @@ export * from "./project"; // [!code ++]
 
 ```bash
 bun db:generate    # Creates a new SQL migration file in db/migrations/
-bun db:push        # Applies it to your local database
+bun db:migrate     # Applies it to your local database
 ```
 
 Review the generated SQL in `db/migrations/` before applying to staging or production.

@@ -164,6 +164,8 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
 
+An identity is keyed on `(providerId, accountId)`, enforced by the `identity_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. The account ID alone is not the key: one person can hold the same subject identifier at two providers.
+
 ::: warning
 
 Authentication tables follow [Better Auth's schema requirements](https://www.better-auth.com/docs/concepts/database). When adding columns, register them in the auth config's `additionalFields` to ensure proper data handling.

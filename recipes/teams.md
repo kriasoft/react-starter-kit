@@ -163,7 +163,7 @@ export const auth = createAuthClient({
 
 ```bash
 bun db:generate
-bun db:push
+bun db:migrate
 ```
 
 ## 5. Use the teams API

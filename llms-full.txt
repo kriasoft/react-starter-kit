@@ -16,7 +16,7 @@ React Starter Kit is a production-ready monorepo for building SaaS web applicati
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | [Bun](https://bun.sh) 1.3+, TypeScript 6.0, ESM |
+| Runtime | [Bun](https://bun.sh) 1.4+, TypeScript 7.0, ESM |
 | Frontend | [React](https://react.dev) 19, [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), [Jotai](https://jotai.org), [Tailwind CSS](https://tailwindcss.com) v4 |
 | UI | [shadcn/ui](https://ui.shadcn.com) (new-york style) |
 | Backend | [Hono](https://hono.dev), [tRPC](https://trpc.io) 11 |
@@ -25,7 +25,7 @@ React Starter Kit is a production-ready monorepo for building SaaS web applicati
 | Database | [Neon](https://neon.tech) PostgreSQL, [Drizzle ORM](https://orm.drizzle.team) |
 | Email | [React Email](https://react.email), [Resend](https://resend.com) |
 | Deployment | [Cloudflare Workers](https://developers.cloudflare.com/workers/), Terraform |
-| Testing | [Vitest](https://vitest.dev) 4, Happy DOM, [PGlite](https://pglite.dev) |
+| Testing | [Vitest](https://vitest.dev) 5, Happy DOM, [PGlite](https://pglite.dev) |
 
 ## What's Included
 
@@ -56,15 +56,20 @@ url: /getting-started/quick-start.md
 ```bash
 git clone -o seed -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
-cd my-app && bun install && bun dev
+cd my-app && bun install
+cp .env .env.local
+bun db:migrate && bun dev
 ```
+
+This assumes PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 :::
 
 ## Prerequisites
 
-* **[Bun](https://bun.sh)** 1.3.0 or later
-* A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account (free tier works)
+* **[Bun](https://bun.sh)** 1.4.0 or later
+* **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
+* A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
 ::: info
 
@@ -122,6 +127,30 @@ Treat upstream migrations and changes to live-data semantics as decisions, not r
 
 :::
 
+## Set Up the Database
+
+Copy the committed defaults to `.env.local`, which is gitignored and overrides `.env`:
+
+```bash
+cp .env .env.local
+```
+
+The defaults expect PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+
+```bash
+docker run -d --name example-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
+```
+
+To use a different database, change all three connection strings in `.env.local`: `DATABASE_URL` for the `db:*` commands, and both `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variables for the API. For Neon, use the unpooled connection string. See [Environment Variables](./environment-variables.md#database).
+
+Then create the tables:
+
+```bash
+bun db:migrate
+bun db:seed  # optional sample data
+```
+
 ## Start the Dev Server
 
 ```bash
@@ -145,6 +174,16 @@ bun web:dev     # Marketing site only
 bun email:dev   # Email template preview at http://localhost:3001
 ```
 
+## Sign In
+
+Open `http://localhost:5173`, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal:
+
+```txt
+OTP code for you@example.com: 482901
+```
+
+With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
+
 ## Explore the Stack
 
 * **App** at `http://localhost:5173` – your React app with TanStack Router
@@ -164,14 +203,15 @@ bun email:dev   # Email template preview at http://localhost:3001
 ```bash
 bun dev          # Start all services concurrently
 bun run test --run  # Run tests once (drop --run to watch)
-bun lint         # ESLint with cache
+bun lint         # Oxlint
+bun run format:check # Oxfmt (bun run format writes)
 bun typecheck    # TypeScript type checking (tsc --build)
 bun run build    # Production build for all deployable workspaces
 ```
 
 ::: info
 
-After modifying tRPC routes, types update automatically – no manual sync needed. After editing `db/schema/`, run `bun db:generate` then `bun db:push` to apply changes.
+After modifying tRPC routes, types update automatically – no manual sync needed. After editing `db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.
 
 :::
 
@@ -979,7 +1019,7 @@ Server state is managed with [TanStack Query](https://tanstack.com/query/latest)
 `apps/app/lib/trpc.ts` exports one thing – the tRPC client:
 
 ```tsx
-import { trpcClient } from "@/lib/trpc";
+import { trpcClient } from "#lib/trpc";
 ```
 
 It sends requests to `/api/trpc` with batched HTTP transport and includes credentials for cookie-based auth. A logger link is added in development.
@@ -1098,7 +1138,7 @@ export function useCreateProject() {
 The component picks the hook and reads its state:
 
 ```tsx
-import { useCreateProject } from "@/lib/queries/project";
+import { useCreateProject } from "#lib/queries/project";
 
 function CreateProjectButton() {
   const createProject = useCreateProject();
@@ -1172,7 +1212,7 @@ There are two homes for components, and the split matters:
 | What | shadcn/ui primitives – `Button`, `Card` | Product parts – `AuthForm`, `UserMenu` |
 | Knows about | React, Radix, and styling utilities | Routes, queries, session, product rules |
 | Maintained by | The shadcn CLI (`bun ui:add`) | You |
-| Imported from | `@repo/ui` | `@/components/...` |
+| Imported from | `@repo/ui` | `#components/...` |
 
 A component belongs in `packages/ui` only if it would still make sense in a different app. Anything that reaches for a route, a query, or the session belongs in `apps/app/components`.
 
@@ -1197,7 +1237,7 @@ Postprocessing strips the `"use client"` directive, regenerates `index.ts`, and 
 
 ::: warning
 
-Review what the CLI generates. `bun ui:update` overwrites files in place, so local edits are lost – check `git diff` before committing. Postprocessing is mechanical; it does not touch component APIs. Registry output isn't uniform either: some components still emit `Context.Provider` and `useContext`, which this project's ESLint config rejects in favour of the React 19 forms (`<Context>` and `use()`).
+Review what the CLI generates. `bun ui:update` overwrites files in place, so local edits are lost – check `git diff` before committing. Postprocessing is mechanical; it does not touch component APIs. Registry output isn't uniform either: some components still emit `Context.Provider` and `useContext`, which should be converted to the React 19 forms (`<Context>` and `use()`). No lint rule catches this, so it is a review step.
 
 :::
 
@@ -1209,7 +1249,7 @@ packages/ui/
 │   ├── button.tsx
 │   ├── card.tsx
 │   └── ...
-├── hooks/
+├── hooks/                # Created by the CLI the first time a component needs one
 ├── lib/
 │   └── utils.ts          # cn() utility
 ├── scripts/              # ui:add / ui:update and their postprocessing
@@ -1230,7 +1270,7 @@ Imports inside the package use Node subpath imports – `#lib/utils` for `cn`, `
 }
 ```
 
-and mirrored by the `components.json` aliases, so the shadcn CLI generates them natively. Unlike a `@/` alias, they resolve against `packages/ui` itself no matter which workspace imports the component, so the package needs no cooperation from the app consuming it. This requires `moduleResolution: "bundler"`, which the shared TypeScript preset already sets.
+and mirrored by the `components.json` aliases, so the shadcn CLI generates them natively. `apps/app` uses the same `#` convention for its own files. The difference that matters here is scope: a subpath import resolves against the package that declares it, so a `packages/ui` component keeps working no matter which workspace imports it. This requires `moduleResolution: "bundler"`, which the shared TypeScript preset already sets.
 
 Components and `cn` are re-exported from the package root, so apps import from a single place:
 
@@ -1336,7 +1376,7 @@ Dark mode uses a custom Tailwind variant keyed on the `dark` class:
 `apps/app/lib/theme.tsx` owns that class. The user picks a `preference` – `light`, `dark`, or `system` – and the app renders the resolved `theme`, which is only ever `light` or `dark`:
 
 ```tsx
-import { useTheme } from "@/lib/theme";
+import { useTheme } from "#lib/theme";
 
 function ThemeButton() {
   const { theme, preference, setPreference } = useTheme();
@@ -1416,7 +1456,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below comes from [Add a tRPC Procedure](/recipes/new-procedure) – no tRPC mutation ships in the starter, so build it first:
 
 ```tsx
-import { useCreateProject } from "@/lib/queries/project";
+import { useCreateProject } from "#lib/queries/project";
 import { Button, Input, Label } from "@repo/ui";
 import { useId, useState } from "react";
 
@@ -2415,6 +2455,12 @@ emailOTP({
 
 OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
 
+::: warning Unverified accounts lose their password
+
+Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
+
+:::
+
 ### Email Delivery
 
 OTP emails are sent via [React Email](https://react.email/) templates rendered to HTML + plain text, delivered through [Resend](https://resend.com/):
@@ -2442,7 +2488,7 @@ export async function sendOTP(env, { email, otp, type }) {
 
 ::: tip
 
-During local development, OTP codes are also logged to the terminal for convenience. The send callback still awaits Resend, so configure a valid API key even when you read the code from the terminal.
+During local development, OTP codes are also logged to the terminal, so you can sign in without a valid Resend API key. The email is still attempted; Better Auth logs the delivery error and the code stays valid.
 
 :::
 
@@ -3237,6 +3283,30 @@ In development, Wrangler's `getPlatformProxy()` emulates the Hyperdrive bindings
 
 :::
 
+## Database Roles
+
+The starter connects with one role, which is fine locally and worth splitting before production. Two roles per environment, with different jobs:
+
+| Role | Used by | Privileges |
+| --- | --- | --- |
+| the database owner | Drizzle Kit (`DATABASE_URL`) | Owns every table; applies migrations |
+| `app_{environment}` | Hyperdrive, so every Worker query | `SELECT`/`INSERT`/`UPDATE`/`DELETE` only |
+
+The app role holds no DDL privileges – it cannot create, alter or drop anything, temporary tables included – so the schema only ever changes through a migration run with the owner credential. A SQL-injection bug that reaches the database can still read and write rows, but it cannot drop a table or add one to hide in.
+
+`CONNECT` is revoked from `PUBLIC` on the database as well. Postgres grants it to everyone by default, so on a Neon project holding both environments a leaked staging credential could otherwise open the production database.
+
+`db/scripts/grant-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
+
+```bash
+psql "$DATABASE_URL" -f db/scripts/grant-app-role.sql \
+  -v role=app_staging -v password='...'
+```
+
+Run it as the owner: `ALTER DEFAULT PRIVILEGES` binds to whoever runs it, so any other runner leaves the next migration's tables unreachable by the app. The script checks that rather than trusting it, because Postgres answers a `REVOKE` the caller is not entitled to make with a warning and a successful exit – the wrong runner would otherwise report a role that looks provisioned with none of the boundary around it. It also refuses a role name that already exists with privileges of its own, since it only ever grants.
+
+The app connection string is what Hyperdrive gets – see [Production Database](/deployment/production-database) – while `DATABASE_URL` keeps the owner credential for migrations.
+
 ## Commands
 
 Run from the repo root. Some take a `:staging` or `:production` suffix to target another environment – see [Environment Targeting](#environment-targeting) for which, and why the rest do not.
@@ -3272,6 +3342,14 @@ Not every command has `:staging` and `:production` variants, by design:
 | `db:push` | No | Syncs schema without a migration file – prototyping only, never deployed |
 
 The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` connection string.
+
+`db:push` is enforced local, not merely documented as local. `db/scripts/guard-push.ts` resolves the same `DATABASE_URL` the command would use and refuses any host outside loopback, because `push` infers a schema change and applies it in place – against a database holding real rows that is a migration nobody reviewed, and it will drop a column, and its data, to make the shapes agree. The committed `.env` points at `localhost`, but the moment `.env.local` carries a hosted branch the dangerous thing becomes the easy thing.
+
+```bash
+ALLOW_REMOTE_DB_PUSH=1 bun db:push
+```
+
+That is the deliberate way past it, for a remote database that is genuinely disposable. Reaching for it by habit means it has stopped being a control.
 
 There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string – and `ENVIRONMENT=test` fails loudly rather than falling through to whichever database `.env.local` points at.
 
@@ -3469,6 +3547,8 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | `identity` | `schema/user.ts` | OAuth credentials and email/password (Better Auth's `account` table, [renamed](/auth/#identity-table-rename)) |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
+
+An identity is keyed on `(providerId, accountId)`, enforced by the `identity_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. The account ID alone is not the key: one person can hold the same subject identifier at two providers.
 
 ::: warning
 
@@ -3673,7 +3753,13 @@ bun db:studio
 | `bun db:migrate:<env>` | Applies pending migrations to named DB | Staging and production |
 | `bun db:push` | Syncs schema directly, no migration files | Local development, rapid prototyping |
 
-`push` is faster during development since it skips migration file generation. Switch to `migrate` when you need reproducible, reviewable changes.
+Use `push` only for a disposable prototyping database. It is faster because it skips migration file generation, but it records nothing in the migration history.
+
+::: warning
+
+Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Recreate the local database first.
+
+:::
 
 ## Targeting Environments
 
@@ -4427,7 +4513,7 @@ In development, `sendOTP()` also prints the code to the terminal for convenience
 OTP code for user@example.com: 482901
 ```
 
-A valid `RESEND_API_KEY` is still required – the console output supplements the email, it doesn't replace it.
+The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fails and the error is logged, but the printed code works. Set a real key to test delivery.
 
 ## Adding a Template
 
@@ -4555,11 +4641,16 @@ bun run test --project @repo/api   # API tests only
 bun run test --project @repo/app   # Frontend tests only
 bun run test --project @repo/db    # Schema tests only
 bun run test billing               # Filter by filename
+bun run coverage                   # Coverage report (single run)
 ```
+
+Coverage uses the [V8 provider](https://vitest.dev/guide/coverage), printing a table and writing HTML to gitignored `coverage/`. The totals count every source file matched by `coverage.include`, not only the ones a test imported, so an untested module pulls the number down instead of disappearing from it.
 
 ::: warning
 
 Use `bun run test`, not `bun test`. The latter invokes Bun's test runner instead of the root Vitest script, so it ignores the Happy DOM environment and `vitest.setup.ts`; DOM-dependent frontend tests fail with `document is not defined`. The `bun api:test` and `bun app:test` shorthands are safe because both names resolve to package scripts.
+
+The script itself is `bun --bun vitest` – still Vitest, with `--bun` only choosing the faster runtime to run it on. `bun run coverage` is the exception and runs on Node, because merging v8 coverage for this suite overflows Bun's stack.
 
 Only the root, `apps/api`, `apps/app` and `db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
 
@@ -4935,12 +5026,12 @@ Stop unless every command succeeded and `whoami` reports the account you meant. 
 # Point of no return
 bun db:migrate:production
 
-bun api:deploy --env=""
-bun app:deploy --env=""
-bun web:deploy --env=""
+bun deploy:production --skip-build
 ```
 
-The order matters for the same reason it does in CI: migrations run against workers that are still the old ones, so a schema change has to be [additive](/deployment/ci-cd#release-order) until the new workers are live.
+`bun deploy:{staging,production}` is the same script CI runs, so a release from a laptop and one from Actions cannot disagree about the order or about which environment they hit. It maps production to Wrangler's empty `--env` itself and refuses any name that is not `staging` or `production`, which is the part worth not retyping: an empty `--env` is production, so a value that goes missing deploys it. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.
+
+The order matters for the same reason it does in CI: migrations run against workers that are still the old ones, so a schema change has to be [additive](/deployment/ci-cd#release-order) until the new workers are live. Deploying one worker at a time is not atomic – a failure partway leaves some workers new and some old, which the same additive rule is what makes survivable.
 
 ## Section Pages
 
@@ -5071,18 +5162,22 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the app cannot 
 Email templates must compile before the API worker bundles them. The root build script lets Bun order that workspace dependency while independent builds can run in parallel:
 
 ```bash
-# Build every deployable workspace
-bun run build          # Build all deployable workspaces
+# Build and deploy all three workers, in order
+bun deploy:staging
+bun deploy:production
 
-# Deploy each worker
+# Skip the build and deploy what is already in dist/
+bun deploy:staging --skip-build
+```
+
+`scripts/deploy.ts` builds, checks each `dist/` exists, then deploys `api` → `app` → `web`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
+
+The per-worker scripts stay for the cases the release path does not cover – redeploying one worker after a config change, or a dry run:
+
+```bash
+bun run build
 bun api:deploy --env=""
-bun app:deploy --env=""
-bun web:deploy --env=""
-
-# Or deploy to a specific environment
-bun wrangler deploy --config apps/api/wrangler.jsonc --env staging
-bun wrangler deploy --config apps/app/wrangler.jsonc --env staging
-bun wrangler deploy --config apps/web/wrangler.jsonc --env staging
+bun wrangler deploy --config apps/web/wrangler.jsonc --env staging --dry-run
 ```
 
 ## Custom Domain
@@ -5151,6 +5246,8 @@ bun infra:staging apply
 Terraform sets both values explicitly rather than inheriting them, so the window above is the reviewable source – see [Infrastructure](/specs/infra-terraform). A cached result can therefore be 75 seconds old, and a write never invalidates it: read-after-write, session, and permission checks belong on `HYPERDRIVE_UNCACHED`.
 
 Give Hyperdrive Neon's **unpooled** connection string – the host without `-pooler`. Hyperdrive is itself the pool; Neon's runs in transaction mode, which breaks the prepared statements Hyperdrive caches on, and adds a second layer competing for the same connection budget. Both configurations open up to `origin_connection_limit` connections each, so the database must allow at least twice that.
+
+Use the [least-privilege app role](/database/#database-roles) in that string, not the owner. Hyperdrive holds the credential every Worker query runs under, and the app has no reason to be able to alter the schema; migrations keep the owner credential in `DATABASE_URL`.
 
 Then copy the IDs into `apps/api/wrangler.jsonc` for the matching environment:
 
@@ -5223,7 +5320,7 @@ steps:
   - run: bun install --frozen-lockfile
 
   # Formatting and linting run for every trigger
-  - run: bun prettier --check .
+  - run: bun run format:check
   - run: bun lint
 
   # Terraform fmt + validate for both roots, without credentials or state
@@ -5305,7 +5402,7 @@ The bundle check is `wrangler deploy --dry-run`, which compiles each worker agai
 
 That is authentication, not authorization: `whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
 
-Both Wrangler steps derive their `--env` argument independently rather than passing one along, because the two environments are not spelled alike and the failure is silent:
+The preflight derives its `--env` argument itself rather than taking one from the deploy step, because the two environments are not spelled alike and the failure is silent:
 
 ```bash
 # Production is the top-level config, selected with an empty environment;
@@ -5317,7 +5414,9 @@ else
 fi
 ```
 
-Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it.
+Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it. The deploy step gets the same guarantee from the other side – it runs `bun scripts/deploy.ts "$DEPLOY_ENV" --skip-build`, and that script rejects anything other than `staging` or `production` before it maps production to the empty `--env`. A lost value fails the run rather than reaching Wrangler as a blank environment.
+
+Calling the script instead of three inline `wrangler deploy` lines is what makes `bun deploy:production` from a laptop and a release from Actions the same release: same order, same environment mapping, one place to change either. `--skip-build` because the artifact restored above is the build CI already verified.
 
 The migration step writes the secret to a file rather than exporting it:
 
@@ -5417,7 +5516,7 @@ If you do use two accounts, move `CLOUDFLARE_ACCOUNT_ID` from a repository varia
 
 ::: warning
 
-Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: run migrations and the `*:deploy` scripts from a trusted machine instead.
+Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: run `bun db:migrate:production` and `bun deploy:production` from a trusted machine instead. That is the same script this workflow calls, so a hand-run release still deploys in the same order.
 
 :::
 
@@ -5688,7 +5787,7 @@ import { Link } from "@tanstack/react-router";
 Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](/recipes/new-procedure), which builds both the procedure and the module:
 
 ```tsx
-import { useProjectList } from "@/lib/queries/project";
+import { useProjectList } from "#lib/queries/project";
 
 function Projects() {
   const { data, isPending, error } = useProjectList();
@@ -5897,7 +5996,7 @@ export function useCreateProject() {
 Use in a component:
 
 ```tsx
-import { useProjectList } from "@/lib/queries/project";
+import { useProjectList } from "#lib/queries/project";
 
 function ProjectList() {
   const { data, isPending, error } = useProjectList();
@@ -5920,7 +6019,7 @@ function ProjectList() {
 The module owns the invalidation, so the component only picks a hook:
 
 ```tsx
-import { useCreateProject } from "@/lib/queries/project";
+import { useCreateProject } from "#lib/queries/project";
 
 function CreateProjectButton() {
   const createProject = useCreateProject();
@@ -6014,7 +6113,7 @@ export * from "./project"; // [!code ++]
 
 ```bash
 bun db:generate    # Creates a new SQL migration file in db/migrations/
-bun db:push        # Applies it to your local database
+bun db:migrate     # Applies it to your local database
 ```
 
 Review the generated SQL in `db/migrations/` before applying to staging or production.
@@ -6253,7 +6352,7 @@ export const auth = createAuthClient({
 
 ```bash
 bun db:generate
-bun db:push
+bun db:migrate
 ```
 
 ## 5. Use the teams API
@@ -6792,7 +6891,7 @@ const appRouter = router({
 
 ```tsx
 import { isUploadContentType } from "@repo/core";
-import { trpcClient } from "@/lib/trpc";
+import { trpcClient } from "#lib/trpc";
 
 async function uploadFile(file: File) {
   // `File.type` is an unvalidated `string` – and empty when the browser cannot
@@ -6983,7 +7082,8 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 * \[ ] Set `RESEND_EMAIL_FROM` to a sender on a verified domain. The default `onboarding@resend.dev` cannot deliver OTPs to normal users.
 * \[ ] Set Google credentials together, Stripe's four required values together, and leave unused optional integrations unset.
 * \[ ] Confirm `APP_ORIGIN`, Google callback URLs, Stripe webhook URLs, and service-binding targets all use the intended environment.
-* \[ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`; do not use `db:push` outside local development.
+* \[ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`. `db:push` already refuses a non-local database, so treat reaching for `ALLOW_REMOTE_DB_PUSH=1` as the exception it is.
+* \[ ] Give Hyperdrive a [least-privilege database role](/database/#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `db/scripts/grant-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
 * \[ ] Publish the legal pages your product needs. `BaseTemplate.tsx` already links `/privacy` and `/unsubscribe` from every email footer; neither exists in the starter. The auth form ships no terms notice for the same reason – add one once the documents are real.
 
 ### Edge controls
@@ -7006,7 +7106,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 Run the repository checks before deployment:
 
 ```bash
-bun prettier --check .
+bun run format:check
 bun lint
 bun typecheck
 bun run test -- --run
@@ -7450,6 +7550,169 @@ url: /adr/003-hcp-terraform-state.md
 
 * Code/Docs: `infra/README.md`, `infra/envs/*/main.tf`, [Infrastructure spec](/specs/infra-terraform)
 * Related ADRs: [ADR-002](/adr/002-terraform-wrangler-boundary)
+
+---
+
+---
+url: /adr/004-typescript-7-native-compiler.md
+---
+# ADR-004 TypeScript 7 everywhere, except `astro check`
+
+**Status:** Accepted
+
+**Date:** 2026-09-11 **Tags:** typescript, toolchain, build
+
+## Problem
+
+* TypeScript 7 is the native compiler. At this migration a cold root `tsc --build` went from 6.5-8s to 1.5-2.5s, which changes what a pre-commit hook and a CI job can afford to run.
+* The `typescript` package's main export is now a version stub, and the replacement `typescript/unstable/*` API has a different shape. Anything that does `require("typescript")` breaks – here, `typescript-eslint` and `@astrojs/check`. `tsserver` is gone in favour of an LSP server (`tsc --lsp`).
+* Removed outright: `baseUrl`, `downlevelIteration`, `target: es5`, `moduleResolution: node10` and `classic`. `strict` is now on by default.
+
+## Decision
+
+* Every workspace compiles with TypeScript 7. The root `tsc --build` walks the project-reference graph and is the single source of type-checking truth; per-workspace `typecheck` scripts are a convenience that runs the same compiler.
+* `apps/web` is the one exception. It declares `"typescript": "npm:@typescript/typescript6@~6.0.2"`, which pins the `typescript` that `@astrojs/check` resolves through its peer dependency to 6.x, keeping `astro check` – the only thing that type-checks `.astro` templates – working.
+* The split is narrow and visible: `apps/web/worker.ts` is still compiled by TypeScript 7 from the root build, and `apps/web` has no `typecheck` script of its own, so no file is checked by two compilers writing the same `.tsbuildinfo`.
+* Editors move with it. `typescript.tsdk` configured VS Code's built-in extension, which loads `tsserver.js` – a file TypeScript 7 does not ship. `.vscode/` now recommends `TypeScriptTeam.native-preview` and points `js/ts.tsdk.path` at the same workspace install.
+* ESLint is replaced by Oxlint rather than pinned to TypeScript 6; see [ADR-005](/adr/005-oxlint-oxfmt).
+
+## Alternatives (brief)
+
+* **Stay on TypeScript 6 until the 7.1 API lands** – keeps one compiler, but defers a migration that has to happen anyway.
+* **Drop `astro check`** – removes the pin, and the only type checking `.astro` templates get. Four of the five `.astro` files are pages that import shared UI.
+* **Run `@astrojs/language-server` directly with a TypeScript 6 path** – `@astrojs/check` only hard-codes `require.resolve("typescript")`; the underlying API takes a path. It works, but trades a one-line dependency alias for a wrapper script to maintain.
+
+## Impact
+
+* Positive: a full type-check is fast enough to run on every commit. The removed options and stricter defaults were already satisfied here.
+* Negative/Risks: two TypeScript versions are installed, and `apps/web` resolves the older one – worth remembering when a type behaves differently in `astro check` than in `bun typecheck`. The pin goes once Astro supports the 7.1 API ([withastro/roadmap#1321](https://github.com/withastro/roadmap/discussions/1321)).
+* The one source change TypeScript 7 forced: a Hono `.on()` handler returning `c.json(...)` on one branch and a `Promise<Response>` on the other no longer matches an overload; `async` collapses the union.
+
+## Links
+
+* Code/Docs: `packages/typescript-config/`, `apps/web/package.json`, [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
+* Related ADRs: [ADR-005](/adr/005-oxlint-oxfmt)
+
+---
+
+---
+url: /adr/005-oxlint-oxfmt.md
+---
+# ADR-005 Oxlint and Oxfmt replace ESLint and Prettier
+
+**Status:** Accepted
+
+**Date:** 2026-09-11 **Tags:** toolchain, linting, formatting
+
+## Problem
+
+* `typescript-eslint` reads TypeScript's programmatic API, which TypeScript 7 replaced with an incompatible one ([ADR-004](/adr/004-typescript-7-native-compiler)). ESLint does not start on this repository: `ts-api-utils` throws reading `ts.TypeFlags.Intrinsic`. Keeping it means pinning the whole lint step to TypeScript 6.
+* ESLint and Prettier were also the slowest checks in the repository.
+
+## Decision
+
+* Oxlint (`.oxlintrc.json`) replaces ESLint and Oxfmt (`.oxfmtrc.json`) replaces Prettier. Both are fast enough here to run over the whole tree at any time.
+* `lint-staged` stays, for its semantics rather than its speed: Git commits the index, so a hook that reads the working tree would judge a partially staged file by edits that are not being committed. Both commands pass `--no-error-on-unmatched-pattern`, or a commit whose staged files are all ignored or unsupported exits non-zero with nothing to check.
+* Oxlint enables the `correctness` category and adds four rules from outside it: `react/rules-of-hooks`, because a violation is a bug rather than a preference; `typescript/no-explicit-any` and `typescript/ban-ts-comment`, the two rules that hold the line `AGENTS.md` draws on precise types; and `typescript/no-require-imports`, because every workspace is `"type": "module"` and a `require()` is a break with the module system. Two baseline rules are customised: `react/react-in-jsx-scope` is off for the automatic JSX runtime, and `no-unused-vars` allows a leading `_` and the object-rest omission idiom.
+* Coverage is deliberately narrower than the ESLint stack, not a port of it. Oxlint sorts rules by category, not by what an ESLint preset contained, so rules from `js.configs.recommended`, `typescript-eslint/recommended` and `@eslint-react/recommended-typescript` that fall outside `correctness` are off unless listed above. A starter kit owes downstream projects a predictable baseline they can widen.
+* Oxfmt preserves the formatting contract the repository already had, so the switch produced no formatting diff; `.oxfmtrc.json` holds only the departures from Oxfmt defaults, each with its reason. It honours `// prettier-ignore`; the repository writes `// oxfmt-ignore`.
+
+## Alternatives (brief)
+
+* **Keep ESLint on TypeScript 6 via an alias** – pins the linter to the compiler the project is leaving, and keeps the slow path.
+* **Biome** – one binary for both jobs, but not a Prettier drop-in. Oxfmt reproduced Prettier's output here exactly, which settled it.
+* **Formatter only, no linter** – `tsc` catches most of what `correctness` catches, but not the React rules, and one of those found a ref written during render in this very migration.
+
+## Impact
+
+* Positive: the whole ESLint and Prettier dependency stack is gone. Oxfmt covers `.ts`, `.tsx`, `.json`, `.jsonc`, `.md`, `.yml` and `.css`.
+* Negative/Risks: `@eslint-react`'s `no-context-provider`, `no-use-context` and `web-api-no-leaked-*` rules have no Oxlint equivalent – `<Context.Provider>` and `useContext` in shadcn CLI output are now a review step (`packages/ui/AGENTS.md`), and an effect that leaks a listener, interval or observer is no longer flagged. TypeScript rules Oxlint files under `suspicious` or `restriction`, such as `no-namespace`, are off. ESLint plugins do not port.
+* `.astro` is the weak spot: `astro check` types it, Oxlint sees only the frontmatter and cannot tell what the template consumes, the Astro extension formats it in the editor (`.vscode/settings.json` routes `[astro]` to it), and no repository command formats or lints its markup. Five files do not justify another tool.
+* Oxfmt shares Prettier's blind spot for VitePress `:::` containers – a line adjacent to the opening marker is folded into it – so the rule in `AGENTS.md` still applies.
+
+## Links
+
+* Code/Docs: `.oxlintrc.json`, `.oxfmtrc.json`, `.husky/pre-commit`, [Oxc](https://oxc.rs/)
+* Related ADRs: [ADR-004](/adr/004-typescript-7-native-compiler), [ADR-007](/adr/007-oxfmt-sorts-imports)
+
+---
+
+---
+url: /adr/006-subpath-imports.md
+---
+# ADR-006 Internal imports use the `#` subpath convention
+
+**Status:** Accepted
+
+**Date:** 2026-09-11 **Tags:** typescript, modules, conventions
+
+## Problem
+
+* `packages/ui` addressed its own files with Node subpath imports (`#lib/utils`), while `apps/app` and `apps/web` used a `@/` alias that only exists inside a `tsconfig`. Two conventions for the same idea.
+* The shared preset also mapped `@/*` to `apps/web/*` for every workspace, so a `@/` import from `apps/app` that missed the app's own `paths` would silently resolve into the marketing site.
+
+## Decision
+
+* `apps/app`, `apps/web` and `packages/ui` address their own files with `#`-prefixed subpath imports declared in `package.json` `imports`. The two apps use `"#*": "./*"`; `packages/ui` keeps its per-directory patterns, which the shadcn CLI mirrors through `components.json`. `apps/api`, `db`, `packages/core` and `scripts` use relative imports and are unchanged.
+* `apps/app` also declares `"#*": ["./*"]` in its `tsconfig` `paths`. The duplication is not accidental: Rolldown resolves an `imports` target by probing for `.ts`/`.tsx`, while TypeScript requires the target to name an existing file and never probes. Neither accepts the other's form – TypeScript honours an array of fallback targets and Rolldown takes only the first – so no plain string or array satisfies both. `apps/web` needs only the `imports` entry, because its `.astro` and `.css` specifiers already carry their extension.
+* Extensionless `#lib/…` specifiers therefore depend on a bundler. Native Node does not probe extensions for an `imports` target, so `apps/app` code is not runnable under bare `node` – it is a browser bundle, and its tests run through Vite. The workspaces that run directly on Bun or Node use relative imports.
+* The repository-wide `@/*` mapping is removed from `packages/typescript-config/base.jsonc`.
+
+## Alternatives (brief)
+
+* **Keep `@/`** – works, but it is a tsconfig fiction with no meaning to any runtime. `#` is a real module-resolution feature that Node, Bun, Vite, Rolldown and TypeScript all implement, declared where the rest of the package's module contract already lives.
+* **`"#/*": "./*"`, matching the literal `#/lib/...` spelling** – Node accepts it; Bun does not resolve it at all. `#lib/...` works everywhere.
+* **Per-directory patterns in `apps/app`, as in `packages/ui`** – needs the extension in the target, and `components/` and `lib/` each hold a mix of `.ts` and `.tsx`, plus two `index` barrels.
+* **A conditional `imports` map**, routing TypeScript through the `types` condition and everything else through `default` – removes the second declaration, and it works: `tsc --build`, the Vite build and the test suite all pass with the `tsconfig` entry deleted. Not adopted because the `types` branch has to enumerate every extension and barrel shape the app uses (`./*.ts`, `./*.tsx`, `./*/index.ts`, `./*/index.tsx`), so it needs editing whenever the layout grows. The pair of one-line mappings does not.
+
+## Impact
+
+* Positive: one convention across the repository, declared in `package.json` next to the rest of each package's module contract. A copied component cannot resolve into the wrong workspace.
+* Negative/Risks: `apps/app` declares the same mapping in two files, which will drift if only one is edited – `tsconfig.json` carries the comment explaining the pair, since `package.json` cannot. An extensionless `#` specifier is bundler-only, so this convention does not suit a workspace that runs directly on Node.
+
+## Links
+
+* Code/Docs: `apps/app/package.json`, `apps/app/tsconfig.json`, `packages/ui/package.json`, [Node subpath imports](https://nodejs.org/api/packages.html#subpath-imports)
+* Related ADRs: [ADR-004](/adr/004-typescript-7-native-compiler)
+
+---
+
+---
+url: /adr/007-oxfmt-sorts-imports.md
+---
+# ADR-007 Oxfmt owns import order
+
+**Status:** Accepted
+
+**Date:** 2026-09-12 **Tags:** toolchain, formatting, conventions
+
+## Problem
+
+* Import order was owned by `"source.organizeImports": "explicit"` in `.vscode/settings.json`: applied per developer, only to files someone opened in VS Code, and never checked in CI. The result was real inconsistency, not a style preference – `apps/api/lib/app.ts` was sorted because someone edited it, while `packages/ui/components/button.tsx` had `react` out of order because it is shadcn CLI output nobody touched.
+
+## Decision
+
+* `sortImports` in `.oxfmtrc.json` sorts imports, with defaults and nothing else. Oxfmt already formats every file it owns in `bun run format`, checks them in CI, and checks the staged ones on commit, so import order costs no new dependency and no extra pass ([ADR-005](/adr/005-oxlint-oxfmt)).
+* The VS Code code action is removed. `editor.defaultFormatter` is already `oxc.oxc-vscode`, so format-on-save keeps sorting.
+* `internalPattern` is left at its default (`["~/", "@/", "#"]`), which puts `@repo/*` with the externals and `#*` in a group of its own. That distinction is the one [ADR-006](/adr/006-subpath-imports) draws: `@repo/ui` is another package, `#lib/…` is this package's own file.
+* `sortSideEffects` is left off, its default. `db/scripts/seed.ts` imports `../drizzle.config` last to load environment variables before anything reads `DATABASE_URL`; sorting side-effect imports would move it.
+
+## Alternatives (brief)
+
+* **Keep the editor code action** – it is the problem: unenforced, and applied only to files a developer happens to open.
+* **A lint rule** – Oxlint ships no `import/order`, so this means a second tool reporting what the formatter can already fix.
+* **A wider `internalPattern`** – it matches literal prefixes, not globs, so `["@repo/"]` puts workspace packages in the same group as `#*` and loses the package-versus-own-file distinction above.
+
+## Impact
+
+* Positive: import order is deterministic, identical for every developer, and enforced by `bun run format:check`. The one-time reflow touched 74 files.
+* Negative/Risks: `source.organizeImports` also deleted unused imports on save, which Oxfmt does not do. `no-unused-vars` in `.oxlintrc.json` still fails CI on one, so nothing slips through – it surfaces at commit or CI time rather than silently on save, and the diff shows what was removed.
+* A tree-wide reflow conflicts with anything in flight. Import order carries no local identity, so a fork resolving it can take upstream's ordering wholesale.
+
+## Links
+
+* Code/Docs: `.oxfmtrc.json`, `.vscode/settings.json`, `AGENTS.md`, [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
+* Related ADRs: [ADR-005](/adr/005-oxlint-oxfmt), [ADR-006](/adr/006-subpath-imports)
 
 ---
 
