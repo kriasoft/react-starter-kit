@@ -129,7 +129,7 @@ infra/
     └── production/
 ```
 
-Each environment gets one Hyperdrive configuration:
+Each root calls the module with its own values:
 
 ```hcl
 module "edge" {

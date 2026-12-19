@@ -6,7 +6,7 @@
 
 ## Problem
 
-- The API exposed two clients over two Hyperdrive configurations: `ctx.db`, uncached, and `ctx.dbCached`, served from Hyperdrive's query cache. Every query became a choice between them, and the wrong one for a membership or billing check was an authorization hole: Hyperdrive does not invalidate on write, so a row could be up to 75 seconds old.
+- The API exposed two clients over two Hyperdrive configurations: `ctx.db`, uncached, and `ctx.dbCached`, served from Hyperdrive's query cache. Every query had to choose, and using the cached client for a membership or billing check was an authorization hole: Hyperdrive does not invalidate on write, so a row could be up to 75 seconds old.
 - Nothing used `ctx.dbCached`, and by Cloudflare's documentation it would not have cached anything: Hyperdrive [skips queries sent without prepared statements](https://developers.cloudflare.com/hyperdrive/observability/troubleshooting/#uncached-queries), and Drizzle's `postgres-js` driver sends every query through `sql.unsafe()`, which disables them.
 
 ## Decision
@@ -21,7 +21,7 @@
 
 ## Impact
 
-- Positive: reads are always current, and application code no longer depends on a Cloudflare feature.
+- Positive: reads are always current, and procedures no longer make a Cloudflare-specific caching choice.
 - Negative/Risks: repeated reads always reach Postgres. Cache where the data can be invalidated or is public anyway: TanStack Query in the app, `Cache-Control` on public responses. Revisit only for a measured hot query that tolerates staleness.
 
 ## Links

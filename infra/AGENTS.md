@@ -10,7 +10,7 @@ Terraform for the durable Cloudflare resources the Workers consume. [`README.md`
 - The two roots stay structurally parallel: same provider constraints, same module interface, same variable and output names. A structural change to one belongs in the other.
 - Their _values_ may differ on purpose. Enabling an optional resource in staging before production is a supported rollout, not drift – see the [file uploads recipe](../docs/recipes/file-uploads.md). Do not copy an environment-specific value across unless the change is meant for both.
 - Resource logic lives in `modules/cloudflare`. Each root holds its environment identity, provider and `cloud` configuration, root variables and outputs, and the module call.
-- Resource values follow `{project_slug}-{environment}[-role]`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`, so everything in the Cloudflare account that belongs to the project shares one prefix.
+- Resource values follow `{project_slug}-{environment}[-role]`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`, so a project's Workers and resources share one prefix.
 - Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.database`); module names describe the role (`module.edge`).
 
 ## Variables and Outputs
