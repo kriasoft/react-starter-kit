@@ -26,6 +26,20 @@ updates:
         # Allow security updates to be created separately
         applies-to: version-updates
 
+  # The API image pins its Bun version; see apps/api/Dockerfile.
+  - package-ecosystem: "docker"
+    directory: "/apps/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
   # Workflows pin actions to commit SHAs. Pins do not expire on their own, so
   # this is what stops them ageing into unpatched versions: Dependabot rewrites
   # the SHA and the trailing `# vX.Y.Z` comment together.

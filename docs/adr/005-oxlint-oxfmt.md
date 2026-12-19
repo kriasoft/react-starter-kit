@@ -25,9 +25,9 @@
 
 ## Impact
 
-- Positive: the whole ESLint and Prettier dependency stack is gone. Oxfmt covers `.ts`, `.tsx`, `.json`, `.jsonc`, `.md`, `.yml` and `.css`.
+- Positive: the whole ESLint and Prettier dependency stack is gone. Oxfmt covers `.ts`, `.tsx`, `.astro`, `.json`, `.jsonc`, `.md`, `.yml` and `.css`.
 - Negative/Risks: `@eslint-react`'s `no-context-provider`, `no-use-context` and `web-api-no-leaked-*` rules have no Oxlint equivalent – `<Context.Provider>` and `useContext` in shadcn CLI output are now a review step (`packages/ui/AGENTS.md`), and an effect that leaks a listener, interval or observer is no longer flagged. TypeScript rules Oxlint files under `suspicious` or `restriction`, such as `no-namespace`, are off. ESLint plugins do not port.
-- `.astro` is the weak spot: `astro check` types it, Oxlint sees only the frontmatter and cannot tell what the template consumes, the Astro extension formats it in the editor (`.vscode/settings.json` routes `[astro]` to it), and no repository command formats or lints its markup. Five files do not justify another tool.
+- `.astro` is linted only in part: `tsc` types it ([ADR-004](/adr/004-typescript-7-native-compiler)) and Oxfmt formats it, but Oxlint sees only the frontmatter and cannot tell what the template consumes.
 - Oxfmt shares Prettier's blind spot for VitePress `:::` containers – a line adjacent to the opening marker is folded into it – so the rule in `AGENTS.md` still applies.
 
 ## Links

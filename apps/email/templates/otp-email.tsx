@@ -1,4 +1,4 @@
-import { Heading, Section, Text } from "@react-email/components";
+import { Heading, Section, Text } from "react-email";
 
 import { BaseTemplate, colors } from "../components/BaseTemplate";
 

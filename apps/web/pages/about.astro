@@ -1,9 +1,19 @@
 ---
-import BaseLayout from '#layouts/BaseLayout.astro';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Separator } from '@repo/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Separator,
+} from "@repo/ui";
+
+import BaseLayout from "#layouts/BaseLayout.astro";
 
 const title = "About - React Starter Kit";
-const description = "Learn about React Starter Kit, a production-ready full-stack web application template built with modern technologies.";
+const description =
+  "Learn about React Starter Kit, a production-ready full-stack web application template built with modern technologies.";
 ---
 
 <BaseLayout title={title} description={description}>
@@ -32,14 +42,13 @@ const description = "Learn about React Starter Kit, a production-ready full-stac
         <CardContent className="space-y-4">
           <p class="text-muted-foreground">
             React Starter Kit was created to bridge the gap between prototype
-            and production. We believe that developers should focus on
-            building great features, not wrestling with configuration and
-            setup.
+            and production. We believe that developers should focus on building
+            great features, not wrestling with configuration and setup.
           </p>
           <p class="text-muted-foreground">
-            Our template provides a solid foundation with best practices,
-            modern tooling, and optimized performance out of the box, so you
-            can ship your ideas faster and with confidence.
+            Our template provides a solid foundation with best practices, modern
+            tooling, and optimized performance out of the box, so you can ship
+            your ideas faster and with confidence.
           </p>
         </CardContent>
       </Card>
@@ -78,9 +87,9 @@ const description = "Learn about React Starter Kit, a production-ready full-stac
           </CardHeader>
           <CardContent>
             <p class="text-sm text-muted-foreground">
-              Built specifically for Cloudflare Workers and edge computing.
-              Your applications run closer to your users for lightning-fast
-              response times.
+              Built specifically for Cloudflare Workers and edge computing. Your
+              applications run closer to your users for lightning-fast response
+              times.
             </p>
           </CardContent>
         </Card>
@@ -136,15 +145,15 @@ const description = "Learn about React Starter Kit, a production-ready full-stac
                   features
                 </li>
                 <li>
-                  <strong>TypeScript:</strong> Type safety and better
-                  developer experience
+                  <strong>TypeScript:</strong> Type safety and better developer
+                  experience
                 </li>
                 <li>
                   <strong>Astro:</strong> Lightning-fast static site generation
                 </li>
                 <li>
-                  <strong>TanStack Router:</strong> Type-safe routing with
-                  code splitting
+                  <strong>TanStack Router:</strong> Type-safe routing with code
+                  splitting
                 </li>
                 <li>
                   <strong>ShadCN UI:</strong> Beautiful, accessible component
@@ -160,8 +169,8 @@ const description = "Learn about React Starter Kit, a production-ready full-stac
               <h3 class="font-semibold mb-4">Backend Stack</h3>
               <ul class="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <strong>Bun:</strong> Package manager, task runner, and
-                  local server runtime
+                  <strong>Bun:</strong> Package manager, task runner, and local
+                  server runtime
                 </li>
                 <li>
                   <strong>Hono:</strong> Ultra-fast web framework for edge
@@ -174,12 +183,11 @@ const description = "Learn about React Starter Kit, a production-ready full-stac
                   <strong>Better Auth:</strong> Authentication
                 </li>
                 <li>
-                  <strong>Cloudflare Workers:</strong> Serverless edge
-                  computing
+                  <strong>Cloudflare Workers:</strong> Serverless edge computing
                 </li>
                 <li>
-                  <strong>WebSockets:</strong> Typed protocol package,
-                  not yet wired into the app
+                  <strong>WebSockets:</strong> Typed protocol package, not yet
+                  wired into the app
                 </li>
               </ul>
             </div>

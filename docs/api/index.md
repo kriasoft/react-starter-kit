@@ -116,7 +116,10 @@ apps/api/
 The frontend app (`apps/app/`) calls `@trpc/client` from TanStack Query options. The tRPC client is configured in `apps/app/lib/trpc.ts`:
 
 ```ts
-export const trpcClient = createTRPCClient<AppRouter>({ links });
+export const trpcClient = createTRPCClient({
+  router: routerType<AppRouter>(),
+  links,
+});
 ```
 
 Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components:

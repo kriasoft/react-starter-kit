@@ -12,7 +12,7 @@
 
 ## Tech Stack
 
-- **Toolchain:** Bun >=1.4.0 (package manager, scripts, local API server), TypeScript 7.0 (native compiler), Oxlint + Oxfmt, ESM (`"type": "module"`)
+- **Toolchain:** Bun >=1.4.0 (package manager, scripts, local API server), TypeScript 7.1 (native compiler), Oxlint + Oxfmt, ESM (`"type": "module"`)
 - **Production runtime:** Cloudflare Workers (workerd) – not Bun. Code that ships must run on Workers APIs.
 - **Frontend:** React 19, TanStack Router, TanStack Query, Jotai, shadcn/ui (new-york), Tailwind CSS v4
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations)
@@ -29,12 +29,12 @@ bun run build                  # Build email, web, api, and app workspaces
 bun run test                   # Vitest (watch mode; --run for single run)
 bun lint                       # Oxlint
 bun run format:check           # Oxfmt (bun run format writes)
-bun typecheck                  # tsc --build (builds apps/email for its types)
+bun typecheck                  # tsc --build, .astro included (builds apps/email for its types)
 bun infra:check                # Terraform fmt + validate, no credentials or state
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
 bun deploy:{staging,production} # Build and deploy api → app → web; no migrations
 
-# Per-app: bun {web,app,api}:{dev,build,deploy}; test for app/api, check for web
+# Per-app: bun {web,app,api}:{dev,build,deploy}; test for app/api
 # Database: bun db:{push,generate,migrate,studio,seed,export}
 #   :staging / :production on migrate, studio, export; seed stops at :staging;
 #   generate is local-only, and push refuses a non-local database

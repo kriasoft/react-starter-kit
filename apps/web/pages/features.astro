@@ -1,9 +1,17 @@
 ---
-import BaseLayout from '#layouts/BaseLayout.astro';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@repo/ui";
+
+import BaseLayout from "#layouts/BaseLayout.astro";
 
 const title = "Features - React Starter Kit";
-const description = "Explore all the powerful features that make React Starter Kit the perfect foundation for your next project.";
+const description =
+  "Explore all the powerful features that make React Starter Kit the perfect foundation for your next project.";
 
 const featureCategories = [
   {
@@ -12,21 +20,23 @@ const featureCategories = [
     features: [
       {
         title: "TypeScript First",
-        description: "Full TypeScript support with strict type checking and IntelliSense"
+        description:
+          "Full TypeScript support with strict type checking and IntelliSense",
       },
       {
         title: "Hot Module Replacement",
-        description: "Instant feedback with fast refresh and state preservation"
+        description:
+          "Instant feedback with fast refresh and state preservation",
       },
       {
         title: "Monorepo Structure",
-        description: "Organized workspace management with Bun workspaces"
+        description: "Organized workspace management with Bun workspaces",
       },
       {
         title: "Code Generation",
-        description: "Automated route generation and type inference"
-      }
-    ]
+        description: "Automated route generation and type inference",
+      },
+    ],
   },
   {
     title: "Performance",
@@ -34,21 +44,23 @@ const featureCategories = [
     features: [
       {
         title: "Edge Delivery",
-        description: "Marketing pages, app assets, and API run on Cloudflare Workers"
+        description:
+          "Marketing pages, app assets, and API run on Cloudflare Workers",
       },
       {
         title: "Code Splitting",
-        description: "Automatic route-based code splitting for optimal loading"
+        description: "Automatic route-based code splitting for optimal loading",
       },
       {
         title: "Immutable Assets",
-        description: "Content-hashed bundles served with long-lived cache headers"
+        description:
+          "Content-hashed bundles served with long-lived cache headers",
       },
       {
         title: "Connection Pooling",
-        description: "Hyperdrive keeps Postgres reachable from every region"
-      }
-    ]
+        description: "Hyperdrive keeps Postgres reachable from every region",
+      },
+    ],
   },
   {
     title: "Full-Stack Capabilities",
@@ -56,21 +68,21 @@ const featureCategories = [
     features: [
       {
         title: "Type-Safe APIs",
-        description: "End-to-end type safety with tRPC"
+        description: "End-to-end type safety with tRPC",
       },
       {
         title: "Authentication",
-        description: "Built-in auth with Better Auth and session management"
+        description: "Built-in auth with Better Auth and session management",
       },
       {
         title: "Database Integration",
-        description: "PostgreSQL with Drizzle ORM and migrations"
+        description: "PostgreSQL with Drizzle ORM and migrations",
       },
       {
         title: "Real-time Ready",
-        description: "Typed WebSocket protocol package waiting to be wired up"
-      }
-    ]
+        description: "Typed WebSocket protocol package waiting to be wired up",
+      },
+    ],
   },
   {
     title: "UI & Design",
@@ -78,21 +90,21 @@ const featureCategories = [
     features: [
       {
         title: "Component Library",
-        description: "Pre-built components with ShadCN UI"
+        description: "Pre-built components with ShadCN UI",
       },
       {
         title: "Tailwind CSS v4",
-        description: "Latest Tailwind with automatic class sorting"
+        description: "Latest Tailwind with automatic class sorting",
       },
       {
         title: "Dark Mode",
-        description: "Built-in theme support with system preference detection"
+        description: "Built-in theme support with system preference detection",
       },
       {
         title: "Responsive Design",
-        description: "Mobile-first approach with adaptive layouts"
-      }
-    ]
+        description: "Mobile-first approach with adaptive layouts",
+      },
+    ],
   },
   {
     title: "Testing & Quality",
@@ -100,21 +112,21 @@ const featureCategories = [
     features: [
       {
         title: "Unit Testing",
-        description: "Vitest across the API and frontend workspaces"
+        description: "Vitest across the API and frontend workspaces",
       },
       {
         title: "Component Testing",
-        description: "React Testing Library on Happy DOM"
+        description: "React Testing Library on Happy DOM",
       },
       {
         title: "Type Checking",
-        description: "Strict TypeScript configuration"
+        description: "Strict TypeScript configuration",
       },
       {
         title: "Linting & Formatting",
-        description: "Oxlint and Oxfmt pre-configured"
-      }
-    ]
+        description: "Oxlint and Oxfmt pre-configured",
+      },
+    ],
   },
   {
     title: "Deployment & DevOps",
@@ -122,22 +134,22 @@ const featureCategories = [
     features: [
       {
         title: "CI/CD Pipeline",
-        description: "GitHub Actions workflow included"
+        description: "GitHub Actions workflow included",
       },
       {
         title: "Infrastructure as Code",
-        description: "Terraform configuration for Cloudflare"
+        description: "Terraform configuration for Cloudflare",
       },
       {
         title: "Environment Management",
-        description: "Multi-environment support with .env files"
+        description: "Multi-environment support with .env files",
       },
       {
         title: "Operations Guide",
-        description: "Logging, alerting, rollback, and cost guidance"
-      }
-    ]
-  }
+        description: "Logging, alerting, rollback, and cost guidance",
+      },
+    ],
+  },
 ];
 ---
 
@@ -149,8 +161,8 @@ const featureCategories = [
         Powerful Features for Modern Development
       </h1>
       <p class="text-xl text-muted-foreground max-w-3xl mx-auto">
-        Everything you need to build, test, and deploy production-ready web applications
-        with confidence and speed.
+        Everything you need to build, test, and deploy production-ready web
+        applications with confidence and speed.
       </p>
     </div>
 
@@ -198,7 +210,7 @@ const featureCategories = [
           { name: "Better Auth", category: "Authentication" },
           { name: "Cloudflare", category: "Platform" },
           { name: "Vitest", category: "Testing" },
-          { name: "Terraform", category: "Infrastructure" }
+          { name: "Terraform", category: "Infrastructure" },
         ].map((tech) => (
           <div class="bg-background rounded-lg p-4 border">
             <div class="font-semibold">{tech.name}</div>
@@ -218,7 +230,8 @@ const featureCategories = [
         <CardHeader>
           <CardTitle>Example: Type-Safe API Route</CardTitle>
           <CardDescription>
-            Adapted from the starter – the procedure's return type reaches the component with nothing declared in between
+            Adapted from the starter – the procedure's return type reaches the
+            component with nothing declared in between
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -254,7 +267,8 @@ export function useSocialProviders(): string[] {
         Experience the Difference
       </h2>
       <p class="text-muted-foreground text-lg mb-8 max-w-2xl mx-auto">
-        See why developers choose React Starter Kit for their most important projects.
+        See why developers choose React Starter Kit for their most important
+        projects.
       </p>
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">

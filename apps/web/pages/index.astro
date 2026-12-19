@@ -1,44 +1,68 @@
 ---
-import BaseLayout from '#layouts/BaseLayout.astro';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@repo/ui";
+
+import BaseLayout from "#layouts/BaseLayout.astro";
 
 const features = [
   {
     title: "⚡ Fast by Default",
-    description: "Static marketing pages and a code-split SPA, cached at the edge",
-    content: "Astro prerenders the marketing site, Vite splits the app per route, and Cloudflare serves both."
+    description:
+      "Static marketing pages and a code-split SPA, cached at the edge",
+    content:
+      "Astro prerenders the marketing site, Vite splits the app per route, and Cloudflare serves both.",
   },
   {
     title: "🎨 Modern UI",
     description: "Beautiful components with ShadCN UI and Tailwind CSS",
-    content: "Pre-built components following modern design principles and accessibility standards."
+    content:
+      "Pre-built components following modern design principles and accessibility standards.",
   },
   {
     title: "🚀 Developer Experience",
     description: "TypeScript, hot reload, and excellent tooling",
-    content: "Full TypeScript support with Vite, TanStack Router, and modern development tools."
+    content:
+      "Full TypeScript support with Vite, TanStack Router, and modern development tools.",
   },
   {
     title: "📱 Full-Stack",
     description: "tRPC API with PostgreSQL and authentication",
-    content: "Complete backend solution with type-safe APIs and database integration."
+    content:
+      "Complete backend solution with type-safe APIs and database integration.",
   },
   {
     title: "🔧 Configurable",
     description: "Monorepo structure with workspace management",
-    content: "Organized codebase with separate app, API, edge, and database workspaces."
+    content:
+      "Organized codebase with separate app, API, edge, and database workspaces.",
   },
   {
     title: "☁️ Serverless Ready",
     description: "Deploy to edge locations worldwide",
-    content: "Built for Cloudflare Workers with global distribution and automatic scaling."
-  }
+    content:
+      "Built for Cloudflare Workers with global distribution and automatic scaling.",
+  },
 ];
 
 const technologies = [
-  "React 19", "TypeScript", "Astro", "TanStack Router",
-  "ShadCN UI", "Tailwind CSS", "Bun", "Hono",
-  "tRPC", "PostgreSQL", "Cloudflare", "Jotai"
+  "React 19",
+  "TypeScript",
+  "Astro",
+  "TanStack Router",
+  "ShadCN UI",
+  "Tailwind CSS",
+  "Bun",
+  "Hono",
+  "tRPC",
+  "PostgreSQL",
+  "Cloudflare",
+  "Jotai",
 ];
 ---
 
@@ -51,8 +75,8 @@ const technologies = [
       </h1>
       <p class="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
         Modern full-stack web application template optimized for serverless
-        deployment to CDN edge locations. Built with React, TypeScript, and
-        the latest web technologies.
+        deployment to CDN edge locations. Built with React, TypeScript, and the
+        latest web technologies.
       </p>
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <Button size="lg" asChild>

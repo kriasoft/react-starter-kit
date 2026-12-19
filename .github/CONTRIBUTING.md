@@ -17,7 +17,7 @@ Before starting work on a significant change, open an issue to discuss your prop
 ### Prerequisites
 
 - [Bun](https://bun.sh) >= 1.4.0
-- [Node.js](https://nodejs.org) >= 20 (for some tooling)
+- [Node.js](https://nodejs.org) >= 22.23.4 (Astro and other tooling)
 - [Git](https://git-scm.com)
 
 ### Getting Started

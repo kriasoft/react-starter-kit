@@ -16,7 +16,7 @@
     "format:check": "oxfmt --check",
     "test": "bun --bun vitest",
     "coverage": "vitest run --coverage",
-    "typecheck": "tsc --build",
+    "typecheck": "tsc --build --runExternalCode",
     "build": "bun --filter @repo/email --filter @repo/web --filter @repo/api --filter @repo/app build",
     "deploy:staging": "bun scripts/deploy.ts staging",
     "deploy:production": "bun scripts/deploy.ts production",
@@ -31,7 +31,6 @@
     "app:deploy": "bun --cwd apps/app deploy",
     "web:dev": "bun --cwd apps/web dev",
     "web:build": "bun --cwd apps/web build",
-    "web:check": "bun --cwd apps/web check",
     "web:deploy": "bun --cwd apps/web deploy",
     "api:dev": "bun --cwd apps/api dev",
     "api:build": "bun --cwd apps/api build",
@@ -63,24 +62,24 @@
     "infra:production": "terraform -chdir=infra/envs/production"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "~5.0.0",
+    "@vitest/coverage-v8": "~5.1.2",
     "@ws-kit/zod": "^0.10.2",
     "gh-pages": "^6.3.0",
-    "graphql": "^17.0.2",
-    "happy-dom": "^20.14.3",
+    "graphql": "^17.1.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.5.1",
-    "mermaid": "^11.17.2",
-    "oxfmt": "^0.67.0",
-    "oxlint": "^1.82.0",
-    "react": "^19.3.0",
-    "srcpack": "^0.3.0",
-    "typescript": "~7.0.2",
-    "vite": "~8.3.0",
+    "lint-staged": "^17.7.0",
+    "mermaid": "^13.0.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "react": "^19.3.1",
+    "srcpack": "^1.0.0",
+    "typescript": "~7.1.2",
+    "vite": "~8.4.4",
     "vitepress": "1.6.4",
-    "vitepress-plugin-llms": "^1.14.0",
-    "vitest": "~5.0.0",
-    "wrangler": "^4.131.0"
+    "vitepress-plugin-llms": "^1.15.0",
+    "vitest": "~5.1.2",
+    "wrangler": "^4.176.0"
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,astro}": "bunx oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern",
@@ -89,5 +88,5 @@
   "engines": {
     "bun": ">=1.4.0"
   },
-  "packageManager": "bun@1.4.2"
+  "packageManager": "bun@1.5.0"
 }

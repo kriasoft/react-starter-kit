@@ -74,7 +74,6 @@ bun run format:check
 bun lint
 bun typecheck
 bun run test -- --run
-bun web:check
 bun docs:build
 bun infra:check
 ```

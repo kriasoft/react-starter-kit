@@ -18,7 +18,7 @@ shadcn/ui component library (new-york style, Radix primitives, Tailwind v4). Con
 - Registry output is not uniform — read what it generated. Postprocessing is mechanical; API changes still need review. Convert React 18 patterns before committing — no lint rule covers any of these, so they are a review step:
   - `<Context.Provider value={x}>` → `<Context value={x}>`
   - `React.useContext(C)` → `React.use(C)`
-  - `React.ElementRef<T>` → `React.ComponentRef<T>` — `ElementRef` is a deprecated alias in `@types/react` 19. `bun --cwd apps/web check` reports it as a hint.
+  - `React.ElementRef<T>` → `React.ComponentRef<T>` — `ElementRef` is a deprecated alias in `@types/react` 19.
 - `components.json` needs `tailwind.config: ""`. That empty string is how the CLI detects Tailwind v4; without it the registry silently serves the v3-era components (`forwardRef`, no `data-slot`) into a v4 project.
 
 ## Styling

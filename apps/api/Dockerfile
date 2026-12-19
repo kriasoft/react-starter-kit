@@ -3,7 +3,9 @@
 # https://bun.com/guides/ecosystem/docker
 # https://docs.docker.com/guides/bun/containerize/
 
-FROM oven/bun:slim
+# Keep in step with "packageManager" in the root package.json, so the bundle runs
+# on the Bun version that built it.
+FROM oven/bun:1.5.0-slim
 
 # Install dumb-init and jq for proper signal handling and JSON processing
 RUN apt-get update && apt-get install -y --no-install-recommends dumb-init jq && \
