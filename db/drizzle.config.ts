@@ -14,7 +14,7 @@ const target = process.env.DATABASE_ENV;
 // A typo or an empty value must not fall through to development.
 if (target !== undefined && target !== "staging" && target !== "production") {
   throw new Error(
-    `Unknown DATABASE_ENV "${target}". Expected "staging" or "production".`,
+    `Unknown DATABASE_ENV "${target}". Expected "staging" or "production"; leave it unset for development.`,
   );
 }
 
