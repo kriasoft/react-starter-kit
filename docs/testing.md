@@ -117,7 +117,7 @@ await expect(db.insert(member).values(values)).rejects.toMatchObject({
 
 ::: warning What PGlite does not cover
 
-PGlite is one connection in one process, built with its own locale and extension set. It does not model multi-connection concurrency or advisory locks, the postgres-js and Hyperdrive path in front of the deployed database, ICU collation ordering, extensions, or behaviour specific to Neon's Postgres version. Those belong to a deployed environment.
+PGlite is one connection in one process, built with its own locale and extension set. It does not model multi-connection concurrency or advisory locks, the node-postgres and Hyperdrive path in front of the deployed database, ICU collation ordering, extensions, or behaviour specific to Neon's Postgres version. Those belong to a deployed environment.
 
 For the Postgres features these tests do exercise – schema, constraints, query scoping – it is high-fidelity in a way no mock can be.
 

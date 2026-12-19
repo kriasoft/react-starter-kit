@@ -26,7 +26,7 @@
     "@trpc/server": "^11.18.0",
     "better-auth": "^1.7.4",
     "drizzle-orm": "^0.45.2",
-    "postgres": "^3.4.9",
+    "pg": "^8.23.1",
     "resend": "^6.27.0",
     "stripe": "^22.6.2"
   },
@@ -34,6 +34,7 @@
     "@cloudflare/workers-types": "^5.20260911.1",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.4.2",
+    "@types/pg": "^8.23.1",
     "hono": "^4.13.7",
     "typescript": "~7.0.2",
     "vitest": "~5.0.0",

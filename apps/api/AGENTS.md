@@ -8,10 +8,10 @@
 ## Database
 
 - `db` is the only client, and Hyperdrive's query cache is off. Do not add a cached client: the cache is not invalidated on write, so an auth, permission or billing check could read a stale row.
+- The driver is `pg`. Do not switch to postgres.js: Cloudflare does not support it with Drizzle over Hyperdrive.
 - `max: 1` connection per client, so a request's queries run one at a time, even under `Promise.all`.
 - Locally, `dev.ts` points the Hyperdrive binding at `DATABASE_URL` and shares one client between all requests.
-- Inside a `db.transaction()` callback, query only through `tx`. With `max: 1`, awaiting `db` there waits forever for the connection the transaction holds, and locally that hangs the whole API.
-- `transform: { undefined: null }` converts JS `undefined` to SQL `NULL`.
+- Inside a `db.transaction()` callback, query only through `tx`. With `max: 1`, awaiting `db` there waits for the connection the transaction holds, then fails after `connectionTimeoutMillis`.
 - `TRPCContext["db"]` is `Database` from `@repo/db` – bound to the schema, not to a driver. Tests pass a PGlite client from `@repo/db/testing` into the same field with no cast.
 
 ## tRPC
