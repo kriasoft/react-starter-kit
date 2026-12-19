@@ -9,9 +9,14 @@ export const envSchema = z.object({
   APP_NAME: z.string(),
   APP_ORIGIN: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32),
-  // Email OTP is the primary sign-in method, so mail delivery is not optional.
-  RESEND_API_KEY: z.string(),
-  RESEND_EMAIL_FROM: z.email(),
+  // Email OTP is the primary sign-in method. Resend is the default provider;
+  // set EMAIL_PROVIDER="sequenzy" with SEQUENZY_API_KEY + SEQUENZY_EMAIL_FROM to use Sequenzy.
+  EMAIL_PROVIDER: z.enum(["resend", "sequenzy"]).optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_EMAIL_FROM: z.email().optional(),
+  SEQUENZY_API_KEY: z.string().optional(),
+  SEQUENZY_EMAIL_FROM: z.email().optional(),
+  SEQUENZY_API_URL: z.url().optional(),
   // Google OAuth (optional – both or neither; see `googleProvider` in auth.ts).
   // Without them sign-in still works through email OTP and passkeys.
   GOOGLE_CLIENT_ID: z.string().optional(),
