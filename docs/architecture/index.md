@@ -79,28 +79,7 @@ The app worker has no custom worker script. It is accessed only through service 
 
 ### API Worker
 
-Runs the Hono HTTP server with the following middleware chain:
-
-```ts
-// apps/api/worker.ts (simplified)
-worker.onError(errorHandler);
-worker.notFound(notFoundHandler);
-worker.use(secureHeaders());
-worker.use(requestId({ generator: requestIdGenerator }));
-worker.use(logger());
-
-// Initialize shared context
-worker.use(async (c, next) => {
-  const db = createDb(c.env.HYPERDRIVE_UNCACHED);
-  const dbCached = createDb(c.env.HYPERDRIVE_CACHED);
-  c.set("db", db);
-  c.set("dbCached", dbCached);
-  c.set("auth", createAuth(db, c.env)); // Sessions must not be stale
-  await next();
-});
-
-worker.route("/", app); // Mounts tRPC + auth + health routes
-```
+Runs the Hono HTTP server. Each request gets its own database client and Better Auth instance. See [How the Worker is Wired](/api/#how-the-worker-is-wired) for the middleware chain.
 
 Primary endpoints:
 
@@ -133,16 +112,7 @@ Naming convention: `<project>-<worker>-<env>` (e.g. `example-api-staging`). See 
 
 ## Database Connection
 
-The API worker connects to [Neon PostgreSQL](https://neon.tech) via [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) – a connection pool that sits between Workers and your database.
-
-Two bindings are available:
-
-| Binding               | Caching  | Use case                             |
-| --------------------- | -------- | ------------------------------------ |
-| `HYPERDRIVE_CACHED`   | Enabled  | Opt-in reads that tolerate staleness |
-| `HYPERDRIVE_UNCACHED` | Disabled | Default for writes and fresh reads   |
-
-Both bindings are initialized in the API worker middleware and available on every request context as `db` (uncached) and `dbCached` (cached). See [Database](/database/) for schema and query patterns.
+The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/), a connection pool between Workers and your database. Every request context exposes the client as `db`. See [Database](/database/) for schema and query patterns.
 
 ## Auth Hint Cookie
 
@@ -164,11 +134,11 @@ See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessi
 
 | Environment | Runtime | Domain | Database | Command |
 | --- | --- | --- | --- | --- |
-| Development | Vite/Astro/Bun | `localhost:5173` | Dev branch | `bun dev` |
-| Staging | `*-staging` | `staging.example.com` | Main branch | `wrangler deploy --env staging` |
-| Production | `*` (no suffix) | `example.com` | Main branch | `wrangler deploy --env=""` |
+| Development | Vite/Astro/Bun | `localhost:5173` | `DATABASE_URL` | `bun dev` |
+| Staging | `*-staging` | `staging.example.com` | Staging | `wrangler deploy --env staging` |
+| Production | `*` (no suffix) | `example.com` | Production | `wrangler deploy --env=""` |
 
-Staging and production each have their own deployed Hyperdrive and service bindings. Local development maps each Hyperdrive binding to its `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` value, which connects straight to Postgres – so neither pooling nor query caching is active locally, and `DATABASE_URL` is not involved at all: that one belongs to the Drizzle tooling in `db/`. Vite proxies API requests directly to the Bun server.
+Staging and production each have their own database, Hyperdrive binding and service bindings. In local development, the API connects straight to Postgres, and Vite proxies API requests to the Bun server.
 
 ## Build Order
 

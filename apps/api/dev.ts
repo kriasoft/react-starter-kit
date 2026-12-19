@@ -1,7 +1,6 @@
 /**
- * @file Local development server emulating Cloudflare Workers runtime.
- *
- * Requires wrangler.jsonc with HYPERDRIVE_CACHED and HYPERDRIVE_UNCACHED bindings.
+ * @file Local development server. Runs on Bun, not workerd; Wrangler supplies
+ * only the vars and the Hyperdrive binding from wrangler.jsonc.
  */
 
 import { parseArgs } from "node:util";
@@ -27,8 +26,7 @@ const { values: args } = parseArgs({
 });
 
 type CloudflareEnv = {
-  HYPERDRIVE_CACHED: Hyperdrive;
-  HYPERDRIVE_UNCACHED: Hyperdrive;
+  HYPERDRIVE: Hyperdrive;
 } & Env;
 
 /**
@@ -41,6 +39,31 @@ const localEnvKeys = Object.keys(envSchema.shape).filter(
   (key) => !SPECIAL_ENV_KEYS.has(key),
 );
 
+// Point the Hyperdrive binding at `DATABASE_URL`, so the API and the `db:*`
+// commands share a database. Validated here because Wrangler rejects a URL with
+// any of these parts missing, in errors that never mention `DATABASE_URL`.
+const databaseUrl = process.env.DATABASE_URL ?? "";
+if (!/^postgres(ql)?:\/\/[^:@/]+:[^@/]+@[^/]+\/[^?]/.test(databaseUrl)) {
+  throw new Error(
+    "DATABASE_URL must look like postgres://user:password@host:5432/database. " +
+      "Set it in .env.local or .env.",
+  );
+}
+process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
+  databaseUrl;
+
+// persist:true maintains state across restarts in .wrangler directory
+const cf = await getPlatformProxy<CloudflareEnv>({
+  configPath: "./wrangler.jsonc",
+  environment: args.env ?? "dev",
+  persist: true,
+});
+
+// One client for all requests, or each would leave a connection open until it
+// idles out. `worker.ts` can't do this: Workers forbids sharing I/O objects
+// across requests.
+const db = createDb(cf.env.HYPERDRIVE.connectionString);
+
 const app = new Hono<AppContext>();
 
 // Error and 404 handlers (must be on top-level app)
@@ -52,20 +75,7 @@ app.use(secureHeaders());
 app.use(requestId());
 app.use(logger());
 
-// persist:true maintains state across restarts in .wrangler directory
-const cf = await getPlatformProxy<CloudflareEnv>({
-  configPath: "./wrangler.jsonc",
-  environment: args.env ?? "dev",
-  persist: true,
-});
-
-// Inject context with two database connections:
-// - db: always fresh, the default for everything
-// - dbCached: Hyperdrive query caching, opt-in for read-heavy queries
 app.use(async (c, next) => {
-  const db = createDb(cf.env.HYPERDRIVE_UNCACHED);
-  const dbCached = createDb(cf.env.HYPERDRIVE_CACHED);
-
   // Prefer local .env values for the remaining schema fields, falling back to
   // Cloudflare bindings. Deriving the keys keeps new fields in this merge.
   const env = {
@@ -84,8 +94,7 @@ app.use(async (c, next) => {
   };
 
   c.set("db", db);
-  c.set("dbCached", dbCached);
-  c.set("auth", createAuth(db, env)); // Uncached, as in worker.ts
+  c.set("auth", createAuth(db, env)); // Per request: env depends on a header
   c.env = env; // tRPC copies c.env into ctx.env; keep it in sync with auth
   await next();
 });

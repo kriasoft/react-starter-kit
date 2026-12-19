@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Query Patterns
 
-Common patterns for querying the database in tRPC procedures. Use `ctx.db` by default; opt into `ctx.dbCached` only for reads whose configured staleness window is acceptable.
+Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
@@ -78,6 +78,10 @@ const creators = await ctx.db.query.user.findMany({
 ```
 
 If a procedure grows past what those two cover, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
+
+## Transactions
+
+Inside a `db.transaction()` callback, query only through `tx`. The client has a single connection, which the transaction holds, so awaiting `ctx.db` there fails with `timeout exceeded when trying to connect` and rolls the transaction back.
 
 ## Access Control
 

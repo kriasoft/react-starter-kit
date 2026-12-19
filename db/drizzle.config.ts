@@ -61,8 +61,9 @@ if (envName === "staging" || envName === "production") {
   }
 } else {
   // Development: first value wins, so an explicit shell variable still beats
-  // the files, matching Vite's convention.
-  for (const name of [`.env.${envName}.local`, ".env.local", ".env"]) {
+  // the files, matching Vite's convention. Keep the list in step with the API's
+  // `dev` script, or migrations and the app could use different databases.
+  for (const name of [".env.local", ".env"]) {
     configDotenv({ path: envFile(name), quiet: true });
   }
 }

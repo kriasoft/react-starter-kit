@@ -24,11 +24,7 @@
     "APP_ORIGIN": "https://example.com",
     "RESEND_EMAIL_FROM": "onboarding@resend.dev"
   },
-  // oxfmt-ignore
-  "hyperdrive": [
-    { "binding": "HYPERDRIVE_CACHED", "id": "your-hyperdrive-cached-id-here" },
-    { "binding": "HYPERDRIVE_UNCACHED", "id": "your-hyperdrive-uncached-id-here" }
-  ],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }],
   // Deploy fails fast when one of these is unset. Values live in Cloudflare
   // (`wrangler secret put`); only the required-name contract is versioned.
   //
@@ -47,9 +43,8 @@
     // [ENV:DEVELOPMENT]
     // Command: bun dev (apps/api/dev.ts selects this env via getPlatformProxy)
     //
-    // Local development provisions nothing: the IDs below are placeholders that
-    // Wrangler never resolves. Point the bindings at any Postgres instance with
-    // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_{CACHED,UNCACHED}.
+    // Local development provisions nothing: the ID below is a placeholder that
+    // Wrangler never resolves. `dev.ts` points the binding at DATABASE_URL.
     "dev": {
       "vars": {
         "ENVIRONMENT": "development",
@@ -57,10 +52,8 @@
         "APP_ORIGIN": "http://localhost:5173",
         "RESEND_EMAIL_FROM": "onboarding@resend.dev"
       },
-      // oxfmt-ignore
       "hyperdrive": [
-        { "binding": "HYPERDRIVE_CACHED", "id": "local-dev-placeholder" },
-        { "binding": "HYPERDRIVE_UNCACHED", "id": "local-dev-placeholder" }
+        { "binding": "HYPERDRIVE", "id": "local-dev-placeholder" }
       ],
       "secrets": {
         "required": ["BETTER_AUTH_SECRET", "RESEND_API_KEY"]
@@ -76,10 +69,8 @@
         "APP_ORIGIN": "https://staging.example.com",
         "RESEND_EMAIL_FROM": "onboarding@resend.dev"
       },
-      // oxfmt-ignore
       "hyperdrive": [
-        { "binding": "HYPERDRIVE_CACHED", "id": "your-staging-hyperdrive-cached-id-here" },
-        { "binding": "HYPERDRIVE_UNCACHED", "id": "your-staging-hyperdrive-uncached-id-here" }
+        { "binding": "HYPERDRIVE", "id": "your-staging-hyperdrive-id-here" }
       ],
       "secrets": {
         "required": ["BETTER_AUTH_SECRET", "RESEND_API_KEY"]

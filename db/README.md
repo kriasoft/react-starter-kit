@@ -19,10 +19,10 @@ db/
 
 ## Environment
 
-- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.<environment>.local` → `.env.local` → `.env`.
+- In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.local` → `.env`. An exported value beats both. The local API resolves it the same way.
 - Environment selection: `ENVIRONMENT` takes priority, otherwise `NODE_ENV=production|staging` maps directly to the same name; default is `dev`. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
-Example `.env.dev.local` (at repo root):
+Example `.env.local` (at repo root):
 
 ```txt
 DATABASE_URL=postgresql://user:password@host:5432/database
@@ -33,9 +33,9 @@ DATABASE_URL=postgresql://user:password@host:5432/database
 From the repo root:
 
 ```bash
-bun db:push       # Apply schema (drizzle-kit push)
 bun db:generate   # Generate migration from schema changes
 bun db:migrate    # Run pending migrations
+bun db:push       # Sync schema without a migration (disposable databases only)
 bun db:studio     # Open Drizzle Studio
 bun db:seed       # Run seed scripts
 bun db:check      # Check generated migration history for conflicts
@@ -56,7 +56,7 @@ bun db:export:production
 
 1. Update schema in `db/schema`, re-exporting any new file from `schema/index.ts` – that barrel is what Drizzle Kit reads.
 2. Generate a migration: `bun db:generate --name <migration-name>`.
-3. Apply locally: `bun db:migrate` (or `db:push` for schema sync).
+3. Apply locally: `bun db:migrate`.
 4. Validate in Drizzle Studio: `bun db:studio`.
 5. Apply to staging/production with the matching `:staging` or `:production` suffix.
 
@@ -69,7 +69,7 @@ import { organization, member } from "@repo/db/schema/organization";
 import { createTestDatabase } from "@repo/db/testing";
 ```
 
-`Database` is the schema-bound client type, independent of the driver – postgres-js in production, PGlite in tests.
+`Database` is the schema-bound client type, independent of the driver – node-postgres in production, PGlite in tests.
 
 ## Testing
 

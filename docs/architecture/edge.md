@@ -12,7 +12,7 @@ Each worker has its own `wrangler.jsonc` in its workspace directory:
 | app | `apps/app/wrangler.jsonc` | No | SPA bundle | – |
 | api | `apps/api/wrangler.jsonc` | Yes | – | – |
 
-The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `postgres`, `crypto`). The web and app workers don't need it – they only serve static assets and proxy requests.
+The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `pg`, `crypto`). The web and app workers don't need it – they only serve static assets and proxy requests.
 
 ## Service Bindings
 
@@ -47,44 +47,14 @@ Worker naming convention: `<project>-<worker>-<env>`. Production omits the envir
 
 ## Hyperdrive
 
-[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) provides connection pooling between Workers and Neon PostgreSQL. The API worker declares two bindings per environment:
-
-| Binding               | Caching  | Purpose                                |
-| --------------------- | -------- | -------------------------------------- |
-| `HYPERDRIVE_CACHED`   | Enabled  | Read-heavy queries                     |
-| `HYPERDRIVE_UNCACHED` | Disabled | Writes and consistency-sensitive reads |
+[Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools connections between the API worker and Neon PostgreSQL. Like service bindings, `hyperdrive` is non-inheritable, so each environment declares its own:
 
 ```jsonc
 // apps/api/wrangler.jsonc
-"hyperdrive": [
-  { "binding": "HYPERDRIVE_CACHED", "id": "your-hyperdrive-cached-id-here" },
-  { "binding": "HYPERDRIVE_UNCACHED", "id": "your-hyperdrive-uncached-id-here" }
-]
+"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }]
 ```
 
-Each environment has its own Hyperdrive IDs pointing to the corresponding Neon database branch.
-
-The connection code in `apps/api/lib/db.ts`:
-
-```ts
-import { schema } from "@repo/db";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-
-export function createDb(db: Hyperdrive) {
-  const client = postgres(db.connectionString, {
-    max: 1, // Two clients per request share the connection budget
-    connect_timeout: 10,
-    idle_timeout: 20,
-    max_lifetime: 60 * 30,
-    transform: { undefined: null },
-    onnotice: () => {}, // Suppress PostgreSQL NOTICE messages
-  });
-  return drizzle(client, { schema, casing: "snake_case" });
-}
-```
-
-Key settings: `max: 1` per client, because every request builds two of them and Workers caps concurrent external connections. Prepared statements are left enabled – [Hyperdrive only caches queries it sees prepared](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/postgres-js/), so turning them off would cost the cache and add a round-trip. That is also why the origin must be an unpooled host: a transaction-mode pooler in front of Postgres breaks prepared statements.
+Each ID points to that environment's database. See [Production Database](/deployment/production-database#hyperdrive-configuration) to create one, and [Connection Architecture](/database/#connection-architecture) for the client built on it.
 
 ## Static Assets
 
@@ -153,13 +123,13 @@ Terraform provisions what the workers consume. Wrangler owns the workers themsel
 ```
 infra/
 ├── modules/
-│   └── cloudflare/    # Hyperdrive pair, optional R2 bucket
+│   └── cloudflare/    # Hyperdrive, optional R2 bucket
 └── envs/              # One root = one HCP Terraform workspace = one state
     ├── staging/
     └── production/
 ```
 
-Each environment gets a cached and an uncached Hyperdrive configuration:
+Each root calls the module with its own values:
 
 ```hcl
 module "edge" {
@@ -172,7 +142,7 @@ module "edge" {
 }
 ```
 
-Applying it outputs the two IDs, which you paste into the matching environment block of `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
+Applying it outputs `hyperdrive_id`, which you paste into the matching environment block of `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
 
 ## Local Development
 
@@ -184,10 +154,10 @@ Applying it outputs the two IDs, which you paste into the matching environment b
 | web     | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only to emulate the two Hyperdrive bindings, which it resolves from the `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` variables – not from `DATABASE_URL`, which belongs to the Drizzle tooling in `db/`.
+The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
 
 ::: tip
 
-Email templates must be built before starting the API dev server. The `bun dev` script handles this automatically by running `bun email:build` first.
+Email templates must be built before starting the API dev server. `bun dev` handles this: the API's `predev` script builds them.
 
 :::

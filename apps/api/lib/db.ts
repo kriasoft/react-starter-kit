@@ -1,38 +1,24 @@
-/**
- * @file Database client using Neon PostgreSQL via Cloudflare Hyperdrive.
- *
- * Two bindings available: HYPERDRIVE_UNCACHED (always fresh, the default) and
- * HYPERDRIVE_CACHED (served from the cache window Terraform configures).
- */
+/** @file Drizzle client for PostgreSQL. */
 
 import { schema } from "@repo/db";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
-/**
- * Creates a database client using Drizzle ORM and Cloudflare Hyperdrive.
- *
- * @param db - Cloudflare Hyperdrive binding providing connection string
- */
-export function createDb(db: Hyperdrive) {
-  const client = postgres(db.connectionString, {
-    // Each request builds two clients (cached + uncached), and Workers caps
-    // concurrent external connections. One apiece stays well inside that.
+export function createDb(connectionString: string) {
+  const pool = new Pool({
+    connectionString,
+    // Runs a request's queries one at a time, batched tRPC calls included. Also
+    // makes using `db` inside `db.transaction()` fail after the timeout below;
+    // with more connections it would silently run outside the transaction.
     max: 1,
-    connect_timeout: 10,
-    // Prepared statements left on (postgres.js default). Hyperdrive only caches
-    // queries it sees prepared; `prepare: false` would cost it the cache and an
-    // extra round-trip. This is why the origin must be an unpooled host – a
-    // transaction-mode pooler in front of Postgres breaks prepared statements.
-    idle_timeout: 20,
-    max_lifetime: 60 * 30,
-    transform: {
-      undefined: null,
-    },
-    onnotice: () => {},
+    connectionTimeoutMillis: 10_000,
   });
 
-  return drizzle(client, { schema, casing: "snake_case" });
-}
+  // The pool replaces a dropped idle connection by itself, but without this
+  // listener the error would be uncaught.
+  pool.on("error", (error) => {
+    console.error("Idle database connection dropped:", error.message);
+  });
 
-export { schema as Db };
+  return drizzle(pool, { schema, casing: "snake_case" });
+}

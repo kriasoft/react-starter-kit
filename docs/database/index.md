@@ -1,6 +1,6 @@
 # Database
 
-The `db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools and caches connections at the edge.
+The `db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections.
 
 ## Workspace Structure
 
@@ -19,30 +19,25 @@ Schema files are organized by domain – one file per entity group (e.g., `user.
 
 ## Connection Architecture
 
-The API worker connects to Neon through Cloudflare Hyperdrive, which provides connection pooling and optional query caching at the edge.
+The API worker connects to Neon through the `HYPERDRIVE` binding. Hyperdrive pools the connections. Its query cache is turned off: it isn't invalidated on write, so a session or role check could read a stale row. Cache in TanStack Query instead, or with `Cache-Control` on public responses.
 
-Two Hyperdrive bindings are available:
-
-| Binding | Cache | Use for |
-| --- | --- | --- |
-| `HYPERDRIVE_CACHED` | 60 s + 15 s stale by default | Read-heavy queries where staleness is acceptable |
-| `HYPERDRIVE_UNCACHED` | None | Writes and anything requiring fresh data |
-
-Both are exposed in [tRPC context](/api/context) as `ctx.db` (uncached) and `ctx.dbCached` (cached). Better Auth uses `db`, since a stale session or role row would outlive a sign-out or permission change:
+The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Auth uses the same one:
 
 ```ts
 // apps/api/lib/db.ts (simplified)
-export function createDb(hyperdrive: Hyperdrive) {
-  const client = postgres(hyperdrive.connectionString, {
-    max: 1, // two clients per request share the connection budget
-  });
-  return drizzle(client, { schema, casing: "snake_case" });
+export function createDb(connectionString: string) {
+  const pool = new Pool({ connectionString, max: 1 });
+  return drizzle(pool, { schema, casing: "snake_case" });
 }
 ```
 
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+
+The driver is [node-postgres](https://node-postgres.com/) (`pg`). Don't replace it with postgres.js: Cloudflare [doesn't support](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/) that driver with Drizzle over Hyperdrive.
+
 ::: info
 
-In development, Wrangler's `getPlatformProxy()` emulates the Hyperdrive bindings locally, resolving each from its own `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_*` variable in `.env` – not from `DATABASE_URL`, which is read by the Drizzle tooling in `db/` and nothing else. Local bindings connect straight to Postgres, so neither pooling nor query caching is active. Your code uses the same `HYPERDRIVE_CACHED` / `HYPERDRIVE_UNCACHED` bindings in both environments – no conditional connection logic needed.
+In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive binding and connects straight to Postgres, without Hyperdrive's pooling. All requests share one client.
 
 :::
 
@@ -87,10 +82,10 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 
 ## Environment Targeting
 
-Database scripts select the environment through the `ENVIRONMENT` variable (falls back to `NODE_ENV`). There are three: `dev`, `staging` and `production`. Development cascades through env files, first value wins:
+Database scripts select the environment through the `ENVIRONMENT` variable (falls back to `NODE_ENV`). There are three: `dev`, `staging` and `production`. Development cascades through env files, first value wins, and an exported value beats both:
 
 ```
-.env.dev.local  →  .env.local  →  .env
+.env.local  →  .env
 ```
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
@@ -141,4 +136,4 @@ async function findMembership(db: Database, userId: string, orgId: string) {
 }
 ```
 
-It names the schema, not the driver – postgres-js over Hyperdrive in production, PGlite in tests – so a helper written against it works in both without a cast.
+It names the schema, not the driver – node-postgres over Hyperdrive in production, PGlite in tests – so a helper written against it works in both without a cast.

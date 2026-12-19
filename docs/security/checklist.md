@@ -7,7 +7,7 @@ Use this checklist when changing authentication, authorization, data access, or 
 - The browser uses one public origin. The web worker forwards API requests over a service binding, so the default deployment needs no CORS policy.
 - Better Auth validates its own requests against `APP_ORIGIN`; sessions use HTTP-only cookies.
 - `protectedProcedure` rejects requests without both a session and user.
-- Better Auth, authorization, billing, and read-after-write paths use the uncached database binding. Cached reads are opt-in and may be as old as the Terraform-configured Hyperdrive window.
+- Hyperdrive's query cache is [turned off](/database/#connection-architecture), so session, membership, and billing checks read current rows.
 - API responses pass through Hono's `secureHeaders()` middleware. Static web assets have a CSP and other headers in `apps/web/public/_headers`.
 - Wrangler requires `BETTER_AUTH_SECRET` and `RESEND_API_KEY` before a deployed API version is accepted. Optional integrations validate complete credential sets at their feature boundary.
 - CI runs formatting, linting, type checking, tests, builds, and Terraform validation. Application deployment remains disabled in the starter kit until credentials are configured.
@@ -27,7 +27,6 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 
 - [ ] Use `protectedProcedure` for signed-in operations.
 - [ ] Check ownership, organization membership, and role for the specific resource inside every protected read and mutation. Authentication alone is not authorization.
-- [ ] Keep auth, permission, billing, and read-after-write queries on `ctx.db`, not `ctx.dbCached`.
 - [ ] Treat Google and Stripe as complete sets: both Google credentials, or all four required Stripe values. Do not reintroduce silent partial setup.
 - [ ] Do not log OTPs, session cookies, authorization headers, API keys, full database URLs, or unnecessary personal data in production.
 

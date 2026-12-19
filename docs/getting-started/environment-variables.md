@@ -11,8 +11,7 @@ Different tools read different files; staging and production application Workers
 | File | Committed | Consumer and purpose |
 | --- | --- | --- |
 | `.env` | Yes | Shared local-development placeholders |
-| `.env.local` | No | Vite, Astro, and local API overrides |
-| `.env.dev.local` / `.env.test.local` | No | Optional Drizzle development/test overrides |
+| `.env.local` | No | Overrides for Vite, Astro, the local API, and development `db:*` commands |
 | `.env.staging.local` | No | Staging `db:*` commands; must contain `DATABASE_URL` |
 | `.env.production.local` | No | Production `db:*` commands; must contain `DATABASE_URL` |
 
@@ -38,9 +37,9 @@ In production, environment variables are set as Worker secrets or bindings – n
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 ```
 
-Database connections use [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) bindings (`HYPERDRIVE_CACHED`, `HYPERDRIVE_UNCACHED`) instead of raw connection strings. See [Deployment](/deployment/) for production setup.
+The deployed API connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](/deployment/) for production setup.
 
-For local development, Wrangler reads Hyperdrive connection strings from the `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_*` variables in `.env` / `.env.local`.
+In local development, the API dev server points that binding at `DATABASE_URL`, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value.
 
 ## Variable Reference
 
@@ -55,13 +54,15 @@ For local development, Wrangler reads Hyperdrive connection strings from the `CL
 
 ### Database
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | `db:*` only | Connection string for Drizzle Kit; the Workers reach Postgres through the Hyperdrive bindings instead |
-| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED` | Dev only | Hyperdrive cached connection for local dev |
-| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED` | Dev only | Hyperdrive uncached connection for local dev |
+| Variable       | Required             | Description                  |
+| -------------- | -------------------- | ---------------------------- |
+| `DATABASE_URL` | Local API and `db:*` | PostgreSQL connection string |
 
-Use an **unpooled** connection string for all three – the Neon host without `-pooler`. Prepared statements stay enabled, and a transaction-mode pooler breaks them.
+Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
+
+Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both.
+
+Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a security warning. You can ignore it: version 8 verifies the server's certificate, and the warning is that version 9 won't. Don't switch to `verify-full` to silence it, because `bun db:export` would then need a [root certificate file](https://www.postgresql.org/docs/current/libpq-ssl.html). If your server uses a private CA, add `sslrootcert=/path/to/ca.pem`.
 
 ### Authentication
 

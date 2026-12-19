@@ -56,7 +56,7 @@ export async function sendOTP(env, { email, otp, type }) {
 
 ::: tip
 
-During local development, OTP codes are also logged to the terminal for convenience. The send callback still awaits Resend, so configure a valid API key even when you read the code from the terminal.
+During local development, OTP codes are also logged to the terminal, so you can sign in without a valid Resend API key. The email is still attempted; Better Auth logs the delivery error and the code stays valid.
 
 :::
 

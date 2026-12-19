@@ -29,7 +29,7 @@ See [Architecture Overview](/architecture/) for how these components connect.
 | Staging | Push to `main` | `staging.example.com` | Pre-production validation |
 | Production | Manual dispatch | `example.com` | Live environment |
 
-Staging and production each have their own Wrangler configuration, Hyperdrive bindings, and Terraform workspace. Development is local and provisions no cloud resources. See [CI/CD](/deployment/ci-cd) for deployment triggers. Automated deploys stay off until you set the `DEPLOY_ENABLED` repository variable, so a fresh clone runs CI only.
+Staging and production each have their own Wrangler configuration, Hyperdrive binding, and Terraform workspace. Development is local and provisions no cloud resources. See [CI/CD](/deployment/ci-cd) for deployment triggers. Automated deploys stay off until you set the `DEPLOY_ENABLED` repository variable, so a fresh clone runs CI only.
 
 ## Deployment Checklist
 

@@ -12,12 +12,12 @@ One rule governs everything here:
 
 | Terraform | Wrangler (`apps/*/wrangler.jsonc`) |
 | --- | --- |
-| Hyperdrive configurations (2 per env) | Worker names, code, routes, custom domains |
-| R2 uploads bucket + CORS policy (opt-in) | Service bindings, Hyperdrive bindings, vars, secrets, assets |
+| Hyperdrive configuration | Worker names, code, routes, custom domains |
+| R2 uploads bucket + CORS policy (opt-in) | Service bindings, Hyperdrive binding, vars, secrets, assets |
 
 Nothing appears in both columns, so `terraform apply` and `wrangler deploy` cannot disagree about a field. Application deploys never run Terraform.
 
-The only values crossing the boundary are stable, non-secret resource identifiers – the two Hyperdrive IDs, plus the R2 bucket name when uploads are enabled. They are copied into `wrangler.jsonc` once per environment.
+The only values crossing the boundary are stable, non-secret resource identifiers – the Hyperdrive ID, plus the R2 bucket name when uploads are enabled. They are copied into `wrangler.jsonc` once per environment.
 
 ## Layout
 
@@ -30,12 +30,7 @@ infra/
 
 Each root hard-codes its own `environment` and workspace name, so which resources it creates and which state it writes are fixed by the file rather than by the shell it runs in.
 
-Two environments, matching the two that CI deploys. There is no `dev` root: local development needs no cloud resources. Point the local Hyperdrive bindings at any Postgres instance instead.
-
-```bash
-export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED="postgres://..."
-export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED="postgres://..."
-```
+Two environments, matching the two that CI deploys. There is no `dev` root: local development needs no cloud resources, only a Postgres instance at `DATABASE_URL`.
 
 To add an environment, copy a root, change the two names in it, and add a matching block to each `wrangler.jsonc`.
 
@@ -100,7 +95,7 @@ With one Cloudflare account, a variable set shared across both workspaces avoids
 
 The **Kind** column is the difference between a default and a requirement. Terraform variables are defaults: Terraform forwards a local `TF_VAR_*` to the run and it [takes precedence over the workspace value](https://developer.hashicorp.com/terraform/cloud-docs/variables/managing-variables), so an exported `TF_VAR_project_slug` would propose renaming every resource. The remote plan shows that before anything is applied, and a priority variable set is what makes a value a caller cannot override. Environment variables other than `TF_VAR_*` never reach the run, so `CLOUDFLARE_API_TOKEN` can only come from the workspace.
 
-Hyperdrive is itself a connection pool, so give it Neon's **unpooled** host – the one without `-pooler`. Neon's pooler runs in transaction mode, which breaks the prepared statements Hyperdrive relies on for its query cache, and putting a second pool in front of the origin adds a layer that competes for the same connection budget.
+Hyperdrive is itself a connection pool, so give it Neon's **unpooled** host – the one without `-pooler`. A second pool in front of the origin would compete for the same connection budget.
 
 `origin_connection_limit` is set here rather than committed because it belongs to the deployment: raise it once the Workers plan and the origin database can take the connections. `infra/modules/cloudflare/variables.tf` documents the ceilings and the arithmetic.
 
@@ -144,13 +139,13 @@ All four hold a secret named `TF_API_TOKEN`, but not the same token – a shared
 
 Restrict all four environments to `main` under **Settings → Environments → Deployment branches and tags**, and store `TF_API_TOKEN` there as an _environment_ secret rather than a repository one. The check inside the workflow catches a mis-picked branch, but it cannot stop a determined one: a dispatch runs the workflow definition from the ref you select, so a branch can remove the check from its own copy. GitHub evaluates an environment's protection rules before the job starts, which is where the rule holds – and a branch that drops the `environment:` line to dodge it drops the credential with it, so long as the token is not also a repository secret.
 
-Then wire the IDs into the API worker:
+Then wire the Hyperdrive ID into the API worker:
 
 ```bash
-bun infra:staging output -raw wrangler_hyperdrive_bindings
+bun infra:staging output -raw hyperdrive_id
 ```
 
-Paste the result into the `staging` block of `apps/api/wrangler.jsonc` under `"hyperdrive"`, then deploy. Order matters, because a service binding resolves its target by name at deploy time:
+Paste it as the `id` of the `HYPERDRIVE` binding in the `staging` block of `apps/api/wrangler.jsonc`, then deploy. Order matters, because a service binding resolves its target by name at deploy time:
 
 ```bash
 bun api:deploy --env staging    # must exist before web binds to it
@@ -158,7 +153,7 @@ bun app:deploy --env staging
 bun web:deploy --env staging    # attaches the custom domain
 ```
 
-Pass `--env` on every command, and pass the same one throughout: the flag selects both the worker name (`example-api-staging`) and the environment block holding the IDs you just pasted. Production is the top-level configuration, selected with `--env=""`.
+Pass `--env` on every command, and pass the same one throughout: the flag selects both the worker name (`example-api-staging`) and the environment block holding the ID you just pasted. Production is the top-level configuration, selected with `--env=""`.
 
 ## Secrets
 
