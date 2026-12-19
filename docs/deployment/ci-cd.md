@@ -326,13 +326,13 @@ The environment has to exist first: Cloudflare documents that `versions upload` 
 
 `pr-title.yml` checks the pull request title against the [Conventional Commits](https://www.conventionalcommits.org/) spec using `amannn/action-semantic-pull-request`. The title, not the commits: with the repository configured for squash merging as below, that title becomes the commit title on `main`.
 
-It runs on `pull_request`, which works for pull requests from forks because the check only reads the title. The workflow file comes from the pull request, so an author could edit the check away: treat it as a helper and read the title when merging. GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) on public repositories.
+It runs on `pull_request`. Reading a title needs only the read-only token that pull requests from forks receive, and GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) on public repositories. The trade-off is that the workflow file comes from the pull request, so an author can alter their own check – read the title before merging.
 
 ### Repository Settings
 
 The check assumes the PR title ends up as the commit title, which is a repository setting a clone does not inherit. If you want Conventional Commits on `main`, configure under **Settings → General → Pull Requests**:
 
-- Enable squash merging. If Conventional Commits on `main` is meant to be an invariant rather than a habit, disable merge commits and rebase merging – otherwise any contributor can bypass the convention by choosing another method.
+- Enable squash merging. If Conventional Commits on `main` is meant to be an invariant rather than a habit, disable merge commits and rebase merging – otherwise anyone who can merge can bypass the convention by choosing another method.
 - Set the squash commit title to **Pull request title**.
 - If you enable a merge queue, set its merge method to squash as well.
 

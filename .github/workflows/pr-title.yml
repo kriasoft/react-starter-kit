@@ -5,6 +5,9 @@ name: PR Title
 # commit title on `main`, which is a repository setting a clone does not
 # inherit; docs/deployment/ci-cd.md lists what to configure.
 on:
+  # Not `pull_request_target`: GitHub blocks it by default on public
+  # repositories, and reading a title needs no elevated token. The cost is that
+  # a pull request can alter its own check.
   pull_request:
     types:
       - opened
@@ -23,10 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # `pull_request` takes this file from the pull request, so an author can
-      # edit the check away. That is acceptable for a title a maintainer sees at
-      # merge, and GitHub blocks `pull_request_target` on public repositories by
-      # default: there the run fails at startup and no title is checked.
       - uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
