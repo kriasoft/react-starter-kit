@@ -11,7 +11,7 @@ db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Seed scripts (e.g., users)
-├── scripts/            # DB utilities (seed/export)
+├── scripts/            # DB utilities (create/seed/export)
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps
@@ -20,7 +20,7 @@ db/
 ## Environment
 
 - In development, `DATABASE_URL` is loaded from the repo root in this order: `.env.local` → `.env`. An exported value beats both. The local API resolves it the same way.
-- Environment selection: `ENVIRONMENT` takes priority, otherwise `NODE_ENV=production|staging` maps directly to the same name; default is `dev`. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
+- Environment selection: `ENVIRONMENT` takes priority, otherwise `NODE_ENV=production|staging` maps directly to the same name; default is `dev`. `db:migrate` and `db:seed` ignore both and always target `dev`. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
 Example `.env.local` (at repo root):
 
@@ -34,7 +34,7 @@ From the repo root:
 
 ```bash
 bun db:generate   # Generate migration from schema changes
-bun db:migrate    # Run pending migrations
+bun db:migrate    # Run pending migrations; creates a missing local database
 bun db:push       # Sync schema without a migration (disposable databases only)
 bun db:studio     # Open Drizzle Studio
 bun db:seed       # Run seed scripts

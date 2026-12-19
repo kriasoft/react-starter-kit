@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isLocalDatabase } from "./local-database";
 
 /**
- * The classifier behind `db:push`'s refusal.
+ * Decides where `db:push` may run and where `db:migrate` may create a database.
  *
  * Both directions are load-bearing and in opposite ways. A remote database
  * wrongly allowed is an unreviewed migration against real data. A local one
@@ -12,6 +12,8 @@ import { isLocalDatabase } from "./local-database";
  * being a control.
  */
 describe("isLocalDatabase", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it.each([
     ["postgresql://u:p@localhost:5432/db", "localhost"],
     ["postgresql://u:p@127.0.0.1:5432/db", "127.0.0.1"],
@@ -19,7 +21,7 @@ describe("isLocalDatabase", () => {
     ["postgresql://u:p@[::1]:5432/db", "an IPv6 literal, brackets and all"],
     ["postgresql://u:p@localhost.:5432/db", "a fully qualified trailing dot"],
     ["postgresql://u:p@db.localhost:5432/db", "anything under .localhost"],
-    ["postgresql:///db", "no host at all, so a socket or loopback"],
+    ["postgresql:///db?host=/var/run/postgresql", "a unix socket"],
     ["postgres://u:p@LOCALHOST:5432/db", "any casing"],
   ])("allows %s – %s", (url) => {
     expect(isLocalDatabase(url)).toBe(true);
@@ -30,7 +32,15 @@ describe("isLocalDatabase", () => {
     ["postgresql://u:p@10.0.0.5:5432/db", "another machine on the network"],
     ["postgresql://u:p@127.0.0.1.evil.com/db", "a loopback-shaped prefix"],
     ["postgresql://u:p@notlocalhost/db", "a name merely ending in the word"],
+    ["postgresql://u:p@localhost/db?host=10.0.0.5", "a `host` that overrides"],
   ])("refuses %s – %s", (url) => {
     expect(isLocalDatabase(url)).toBe(false);
+  });
+
+  it("follows PGHOST when the URL has no host", () => {
+    vi.stubEnv("PGHOST", undefined);
+    expect(isLocalDatabase("postgresql:///db")).toBe(true);
+    vi.stubEnv("PGHOST", "10.0.0.5");
+    expect(isLocalDatabase("postgresql:///db")).toBe(false);
   });
 });

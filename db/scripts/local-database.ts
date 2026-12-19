@@ -1,5 +1,7 @@
 /** @file Which connection strings can only reach this machine. */
 
+import { Client } from "pg";
+
 /**
  * Whether a connection string can only reach this machine.
  *
@@ -13,16 +15,15 @@
  * is the one that actually happens.
  */
 export function isLocalDatabase(databaseUrl: string): boolean {
-  const host = new URL(databaseUrl).hostname
-    // Bun keeps the brackets on an IPv6 literal, so `[::1]` never equals `::1`.
-    .replace(/^\[|\]$/g, "")
+  // Ask the driver, without connecting: a `host` parameter overrides the URL's
+  // host, and `PGHOST` fills in a missing one.
+  const host = new Client({ connectionString: databaseUrl }).host
     // A trailing dot is the same name, fully qualified.
     .replace(/\.$/, "")
     .toLowerCase();
 
-  // No host at all: the driver falls back to a unix socket or loopback, and a
-  // URL with nowhere to go cannot reach another machine.
-  if (host === "") return true;
+  // A path is a unix socket.
+  if (host.startsWith("/")) return true;
 
   // `localhost` and everything under it are reserved for loopback (RFC 6761).
   if (host === "localhost" || host.endsWith(".localhost")) return true;

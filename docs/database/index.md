@@ -72,7 +72,7 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 | Command            | Description                                         |
 | ------------------ | --------------------------------------------------- |
 | `bun db:generate`  | Generate migration SQL from schema changes          |
-| `bun db:migrate`   | Apply pending migrations                            |
+| `bun db:migrate`   | Apply migrations; create a local database if needed |
 | `bun db:push`      | Push schema directly (skips migration files)        |
 | `bun db:studio`    | Open Drizzle Studio browser UI                      |
 | `bun db:seed`      | Run seed scripts                                    |
@@ -87,6 +87,8 @@ Database scripts select the environment through the `ENVIRONMENT` variable (fall
 ```
 .env.local  →  .env
 ```
+
+`bun db:migrate` and `bun db:seed` always target development, even when the shell exports `ENVIRONMENT` or `NODE_ENV`. Only the suffix selects another environment. `db:migrate` creates the development database if it is missing, but only on this machine: a hosted one must already exist.
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
 
@@ -109,7 +111,7 @@ ALLOW_REMOTE_DB_PUSH=1 bun db:push
 
 That is the deliberate way past it, for a remote database that is genuinely disposable. Reaching for it by habit means it has stopped being a control.
 
-There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string – and `ENVIRONMENT=test` fails loudly rather than falling through to whichever database `.env.local` points at.
+There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string.
 
 See [Environment Variables](/getting-started/environment-variables) for full details.
 

@@ -32,7 +32,7 @@ bun db:studio
 
 | Command | What it does | Use when |
 | --- | --- | --- |
-| `bun db:migrate` | Applies pending migrations to local DB | Local and shared development |
+| `bun db:migrate` | Applies pending migrations to the development DB | Local and shared development |
 | `bun db:migrate:<env>` | Applies pending migrations to named DB | Staging and production |
 | `bun db:push` | Syncs schema directly, no migration files | Local development, rapid prototyping |
 
@@ -40,7 +40,7 @@ Use `push` only for a disposable prototyping database. It is faster because it s
 
 ::: warning
 
-Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Recreate the local database first.
+Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first; `db:migrate` creates it again.
 
 :::
 

@@ -71,45 +71,29 @@ git clone https://github.com/your-username/your-project-name.git
 cd your-project-name
 ```
 
-### 2. Install Dependencies
+### 2. Set Up
 
-```bash
-bun install
-```
-
-### 3. Configure Environment
-
-This project follows [Vite env conventions](https://vite.dev/guide/env-and-mode#env-files):
-
-- [`.env`](./.env) is committed and contains shared defaults/placeholders only (no real secrets)
-- `.env.local` is git-ignored and should contain your real credentials
-- `.env.local` values override `.env`
-
-```bash
-cp .env .env.local  # the defaults work for local development
-```
-
-Also check [`wrangler.jsonc`](./apps/api/wrangler.jsonc) for Worker configuration and bindings.
-
-### 4. Initialize Database
-
-The defaults expect PostgreSQL at `postgres://postgres:postgres@localhost:5432/example`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
 
 ```bash
 docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=example postgres:18
+  -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-To use a different database, change `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string.
+To use a different database, set `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
+
+Then install the dependencies, create the database and apply the migrations:
 
 ```bash
-bun db:migrate           # Create the tables
-bun db:seed              # Seed with sample data (optional)
+bun run setup
+bun db:seed  # sample data (optional)
 ```
 
-To browse the data, run `bun db:studio` in another terminal. See the [database guide](https://reactstarter.com/database/) for schema changes and other environments.
+Put real credentials in `.env.local` too. It is git-ignored and overrides `.env`, which is committed and holds only shared defaults.
 
-### 5. Start Development
+To browse the data, run `bun db:studio` in another terminal. See the [database guide](https://reactstarter.com/database/) for schema changes and other environments, and [`wrangler.jsonc`](./apps/api/wrangler.jsonc) for Worker configuration and bindings.
+
+### 3. Start Development
 
 ```bash
 # Launch all apps in development mode (web, api, and app)

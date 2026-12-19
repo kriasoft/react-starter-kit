@@ -30,10 +30,10 @@ Before starting work on a significant change, open an issue to discuss your prop
    git remote add upstream https://github.com/kriasoft/react-starter-kit.git
    ```
 
-2. Install dependencies:
+2. Install dependencies and set up the database, with PostgreSQL [running locally](https://reactstarter.com/getting-started/quick-start#set-up-the-database):
 
    ```bash
-   bun install
+   bun run setup
    ```
 
 3. Start the development server:

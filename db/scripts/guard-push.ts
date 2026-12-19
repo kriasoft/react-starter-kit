@@ -16,6 +16,8 @@
  * disagree with the one that decides where `push` actually goes.
  */
 
+import { Client } from "pg";
+
 import "../drizzle.config";
 import { isLocalDatabase } from "./local-database";
 
@@ -29,12 +31,13 @@ if (
   process.exit(0);
 }
 
-const url = new URL(process.env.DATABASE_URL!);
+// The host the driver would use, which the URL alone may not show.
+const { host } = new Client({ connectionString: process.env.DATABASE_URL! });
 
 console.error(
   [
     ``,
-    `Refusing to push to ${url.hostname}.`,
+    `Refusing to push to ${host}.`,
     ``,
     `\`push\` infers a schema change and applies it in place. Against a database`,
     `holding real rows that is a migration nobody reviewed, and it can drop a`,

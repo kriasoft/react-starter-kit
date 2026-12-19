@@ -12,7 +12,8 @@ type Environment = (typeof ENVIRONMENTS)[number];
 
 // Validate the explicit selector so a typo cannot fall through to development
 // and target the wrong database. Unknown NODE_ENV values remain development
-// because tooling uses that variable for unrelated modes.
+// because tooling uses that variable for unrelated modes. `db:migrate` and
+// `db:seed` pass "dev", so an exported value cannot redirect them.
 const envName: Environment = (() => {
   const requested = process.env.ENVIRONMENT;
 

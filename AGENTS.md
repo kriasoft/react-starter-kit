@@ -24,6 +24,7 @@
 ## Commands
 
 ```bash
+bun run setup                  # Install, then create and migrate the development database
 bun dev                        # Start web + api + app concurrently
 bun run build                  # Build email, web, api, and app workspaces
 bun run test                   # Vitest (watch mode; --run for single run)

@@ -17,10 +17,11 @@ Different tools read different files; staging and production application Workers
 
 Terraform needs no env file: each root in `infra/envs/` names its HCP organization and workspace inline. See [Infrastructure](https://github.com/kriasoft/react-starter-kit/tree/main/infra#setup).
 
-For normal local development, `.env.local` takes precedence over `.env`. Create it by copying `.env` and filling in real values:
+For normal local development, `.env.local` takes precedence over `.env`. It is optional, and needs only the values you change:
 
 ```bash
-cp .env .env.local
+# .env.local
+RESEND_API_KEY=re_xxxxx
 ```
 
 ::: warning
