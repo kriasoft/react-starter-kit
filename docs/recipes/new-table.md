@@ -75,15 +75,14 @@ import type { Database } from "../index";
 import { project } from "../schema";
 
 export async function seedProjects(db: Database) {
+  const organizationId = "org_..."; // An existing organization
+  // Fixed IDs, so that a second run conflicts instead of adding copies
   const projects = [
-    { name: "Acme Dashboard", organizationId: "org_..." },
-    { name: "Mobile App", organizationId: "org_..." },
+    { id: "prj_acmedashboard001", name: "Acme Dashboard", organizationId },
+    { id: "prj_mobileapp0000001", name: "Mobile App", organizationId },
   ];
 
-  for (const p of projects) {
-    await db.insert(project).values(p).onConflictDoNothing();
-  }
-
+  await db.insert(project).values(projects).onConflictDoNothing();
   console.log(`Seeded ${projects.length} projects`);
 }
 ```

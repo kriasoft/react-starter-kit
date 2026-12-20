@@ -125,6 +125,17 @@ function topLevelRoutes(): string[] {
   return [...new Set(segments)];
 }
 
+type Environment = {
+  name?: string;
+  services?: { binding: string; service: string }[];
+};
+type Config = Environment & { env?: Record<string, Environment> };
+
+function readConfig(app: string): Config {
+  const path = join(repoRoot, "apps", app, "wrangler.jsonc");
+  return JSON.parse(readFileSync(path, "utf8").replace(/^\s*\/\/.*$/gm, ""));
+}
+
 describe("edge routing", () => {
   it("forwards every top-level app route to the app worker", () => {
     const forwarded = new Set(forwardedPaths());
@@ -196,40 +207,39 @@ describe("edge routing", () => {
     ).toEqual([]);
   });
 
+  it("configures staging for every worker", () => {
+    // With no `env` at all, Wrangler only warns, and a staging deploy takes the
+    // production domain, bindings and database.
+    for (const app of ["api", "app", "site"]) {
+      expect(readConfig(app).env, `apps/${app}/wrangler.jsonc`).toHaveProperty(
+        "staging",
+      );
+    }
+  });
+
   it("binds the api and app workers in every environment", () => {
     // Cloudflare does not inherit bindings into named environments, and a dry
     // run accepts any target. A missing, misspelled or swapped one fails only
     // once requests go through it.
-    type Environment = { services?: { binding: string; service: string }[] };
-    type Config = Environment & {
-      name: string;
-      env?: Record<string, Environment>;
-    };
-    const readConfig = (app: string) =>
-      JSON.parse(
-        readFileSync(
-          join(repoRoot, "apps", app, "wrangler.jsonc"),
-          "utf8",
-        ).replace(/^\s*\/\/.*$/gm, ""),
-      ) as Config;
-
     const site = readConfig("site");
-    const api = readConfig("api").name;
-    const app = readConfig("app").name;
+    const api = readConfig("api");
+    const app = readConfig("app");
 
-    for (const [suffix, environment] of [
-      ["", site] as const,
-      ...Object.entries(site.env ?? {}).map(
-        ([name, environment]) => [`-${name}`, environment] as const,
-      ),
-    ]) {
+    // An environment can set its own name; otherwise Wrangler adds a suffix.
+    const workerName = (config: Config, environment?: string) =>
+      environment
+        ? (config.env?.[environment]?.name ?? `${config.name}-${environment}`)
+        : config.name;
+
+    for (const environment of [undefined, ...Object.keys(site.env ?? {})]) {
+      const { services } = environment ? site.env![environment] : site;
       expect(
-        environment.services,
-        `"services" of ${site.name}${suffix} in apps/site/wrangler.jsonc`,
+        services,
+        `"services" of ${workerName(site, environment)} in apps/site/wrangler.jsonc`,
       ).toEqual(
         expect.arrayContaining([
-          { binding: "API_SERVICE", service: `${api}${suffix}` },
-          { binding: "APP_SERVICE", service: `${app}${suffix}` },
+          { binding: "API_SERVICE", service: workerName(api, environment) },
+          { binding: "APP_SERVICE", service: workerName(app, environment) },
         ]),
       );
     }

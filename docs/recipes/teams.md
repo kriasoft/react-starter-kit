@@ -110,11 +110,13 @@ export const invitation = pgTable(
   "invitation",
   {
     // ...existing columns
-    teamId: text().references(() => team.id, { onDelete: "cascade" }), // [!code ++]
+    teamId: text(), // [!code ++]
   },
   // ...
 );
 ```
+
+It has no foreign key, because Better Auth stores several comma-separated IDs when an invitation covers more than one team.
 
 ## 3. Enable the teams plugin
 
