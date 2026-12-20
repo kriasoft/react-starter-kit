@@ -11,7 +11,7 @@ packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Seed scripts (e.g., users)
-├── scripts/            # Seed, dump, database setup
+├── scripts/            # Seed, dump, database setup, app role SQL
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps
@@ -21,12 +21,6 @@ packages/db/
 
 - In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
 - Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
-
-Example `.env.local` (at repo root):
-
-```txt
-DATABASE_URL=postgresql://user:password@host:5432/database
-```
 
 ## Commands
 

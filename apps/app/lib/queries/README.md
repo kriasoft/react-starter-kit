@@ -34,23 +34,14 @@ export function useWidget(id: string) {
 
 Use the same options factory in route `beforeLoad`, component hooks, prefetches, and tests. Do not repeat an equivalent key or fetch function at each call site.
 
-## Current Decisions
+## Rules
 
-- Session data is fresh for 30 seconds and does not retry authorization errors. Everything else follows the root `QueryClient`.
-- Sign-out writes `null` directly instead of invalidating a session known to be gone, then performs a hard redirect to clear all in-memory application state.
-- After sign-in, `revalidateSession()` removes the cached value and invalidates the router so auth guards fetch a new session.
-- Billing includes `activeOrgId` in its key even though the server derives the active organization from the session. Changing organizations must select a different cache entry.
-- Social-provider configuration is fixed for a deployment, so it uses infinite `staleTime`. The auth pages prefetch it before rendering method buttons.
-- Stripe checkout and portal redirects live beside the billing query rather than in the settings page, so the reference ID is derived once. Better Auth resolves them with `{ error }` instead of throwing, so both rethrow – a discarded error is a button that appears to work.
-- Members come from the Better Auth organization plugin, not a tRPC procedure – the plugin already enforces membership and pagination. The query is disabled without an active organization, because Better Auth answers `NO_ACTIVE_ORGANIZATION` rather than an empty list.
-
-## Key Rules
-
-- Include every value that changes the result in the query key.
+- Include every value that changes the result in the query key, even one the server reads from the session. Billing keys on `activeOrgId`, so that switching organizations selects another cache entry.
 - Use a stable prefix for intentional bulk invalidation.
 - Normalize optional key parts when `undefined` and `null` mean the same thing.
 - Let query functions throw meaningful errors; components and route boundaries decide how to present them.
-- Override global freshness, retry, or refetch behavior only when the domain has a concrete reason.
+- Override global freshness, retry, or refetch behavior only when the domain has a concrete reason. Social providers never go stale, because they are fixed for a deployment.
+- Better Auth resolves with `{ error }` instead of throwing. Rethrow it, or a failed request looks like a successful one.
 - Do not put sessions or other server state in local storage.
 
 ## Testing
@@ -65,4 +56,4 @@ const queryClient = new QueryClient({
 
 Test key composition and cache helpers directly. Procedure response mapping belongs in API router tests; TanStack Query itself does not need to be retested.
 
-See [Frontend State and Data Fetching](/frontend/state) and [Testing](/testing) for application-level patterns.
+See [State and Data Fetching](https://reactstarter.com/frontend/state) and [Testing](https://reactstarter.com/testing) for application-level patterns.

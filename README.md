@@ -36,18 +36,19 @@ React Starter Kit is proudly supported by these amazing sponsors:
 
 ```
 ├── apps/
-│   ├── site/         Astro marketing site (edge router, serves static + proxies to app/api)
-│   ├── app/          React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
-│   └── api/          Hono + tRPC API server (Better Auth, Cloudflare Workers)
+│   ├── site/               Astro marketing site (edge router, serves static + proxies to app/api)
+│   ├── app/                React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
+│   └── api/                Hono + tRPC API server (Better Auth, Cloudflare Workers)
 ├── packages/
-│   ├── ui/           shadcn/ui components (new-york style)
-│   ├── db/           Drizzle ORM schemas, migrations, and seed data
-│   ├── email/        React Email templates
-│   ├── core/         Shared types and utilities
-│   └── ws-protocol/  WebSocket protocol with type-safe messaging
-├── infra/            Terraform (Hyperdrive connection pools, R2 storage)
-├── docs/             VitePress documentation
-└── scripts/          Build automation and dev tools
+│   ├── ui/                 shadcn/ui components (new-york style)
+│   ├── db/                 Drizzle ORM schemas, migrations, and seed data
+│   ├── email/              React Email templates
+│   ├── core/               Shared code (empty until something is shared)
+│   ├── ws-protocol/        WebSocket message template, not used by the apps
+│   └── typescript-config/  Shared tsconfig.json presets
+├── infra/                  Terraform (Hyperdrive, optional R2 storage)
+├── docs/                   VitePress documentation
+└── scripts/                Repository scripts, such as the deploy
 ```
 
 Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
@@ -56,9 +57,9 @@ Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the AP
 
 - [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
 - [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
-- [VS Code](https://code.visualstudio.com/) with our [recommended extensions](.vscode/extensions.json)
-- [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) browser extension (recommended)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
+
+Recommended: [VS Code](https://code.visualstudio.com/) with our [extensions](.vscode/extensions.json), and [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi).
 
 ## Quick Start
 

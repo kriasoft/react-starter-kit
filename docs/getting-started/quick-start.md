@@ -24,11 +24,7 @@ This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; o
 - **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
-::: info
-
-Node.js Optional This project runs entirely on Bun. You don't need Node.js unless you're integrating with Node-specific tools.
-
-:::
+You don't need Node.js; Bun runs the whole toolchain.
 
 ## Create Your Project
 

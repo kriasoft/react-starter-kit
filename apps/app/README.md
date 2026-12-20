@@ -10,6 +10,7 @@ Single-page application built with React 19, TanStack Router, Jotai, shadcn/ui, 
 | --------------- | ------------------------------------------ |
 | `bun app:dev`   | Start dev server (<http://localhost:5173>) |
 | `bun app:build` | Build for production                       |
+| `bun app:test`  | Run the tests                              |
 
 ## Structure
 
@@ -20,4 +21,4 @@ lib/              # Auth client, tRPC client, Jotai atoms, utilities
 styles/           # Global CSS and theme variables
 ```
 
-Route tree is auto-generated in `lib/routeTree.gen.ts` -- do not edit manually.
+The route tree in `lib/routeTree.gen.ts` is generated – do not edit it.
