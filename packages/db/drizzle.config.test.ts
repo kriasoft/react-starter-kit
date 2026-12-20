@@ -77,7 +77,13 @@ it.each(
   ),
 )("%s sets its own target", (name, script) => {
   const target = name.split(":")[1] ?? "development";
-  for (const command of script.split(" && ")) {
+  const commands = script.split(" && ");
+  // A linked worktree's own database must be in place before anything connects.
+  if (["migrate", "push", "seed"].includes(name))
+    expect(commands.shift()).toBe(
+      "bun --no-env-file ../../scripts/worktree.ts --strict",
+    );
+  for (const command of commands) {
     expect(command).toMatch(new RegExp(`^DATABASE_ENV=${target} `));
   }
 });

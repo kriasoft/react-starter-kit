@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "packages/db"],
+    projects: ["apps/api", "apps/app", "packages/db", "scripts"],
 
     // `coverage` runs Vitest on Node while `test` runs it on Bun: merging this
     // suite's v8 coverage overflows the stack inside `@bcoe/v8-coverage`.
@@ -18,7 +18,8 @@ export default defineConfig({
       reporter: ["text", "html"],
 
       // Without `include`, a module no test imported is absent from the report
-      // rather than 0%. Limited to the workspaces that have tests.
+      // rather than 0%. Limited to the workspaces that have tests, except
+      // `scripts/`, whose tests run each script in a subprocess it cannot see.
       include: [
         "apps/api/**/*.ts",
         "apps/app/**/*.{ts,tsx}",

@@ -58,11 +58,16 @@ docs/.vitepress/dist
 .react-email/
 packages/email/out/
 
+# Worktrees that Claude Code and Gemini CLI create inside the repository
+/.claude/worktrees/
+/.gemini/worktrees/
+
 # Local development files
 *.local.md
 *.local.json
 *.local.jsonc
 *.local.ts
+*.local.toml
 
 # macOS
 # https://github.com/github/gitignore/blob/master/Global/macOS.gitignore

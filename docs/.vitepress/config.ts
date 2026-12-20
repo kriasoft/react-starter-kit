@@ -139,6 +139,7 @@ export default defineConfig({
             text: "Environment Variables",
             link: "/getting-started/environment-variables",
           },
+          { text: "Worktrees", link: "/getting-started/worktrees" },
         ],
       },
       {

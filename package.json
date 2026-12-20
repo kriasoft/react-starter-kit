@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "setup": "bun install && bun db:migrate",
-    "dev": "bun run --parallel --filter @repo/site --filter @repo/api --filter @repo/app dev",
+    "dev": "bun --no-env-file scripts/worktree.ts --strict && bun run --parallel --filter @repo/site --filter @repo/api --filter @repo/app dev",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -20,6 +20,7 @@
     "build": "bun --filter @repo/site --filter @repo/api --filter @repo/app build",
     "deploy:staging": "bun --no-env-file scripts/deploy.ts staging",
     "deploy:production": "bun --no-env-file scripts/deploy.ts production",
+    "postinstall": "bun scripts/worktree.ts",
     "prepare": "husky",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",

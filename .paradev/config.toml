@@ -1,0 +1,6 @@
+[setup]
+run = "bun run setup"
+
+[terminals.dev]
+run = "bun dev"
+default = true
