@@ -49,6 +49,7 @@ Gemini CLI loads a trusted project's `.env` into every command it runs, which wo
 - **Moving the whole repository** gives its worktrees new ports and databases.
 - **A tunnel to a hosted database looks local.** Don't keep one in the main checkout's `.env.local`.
 - **Vite also reads `.env.development` and `.env.development.local`**, which beat `.env.local`. Don't set the four URLs there.
+- **Webhooks**, such as `stripe listen --forward-to`, must target the worktree's `APP_ORIGIN`.
 - **Google sign-in** needs each redirect URL registered. Test it in the main checkout.
 - **Passkeys** are scoped to `localhost`, so the browser also offers ones registered in other worktrees.
 - **`bun email:dev`** keeps its fixed port.

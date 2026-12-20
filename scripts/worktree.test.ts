@@ -24,7 +24,7 @@ let main: string;
 function run(cwd: string, command: string[], env = {}) {
   const [file, ...args] = command;
   const { PATH, HOME } = process.env;
-  return spawnSync(file!, args, {
+  return spawnSync(file, args, {
     cwd,
     // Personal and system Git settings, such as commit signing, must not apply.
     env: {

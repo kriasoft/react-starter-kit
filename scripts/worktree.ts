@@ -39,22 +39,24 @@ function read(...path: string[]) {
 
 process.chdir(join(import.meta.dir, ".."));
 
-// A source archive has no repository.
-if (!existsSync(".git")) process.exit(0);
+// A linked worktree has a `.git` file. The main checkout has a directory, and a
+// source archive nothing: neither needs Git, so neither runs it.
+if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) process.exit(0);
 
 // Unique per worktree, and unchanged by `git worktree move` or a new branch.
+// A submodule also has a `.git` file, but no common directory of its own.
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
 
 const current = read(".env.local");
-const owner = current.match(BLOCK)?.[1];
+const owned = current.match(BLOCK)?.[1] === gitDir;
 
 // Exported values beat every env file, so the tools would ignore the block and
 // could migrate someone else's database. Only later commands check:
 // `bun install` passes `.env` values to its hooks as if they were exported.
 if (process.argv.includes("--strict")) {
-  const own = owner === gitDir ? parseEnv(current) : {};
+  const own = owned ? parseEnv(current) : {};
   const keys = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN", "DATABASE_URL"];
   const exported = keys.filter(
     (key) => key in process.env && process.env[key] !== own[key],
@@ -69,7 +71,7 @@ if (process.argv.includes("--strict")) {
 
 // Keep this worktree's block, edits included. One with another Git directory
 // was copied in with the file; replace it.
-if (owner === gitDir) process.exit(0);
+if (owned) process.exit(0);
 
 // Git lists the main checkout first.
 const [main, ...linked] = git("worktree", "list", "--porcelain", "-z")
@@ -89,7 +91,7 @@ while (siblings.includes(`:${slot}`));
 
 // Same server as the main checkout, different database. A hosted URL carries
 // credentials, so it stays in the main checkout and the default applies.
-const server = [read(main!, ".env.local"), read(".env")]
+const server = [read(main, ".env.local"), read(".env")]
   .map((file) => parseEnv(file).DATABASE_URL)
   .find((url) => url && isLocalDatabase(url));
 if (!server)
