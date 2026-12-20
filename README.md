@@ -59,7 +59,7 @@ Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the AP
 - [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
 
-Node.js is optional; if installed, it must be 22.23.4 or newer.
+Node.js is optional; if installed, it must be 22.23.4 or newer. `bun run coverage` needs it.
 
 Recommended: [VS Code](https://code.visualstudio.com/) with our [extensions](.vscode/extensions.json), and [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi).
 

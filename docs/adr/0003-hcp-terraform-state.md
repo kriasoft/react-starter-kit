@@ -8,7 +8,7 @@ Hyperdrive stores the database password as a discrete field, so the password is 
 
 Each root commits a complete `cloud` block: hostname, organization and workspace name. Terraform refuses to run when `TF_WORKSPACE` disagrees with a committed name, and reads `TF_CLOUD_HOSTNAME` only when the hostname is omitted, so shell state cannot point a root at another environment. A check inside the configuration could not guarantee that, because `output`, `import` and the `state` subcommands skip output preconditions.
 
-Runs execute remotely, so the Cloudflare token and database URL Terraform uses stay in the workspace, and the infrastructure workflow needs only an HCP token.
+Runs execute remotely, so the Cloudflare token stays in the workspace and the infrastructure workflow needs only an HCP token.
 
 ## Alternatives
 
@@ -18,5 +18,5 @@ Runs execute remotely, so the Cloudflare token and database URL Terraform uses s
 
 ## Consequences
 
-- The stack depends on a second vendor, and a `cloud` block cannot declare some workspace settings, so they live outside the repository. [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) lists them.
+- Infrastructure needs an HCP Terraform account, and a `cloud` block cannot declare some workspace settings, so they live outside the repository. [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) lists them.
 - Remote runs do not isolate inputs: a local `TF_VAR_*` overrides the workspace variable, so an exported `TF_VAR_project_slug` can propose renaming every resource. The plan is where to catch it.

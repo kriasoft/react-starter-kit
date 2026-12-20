@@ -2,7 +2,7 @@
  * Edge router: serves the marketing site, forwards the rest.
  *
  * Routes "/" based on the auth-hint cookie:
- * - Set to "1": proxy to app (session validated there)
+ * - Set to "1": proxy to app (the SPA checks the session with the API)
  * - Otherwise: serve marketing site
  *
  * See docs/adr/0001-auth-hint-cookie.md

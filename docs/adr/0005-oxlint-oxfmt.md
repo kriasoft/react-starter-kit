@@ -14,10 +14,10 @@
 
 - **ESLint and Prettier** – needs the second TypeScript, and is much slower.
 - **Biome** – one binary for both jobs, but its formatting differs from Prettier's in more places than Oxfmt's does.
-- **No linter** – `tsc` catches most of what `correctness` does, but not the React rules.
+- **No linter** – `tsc` misses the React, accessibility and many other `correctness` rules.
 - **A lint rule for import order** – a second tool reporting what the formatter already fixes.
 
 ## Consequences
 
 - No rule flags an effect that leaks a listener, interval or observer, or the React 18 context patterns in shadcn CLI output. Both are left to review.
-- In `.astro` files Oxlint sees only the frontmatter, not what the template uses.
+- In `.astro` files Oxlint checks the frontmatter and `<script>` blocks, but not template expressions, so it cannot tell what the template uses.

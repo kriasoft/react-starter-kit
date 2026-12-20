@@ -4,8 +4,9 @@ import { defineConfig, type DefaultTheme } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
 
 /**
- * ADR sidebar entries, read from the files so that no index can fall behind.
- * Fails the build on a misnamed file, a reused number, or a heading whose
+ * ADR sidebar entries, read from the files when the config loads (restart
+ * `docs:dev` to see a new title), so no hand-kept index can fall behind.
+ * Fails the build on a misnamed file, a duplicate number, or a heading whose
  * number disagrees with the filename – a merge can bring in all three silently.
  */
 function adrSidebar(): DefaultTheme.SidebarItem[] {
@@ -25,12 +26,15 @@ function adrSidebar(): DefaultTheme.SidebarItem[] {
       ids.add(id);
 
       const text = readFileSync(new URL(file, dir), "utf8");
-      const title = new RegExp(`^# ADR-${id} (.+)`).exec(text)?.[1];
+      const title = new RegExp(`^# ADR-${id} +(\\S.*)`).exec(text)?.[1];
       if (!title) return fail(`start with "# ADR-${id} <the decision>"`);
 
-      // Sidebar labels are plain text.
+      // VitePress renders the label as HTML: escape it, and drop code marks.
       return {
-        text: title.replaceAll("`", ""),
+        text: title
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll("`", ""),
         link: `/adr/${file.slice(0, -3)}`,
       };
     });

@@ -11,7 +11,7 @@ import { Ping } from "@repo/ws-protocol/messages";
 import { createWsRouter } from "@repo/ws-protocol/router";
 
 const router = createWsRouter(); // server: pass to a WS-Kit adapter
-client.send(Ping); // client: the same schemas
+client.send(Ping, {}); // client: the same schemas
 ```
 
 Run the demo server with `bun --filter @repo/ws-protocol example`.

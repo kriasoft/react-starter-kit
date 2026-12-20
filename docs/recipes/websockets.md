@@ -72,7 +72,8 @@ import { createBunHandler } from "@ws-kit/bun";
 import { memoryPubSub } from "@ws-kit/memory";
 import { withPubSub } from "@ws-kit/pubsub";
 
-// `ctx.topics` and `ctx.publish` exist only on handlers added after the plugin.
+// Add handlers after withPubSub(): only their `ctx` type has `topics` and
+// `publish`.
 const router = createWsRouter()
   .plugin(withPubSub({ adapter: memoryPubSub() }))
   .on(JoinChannel, async (ctx) => {
@@ -88,12 +89,9 @@ const router = createWsRouter()
     );
   });
 
-const { fetch: handleWebSocket, websocket } = createBunHandler(router, {
-  authenticate() {
-    // Add a `req` parameter to validate the auth token; return connection data
-    return { connectedAt: Date.now() };
-  },
-});
+// Accepts every connection. To require sign-in, pass `authenticate(req)`:
+// return `{ userId }` for a valid session, or undefined to reject with 401.
+const { fetch: handleWebSocket, websocket } = createBunHandler(router);
 
 Bun.serve({
   port: 3000,
@@ -129,16 +127,14 @@ bun add --filter @repo/app @ws-kit/client
 import { ChatMessage, JoinChannel } from "@repo/ws-protocol/messages";
 import { wsClient } from "@ws-kit/client/zod";
 
-const client = wsClient({
-  url: "ws://localhost:3000/ws",
-  reconnect: { enabled: true },
-});
+const client = wsClient({ url: "ws://localhost:3000/ws" });
 
 client.on(ChatMessage, (msg) => {
   console.log("Chat:", msg.payload.text);
 });
 
-// A subscription ends with its connection, so join again after a reconnect.
+// The client reconnects on its own, but a subscription ends with its
+// connection, so join again each time it opens.
 client.onState((state) => {
   if (state === "open") client.send(JoinChannel, { channelId: "general" });
 });
@@ -152,7 +148,7 @@ client.send(ChatMessage, {
 });
 ```
 
-Everyone in the channel receives the message, the sender included. To leave the sender out, pass `{ excludeSelf: true }` as the last argument of `ctx.publish()`.
+To try it, add `void import("#lib/chat");` to `apps/app/index.tsx` and open the browser console; a dynamic import keeps the top-level `await` from delaying the app. Everyone in the channel receives the message, the sender included. To leave the sender out, pass `{ excludeSelf: true }` as the last argument of `ctx.publish()`.
 
 An `rpc()` message takes its response schema and resolves with the typed reply. In the same file, with `GetUser` added to the first import:
 

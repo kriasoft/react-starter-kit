@@ -8,7 +8,7 @@ A workspace needs a short way to import its own files. A `@/` alias in `tsconfig
 
 `apps/app`, `apps/site` and `packages/ui` declare `#`-prefixed [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) in `package.json`, where Node, Bun, Vite and TypeScript all read them. The other workspaces use relative imports, and `packages/typescript-config` defines no path mapping.
 
-`apps/app` declares `#*` twice, in `package.json` and in its `tsconfig` `paths`, and **needs both**. Its specifiers omit the extension: the bundler finds the file by trying `.ts` and `.tsx`, but TypeScript never does that for an `imports` target, only for `paths`. The other two need one declaration, because `apps/site` writes the extension in the specifier and `packages/ui` in the mapping.
+`apps/app` declares `#*` twice, in `package.json` and in its `tsconfig` `paths`, because its specifiers omit the extension: the bundler finds the file by trying `.ts` and `.tsx`, but TypeScript never does that for an `imports` target, only for `paths`. The other two need one declaration, because `apps/site` writes the extension in the specifier and `packages/ui` in the mapping.
 
 ## Alternatives
 

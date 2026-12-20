@@ -24,7 +24,7 @@ This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; o
 - **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
-Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it.
+Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it. [`bun run coverage`](/testing) needs it.
 
 ## Create Your Project
 
