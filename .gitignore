@@ -9,8 +9,8 @@
 # https://bun.sh/docs/install/lockfile
 node_modules/
 
-# Dumps from before `db/` moved to `packages/db/`; they may hold production data.
-/db/backups/
+# Database dumps; they may hold production data
+backups/
 
 # Logs
 *.log

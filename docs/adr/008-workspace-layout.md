@@ -6,9 +6,9 @@
 
 ## Problem
 
-- The directory did not say what a workspace was. `apps/email` is a library the API imports, `db` sat at the root next to `docs` and `infra`, and `apps/web` held the marketing site while the web application lived in `apps/app`.
-- `@repo/email` exported compiled output. Every consumer needed it built first: a `predev` hook, a slot in the root build, and a third directory in the CI deploy artifact.
-- The shared `tsconfig` preset aliased `@repo/*` to directories. The alias resolved workspaces the importer never declared and files the target never exported, so `package.json` described neither.
+- A workspace's directory should say whether it is deployed or imported, without opening its `package.json`.
+- A package that exports compiled output has to be built before anything can use it: an extra step in development, in CI and in the deploy artifact.
+- A `tsconfig` alias from `@repo/*` to a directory resolves workspaces the importer never declared and files the target never exported, so `package.json` describes neither.
 
 ## Decision
 
@@ -20,22 +20,14 @@
 
 ## Alternatives (brief)
 
-- **Keep `db` at the root** – shorter paths, but a second rule for where a package lives.
-- **Move `email` and keep its build** – the API would still depend on a step that bundlers make unnecessary.
-- **Keep the aliases** – nothing to declare when adding an import, at the cost of `package.json` no longer being true.
+- **`db` at the root** – shorter paths, but a second rule for where a package lives.
+- **A compiled `email` package** – the API would depend on a build step that bundlers make unnecessary.
+- **`@repo/*` aliases** – nothing to declare when adding an import, at the cost of a `package.json` that is not true.
 
 ## Impact
 
 - Positive: the directory answers "is this deployed?", and a fresh clone can start, test or deploy an app without building a package first.
 - Negative/Risks: nothing stops a relative import from crossing workspaces; the rule relies on review.
-
-## Upgrading
-
-- Deployed as `<project>-web`? Keep that `name` in `apps/site/wrangler.jsonc`. With a new one, the next deploy creates a second worker, and the custom domain has to move to it.
-- Rename a `WEB_ORIGIN` override in `.env.local` to `SITE_ORIGIN`, and `bun web:*` to `bun site:*`. `bun email:build` is gone; `bun db:typecheck` is now `bun --filter @repo/db typecheck`.
-- Import from the root of `@repo/db` and `@repo/email`; `@repo/db/schema` and `@repo/email/templates/*` are gone. `@repo/api` exports the app and its types only. Its `AppContext` type is now `HonoEnv`.
-- Extend `@repo/typescript-config/react.json` or `bun.json` instead of the `.jsonc` presets.
-- Existing dumps stay in `db/backups/`, still ignored. New ones go to `packages/db/backups/`.
 
 ## Links
 

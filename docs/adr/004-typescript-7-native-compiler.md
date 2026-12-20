@@ -20,7 +20,7 @@
 
 ## Alternatives (brief)
 
-- **Keep `astro check` on a TypeScript 6 alias** – what this ADR first chose, while TypeScript 7.0 had no way to read `.astro`. It cost a second compiler and a separate CI step.
+- **Keep `astro check` on a TypeScript 6 alias** – a second compiler and a separate CI step, for what one `tsc` covers.
 - **`bun check`** – faster than `tsc` and supports content mappers, but a second implementation of the checker editors use, and first released with Bun 1.4.3.
 
 ## Impact
