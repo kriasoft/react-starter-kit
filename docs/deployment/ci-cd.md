@@ -67,7 +67,7 @@ concurrency:
 
 Keying on the event keeps a manual production run and ordinary CI on `main` in separate groups, so a merge cannot cancel a production release. The `deploy`/`check` suffix separates the two things a manual dispatch can be – for pushes and pull requests it always resolves to `check`.
 
-Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows – deploying B on the way to C buys nothing. That is also why the suffix earns its keep: without it, a build-only dispatch would count as the same operation and evict a production release still waiting its turn.
+Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows. The suffix matters here too: without it, a build-only dispatch would evict a production release still waiting its turn.
 
 ## Release Workflow
 
@@ -95,7 +95,7 @@ Three things are deliberately absent. A display-name input would be a second spe
 
 One job, one order: preflight, migrations, then the three workers.
 
-The migration is the point of no return, so a missing credential, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step is also scoped with `env:` to no more than it needs, which makes the release read as a capability ladder:
+The migration is the point of no return, so a missing credential, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step also gets only the credentials it needs through `env:`, so no Wrangler process inherits the database URL:
 
 | Step in `deploy.yml`           | Cloudflare | Database | Changes           |
 | ------------------------------ | ---------- | -------- | ----------------- |
@@ -104,8 +104,6 @@ The migration is the point of no return, so a missing credential, a token for an
 | Preflight – worker bundles     |            |          | nothing           |
 | Run database migrations        |            | ✓        | the schema        |
 | Deploy workers                 | ✓          |          | the three workers |
-
-Three preflight steps rather than one because each needs strictly less than the last, and `env:` is what enforces it – as one step, every Wrangler process would inherit the database URL for no reason.
 
 The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token.
 
@@ -148,7 +146,7 @@ Expand first – add the column, backfill it, ship code that reads both shapes �
 
 Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. It is not a traffic switch: the running `site` reaches each new worker as soon as it deploys.
 
-The expand/contract rule applies to API responses as well, over a longer window than the deploy: every user still running the SPA they loaded an hour ago keeps calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
+The expand/contract rule applies to API responses as well, over a longer window than the deploy: users on an SPA they loaded earlier keep calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
 
 Both rules exist because nothing in the release is atomic. Ordering narrows each window, but a failed step, a timeout or a lost runner can still stop it midway – what makes a partial release safe is that each step survives on its own.
 

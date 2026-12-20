@@ -20,7 +20,7 @@ packages/db/
 ## Environment
 
 - In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
-- Commands target development. The `:staging` and `:production` variants select another environment. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
+- Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
 
 Example `.env.local` (at repo root):
 
@@ -40,10 +40,11 @@ From the repo root:
 | `bun db:studio` | Open Drizzle Studio |
 | `bun db:seed` | Run seed scripts |
 | `bun db:check` | Check generated migration history for conflicts |
+| `bun db:dump` | Dump the schema with `pg_dump` to `packages/db/backups/` |
 
 `migrate`, `studio` and `dump` also take `:staging` or `:production`; `seed` takes `:staging`. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing. For example, `bun db:migrate:production`.
 
-`generate` never touches a database, and `push` skips migration files, so it is for local prototyping only. `seed` stops at `:staging` because the seeds create test accounts.
+`generate` and `check` never touch a database, and `push` skips migration files, so it is for local prototyping only. `seed` stops at `:staging` because the seeds create test accounts.
 
 ## Typical Workflow
 

@@ -154,7 +154,7 @@ export { InvitationEmail } from "./templates/invitation-email.js";
 | `APP_NAME` | Yes | Used in email subject lines and branding |
 | `APP_ORIGIN` | Yes | Used for links in email footer |
 
-Set both in `.env.local` for development. In deployed environments, store `RESEND_API_KEY` as a Worker secret and `RESEND_EMAIL_FROM` as a non-secret Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
+Set the two `RESEND_*` values in `.env.local` for development; `.env` has defaults for the rest. In deployed environments, store `RESEND_API_KEY` as a Worker secret and `RESEND_EMAIL_FROM` as a non-secret Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
 
 ## File Map
 

@@ -139,7 +139,7 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
 
 ### CSS Variables
 
-Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set — `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
+Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set – `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
 
 ```css
 :root {

@@ -104,7 +104,7 @@ Not every command has `:staging` and `:production` variants, by design:
 | --- | --- | --- |
 | `db:migrate`, `db:studio`, `db:dump` | Yes | Applying migrations, inspecting and backing up are real remote operations |
 | `db:seed` | `:staging` only | Seeds create test accounts – they have no business in production |
-| `db:generate` | No | Reads the schema and existing migrations; it never connects to a database |
+| `db:generate`, `db:check` | No | They work on the schema and migration files, and never connect to a database |
 | `db:push` | No | Syncs schema without a migration file – prototyping only, never deployed |
 
 The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` connection string.

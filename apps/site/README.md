@@ -17,4 +17,5 @@ The `dev` script sets `ASTRO_DEV_BACKGROUND=0` because Astro otherwise moves to 
 
 - `/api/*` → API worker
 - App routes → App worker
-- Static assets served directly from the edge
+- `/` → App worker or the marketing page, by the [auth hint cookie](https://reactstarter.com/adr/001-auth-hint-cookie)
+- Everything else → marketing pages and static files

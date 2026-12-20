@@ -11,7 +11,7 @@
 
 ## Decision
 
-- `apps/app`, `apps/site` and `packages/ui` address their own files with `#`-prefixed subpath imports declared in `package.json` `imports`. The two apps use `"#*": "./*"`; `packages/ui` uses per-directory patterns, which the shadcn CLI mirrors through `components.json`. `apps/api`, `packages/db`, `packages/core` and `scripts` use relative imports.
+- `apps/app`, `apps/site` and `packages/ui` address their own files with `#`-prefixed subpath imports declared in `package.json` `imports`. The two apps use `"#*": "./*"`; `packages/ui` uses per-directory patterns, which the shadcn CLI mirrors through `components.json`. Every other workspace uses relative imports.
 - `apps/app` also declares `"#*": ["./*"]` in its `tsconfig` `paths`. Both are needed: Rolldown resolves an `imports` target by probing for `.ts`/`.tsx`, while TypeScript requires the target to name an existing file and never probes. Neither accepts the other's form – TypeScript honours an array of fallback targets and Rolldown takes only the first – so no plain string or array satisfies both. `apps/site` needs only the `imports` entry, because its `.astro` and `.css` specifiers already carry their extension.
 - Extensionless `#lib/…` specifiers therefore depend on a bundler. Native Node does not probe extensions for an `imports` target, so `apps/app` code is not runnable under bare `node` – it is a browser bundle, and its tests run through Vite. The workspaces that run directly on Bun or Node use relative imports.
 - `packages/typescript-config` defines no path mapping.

@@ -60,7 +60,7 @@ export async function seedProducts(db: Database) {
 import { seedUsers } from "../seeds/users";
 import { seedProducts } from "../seeds/products"; // [!code ++]
 
-// In the main function:
+// Inside the `try` block:
 await seedUsers(db);
 await seedProducts(db); // [!code ++]
 ```

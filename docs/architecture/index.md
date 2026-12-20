@@ -104,7 +104,7 @@ Service bindings let workers call each other directly over Cloudflare's internal
 
 ::: warning
 
-Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. Forgetting this causes staging workers to bind to production services.
+Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. An environment without them still deploys, with only a warning, but the site worker can then reach neither the app nor the API.
 
 :::
 
@@ -120,7 +120,7 @@ The `/` route serves two different experiences – a marketing page for visitors
 
 **How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The site worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
 
-This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the app worker validates the real session.
+This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the app validates the real session.
 
 ::: info
 
@@ -135,8 +135,8 @@ See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessi
 | Environment | Runtime | Domain | Database | Command |
 | --- | --- | --- | --- | --- |
 | Development | Vite/Astro/Bun | `localhost:5173` | `DATABASE_URL` | `bun dev` |
-| Staging | `*-staging` | `staging.example.com` | Staging | `wrangler deploy --env staging` |
-| Production | `*` (no suffix) | `example.com` | Production | `wrangler deploy --env=""` |
+| Staging | `*-staging` | `staging.example.com` | Staging | `bun deploy:staging` |
+| Production | `*` (no suffix) | `example.com` | Production | `bun deploy:production` |
 
 Staging and production each have their own database, Hyperdrive binding and service bindings. In local development, the API connects straight to Postgres, and Vite proxies API requests to the Bun server.
 

@@ -4,7 +4,7 @@ Each app has its own `wrangler.jsonc` with per-environment configuration for var
 
 ## Wrangler Configuration
 
-The **site** worker is the edge router. It receives all traffic via route patterns and forwards requests to **app** and **api** workers through service bindings:
+The **site** worker is the edge router. It receives all traffic on the public hostname and forwards requests to **app** and **api** workers through service bindings:
 
 ```jsonc
 // apps/site/wrangler.jsonc (simplified)

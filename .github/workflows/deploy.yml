@@ -61,9 +61,8 @@ jobs:
         with:
           name: frontend-assets
           path: apps
-      # `scripts/deploy.ts` checks the same two, and this stays anyway: that
-      # check runs after the migration, and a restore that silently dropped a
-      # `dist` should fail before the point of no return, not after it.
+      # `scripts/deploy.ts` checks the same two, but only after the migration. A
+      # `dist` lost in the restore should fail before that point of no return.
       - name: Verify frontend assets
         run: |
           test -s apps/site/dist/index.html
@@ -157,13 +156,10 @@ jobs:
           unset DATABASE_URL
           bun run "db:migrate:${DEPLOY_ENV}"
 
-      # Order matters: a service binding resolves its target by name at deploy
-      # time, so `api` and `app` must exist before `site` binds to them.
-      #
-      # It is not a traffic switch. The running `site` reaches the new API as
-      # soon as it deploys, and so does every browser still on the SPA it loaded
-      # an hour ago. So API responses evolve like the schema: add the field, ship
-      # the clients that read it, drop the old shape later.
+      # `scripts/deploy.ts` sets the order and explains it. The running `site`
+      # reaches the new API as soon as it deploys, and so does every browser on an
+      # SPA it loaded earlier. So API responses evolve like the schema: add the
+      # field, ship the clients that read it, drop the old shape later.
       - name: Deploy workers
         env:
           # Set explicitly: a token with access to more than one account cannot

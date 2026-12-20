@@ -1,15 +1,18 @@
+/**
+ * @file Checks what the three workers assume about each other: the paths the
+ * site worker forwards, the pages and files that win over them, and the names,
+ * domains and bindings in each `wrangler.jsonc`.
+ *
+ * No build or dry run fails when these disagree. A path missing from
+ * `APP_PATHS`, for example, 404s only on direct load or refresh, since
+ * client-side navigation never hits the edge.
+ */
+
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
-
-/**
- * The site worker forwards a hardcoded list of top-level paths to this app
- * (`apps/site/worker.ts`). Anything missing from that list falls through to the
- * marketing assets and 404s – but only on direct load or refresh, since
- * client-side navigation never hits the edge. This guards that gap.
- */
 
 const repoRoot = resolve(import.meta.dirname, "../../..");
 const workerSource = readFileSync(
@@ -24,8 +27,7 @@ const ASTRO_ROUTE = /\.(astro|md|mdx|html|js|ts)$/;
 
 /**
  * The first URL segment of every marketing page, read from `apps/site/pages`.
- * These must NOT be forwarded to the app; a hardcoded list would go stale the
- * moment someone adds a page.
+ * These must NOT be forwarded to the app.
  *
  * Astro drops `_`-prefixed names from routing at every level, and only the last
  * extension is stripped from the URL – `rss.xml.ts` serves /rss.xml.
@@ -87,9 +89,8 @@ function forwardedPaths(): string[] {
  *
  * `routeTree.gen.ts` is TanStack Router's own resolution of the filename
  * grammar – route groups, pathless layouts, flat dotted routes and excluded
- * `-` modules are already applied. Re-deriving that here would be a second,
- * worse copy of their parser. The router plugin in `vite.config.ts` regenerates
- * the tree when vitest boots, so this always reads the current route files.
+ * `-` modules are already applied. The router plugin in `vite.config.ts`
+ * regenerates it when Vitest starts, so it matches the current route files.
  */
 function topLevelRoutes(): string[] {
   const tree = readFileSync(

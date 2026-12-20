@@ -14,11 +14,9 @@ import { createAuth } from "../lib/auth.js";
 // Building the auth instance issues no queries, so no database is needed.
 const db = {} as Database;
 
-// Fixed placeholders, never Bun.env. Every optional integration is switched
-// on so the output covers each table Better Auth can require – Stripe's
-// keys are all-or-nothing, and without them the `subscription` table would be
-// missing and a reviewer would read a valid schema as stale. Reading the
-// ambient environment would also make the output differ per machine.
+// Fixed placeholders, never Bun.env, so the output is the same on every machine.
+// Every optional integration is on: without the Stripe keys, for example, the
+// `subscription` table would be missing and a valid schema would look stale.
 const { options } = createAuth(db, {
   ENVIRONMENT: "development",
   APP_NAME: "React Starter Kit",

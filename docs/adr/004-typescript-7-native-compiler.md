@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Date:** 2026-09-11, updated 2026-12-19 for TypeScript 7.1 **Tags:** typescript, toolchain, build
+**Date:** 2026-12-19 **Tags:** typescript, toolchain, build
 
 ## Problem
 
