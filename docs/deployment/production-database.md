@@ -33,17 +33,7 @@ See [Database: Connection Architecture](/database/#connection-architecture) for 
 
 ## Running Migrations
 
-Migrations run directly against Neon (not through Hyperdrive). The `packages/db/` workspace provides environment-specific commands:
-
-```bash
-# Staging
-bun db:migrate:staging
-
-# Production
-bun db:migrate:production
-```
-
-Each command reads only its own file – `.env.staging.local` or `.env.production.local` – and fails if that file is missing or does not define `DATABASE_URL`, rather than falling back to another environment's connection string. See [Database: Migrations](/database/migrations) for the full workflow.
+Migrations run directly against Neon (not through Hyperdrive). Run `bun db:migrate:staging` or `bun db:migrate:production`. Each command reads only its own file – `.env.staging.local` or `.env.production.local` – and fails if that file is missing or does not define `DATABASE_URL`, rather than falling back to another environment's connection string. See [Database: Migrations](/database/migrations) for the full workflow.
 
 ::: warning
 

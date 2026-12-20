@@ -71,7 +71,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 }
 ```
 
-This is required for the `/` route where the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api` it keeps a static file from answering for the API. All other paths either match explicit worker routes (`/api/*`, the paths in `APP_PATHS`) or fall through to static assets.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs and forwards the paths in `APP_PATHS` to the app.
 
 ### App Worker
 

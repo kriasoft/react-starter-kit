@@ -80,8 +80,7 @@ Secrets are set per worker via the Wrangler CLI. For the API worker:
 # Generate a secret for Better Auth
 bunx auth@latest secret
 
-# Required. Add --env staging for that environment; production is the
-# top-level config, selected explicitly with --env="".
+# Required. --env="" selects production; for staging, use --env staging instead.
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
 
@@ -94,7 +93,9 @@ bun wrangler secret put STRIPE_SECRET_KEY --config apps/api/wrangler.jsonc --env
 bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put STRIPE_STARTER_PRICE_ID --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put STRIPE_PRO_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env="" # optional
+
+# Annual Pro plan – optional
+bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env=""
 ```
 
 ::: warning
@@ -109,25 +110,12 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the app cannot 
 
 ## Build and Deploy
 
-One command builds and deploys all three workers:
+`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
+
+CI runs the same command, but a local deploy skips CI's tests, migrations and preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
 
 ```bash
-# Build, then deploy in order
-bun deploy:staging
-bun deploy:production
-
-# Reuse the site and app already in dist/; Wrangler still bundles the API
-bun deploy:staging --skip-build
-```
-
-`scripts/deploy.ts` builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
-
-A local deploy skips CI's tests, migrations and preflight. To redeploy one worker after a config change, or to try a dry run, call Wrangler directly:
-
-```bash
-bun run build
-bun wrangler deploy --config apps/api/wrangler.jsonc --env=""
-bun wrangler deploy --config apps/site/wrangler.jsonc --env staging --dry-run
+bun run build && bun wrangler deploy --config apps/site/wrangler.jsonc --env staging
 ```
 
 ## Custom Domain

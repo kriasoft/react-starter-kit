@@ -166,7 +166,7 @@ describe("edge routing", () => {
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
   });
 
-  it("leaves /api to the API worker", () => {
+  it("reserves /api for the API worker", () => {
     // The site worker forwards all of it, so an app route or a marketing page
     // there would never load.
     expect(topLevelRoutes()).not.toContain("api");

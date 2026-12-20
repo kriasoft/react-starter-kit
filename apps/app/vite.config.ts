@@ -72,8 +72,9 @@ export default defineProject(({ mode }) => {
       port: Number(new URL(env.APP_ORIGIN).port) || undefined,
       strictPort: true,
       proxy: {
-        // Proxy API requests to the backend server during development
-        "/api": {
+        // The paths the site worker forwards in production. A plain "/api" is a
+        // prefix and would also claim an app route such as /api-docs.
+        "^/api(/|\\?|$)": {
           target: env.API_ORIGIN,
           changeOrigin: true,
           configure(proxy) {

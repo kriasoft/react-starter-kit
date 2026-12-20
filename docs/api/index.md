@@ -33,7 +33,7 @@ worker.ts / dev.ts
   ├── context init (db, auth)
   └── mount app.ts
         ├── GET  /api          → API info (JSON)
-        ├── GET  /health       → health check
+        ├── GET  /api/health   → health check
         ├── *    /api/auth/*   → Better Auth handler
         └── *    /api/trpc/*   → tRPC fetch adapter
 ```
@@ -69,7 +69,7 @@ worker.route("/", app);
 | --- | --- | --- | --- |
 | `/` | GET | Hono | Redirects to `/api` |
 | `/api` | GET | Hono | API metadata (name, version, endpoints) |
-| `/health` | GET | Hono | Health check – returns `{ status, timestamp }` |
+| `/api/health` | GET | Hono | Health check – returns `{ status, timestamp }` |
 | `/api/auth/*` | GET, POST | Better Auth | Authentication routes ([docs](https://www.better-auth.com/docs/api-reference)) |
 | `/api/trpc/*` | \* | tRPC | Type-safe RPC – application-owned queries and mutations |
 

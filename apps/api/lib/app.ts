@@ -31,7 +31,7 @@ app.get("/api", (c) => {
     endpoints: {
       trpc: "/api/trpc",
       auth: "/api/auth",
-      health: "/health",
+      health: "/api/health",
     },
     documentation: {
       trpc: "https://trpc.io",
@@ -41,7 +41,7 @@ app.get("/api", (c) => {
 });
 
 // Health check endpoint
-app.get("/health", (c) => {
+app.get("/api/health", (c) => {
   return c.json({ status: "healthy", timestamp: new Date().toISOString() });
 });
 

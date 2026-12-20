@@ -63,9 +63,7 @@ for (const artifact of [
   }
 }
 
-// Production is Wrangler's top-level environment, which is selected by an empty
-// `--env`. Mapping it here, once, is why nothing downstream has to remember
-// that an absent value deploys production.
+// An empty `--env` selects Wrangler's top-level environment, production.
 const wranglerEnvironment = environment === "production" ? "" : environment;
 
 console.log(

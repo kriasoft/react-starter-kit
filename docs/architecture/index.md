@@ -88,7 +88,7 @@ Primary endpoints:
 | `/api/auth/*` | Better Auth (login, signup, sessions, OAuth callbacks) |
 | `/api/trpc/*` | tRPC procedures (batching enabled)                     |
 | `/api`        | API info (name, version, endpoint list)                |
-| `/health`     | Health check                                           |
+| `/api/health` | Health check                                           |
 
 ## Service Bindings
 

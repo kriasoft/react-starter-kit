@@ -123,9 +123,7 @@ else
 fi
 ```
 
-Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it. The deploy step gets the same guarantee from the other side – it runs `bun run "deploy:${DEPLOY_ENV}" --skip-build`, and only `deploy:staging` and `deploy:production` exist. A lost value fails the run rather than reaching Wrangler as a blank environment.
-
-Calling that command instead of three inline `wrangler deploy` lines is what makes `bun deploy:production` from a laptop and a release from Actions the same release: same order, same environment mapping, one place to change either. `--skip-build` because the artifact restored above is the build CI already verified.
+The deploy step runs `bun run "deploy:${DEPLOY_ENV}" --skip-build`, the same command as a local release. Only `deploy:staging` and `deploy:production` exist, so a lost value fails the run rather than reaching Wrangler as an empty `--env`, which would deploy production. `--skip-build` because the artifact restored above is the build CI already verified.
 
 The migration step writes the secret to a file rather than exporting it:
 

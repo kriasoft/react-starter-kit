@@ -46,14 +46,7 @@ Running `bun db:migrate` on a database created with `push` fails, because it sta
 
 ## Targeting Environments
 
-Append `:staging` or `:production` to run against other databases:
-
-```bash
-bun db:migrate:staging
-bun db:migrate:production
-```
-
-Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](/database/#environment-targeting).
+To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:production`. Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](/database/#environment-targeting).
 
 ## Migration History Checks
 

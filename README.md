@@ -80,7 +80,7 @@ docker run -d --name example-db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-To use a different database, set `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
+To use a different database, set `DATABASE_URL` in `.env.local`; the local API and the development `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
 Then install the dependencies, create the database and apply the migrations:
 
@@ -123,11 +123,7 @@ When you want to bring in newer React Starter Kit changes, ask your coding agent
 
 The site, app and API each deploy as a Cloudflare Worker, backed by Neon PostgreSQL. The [deployment guide](https://reactstarter.com/deployment/) walks through infrastructure, secrets, migrations and CI.
 
-Once an environment is set up and migrated, build and deploy to it with one command:
-
-```bash
-bun deploy:staging     # or deploy:production
-```
+Once an environment is set up and migrated, build and deploy to it with one command, `bun deploy:staging` or `bun deploy:production`.
 
 ## Backers
 

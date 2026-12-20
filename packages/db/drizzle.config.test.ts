@@ -4,6 +4,8 @@ import { basename, dirname, join, resolve } from "node:path";
 
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { scripts } from "./package.json";
+
 const configured = "postgres://u:p@dev.example.com/app";
 const production = "postgres://u:p@prod.example.com/app";
 
@@ -31,7 +33,7 @@ vi.mock("dotenv", async (importOriginal) => {
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv("DATABASE_ENV", undefined);
+  vi.stubEnv("DATABASE_ENV", "development");
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -56,7 +58,8 @@ it.each([
   expect(config).toMatchObject({ dbCredentials: { url } });
 });
 
-it("ignores ENVIRONMENT and NODE_ENV", async () => {
+it("defaults to development, whatever ENVIRONMENT and NODE_ENV say", async () => {
+  vi.stubEnv("DATABASE_ENV", undefined);
   vi.stubEnv("DATABASE_URL", undefined);
   vi.stubEnv("ENVIRONMENT", "production");
   vi.stubEnv("NODE_ENV", "production");
@@ -64,11 +67,19 @@ it("ignores ENVIRONMENT and NODE_ENV", async () => {
   expect(config).toMatchObject({ dbCredentials: { url: configured } });
 });
 
-it("targets development when a script says so", async () => {
-  vi.stubEnv("DATABASE_ENV", "development");
-  vi.stubEnv("DATABASE_URL", undefined);
-  const { default: config } = await import("./drizzle.config");
-  expect(config).toMatchObject({ dbCredentials: { url: configured } });
+// Otherwise a `DATABASE_ENV` left in the shell picks the database. `generate` and
+// `check` never connect.
+it.each(
+  Object.entries(scripts).filter(
+    ([name, script]) =>
+      /drizzle-kit|scripts\//.test(script) &&
+      !["generate", "check"].includes(name),
+  ),
+)("%s sets its own target", (name, script) => {
+  const target = name.split(":")[1] ?? "development";
+  for (const command of script.split(" && ")) {
+    expect(command).toMatch(new RegExp(`^DATABASE_ENV=${target} `));
+  }
 });
 
 it("uses the production file over the shell", async () => {

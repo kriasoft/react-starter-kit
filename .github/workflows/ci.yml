@@ -128,6 +128,8 @@ jobs:
           path: |
             apps/site/dist
             apps/app/dist
+          # Otherwise `.well-known/` is dropped, though a local deploy includes it.
+          include-hidden-files: true
           if-no-files-found: error
           # Staging deploys minutes later. Production may wait on a reviewer,
           # and GitHub allows 30 days before failing the job – an artifact that
