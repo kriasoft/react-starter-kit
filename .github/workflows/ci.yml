@@ -111,7 +111,7 @@ jobs:
       # Checked on every run, uploaded only on runs that can deploy, so a pull
       # request fails here rather than at the next release. `deploy.yml` repeats
       # the check on the downloaded artifact.
-      - name: Verify build output
+      - name: Verify frontend assets
         run: |
           for file in apps/{site,app}/dist/index.html; do
             test -s "$file" || { echo "::error::$file is missing or empty"; exit 1; }
@@ -124,7 +124,7 @@ jobs:
           vars.DEPLOY_ENABLED == 'true' &&
           (github.event_name == 'push' || inputs.deploy_production)
         with:
-          name: build
+          name: frontend-assets
           path: |
             apps/site/dist
             apps/app/dist

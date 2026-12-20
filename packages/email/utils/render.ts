@@ -2,23 +2,23 @@ import type { ReactElement } from "react";
 import { render } from "react-email";
 
 /**
- * Render a React email component to HTML string
- * @param component React email component
+ * Render a React email element to HTML string
+ * @param element React email element
  * @returns HTML string
  */
 export async function renderEmailToHtml(
-  component: ReactElement,
+  element: ReactElement,
 ): Promise<string> {
-  return await render(component, { pretty: true });
+  return await render(element, { pretty: true });
 }
 
 /**
- * Render a React email component to plain text string
- * @param component React email component
+ * Render a React email element to plain text string
+ * @param element React email element
  * @returns Plain text string
  */
 export async function renderEmailToText(
-  component: ReactElement,
+  element: ReactElement,
 ): Promise<string> {
-  return await render(component, { plainText: true });
+  return await render(element, { plainText: true });
 }

@@ -3,7 +3,7 @@
  * @file Prints the tables, fields and indexes Better Auth derives from
  * `lib/auth.ts` as JSON, to compare against `packages/db/schema/`.
  *
- * Usage: bun apps/api/scripts/generate-auth-schema.ts
+ * Usage: bun apps/api/scripts/print-auth-schema.ts
  */
 
 import type { Database } from "@repo/db";

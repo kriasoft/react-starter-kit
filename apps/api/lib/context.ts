@@ -25,12 +25,12 @@ export type TRPCContext = {
 };
 
 /**
- * Hono application context. `auth` is the Better Auth instance, not a resolved
- * identity: session and user are absent on purpose, because only
- * `createContext` resolves them, and declaring them here would promise Hono
- * handlers a value nothing assigns.
+ * The type parameter of every `Hono` instance here. `auth` is the Better Auth
+ * instance, not a resolved identity: session and user are absent on purpose,
+ * because only `createContext` resolves them, and declaring them here would
+ * promise Hono handlers a value nothing assigns.
  */
-export type AppContext = {
+export type HonoEnv = {
   Bindings: Env;
   Variables: {
     db: Database;

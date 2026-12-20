@@ -41,9 +41,9 @@ export async function sendOTP(env, { email, otp, type }) {
     console.log(`OTP code for ${email}: ${otp}`);
   }
 
-  const component = OTPEmail({ otp, type, appName: env.APP_NAME });
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const element = OTPEmail({ otp, type, appName: env.APP_NAME });
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: email,

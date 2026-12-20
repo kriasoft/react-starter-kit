@@ -1,6 +1,6 @@
 import { Button, Heading, Section, Text } from "react-email";
 
-import { BaseTemplate, colors } from "../components/BaseTemplate";
+import { EmailLayout, colors } from "../components/email-layout";
 
 interface PasswordResetProps {
   userName?: string;
@@ -18,7 +18,7 @@ export function PasswordReset({
   const preview = `Reset your password for ${appName || "your account"}`;
 
   return (
-    <BaseTemplate preview={preview} appName={appName} appUrl={appUrl}>
+    <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>
       <Heading style={heading}>Reset your password</Heading>
 
       <Text style={paragraph}>Hi{userName ? ` ${userName}` : ""},</Text>
@@ -55,7 +55,7 @@ export function PasswordReset({
         <strong>Security tip:</strong> Never share this reset link with anyone.
         Our support team will never ask for your password or login credentials.
       </Text>
-    </BaseTemplate>
+    </EmailLayout>
   );
 }
 

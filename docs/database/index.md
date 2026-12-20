@@ -54,10 +54,10 @@ The app role holds no DDL privileges – it cannot create, alter or drop anythin
 
 `CONNECT` is revoked from `PUBLIC` on the database as well. Postgres grants it to everyone by default, so on a Neon project holding both environments a leaked staging credential could otherwise open the production database.
 
-`packages/db/scripts/grant-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
+`packages/db/scripts/create-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
 
 ```bash
-psql "$DATABASE_URL" -f packages/db/scripts/grant-app-role.sql \
+psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
   -v role=app_staging -v password='...'
 ```
 

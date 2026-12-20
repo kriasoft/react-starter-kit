@@ -3,7 +3,7 @@
 Check that the Drizzle schema in `packages/db/schema/` still satisfies what Better Auth expects. Better Auth derives its required tables from the enabled plugins, so the generated JSON — not the upstream docs — is the source of truth:
 
 ```bash
-bun apps/api/scripts/generate-auth-schema.ts
+bun apps/api/scripts/print-auth-schema.ts
 ```
 
 The script builds a real auth instance from `apps/api/lib/auth.ts` with fixed placeholder credentials, every optional integration switched on, so the output is the full set of tables rather than the subset your environment happens to enable. Per field it carries the `type`, the `required`, `unique` and `index` flags, any literal `defaultValue`, and the reference target with its `onDelete`. Per table it carries `indexes`: the composite indexes a plugin declares.

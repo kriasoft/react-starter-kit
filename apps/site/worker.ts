@@ -1,5 +1,5 @@
 /**
- * Edge router for the marketing site.
+ * Edge router: serves the marketing site, forwards the rest.
  *
  * Routes "/" based on auth-hint cookie presence:
  * - Cookie present: proxy to app (session validated there)

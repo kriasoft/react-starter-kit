@@ -163,17 +163,19 @@ describe("edge routing", () => {
       join(repoRoot, "apps/site/wrangler.jsonc"),
       "utf8",
     );
-    type Block = { services?: { binding: string }[] };
-    const config = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "")) as Block & {
-      env?: Record<string, Block>;
+    type Environment = { services?: { binding: string }[] };
+    const config = JSON.parse(
+      jsonc.replace(/^\s*\/\/.*$/gm, ""),
+    ) as Environment & {
+      env?: Record<string, Environment>;
     };
 
-    for (const [name, block] of Object.entries({
+    for (const [name, environment] of Object.entries({
       production: config,
       ...config.env,
     })) {
       expect(
-        block.services?.map(({ binding }) => binding),
+        environment.services?.map(({ binding }) => binding),
         `"services" of ${name} in apps/site/wrangler.jsonc`,
       ).toEqual(expect.arrayContaining(["API_SERVICE", "APP_SERVICE"]));
     }

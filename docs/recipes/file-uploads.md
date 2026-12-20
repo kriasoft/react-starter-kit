@@ -379,9 +379,9 @@ Add a Hono route that reads from R2 via the binding. Uploads are **private by de
 ```ts
 // apps/api/routes/uploads.ts
 import { Hono } from "hono";
-import type { AppContext } from "../lib/context.js";
+import type { HonoEnv } from "../lib/context.js";
 
-const uploads = new Hono<AppContext>();
+const uploads = new Hono<HonoEnv>();
 
 uploads.get("/api/uploads/:key{.+}", async (c) => {
   const bucket = (c.env as { UPLOADS_BUCKET?: R2Bucket }).UPLOADS_BUCKET;

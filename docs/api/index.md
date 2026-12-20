@@ -97,7 +97,7 @@ apps/api/
 ├── lib/
 │   ├── app.ts             # Hono app + tRPC router composition
 │   ├── auth.ts            # Better Auth configuration
-│   ├── context.ts         # TRPCContext and AppContext types
+│   ├── context.ts         # TRPCContext and HonoEnv types
 │   ├── db.ts              # Drizzle ORM database factory
 │   ├── email.ts           # Resend email utilities
 │   ├── env.ts             # Environment contract and inferred type

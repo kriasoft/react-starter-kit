@@ -1,6 +1,6 @@
 import { Heading, Section, Text } from "react-email";
 
-import { BaseTemplate, colors } from "../components/BaseTemplate";
+import { EmailLayout, colors } from "../components/email-layout";
 
 interface OTPEmailProps {
   otp: string;
@@ -37,7 +37,7 @@ export function OTPEmail({
   const preview = `Your ${typeLabel} code: ${otp}`;
 
   return (
-    <BaseTemplate preview={preview} appName={appName} appUrl={appUrl}>
+    <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>
       <Heading style={heading}>Your {typeLabel} Code</Heading>
 
       <Text style={paragraph}>
@@ -64,7 +64,7 @@ export function OTPEmail({
           anyone. Our support team will never ask for your verification codes.
         </Text>
       )}
-    </BaseTemplate>
+    </EmailLayout>
   );
 }
 

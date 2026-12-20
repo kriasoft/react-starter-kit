@@ -7,7 +7,7 @@ Transactional emails are built with [React Email](https://react.email/) and deli
 ```bash
 packages/email/
 ├── components/
-│   └── BaseTemplate.tsx       # Shared header, footer, and styling
+│   └── email-layout.tsx       # Shared header, footer, and styling
 ├── templates/
 │   ├── otp-email.tsx          # OTP codes (sign-in, verification, password reset, email change)
 │   ├── email-verification.tsx # Link-based email verification
@@ -21,7 +21,7 @@ packages/email/
 
 ## Templates
 
-Three templates ship out of the box, all wrapped in `BaseTemplate` for consistent branding:
+Three templates ship out of the box, all wrapped in `EmailLayout` for consistent branding:
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
@@ -49,14 +49,14 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 // apps/api/lib/email.ts
 import { OTPEmail, renderEmailToHtml, renderEmailToText } from "@repo/email";
 
-const component = OTPEmail({
+const element = OTPEmail({
   otp,
   type,
   appName: env.APP_NAME,
   appUrl: env.APP_ORIGIN,
 });
-const html = await renderEmailToHtml(component);
-const text = await renderEmailToText(component);
+const html = await renderEmailToHtml(element);
+const text = await renderEmailToText(element);
 
 await sendEmail(env, {
   to: email,
@@ -98,7 +98,7 @@ The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fa
 ```tsx
 // packages/email/templates/invitation.tsx
 import { Button, Heading, Text } from "react-email";
-import { BaseTemplate } from "../components/BaseTemplate";
+import { EmailLayout } from "../components/email-layout";
 
 interface InvitationProps {
   inviterName: string;
@@ -116,7 +116,7 @@ export function Invitation({
   appUrl,
 }: InvitationProps) {
   return (
-    <BaseTemplate
+    <EmailLayout
       preview={`${inviterName} invited you to ${orgName}`}
       appName={appName}
       appUrl={appUrl}
@@ -130,7 +130,7 @@ export function Invitation({
         {inviterName} invited you to join <strong>{orgName}</strong>.
       </Text>
       <Button href={acceptUrl}>Accept Invitation</Button>
-    </BaseTemplate>
+    </EmailLayout>
   );
 }
 ```
@@ -161,7 +161,7 @@ Set both in `.env.local` for development. In deployed environments, store `RESEN
 | Layer            | Files                                         |
 | ---------------- | --------------------------------------------- |
 | Templates        | `packages/email/templates/*.tsx`              |
-| Shared layout    | `packages/email/components/BaseTemplate.tsx`  |
+| Shared layout    | `packages/email/components/email-layout.tsx`  |
 | Rendering        | `packages/email/utils/render.ts`              |
 | Sending          | `apps/api/lib/email.ts`                       |
 | Auth integration | `emailOTP` callback in `apps/api/lib/auth.ts` |

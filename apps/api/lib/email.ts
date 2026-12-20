@@ -90,15 +90,15 @@ export async function sendVerificationEmail(
     url: string;
   },
 ) {
-  const component = EmailVerification({
+  const element = EmailVerification({
     userName: options.user.name,
     verificationUrl: options.url,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: options.user.email,
@@ -121,15 +121,15 @@ export async function sendPasswordReset(
     url: string;
   },
 ) {
-  const component = PasswordReset({
+  const element = PasswordReset({
     userName: options.user.name,
     resetUrl: options.url,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: options.user.email,
@@ -157,15 +157,15 @@ export async function sendOTP(
     console.log(`OTP code for ${options.email}: ${options.otp}`);
   }
 
-  const component = OTPEmail({
+  const element = OTPEmail({
     otp: options.otp,
     type: options.type,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   const typeLabels = {
     "sign-in": "Sign In",

@@ -27,21 +27,21 @@ The development server will be available at <http://localhost:3001>
 ```typescript
 import { EmailVerification, renderEmailToHtml } from "@repo/email";
 
-const component = EmailVerification({
+const element = EmailVerification({
   userName: "John Doe",
   verificationUrl: "https://example.com/verify?token=abc123",
   appName: "My App",
   appUrl: "https://example.com",
 });
 
-const html = await renderEmailToHtml(component);
+const html = await renderEmailToHtml(element);
 ```
 
 ## Structure
 
 ```bash
 templates/        # React Email component templates
-components/       # Shared components (BaseTemplate)
+components/       # Shared components (EmailLayout)
 utils/            # Rendering utilities
 emails/           # Preview files for development server
 ```

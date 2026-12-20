@@ -12,7 +12,7 @@ import {
   Text,
 } from "react-email";
 
-interface BaseTemplateProps {
+interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
   appName?: string;
@@ -33,12 +33,12 @@ const colors = {
   warningBorder: "#ffeaa7",
 } as const;
 
-export function BaseTemplate({
+export function EmailLayout({
   preview,
   children,
   appName = "React Starter Kit",
   appUrl = "https://example.com",
-}: BaseTemplateProps) {
+}: EmailLayoutProps) {
   // Embedded SVG logo as data URI for better email compatibility
   const logoDataUri =
     "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIyMCIgZmlsbD0iIzAwN2JmZiIvPgogIDx0ZXh0IHg9IjIwIiB5PSIyNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLEJsaW5rTWFjU3lzdGVtRm9udCwnU2Vnb2UgVUknLFJvYm90bywnSGVsdmV0aWNhIE5ldWUnLFVidW50dSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iNjAwIj5SPC90ZXh0Pgo8L3N2Zz4K";

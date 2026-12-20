@@ -1,6 +1,6 @@
 import { Button, Heading, Section, Text } from "react-email";
 
-import { BaseTemplate, colors } from "../components/BaseTemplate";
+import { EmailLayout, colors } from "../components/email-layout";
 
 interface EmailVerificationProps {
   userName?: string;
@@ -18,7 +18,7 @@ export function EmailVerification({
   const preview = `Verify your email address for ${appName || "your account"}`;
 
   return (
-    <BaseTemplate preview={preview} appName={appName} appUrl={appUrl}>
+    <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>
       <Heading style={heading}>Verify your email address</Heading>
 
       <Text style={paragraph}>Hi{userName ? ` ${userName}` : ""},</Text>
@@ -48,7 +48,7 @@ export function EmailVerification({
         If you didn't create an account with us, you can safely ignore this
         email.
       </Text>
-    </BaseTemplate>
+    </EmailLayout>
   );
 }
 

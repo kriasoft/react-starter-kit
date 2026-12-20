@@ -16,7 +16,7 @@
 - The site worker is named `<project>-site`, and its local origin is `SITE_ORIGIN`.
 - Code packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; project references emit declarations for type checking only.
 - A workspace declares every `@repo/*` it imports, and `exports` is the public surface. Both cover `@repo/*` specifiers only; a relative import into another workspace bypasses them, so do not write one. No `tsconfig` aliases one workspace from another.
-- A script belongs to the workspace whose code it imports. `generate-auth-schema.ts` reads the API's auth config, so it lives in `apps/api/scripts/`, where it is typechecked.
+- A script belongs to the workspace whose code it imports. `print-auth-schema.ts` reads the API's auth config, so it lives in `apps/api/scripts/`, where it is typechecked.
 
 ## Alternatives (brief)
 
@@ -33,7 +33,7 @@
 
 - Deployed as `<project>-web`? Keep that `name` in `apps/site/wrangler.jsonc`. With a new one, the next deploy creates a second worker, and the custom domain has to move to it.
 - Rename a `WEB_ORIGIN` override in `.env.local` to `SITE_ORIGIN`, and `bun web:*` to `bun site:*`. `bun email:build` is gone; `bun db:typecheck` is now `bun --filter @repo/db typecheck`.
-- Import from the root of `@repo/db` and `@repo/email`; `@repo/db/schema` and `@repo/email/templates/*` are gone. `@repo/api` exports the app and its types only.
+- Import from the root of `@repo/db` and `@repo/email`; `@repo/db/schema` and `@repo/email/templates/*` are gone. `@repo/api` exports the app and its types only. Its `AppContext` type is now `HonoEnv`.
 - Extend `@repo/typescript-config/react.json` or `bun.json` instead of the `.jsonc` presets.
 - Existing dumps stay in `db/backups/`, still ignored. New ones go to `packages/db/backups/`.
 

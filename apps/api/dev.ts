@@ -13,7 +13,7 @@ import { getPlatformProxy } from "wrangler";
 
 import api from "./index.js";
 import { createAuth } from "./lib/auth.js";
-import type { AppContext } from "./lib/context.js";
+import type { HonoEnv } from "./lib/context.js";
 import { createDb } from "./lib/db.js";
 import { envSchema, type Env } from "./lib/env.js";
 import { errorHandler, notFoundHandler } from "./lib/middleware.js";
@@ -64,7 +64,7 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // across requests.
 const db = createDb(cf.env.HYPERDRIVE.connectionString);
 
-const app = new Hono<AppContext>();
+const app = new Hono<HonoEnv>();
 
 // Error and 404 handlers (must be on top-level app)
 app.onError(errorHandler);

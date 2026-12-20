@@ -47,8 +47,8 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 - [ ] Set Google credentials together, Stripe's four required values together, and leave unused optional integrations unset.
 - [ ] Confirm `APP_ORIGIN`, Google callback URLs, Stripe webhook URLs, and service-binding targets all use the intended environment.
 - [ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`. `db:push` already refuses a non-local database, so treat reaching for `ALLOW_REMOTE_DB_PUSH=1` as the exception it is.
-- [ ] Give Hyperdrive a [least-privilege database role](/database/#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `packages/db/scripts/grant-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
-- [ ] Publish the legal pages your product needs. `BaseTemplate.tsx` already links `/privacy` and `/unsubscribe` from every email footer; neither exists in the starter. The auth form ships no terms notice for the same reason – add one once the documents are real.
+- [ ] Give Hyperdrive a [least-privilege database role](/database/#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `packages/db/scripts/create-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
+- [ ] Publish the legal pages your product needs. `email-layout.tsx` already links `/privacy` and `/unsubscribe` from every email footer; neither exists in the starter. The auth form ships no terms notice for the same reason – add one once the documents are real.
 
 ### Edge controls
 

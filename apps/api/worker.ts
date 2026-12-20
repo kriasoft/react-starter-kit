@@ -11,7 +11,7 @@ import { secureHeaders } from "hono/secure-headers";
 
 import app from "./lib/app.js";
 import { createAuth } from "./lib/auth.js";
-import type { AppContext } from "./lib/context.js";
+import type { HonoEnv } from "./lib/context.js";
 import { createDb } from "./lib/db.js";
 import type { Env } from "./lib/env.js";
 import {
@@ -26,7 +26,7 @@ type CloudflareEnv = {
 
 const worker = new Hono<{
   Bindings: CloudflareEnv;
-  Variables: AppContext["Variables"];
+  Variables: HonoEnv["Variables"];
 }>();
 
 // Error and 404 handlers (must be on top-level app)

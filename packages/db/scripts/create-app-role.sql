@@ -1,6 +1,6 @@
 -- Creates the least-privilege role the API worker uses through Hyperdrive.
 --
---   psql "$DATABASE_URL" -f packages/db/scripts/grant-app-role.sql \
+--   psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
 --     -v role=app_staging -v password='...'
 --
 -- Run as the role that applies migrations, which must own the database and

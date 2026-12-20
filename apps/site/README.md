@@ -1,4 +1,4 @@
-# Edge Router
+# Marketing Site and Edge Router
 
 Marketing pages built with Astro, served by a Hono worker that forwards app and API requests through Cloudflare service bindings.
 
