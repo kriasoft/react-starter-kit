@@ -36,7 +36,7 @@
 ## Environment
 
 - Commands target development. `migrate`, `studio` and `dump` also have `:staging` and `:production` variants, `seed` only `:staging`. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it – do the same in a new one. `ENVIRONMENT` is the API's runtime mode and has no effect here.
-- In a linked worktree, `migrate`, `push` and `seed` first run `scripts/worktree.ts --strict` at the root, which writes the worktree's own `DATABASE_URL` to `.env.local` and refuses an exported one that differs. See `docs/getting-started/worktrees.md`.
+- In a linked worktree, `migrate`, `push`, `seed` and `studio` first run `scripts/worktree.ts --strict` at the root, which writes the worktree's own `DATABASE_URL` to `.env.local` and refuses anything that would override it. See `docs/getting-started/worktrees.md`.
 - `migrate` then runs `scripts/ensure-database.ts`, which creates a missing database only if it is local. The `:staging` and `:production` variants skip it.
 - **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.
 - `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. Run it by hand; nothing in the repo does.

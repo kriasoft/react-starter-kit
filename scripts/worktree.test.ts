@@ -44,6 +44,7 @@ function ok(cwd: string, ...command: string[]) {
 }
 
 const setup = (cwd: string) => ok(cwd, "bun", "scripts/worktree.ts");
+const strict = ["bun", "--no-env-file", "scripts/worktree.ts", "--strict"];
 const file = (cwd: string) => readFileSync(join(cwd, ".env.local"), "utf8");
 const env = (cwd: string) => parseEnv(file(cwd));
 
@@ -97,21 +98,26 @@ test("gives each worktree its own ports and database, once", () => {
 
   const edited = file(a).replace(/^DATABASE_URL=.*/m, 'DATABASE_URL="mine"');
   writeFileSync(join(a, ".env.local"), edited);
-  setup(a);
+  ok(a, ...strict);
   expect(file(a)).toBe(edited);
 });
 
-test("skips ports another worktree uses", () => {
-  const [a, b] = [addWorktree("a"), addWorktree("b")];
-  // Every slot but 2999.
-  const taken = Array.from({ length: 999 }, (_, i) => `PORT=:${2000 + i}0`);
-  const block = ["# >>> worktree other", ...taken, "# <<< worktree", ""];
-  writeFileSync(join(a, ".env.local"), block.join("\n"));
-  setup(b);
-  expect(env(b).APP_ORIGIN).toBe("http://localhost:29990");
+test("probes past the main checkout's slot, wrapping at 2999", () => {
+  const a = addWorktree("a");
+  const id = "000003e7" + "0".repeat(24);
+  const start = 2000 + (parseInt(id.slice(0, 8), 16) % 1000);
+  writeFileSync(join(main, ".git/worktrees/a/local-env-id"), id);
+  writeFileSync(
+    join(main, ".env.local"),
+    `APP_ORIGIN=http://localhost:${start}0\n`,
+  );
+  setup(a);
+  expect(env(a).APP_ORIGIN).toBe("http://localhost:20000");
+  expect(file(a)).toContain(`# >>> worktree ${id}\n`);
+  expect(env(a).DATABASE_URL).toBe(`${LOCAL}_wt_a_000003e7`);
 });
 
-test("a worktree keeps its database when moved or set up again", () => {
+test("a worktree keeps its block when moved", () => {
   const a = addWorktree("a");
   setup(a);
   const before = file(a);
@@ -119,14 +125,24 @@ test("a worktree keeps its database when moved or set up again", () => {
   ok(main, "git", "worktree", "move", a, moved);
   setup(moved);
   expect(file(moved)).toBe(before);
+});
 
-  rmSync(join(moved, ".env.local"));
-  setup(moved);
-  expect(env(moved).DATABASE_URL).toBe(parseEnv(before).DATABASE_URL);
+test("deleting the block restores the same ports and database", () => {
+  const a = addWorktree("a");
+  setup(a);
+  const before = file(a);
+  rmSync(join(a, ".env.local"));
+  setup(a);
+  expect(file(a)).toBe(before);
+});
 
-  // A new worktree with the same name starts empty.
-  ok(main, "git", "worktree", "remove", "--force", moved);
+test("a recreated worktree gets a new database even with its old block", () => {
+  const a = addWorktree("a");
+  setup(a);
+  const before = file(a);
+  ok(main, "git", "worktree", "remove", "--force", a);
   const recreated = addWorktree("a");
+  writeFileSync(join(recreated, ".env.local"), before);
   setup(recreated);
   expect(env(recreated).DATABASE_URL).not.toBe(parseEnv(before).DATABASE_URL);
 });
@@ -167,8 +183,7 @@ test("inherits a local server but never a hosted one", () => {
   const url = new URL(env(a).DATABASE_URL!);
   expect(url.host).toBe("127.0.0.1:5433");
   expect(url.password).toBe("pw");
-  expect(url.pathname).toMatch(/^\/my_appx+_wt_\w{16}$/);
-  expect(url.pathname.slice(1).length).toBeLessThanOrEqual(63);
+  expect(url.pathname).toMatch(/^\/my_appx{24}_wt_a_[0-9a-f]{8}$/);
 
   inherit("postgres://u:secret@db.example.com/app");
   setup(b);
@@ -176,13 +191,42 @@ test("inherits a local server but never a hosted one", () => {
   expect(env(b).DATABASE_URL).toContain(`${LOCAL}_wt_`);
 });
 
+test("names the database after the worktree, in at most 63 bytes", () => {
+  const name = (path: string) => new URL(env(path).DATABASE_URL!).pathname;
+  writeFileSync(
+    join(main, ".env.local"),
+    `DATABASE_URL=postgres://me:pw@localhost/My-App${"x".repeat(70)}\n`,
+  );
+  const worktrees = {
+    plain: addWorktree("Fix-Login"),
+    // The cut at 20 ends on a separator.
+    trimmed: addWorktree(`--Feature-${"y".repeat(10)}-tail`),
+    long: addWorktree("z".repeat(80)),
+    cyrillic: addWorktree("ж"),
+  };
+  for (const path of Object.values(worktrees)) setup(path);
+
+  const named = (slug: string) =>
+    new RegExp(`^/my_app${"x".repeat(24)}_wt_${slug}[0-9a-f]{8}$`);
+  expect(name(worktrees.plain)).toMatch(named("fix_login_"));
+  expect(name(worktrees.trimmed)).toMatch(named(`feature_${"y".repeat(10)}_`));
+  expect(name(worktrees.long)).toMatch(named(`${"z".repeat(20)}_`));
+  expect(name(worktrees.long).slice(1)).toHaveLength(63);
+  expect(name(worktrees.cyrillic)).toMatch(named(""));
+});
+
 test("--strict refuses an exported URL unless it matches", () => {
   const a = addWorktree("a");
-  const strict = ["bun", "--no-env-file", "scripts/worktree.ts", "--strict"];
   const refused = () => {
-    const { status, stderr } = run(a, strict, { DATABASE_URL: LOCAL });
+    const { status, stderr } = run(a, strict, {
+      DATABASE_URL: LOCAL,
+      API_ORIGIN: "http://127.0.0.1:8787",
+    });
     expect(status).not.toBe(0);
-    expect(stderr).toContain("Unset DATABASE_URL");
+    expect(stderr.trim().split("\n")).toEqual([
+      "Unset API_ORIGIN: the exported value overrides the worktree block.",
+      "Unset DATABASE_URL: the exported value overrides the worktree block.",
+    ]);
   };
   refused();
   expect(() => file(a)).toThrow("ENOENT");
@@ -190,3 +234,42 @@ test("--strict refuses an exported URL unless it matches", () => {
   refused();
   expect(run(a, strict, env(a)).status).toBe(0);
 });
+
+test("--strict refuses a missing DATABASE_URL in the block", () => {
+  const a = addWorktree("a");
+  setup(a);
+  writeFileSync(
+    join(a, ".env.local"),
+    file(a).replace(/^DATABASE_URL=.*\n/m, ""),
+  );
+  const { status, stderr } = run(a, strict);
+  expect(status).not.toBe(0);
+  expect(stderr.trim()).toBe(
+    "DATABASE_URL is missing from the worktree block in .env.local.",
+  );
+});
+
+test("--strict refuses a value set again after the block", () => {
+  const a = addWorktree("a");
+  setup(a);
+  writeFileSync(join(a, ".env.local"), `${file(a)}DATABASE_URL=${LOCAL}\n`);
+  const { status, stderr } = run(a, strict);
+  expect(status).not.toBe(0);
+  expect(stderr.trim()).toBe(
+    "DATABASE_URL is set again after the worktree block in .env.local.",
+  );
+});
+
+test.each([".env.development", ".env.development.local"])(
+  "--strict refuses a managed key in %s",
+  (path) => {
+    const a = addWorktree("a");
+    setup(a);
+    writeFileSync(join(a, path), "API_ORIGIN=http://127.0.0.1:8787\n");
+    const { status, stderr } = run(a, strict);
+    expect(status).not.toBe(0);
+    expect(stderr.trim()).toBe(
+      `Remove API_ORIGIN from ${path}: it overrides the worktree block.`,
+    );
+  },
+);

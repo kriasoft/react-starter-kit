@@ -8,15 +8,15 @@ Agents and orchestrators run several checkouts of the repository at once as link
 
 - **The repository isolates itself.** `scripts/worktree.ts` runs on `postinstall`, so any tool needs at most one setup command, `bun run setup`, and a plain `git worktree add` followed by `bun install` works too.
 - **`.env.local` is the interface.** The script appends a managed block with `APP_ORIGIN`, `SITE_ORIGIN`, `API_ORIGIN` and `DATABASE_URL`, which Vite, Astro, the API and Drizzle already read, so no command needs a wrapper. It is written once and never rewritten, so a developer can edit it.
-- **Git is the registry.** The block is marked with the worktree's own Git directory, which survives a move or a branch switch and tells a copied block from the worktree's own. `git worktree list` finds the siblings whose ports are taken. The main checkout is never touched.
-- **One Postgres server, one database per worktree,** named after a hash of the Git directory and its creation time: simultaneous setups agree, a deleted block finds its data again, and a new worktree under an old name starts empty. Only a local server is inherited, so setup never copies hosted credentials.
-- **`dev`, `db:migrate`, `db:push` and `db:seed` repeat the check with `--strict`,** for installs that skip scripts, and refuse an exported URL that differs from the block, since it would beat the file.
+- **Git is the registry.** A random ID in the worktree's private Git directory marks the block. Unlike the path, it survives a repository move; unlike the name or the creation time, which some filesystems don't report, it is never reused, so a restored block from a removed worktree is replaced. Ports start at a slot derived from the ID and skip slots that any checkout in `git worktree list` configures. The main checkout is never touched.
+- **One Postgres server, one database per worktree,** named after the main database, the worktree and its ID: simultaneous setups agree, a deleted block finds its data again, and a new worktree under an old name starts empty. Only a local server is inherited, so setup never copies hosted credentials.
+- **`dev`, `app:dev`, `api:dev`, `site:dev`, `db:migrate`, `db:push`, `db:seed` and `db:studio` repeat the check with `--strict`,** for installs that skip scripts. They also refuse an incomplete block, and any exported value, later line or `.env.development*` entry that would beat it.
 
 ## Alternatives
 
 - **A wrapper command or per-tool scripts** – every orchestrator would need its own adapter, and a plain worktree none.
 - **PGlite per worktree** – its socket server failed with two parallel clients.
-- **A lock or port registry** – simultaneous setups rarely collide, and a collision makes `bun dev` fail rather than share.
+- **A lock or port registry** – would coordinate worktrees set up at the same moment, whose slots can still collide. Each server refuses a taken port, so a collision fails `bun dev` instead of sharing, and is cheaper than a registry to maintain.
 
 ## Consequences
 

@@ -16,21 +16,23 @@ Worktrees need a local Postgres whose role can create databases (`CREATEDB`), al
 `bun install` runs `scripts/worktree.ts`, which adds a block like this to the worktree's `.env.local`:
 
 ```dotenv
-# >>> worktree /path/to/repo/.git/worktrees/fix-login
-APP_ORIGIN=http://localhost:21550
-SITE_ORIGIN=http://localhost:21551
-API_ORIGIN=http://127.0.0.1:21552
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/example_wt_9ea01c3620587e1a
+# >>> worktree 9ea01c3620587e1a3b4c5d6e7f809abc
+APP_ORIGIN=http://localhost:21100
+SITE_ORIGIN=http://localhost:21101
+API_ORIGIN=http://127.0.0.1:21102
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/example_wt_fix_login_9ea01c36
 # <<< worktree
 ```
 
-- **Ports** are picked at random from 20000–29999, ten per worktree, skipping those another worktree's block already uses.
-- **The database** is on the same server as the main checkout's local `DATABASE_URL`, or the default in `.env`, with `_wt_` and a hash of the worktree in its name. `bun db:migrate` creates it.
+Each worktree has a random ID in its private Git directory, which keeps it through moves and branch switches and deletes it with the worktree.
+
+- **Ports** come from a ten-port slot in 20000–29999 derived from the ID, or the next one if another checkout's origins use it.
+- **The database** is on the same server as the main checkout's local `DATABASE_URL`, or the default in `.env`, named after the main database, the worktree and its ID, such as `example_wt_fix_login_9ea01c36`. `bun db:migrate` creates it.
 - **Sessions** stay apart because auth cookies are named after the port.
 
-The block is written once and never rewritten. Edit a line to use something else, such as a port that another program has taken. Delete the block, or the file, and the next `bun dev` picks new ports but finds the same database. Nothing else is copied from the main checkout: copy or symlink `.env.local` yourself to bring other settings, such as API keys, before setup. Its other lines stay; a symlinked file is replaced by a copy, so its target is not changed.
+The block is written once and never rewritten. Edit a line to use something else, such as a port that another program has taken. Delete the block, or the file, and the next `bun dev` writes it again from the same ID: the same database, and the same ports unless another checkout has taken them since. Nothing else is copied from the main checkout: copy or symlink `.env.local` yourself to bring other settings, such as API keys, before setup. Its other lines stay; a symlinked file is replaced by a copy, so its target is not changed.
 
-`bun dev`, `bun db:migrate`, `bun db:push` and `bun db:seed` repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. They also stop if `APP_ORIGIN`, `SITE_ORIGIN`, `API_ORIGIN` or `DATABASE_URL` is exported in the shell with a different value, because an exported value beats the file and could point at the main checkout's database.
+`bun dev`, `bun app:dev`, `bun api:dev`, `bun site:dev`, `bun db:migrate`, `bun db:push`, `bun db:seed` and `bun db:studio` repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. They also stop if the block lacks one of its four keys, if a later line or an exported variable overrides one, or if `.env.development` or `.env.development.local`, which Vite and Astro load over `.env.local`, sets one.
 
 ## Tools
 
@@ -45,10 +47,8 @@ Gemini CLI loads a trusted project's `.env` into every command it runs, which wo
 
 ## Limits
 
-- **Databases outlive their worktree.** An empty one holds about 8 MB. They are on the main checkout's local server, with `_wt_` in their names; drop the ones no worktree's `.env.local` names with `dropdb`.
-- **Moving the whole repository** gives its worktrees new ports and databases.
+- **Databases outlive their worktree.** An empty one holds about 8 MB. Each is named after its worktree; drop the ones you no longer need with `dropdb`.
 - **A tunnel to a hosted database looks local.** Don't keep one in the main checkout's `.env.local`.
-- **Vite also reads `.env.development` and `.env.development.local`**, which beat `.env.local`. Don't set the four URLs there.
 - **Webhooks**, such as `stripe listen --forward-to`, must target the worktree's `APP_ORIGIN`.
 - **Google sign-in** needs each redirect URL registered. Test it in the main checkout.
 - **Passkeys** are scoped to `localhost`, so the browser also offers ones registered in other worktrees.

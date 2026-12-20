@@ -1,24 +1,27 @@
 /**
  * @file Gives a linked Git worktree its own ports and database by adding a
  * block to `.env.local`, which every tool here already reads. Runs on
- * `bun install`, `bun dev` and the `db:*` writes; changes nothing once the block
- * exists, or in the main checkout.
+ * `bun install` and guarded development commands; leaves an owned block and
+ * the main checkout intact.
  */
 
-import { createHash, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import {
   existsSync,
+  linkSync,
   readFileSync,
   renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { parseEnv } from "node:util";
 
 import { isLocalDatabase } from "@repo/db/local-database";
 
 const BLOCK = /\s*^# >>> worktree (.+?)\r?\n[\s\S]*?^# <<< worktree\s*/m;
+const ORIGINS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
 
 // Git hooks export these for their own repository, which would make another
 // checkout look like this one.
@@ -30,6 +33,16 @@ function git(...args: string[]) {
   });
   if (!success) throw new Error(`git ${args.join(" ")}: ${stderr}`);
   return stdout.toString().trim();
+}
+
+// Lowercase ASCII `[a-z0-9_]` avoids case folding, shell quoting and `$`
+// expansion by Bun. At most `max` characters, never with an outer underscore.
+function slug(name: string, max: number) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .slice(0, max)
+    .replace(/^_|_$/g, "");
 }
 
 function read(...path: string[]) {
@@ -49,45 +62,103 @@ const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
 
+// The worktree's identity. Its Git directory keeps it through moves, which
+// change the path, and deletes it with the worktree, whose name can be reused;
+// creation times are unreported on some filesystems. Linking publishes the ID
+// whole, so concurrent setups agree.
+const idFile = join(gitDir, "local-env-id");
+if (!existsSync(idFile)) {
+  const temp = `${idFile}.${process.pid}`;
+  writeFileSync(temp, randomBytes(16).toString("hex"), { flag: "wx" });
+  try {
+    linkSync(temp, idFile);
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
+      throw error;
+  } finally {
+    unlinkSync(temp);
+  }
+}
+const id = readFileSync(idFile, "utf8");
+if (!/^[0-9a-f]{32}$/.test(id))
+  throw new Error(`Invalid worktree ID in ${idFile}.`);
+
 const current = read(".env.local");
-const owned = current.match(BLOCK)?.[1] === gitDir;
+const match = current.match(BLOCK);
+const owned = match?.[1] === id;
 
 // Exported values beat every env file, so the tools would ignore the block and
 // could migrate someone else's database. Only later commands check:
 // `bun install` passes `.env` values to its hooks as if they were exported.
 if (process.argv.includes("--strict")) {
-  const own = owned ? parseEnv(current) : {};
-  const keys = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN", "DATABASE_URL"];
-  const exported = keys.filter(
-    (key) => key in process.env && process.env[key] !== own[key],
-  );
-  if (exported.length) {
-    console.error(
-      `Unset ${exported.join(", ")}: exported values override this worktree's .env.local.`,
-    );
+  const own = owned ? parseEnv(match[0]) : {};
+  const effective = parseEnv(current);
+  const keys = [...ORIGINS, "DATABASE_URL"];
+  const errors: string[] = [];
+  for (const key of keys) {
+    if (key in process.env && process.env[key] !== own[key]) {
+      errors.push(
+        `Unset ${key}: the exported value overrides the worktree block.`,
+      );
+    }
+    if (owned) {
+      if (!(key in own)) {
+        errors.push(`${key} is missing from the worktree block in .env.local.`);
+      } else if (effective[key] !== own[key]) {
+        errors.push(
+          `${key} is set again after the worktree block in .env.local.`,
+        );
+      }
+    }
+  }
+  // Vite and Astro load mode files after .env.local.
+  for (const path of [".env.development", ".env.development.local"]) {
+    const env = parseEnv(read(path));
+    for (const key of keys) {
+      if (key in env) {
+        errors.push(
+          `Remove ${key} from ${path}: it overrides the worktree block.`,
+        );
+      }
+    }
+  }
+  if (errors.length) {
+    for (const error of errors) console.error(error);
     process.exit(1);
   }
 }
 
-// Keep this worktree's block, edits included. One with another Git directory
-// was copied in with the file; replace it.
+// Keep this worktree's block, edits included. Replace a copied or obsolete block.
 if (owned) process.exit(0);
 
 // Git lists the main checkout first.
-const [main, ...linked] = git("worktree", "list", "--porcelain", "-z")
+const checkouts = git("worktree", "list", "--porcelain", "-z")
   .split("\0")
   .filter((line) => line.startsWith("worktree "))
   .map((line) => line.slice("worktree ".length));
+const [main] = checkouts;
 
 // Ten ports per worktree, 20000-29999: below the ephemeral ranges and free of
-// browser-blocked ports. Setups in the same instant could still pick the same
-// ones; `bun dev` then fails rather than sharing, which is not worth a lock.
-const siblings = linked
-  .map((path) => read(path, ".env.local").match(BLOCK)?.[0])
-  .join();
-let slot: number;
-do slot = 2000 + randomInt(1000);
-while (siblings.includes(`:${slot}`));
+// browser-blocked ports. Simultaneous setups of different worktrees could
+// still collide; `bun dev` then fails rather than sharing, so no lock is needed.
+const taken = new Set<number>();
+for (const path of checkouts) {
+  const env = {
+    ...parseEnv(read(path, ".env")),
+    ...parseEnv(read(path, ".env.local")),
+  };
+  for (const key of ORIGINS) {
+    const url = URL.parse(env[key] ?? "");
+    if (url?.port) taken.add(Math.floor(Number(url.port) / 10));
+  }
+}
+const start = 2000 + (parseInt(id.slice(0, 8), 16) % 1000);
+let slot = start;
+while (taken.has(slot)) {
+  slot = slot === 2999 ? 2000 : slot + 1;
+  if (slot === start)
+    throw new Error("No free worktree port slots (20000-29999).");
+}
 
 // Same server as the main checkout, different database. A hosted URL carries
 // credentials, so it stays in the main checkout and the default applies.
@@ -99,19 +170,16 @@ if (!server)
     "No local DATABASE_URL in .env or the main checkout's .env.local; worktrees need a local Postgres.",
   );
 
-// Derived, so that simultaneous setups agree and a deleted block finds its data
-// again. The creation time tells apart worktrees that reuse a name. The prefix
-// is cut to fit Postgres' 63-byte limit, and plain because Bun expands `$`.
-const { birthtimeMs } = statSync(gitDir);
-const hash = createHash("sha256")
-  .update(`${gitDir} ${birthtimeMs}`)
-  .digest("hex");
+// The worktree's name, kept by its Git directory through moves, shows the owner
+// in `psql -l`; the ID tells apart reused names and names that slug alike.
+// Postgres cuts names at 63 bytes; this is at most 30 + 4 + 20 + 1 + 8.
 const database = new URL(server);
-const prefix = database.pathname.slice(1, 41).replace(/\W/g, "_");
-database.pathname = `${prefix}_wt_${hash.slice(0, 16)}`;
+const prefix = slug(database.pathname.slice(1), 30);
+const name = slug(basename(gitDir), 20);
+database.pathname = `${prefix}_wt_${name ? `${name}_` : ""}${id.slice(0, 8)}`;
 
 const appOrigin = `http://localhost:${slot}0`;
-const block = `# >>> worktree ${gitDir}
+const block = `# >>> worktree ${id}
 APP_ORIGIN=${appOrigin}
 SITE_ORIGIN=http://localhost:${slot}1
 API_ORIGIN=http://127.0.0.1:${slot}2
