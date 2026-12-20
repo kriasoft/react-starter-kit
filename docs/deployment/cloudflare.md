@@ -136,7 +136,13 @@ The `site` worker is the origin for the whole hostname, so it uses a [Custom Dom
 "routes": [{ "pattern": "example.com", "custom_domain": true }]
 ```
 
-Wrangler creates the DNS record and certificate on deploy, so Terraform owns no DNS and its API token needs no zone permissions. The pattern must be a bare hostname – no `/*` and no `zone_name`. Wrangler refuses to attach a custom domain while a conflicting DNS record exists, so remove any record you created for that hostname first.
+Wrangler creates the DNS record and certificate on deploy, so Terraform owns no DNS and its API token needs no zone permissions. The pattern must be a bare hostname – no `/*` and no `zone_name`.
+
+::: warning
+
+If the hostname has a conflicting DNS record or belongs to another worker, Wrangler asks before taking it over in a terminal, but does so without asking in CI. Check the existing records before the first deploy.
+
+:::
 
 To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-002](/adr/002-terraform-wrangler-boundary).
 

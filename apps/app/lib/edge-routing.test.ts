@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
+import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -127,13 +128,15 @@ function topLevelRoutes(): string[] {
 
 type Environment = {
   name?: string;
+  routes?: (string | { pattern: string; custom_domain?: boolean })[];
   services?: { binding: string; service: string }[];
 };
 type Config = Environment & { env?: Record<string, Environment> };
 
 function readConfig(app: string): Config {
   const path = join(repoRoot, "apps", app, "wrangler.jsonc");
-  return JSON.parse(readFileSync(path, "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  // Wrangler allows comments and trailing commas.
+  return JSON5.parse(readFileSync(path, "utf8"));
 }
 
 describe("edge routing", () => {
@@ -215,6 +218,25 @@ describe("edge routing", () => {
         "staging",
       );
     }
+  });
+
+  it("gives every worker and environment its own custom domains", () => {
+    // Outside a terminal, as in CI, Wrangler moves a domain from one worker to
+    // another without asking. An environment without `routes` inherits the
+    // production ones; use `[]` for none.
+    const owners: Record<string, string[]> = {};
+    for (const app of ["api", "app", "site"]) {
+      const config = readConfig(app);
+      const environments = { "top level": config, ...config.env };
+      for (const [name, environment] of Object.entries(environments)) {
+        for (const route of environment.routes ?? config.routes ?? []) {
+          if (typeof route === "string" || !route.custom_domain) continue;
+          (owners[route.pattern] ??= []).push(`${app} (${name})`);
+        }
+      }
+    }
+    const shared = Object.entries(owners).filter(([, by]) => by.length > 1);
+    expect(shared, "custom domains claimed more than once").toEqual([]);
   });
 
   it("binds the api and app workers in every environment", () => {
