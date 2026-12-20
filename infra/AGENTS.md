@@ -1,4 +1,4 @@
-Terraform for the durable Cloudflare resources the Workers consume. [`README.md`](./README.md) covers setup and usage, [ADR-002](../docs/adr/002-terraform-wrangler-boundary.md) the ownership decision, [ADR-003](../docs/adr/003-hcp-terraform-state.md) the state backend, and [`docs/specs/infra-terraform.md`](../docs/specs/infra-terraform.md) the full specification. Those carry the rationale and the operating procedure; this file is the short list of constraints that matter while editing `infra/`.
+Terraform for the durable Cloudflare resources the Workers consume. [`README.md`](./README.md) covers setup and usage, [ADR-0002](../docs/adr/0002-terraform-wrangler-boundary.md) the ownership decision, [ADR-0003](../docs/adr/0003-hcp-terraform-state.md) the state backend, and [`docs/specs/infra-terraform.md`](../docs/specs/infra-terraform.md) the full specification. Those carry the rationale and the operating procedure; this file is the short list of constraints that matter while editing `infra/`.
 
 ## Ownership Boundary
 

@@ -36,7 +36,7 @@ To add an environment, copy a root, change the two names in it, and add a matchi
 
 ## Setup
 
-State, locking and version history live in [HCP Terraform](https://app.terraform.io). [ADR-003](https://reactstarter.com/adr/003-hcp-terraform-state) explains why.
+State, locking and version history live in [HCP Terraform](https://app.terraform.io). [ADR-0003](https://reactstarter.com/adr/0003-hcp-terraform-state) explains why.
 
 **1. Authenticate.** Create an organization if you do not have one, then:
 

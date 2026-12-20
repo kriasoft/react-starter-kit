@@ -72,7 +72,7 @@ Connect with any WebSocket client (e.g., `wscat -c ws://localhost:3000/ws`) and 
 {"type": "ECHO", "meta": {}, "payload": {"text": "Hello"}}
 ```
 
-A server you deploy is its own app, since `packages/` holds only what is [imported](/adr/008-workspace-layout). Create `apps/ws` with three files, then run `bun install`:
+A server you deploy is its own app, since `packages/` holds only what is [imported](/adr/0008-workspace-layout). Create `apps/ws` with three files, then run `bun install`:
 
 `apps/ws/package.json`:
 

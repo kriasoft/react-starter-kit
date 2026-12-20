@@ -22,7 +22,7 @@ import {
 import type { Env } from "./env";
 import { canManageOrgBilling, planLimits } from "./plans";
 
-// Auth hint cookie for edge routing (see docs/adr/001-auth-hint-cookie.md)
+// Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
 // __Host- prefix requires Secure; use plain name in HTTP dev
 const AUTH_HINT_VALUE = "1";

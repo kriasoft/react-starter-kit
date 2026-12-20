@@ -1,7 +1,7 @@
 ## Auth
 
 - Server config in `lib/auth.ts`. Better Auth `account` table renamed to `identity` via `account.modelName: "identity"`.
-- Auth hint cookie: set/cleared in Better Auth hooks (sign-in, sign-out). NOT a security boundary – false positives cause one redirect. See `docs/adr/001-auth-hint-cookie.md`.
+- Auth hint cookie: set/cleared in Better Auth hooks (sign-in, sign-out). NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
 - `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would silently drop org-scoped views and billing back to personal after each sign-in.
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
 

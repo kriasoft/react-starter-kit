@@ -114,11 +114,11 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 });
 ```
 
-The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN and browser caches from serving the wrong version (marketing page to a logged-in user or vice versa). See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record.
+The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN and browser caches from serving the wrong version (marketing page to a logged-in user or vice versa). See [ADR-0001](/adr/0001-auth-hint-cookie) for the full decision record.
 
 ## Infrastructure
 
-Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-002](/adr/002-terraform-wrangler-boundary).
+Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-0002](/adr/0002-terraform-wrangler-boundary).
 
 ```
 infra/

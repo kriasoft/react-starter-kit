@@ -13,10 +13,10 @@ sequenceDiagram
     participant DB as Neon PostgreSQL
 
     Browser->>Site: GET /
-    alt auth-hint cookie present
+    alt auth-hint cookie is 1
         Site->>App: service binding
         App-->>Site: SPA (dashboard)
-    else no cookie
+    else otherwise
         Site-->>Browser: marketing page
     end
 
@@ -46,7 +46,7 @@ The site worker is the only worker attached to a public hostname (`example.com`)
 
 - `/api/*` – forwarded to the API worker
 - The SPA paths listed in `APP_PATHS` (`/login`, `/signup`, `/members`, `/settings`) and `/_app/*` – forwarded to the app worker
-- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if present, marketing site if not)
+- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if its value is `1`, marketing site if not)
 - Everything else – served from the site worker's own static assets (marketing pages)
 
 ```ts
@@ -120,7 +120,7 @@ The `/` route serves two different experiences – a marketing page for visitors
 
 **How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The site worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
 
-This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the app validates the real session.
+This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the API validates the real session.
 
 ::: info
 
@@ -128,7 +128,7 @@ In local development the cookie is named `auth` (HTTP), since browsers reject th
 
 :::
 
-See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessions & Protected Routes](/auth/sessions) for the auth flow.
+See [ADR-0001](/adr/0001-auth-hint-cookie) for the full decision record and [Sessions & Protected Routes](/auth/sessions) for the auth flow.
 
 ## Environments
 
@@ -142,7 +142,7 @@ Staging and production each have their own database, Hyperdrive binding and serv
 
 ## Build Order
 
-There is none: `packages/*` export TypeScript source, so each app's bundler compiles what it imports and the apps build independently. See [ADR-008](/adr/008-workspace-layout).
+There is none: `packages/*` export TypeScript source, so each app's bundler compiles what it imports and the apps build independently. See [ADR-0008](/adr/0008-workspace-layout).
 
 ## Key Invariants
 

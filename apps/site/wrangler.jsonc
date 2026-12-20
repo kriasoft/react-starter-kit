@@ -15,7 +15,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Assets are served before the worker runs, except on these paths: "/" is
-    // routed by the auth hint (docs/adr/001-auth-hint-cookie.md), and "/api"
+    // routed by the auth hint (docs/adr/0001-auth-hint-cookie.md), and "/api"
     // belongs to the API.
     "run_worker_first": ["/", "/api", "/api/*"]
   },

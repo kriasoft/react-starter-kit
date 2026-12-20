@@ -50,7 +50,7 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
 - **Migrations** — a migration that may have run is immutable. Never resolve changes to one in place: if upstream modified it, escalate; otherwise keep local migration history and express incoming schema changes as new migrations.
-- **ADRs** — local numbering is stable; renumber a colliding incoming ADR and fix its links.
+- **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, consolidations and deletions, moving local reasoning that still applies into the surviving record; if none survives, keep the decision as this project's own. This project's own ADRs keep their numbers, written in upstream's `NNNN-` format; renumber a colliding incoming ADR to one above the highest ever used on either side, keep that number in later merges, and fix its links, citations and heading.
 - **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 
 Don't bring in upstream features that conflict with documented product scope.
@@ -78,6 +78,8 @@ Then confirm:
 - no upstream branding, placeholder values, or template copy in changed files
 - no local config or key silently dropped by an upstream refactor
 - no stale paths or call sites left by an upstream rename
+- `bun docs:build` passes even if no docs page changed: it rejects two ADRs with one number, which git merges cleanly
+- every ADR path resolves, code comments included: `git grep -hoE 'adr/[0-9]+-[a-z0-9-]+' | sort -u | while read -r p; do [ -f "docs/$p.md" ] || echo "$p"; done` prints only links meant for upstream's site; for a renumbered ADR, also check that each citation means the right record
 - `AGENTS.md` invariants still hold
 - nothing unexpected in files that auto-merged (`git diff main..HEAD --stat`)
 

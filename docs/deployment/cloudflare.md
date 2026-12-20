@@ -144,11 +144,11 @@ If the hostname has a conflicting DNS record or belongs to another worker, Wrang
 
 :::
 
-To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-002](/adr/002-terraform-wrangler-boundary).
+To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-0002](/adr/0002-terraform-wrangler-boundary).
 
 ## Infrastructure with Terraform
 
-Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-002](/adr/002-terraform-wrangler-boundary)).
+Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-0002](/adr/0002-terraform-wrangler-boundary)).
 
 ```bash
 # One-time, per environment

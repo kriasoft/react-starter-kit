@@ -4,7 +4,7 @@
 # `environment` and the workspace name are hard-coded rather than variables:
 # making either configurable would let this root target another environment, and
 # Terraform refuses to run when TF_WORKSPACE disagrees with the name below.
-# See docs/adr/003-hcp-terraform-state.md.
+# See docs/adr/0003-hcp-terraform-state.md.
 
 terraform {
   required_version = ">= 1.12, < 2.0"
