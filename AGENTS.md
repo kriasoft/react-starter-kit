@@ -75,7 +75,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - Fail loudly in core logic. Do not silently swallow errors or mask incorrect state.
 - Prefer explicit, readable code over clever or compressed patterns.
 - Use precise TypeScript types. Avoid `any` and unnecessary type assertions – let the compiler enforce correctness.
-- Document non-obvious trade-offs and decisions. Explain why, not what – every word must add value. Record one that a contributor could undo without knowing why as an ADR, from `docs/adr/template.md`.
+- Document non-obvious trade-offs and decisions. Explain why, not what – every word must add value. Record one that a contributor could undo without knowing why as an ADR, from `docs/adr/template.md`. A change that reverses or alters a recorded decision updates or deletes its ADR in the same change.
 
 ## Formatting
 

@@ -19,7 +19,7 @@ Before starting work on a significant change, open an issue to discuss your prop
 - [Bun](https://bun.sh) >= 1.4.0
 - [Git](https://git-scm.com)
 
-Node.js is optional; if installed, it must be 22.23.4 or newer. `bun run coverage` needs it.
+Node.js is optional; if installed, it must be 22.23.4 or newer. Only `bun run coverage` requires it.
 
 ### Getting Started
 

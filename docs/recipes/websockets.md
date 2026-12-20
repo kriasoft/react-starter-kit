@@ -72,8 +72,7 @@ import { createBunHandler } from "@ws-kit/bun";
 import { memoryPubSub } from "@ws-kit/memory";
 import { withPubSub } from "@ws-kit/pubsub";
 
-// Add handlers after withPubSub(): only their `ctx` type has `topics` and
-// `publish`.
+// Handlers added after withPubSub() get `ctx.topics` and `ctx.publish`.
 const router = createWsRouter()
   .plugin(withPubSub({ adapter: memoryPubSub() }))
   .on(JoinChannel, async (ctx) => {

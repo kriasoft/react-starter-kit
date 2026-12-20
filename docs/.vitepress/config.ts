@@ -4,10 +4,10 @@ import { defineConfig, type DefaultTheme } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
 
 /**
- * ADR sidebar entries, read from the files when the config loads (restart
- * `docs:dev` to see a new title), so no hand-kept index can fall behind.
- * Fails the build on a misnamed file, a duplicate number, or a heading whose
- * number disagrees with the filename – a merge can bring in all three silently.
+ * ADR sidebar entries, read from the files so no hand-kept index can fall
+ * behind. Fails the build on a misnamed file, a duplicate number, or a heading
+ * whose number disagrees with the filename – a merge can bring in all three
+ * silently. `docs:dev` reads them once, at startup.
  */
 function adrSidebar(): DefaultTheme.SidebarItem[] {
   const dir = new URL("../adr/", import.meta.url);

@@ -6,6 +6,6 @@ set -e
 # tree would pass a partially staged file on the strength of edits that are
 # not being committed, and fail on edits that are.
 #
-# The tasks pass --no-error-on-unmatched-pattern because a commit can consist
-# only of files a tool ignores, which would otherwise exit non-zero.
+# The lint-staged tasks in package.json pass --no-error-on-unmatched-pattern:
+# a commit of only files a tool ignores would otherwise exit non-zero.
 bunx lint-staged
