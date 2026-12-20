@@ -50,7 +50,7 @@ Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](h
 | `packages/ws-protocol` | WebSocket message protocol template for real-time features. |
 | `packages/typescript-config` | Shared `tsconfig.json` presets for consistent compiler settings. |
 
-Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. See [ADR-008](/adr/008-workspace-layout).
+Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. Add every new app or code package to `references` in the root `tsconfig.json` too, or `bun typecheck` can miss it. See [ADR-008](/adr/008-workspace-layout).
 
 ## Key Configuration Files
 

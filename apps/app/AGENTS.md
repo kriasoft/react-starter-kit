@@ -4,6 +4,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - File-based routing in `routes/`. `lib/routeTree.gen.ts` is auto-generated – never edit it.
 - Route groups: `(app)/` = protected, `(auth)/` = public. Parentheses don't affect URLs.
+- A new top-level path also goes in `APP_PATHS` in `apps/site/worker.ts`, or it 404s on direct load in production. `lib/edge-routing.test.ts` checks this.
 - `route.tsx` in a group = layout with shared `beforeLoad`; individual files for pages.
 
 ## Authentication
