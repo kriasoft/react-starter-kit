@@ -260,14 +260,14 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       ...stripePlugin(db, env),
     ],
 
-    // Better Auth decides this from NODE_ENV, which Workers don't set. Counters
-    // live in isolate memory, so this slows an attacker but is not a global
-    // limit: docs/security/checklist.md covers the Cloudflare rule.
+    // Explicit because the default depends on NODE_ENV, which Workers don't set.
+    // Counters are per isolate, so this slows an attacker but is no substitute
+    // for a Cloudflare rule.
     rateLimit: { enabled: env.ENVIRONMENT !== "development" },
 
     advanced: {
-      // Cloudflare sets this header, so a client can't forge it. The default,
-      // X-Forwarded-For, is client-controlled.
+      // Set by Cloudflare, so clients can't forge it. Workers don't receive the
+      // default, X-Forwarded-For; without an address all clients share a limit.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Browsers share cookies across ports, so under the default name two local
       // checkouts would sign each other out. Deployed origins have no port.

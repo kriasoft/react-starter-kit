@@ -137,16 +137,15 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
-  // Counters outlive the auth instance, so each environment needs its own
-  // addresses.
-  it.each([
-    ["staging", "192.0.2.1", "192.0.2.2"],
-    ["production", "198.51.100.1", "198.51.100.2"],
-  ] as const)(
+  // Rate limit counters outlive a test, so every run needs new addresses.
+  let lastHost = 0;
+  const newClientIp = () => `192.0.2.${++lastHost}`;
+
+  it.each(["staging", "production"] as const)(
     "limits sign-in attempts per client address in %s",
-    async (ENVIRONMENT, client, otherClient) => {
-      const signIn = async (ip: string, forwardedFor: string) => {
-        // The worker creates an instance per request; the limit must survive it.
+    async (ENVIRONMENT) => {
+      const signInStatus = async (ip: string, forwardedFor: string) => {
+        // One instance per request, as in worker.ts.
         const auth = createAuth(db, { ...env, ENVIRONMENT });
         const response = await auth.handler(
           new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email`, {
@@ -165,14 +164,15 @@ describe("createAuth", () => {
         return response.status;
       };
 
-      // A new X-Forwarded-For each time must not start a new bucket...
-      expect(await signIn(client, "203.0.113.1")).toBe(401);
-      expect(await signIn(client, "203.0.113.2")).toBe(401);
-      expect(await signIn(client, "203.0.113.3")).toBe(401);
-      expect(await signIn(client, "203.0.113.4")).toBe(429);
+      // A new X-Forwarded-For each time must not reset the limit.
+      const clientIp = newClientIp();
+      expect(await signInStatus(clientIp, "203.0.113.1")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.2")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.3")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.4")).toBe(429);
 
-      // ...and sharing one must not put another client in the same bucket.
-      expect(await signIn(otherClient, "203.0.113.4")).toBe(401);
+      // Another client is unaffected, even with the same X-Forwarded-For.
+      expect(await signInStatus(newClientIp(), "203.0.113.4")).toBe(401);
     },
   );
 });

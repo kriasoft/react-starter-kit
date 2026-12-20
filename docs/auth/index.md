@@ -103,9 +103,9 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 ### Rate Limiting
 
-Better Auth's built-in limiter is on in staging and production and off in development. It identifies clients by `cf-connecting-ip`, which Cloudflare sets. For each address and path, password sign-in allows 3 requests per 10 seconds, and sending or checking an OTP allows 3 per minute; further requests get a 429 response. IPv6 addresses count per /64 network, because one client usually controls the whole range.
+Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
 
-Counters live in the memory of each Worker isolate, so the limit is not global. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
+Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
 
 ## Client Configuration
 
