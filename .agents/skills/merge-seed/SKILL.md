@@ -50,7 +50,7 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
 - **Migrations** — a migration that may have run is immutable. Never resolve changes to one in place: if upstream modified it, escalate; otherwise keep local migration history and express incoming schema changes as new migrations.
-- **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, consolidations and deletions, moving local reasoning that still applies into the surviving record; if none survives, keep the decision as this project's own only while it still applies. This project's own ADRs keep their numbers, written in upstream's `NNNN-` format. An incoming ADR collides when this project ever used its number for another decision, deleted ones included; give it the next number from `docs/adr/template.md`, keep that number in later merges, and fix its links, citations and heading. Links to upstream's site keep upstream's numbers.
+- **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, merges and deletions, carrying local reasoning that still applies into the surviving record, or into an ADR of this project's own if none survives. Local ADRs keep their numbers, in upstream's `NNNN-` format. An incoming ADR collides when this project ever used its number for another decision, deleted ADRs included; give it the next number per `docs/adr/template.md`, keep that number in later merges, and update its heading and every reference except links to upstream's site.
 - **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 
 Don't bring in upstream features that conflict with documented product scope.
@@ -61,7 +61,7 @@ Don't bring in upstream features that conflict with documented product scope.
 bun install --frozen-lockfile && bun run format:check && bun lint && bun typecheck && bun run test -- --run && bun run build
 ```
 
-Also run `bun docs:build`, even if no docs page changed: it rejects two ADRs with one number, which git merges cleanly. Run `bun infra:check` when `infra/` changed.
+Also run `bun docs:build` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed.
 
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 
@@ -78,7 +78,7 @@ Then confirm:
 - no upstream branding, placeholder values, or template copy in changed files
 - no local config or key silently dropped by an upstream refactor
 - no stale paths or call sites left by an upstream rename
-- every ADR path resolves, code comments included: `git grep -hoE 'adr/[0-9]+-[a-z0-9-]+' | sort -u | while read -r p; do [ -f "docs/$p.md" ] || echo "$p"; done` prints only links to upstream's site; for a renumbered ADR, also check that each citation means the right record
+- every ADR reference, code comments included, names an existing record and the intended one: `git grep -nE 'ADR-[0-9]+|adr/[0-9]+'`
 - `AGENTS.md` invariants still hold
 - nothing unexpected in files that auto-merged (`git diff main..HEAD --stat`)
 
