@@ -1,13 +1,12 @@
 {
-  "extends": "../typescript-config/react.jsonc",
+  "extends": "@repo/typescript-config/react.json",
   "compilerOptions": {
     "composite": true,
     "declaration": true,
     "declarationMap": true,
     "emitDeclarationOnly": true,
     "outDir": "./dist",
-    "rootDir": "./",
-    "tsBuildInfoFile": "../../.cache/tsconfig/ui.tsbuildinfo"
+    "rootDir": "./"
   },
   "include": ["components", "hooks", "lib", "index.ts"],
   "exclude": ["dist", "node_modules"]

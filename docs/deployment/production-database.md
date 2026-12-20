@@ -33,7 +33,7 @@ See [Database: Connection Architecture](/database/#connection-architecture) for 
 
 ## Running Migrations
 
-Migrations run directly against Neon (not through Hyperdrive). The `db/` workspace provides environment-specific commands:
+Migrations run directly against Neon (not through Hyperdrive). The `packages/db/` workspace provides environment-specific commands:
 
 ```bash
 # Staging
@@ -47,7 +47,7 @@ Each command reads only its own file – `.env.staging.local` or `.env.productio
 
 ::: warning
 
-Review the SQL in `db/migrations/` before applying it to production. Those files are generated during development with `bun db:generate` and committed, so the exact statements are visible in the pull request that introduced them.
+Review the SQL in `packages/db/migrations/` before applying it to production. Those files are generated during development with `bun db:generate` and committed, so the exact statements are visible in the pull request that introduced them.
 
 :::
 

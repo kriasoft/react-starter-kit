@@ -60,7 +60,7 @@ if (!skipBuild) {
 // Wrangler resolves `./dist` relative to each `wrangler.jsonc` and uploads an
 // empty asset directory without complaint, so a missing build surfaces as a
 // blank site rather than a failed deploy.
-for (const artifact of ["apps/email/dist", "apps/app/dist", "apps/web/dist"]) {
+for (const artifact of ["apps/app/dist", "apps/site/dist"]) {
   try {
     await access(resolve(repoRoot, artifact));
   } catch {
@@ -90,13 +90,13 @@ console.log(
 );
 
 // Order matters. A service binding resolves its target by name at deploy time,
-// so api and app must exist before web binds to them, and web holds the only
+// so api and app must exist before site binds to them, and site holds the only
 // public route – flipping it last moves user traffic after the workers behind
 // it are new.
 for (const config of [
   "apps/api/wrangler.jsonc",
   "apps/app/wrangler.jsonc",
-  "apps/web/wrangler.jsonc",
+  "apps/site/wrangler.jsonc",
 ]) {
   await run([
     "bun",

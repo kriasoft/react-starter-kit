@@ -145,15 +145,13 @@ Then wire the Hyperdrive ID into the API worker:
 bun infra:staging output -raw hyperdrive_id
 ```
 
-Paste it as the `id` of the `HYPERDRIVE` binding in the `staging` block of `apps/api/wrangler.jsonc`, then deploy. Order matters, because a service binding resolves its target by name at deploy time:
+Paste it as the `id` of the `HYPERDRIVE` binding in the `staging` block of `apps/api/wrangler.jsonc`, then build and deploy all three workers:
 
 ```bash
-bun api:deploy --env staging    # must exist before web binds to it
-bun app:deploy --env staging
-bun web:deploy --env staging    # attaches the custom domain
+bun deploy:staging
 ```
 
-Pass `--env` on every command, and pass the same one throughout: the flag selects both the worker name (`example-api-staging`) and the environment block holding the ID you just pasted. Production is the top-level configuration, selected with `--env=""`.
+The script deploys in the order service bindings need, and selects the same environment for every worker. Production is `bun deploy:production`.
 
 ## Secrets
 

@@ -59,7 +59,7 @@ Publishing requires the pub/sub plugin – see step 3.
 
 ## 3. Start the server
 
-Create a WebSocket server entry point using Bun's native WebSocket support:
+Create a WebSocket server entry point in `packages/ws-protocol`, which declares the packages it imports, using Bun's native WebSocket support:
 
 ```ts
 import { createBunHandler } from "@ws-kit/bun";
@@ -94,6 +94,8 @@ For Cloudflare Workers, use `@ws-kit/cloudflare` with Durable Objects instead of
 
 ## 4. Connect from the frontend
 
+Add `"@repo/ws-protocol": "workspace:*"` to `dependencies` in `apps/app/package.json`, run `bun install`, and add `{ "path": "../../packages/ws-protocol" }` to `references` in `apps/app/tsconfig.json`.
+
 ```ts
 import { Ping, Pong, ChatMessage } from "@repo/ws-protocol";
 
@@ -122,6 +124,10 @@ ws.send(
 ```
 
 For a type-safe client with automatic reconnection, use `@ws-kit/client`:
+
+```bash
+bun add --filter @repo/app @ws-kit/client
+```
 
 ```ts
 import { wsClient } from "@ws-kit/client/zod";

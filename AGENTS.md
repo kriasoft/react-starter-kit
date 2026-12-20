@@ -1,12 +1,12 @@
 ## Monorepo Structure
 
-- `apps/web/` – Astro marketing site, served by an edge worker that also routes traffic to the app/api workers via service bindings
+- `apps/site/` – Astro marketing site, served by an edge worker that also routes traffic to the app/api workers via service bindings
 - `apps/app/` – Main SPA (React, TanStack Router file-based routing)
 - `apps/api/` – API server (Hono + tRPC + Better Auth)
-- `apps/email/` – React Email templates (built before API dev server starts)
 - `packages/ui/` – shadcn/ui components (new-york style)
-- `packages/core/` – Shared utilities
-- `db/` – Drizzle ORM schemas and migrations (Neon PostgreSQL)
+- `packages/core/` – Shared utilities (empty until something is shared)
+- `packages/db/` – Drizzle ORM schemas and migrations (Neon PostgreSQL)
+- `packages/email/` – React Email templates, imported by the API
 - `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
 - `docs/` – VitePress docs; `docs/adr/` for architecture decision records
 
@@ -25,17 +25,17 @@
 
 ```bash
 bun run setup                  # Install, then create and migrate the development database
-bun dev                        # Start web + api + app concurrently
-bun run build                  # Build email, web, api, and app workspaces
+bun dev                        # Start site + api + app concurrently
+bun run build                  # Build the site, api, and app workspaces
 bun run test                   # Vitest (watch mode; --run for single run)
 bun lint                       # Oxlint
 bun run format:check           # Oxfmt (bun run format writes)
-bun typecheck                  # tsc --build, .astro included (builds apps/email for its types)
+bun typecheck                  # tsc --build, .astro included
 bun infra:check                # Terraform fmt + validate, no credentials or state
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
-bun deploy:{staging,production} # Build and deploy api → app → web; no migrations
+bun deploy:{staging,production} # Build and deploy api → app → site; no migrations
 
-# Per-app: bun {web,app,api}:{dev,build,deploy}; test for app/api
+# Per-app: bun {site,app,api}:{dev,build,deploy}; test for app/api
 # Database: bun db:{push,generate,migrate,studio,seed,export}
 #   :staging / :production on migrate, studio, export; seed stops at :staging;
 #   generate is local-only, and push refuses a non-local database
@@ -48,11 +48,12 @@ bun deploy:{staging,production} # Build and deploy api → app → web; no migra
 
 ## Architecture
 
-- Three workers: web (marketing site + edge router), app (SPA assets), api (Hono server).
-- API worker has `nodejs_compat` enabled; web and app workers do NOT.
-- Web worker routes: `/api/*` → API worker, app routes → App worker, static → assets.
+- Three workers: site (marketing site + edge router), app (SPA assets), api (Hono server).
+- API worker has `nodejs_compat` enabled; site and app workers do NOT.
+- Site worker routes: `/api/*` → API worker, app routes → App worker, static → assets.
 - Service bindings connect workers internally (no public cross-worker URLs).
-- Per-workspace conventions live in subdirectory `AGENTS.md` files: `apps/api/`, `apps/app/`, `db/`, `infra/`, `packages/ui/`.
+- `apps/*` are deployed; `packages/*` are imported, export TypeScript source and have no build step. A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not add a `tsconfig` path alias. See `docs/adr/008-workspace-layout.md`.
+- Per-workspace conventions live in subdirectory `AGENTS.md` files: `apps/api/`, `apps/app/`, `packages/db/`, `infra/`, `packages/ui/`.
 
 ## Agent Tooling
 

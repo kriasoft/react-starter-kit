@@ -1,11 +1,11 @@
 # Email
 
-Transactional emails are built with [React Email](https://react.email/) and delivered through [Resend](https://resend.com/). The `apps/email/` workspace owns all templates and rendering – the API imports compiled templates and sends them via the Resend SDK.
+Transactional emails are built with [React Email](https://react.email/) and delivered through [Resend](https://resend.com/). The `packages/email/` workspace owns all templates and rendering – the API imports the templates and sends them via the Resend SDK.
 
 ## Workspace Structure
 
 ```bash
-apps/email/
+packages/email/
 ├── components/
 │   └── BaseTemplate.tsx       # Shared header, footer, and styling
 ├── templates/
@@ -40,12 +40,6 @@ bun email:dev
 ```
 
 This starts the React Email preview server at `http://localhost:3001`. Files in `emails/` provide sample data for each template – edit them to test different states.
-
-::: tip
-
-The email workspace must be built before the API can import templates. The root `bun dev` handles this automatically, but if you run the API standalone, run `bun email:build` first.
-
-:::
 
 ## Sending Emails
 
@@ -99,10 +93,10 @@ The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fa
 
 ## Adding a Template
 
-1. Create the template in `apps/email/templates/`:
+1. Create the template in `packages/email/templates/`:
 
 ```tsx
-// apps/email/templates/invitation.tsx
+// packages/email/templates/invitation.tsx
 import { Button, Heading, Text } from "react-email";
 import { BaseTemplate } from "../components/BaseTemplate";
 
@@ -141,13 +135,13 @@ export function Invitation({
 }
 ```
 
-2. Export it from `apps/email/index.ts`:
+2. Export it from `packages/email/index.ts`:
 
 ```ts
 export { Invitation } from "./templates/invitation.js";
 ```
 
-3. Add a preview file in `apps/email/emails/` with sample props for the dev server.
+3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
 
@@ -166,8 +160,8 @@ Set both in `.env.local` for development. In deployed environments, store `RESEN
 
 | Layer            | Files                                         |
 | ---------------- | --------------------------------------------- |
-| Templates        | `apps/email/templates/*.tsx`                  |
-| Shared layout    | `apps/email/components/BaseTemplate.tsx`      |
-| Rendering        | `apps/email/utils/render.ts`                  |
+| Templates        | `packages/email/templates/*.tsx`              |
+| Shared layout    | `packages/email/components/BaseTemplate.tsx`  |
+| Rendering        | `packages/email/utils/render.ts`              |
 | Sending          | `apps/api/lib/email.ts`                       |
 | Auth integration | `emailOTP` callback in `apps/api/lib/auth.ts` |

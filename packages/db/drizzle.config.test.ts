@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -20,7 +20,11 @@ vi.mock("dotenv", async (importOriginal) => {
     configDotenv: ({ path, ...options }: { path: string | string[] }) =>
       configDotenv({
         ...options,
-        path: [path].flat().map((file) => join(dir, basename(file))),
+        path: [path].flat().map((file) => {
+          // The swap below would hide a config that looks in the wrong place.
+          expect(dirname(file)).toBe(resolve(__dirname, "../.."));
+          return join(dir, basename(file));
+        }),
       }),
   };
 });

@@ -6,15 +6,15 @@
 
 ## Problem
 
-- `packages/ui` addressed its own files with Node subpath imports (`#lib/utils`), while `apps/app` and `apps/web` used a `@/` alias that only exists inside a `tsconfig`. Two conventions for the same idea.
-- The shared preset also mapped `@/*` to `apps/web/*` for every workspace, so a `@/` import from `apps/app` that missed the app's own `paths` would silently resolve into the marketing site.
+- `packages/ui` addressed its own files with Node subpath imports (`#lib/utils`), while `apps/app` and `apps/site` used a `@/` alias that only exists inside a `tsconfig`. Two conventions for the same idea.
+- The shared preset also mapped `@/*` to `apps/site/*` for every workspace, so a `@/` import from `apps/app` that missed the app's own `paths` would silently resolve into the marketing site.
 
 ## Decision
 
-- `apps/app`, `apps/web` and `packages/ui` address their own files with `#`-prefixed subpath imports declared in `package.json` `imports`. The two apps use `"#*": "./*"`; `packages/ui` keeps its per-directory patterns, which the shadcn CLI mirrors through `components.json`. `apps/api`, `db`, `packages/core` and `scripts` use relative imports and are unchanged.
-- `apps/app` also declares `"#*": ["./*"]` in its `tsconfig` `paths`. The duplication is not accidental: Rolldown resolves an `imports` target by probing for `.ts`/`.tsx`, while TypeScript requires the target to name an existing file and never probes. Neither accepts the other's form – TypeScript honours an array of fallback targets and Rolldown takes only the first – so no plain string or array satisfies both. `apps/web` needs only the `imports` entry, because its `.astro` and `.css` specifiers already carry their extension.
+- `apps/app`, `apps/site` and `packages/ui` address their own files with `#`-prefixed subpath imports declared in `package.json` `imports`. The two apps use `"#*": "./*"`; `packages/ui` keeps its per-directory patterns, which the shadcn CLI mirrors through `components.json`. `apps/api`, `packages/db`, `packages/core` and `scripts` use relative imports and are unchanged.
+- `apps/app` also declares `"#*": ["./*"]` in its `tsconfig` `paths`. The duplication is not accidental: Rolldown resolves an `imports` target by probing for `.ts`/`.tsx`, while TypeScript requires the target to name an existing file and never probes. Neither accepts the other's form – TypeScript honours an array of fallback targets and Rolldown takes only the first – so no plain string or array satisfies both. `apps/site` needs only the `imports` entry, because its `.astro` and `.css` specifiers already carry their extension.
 - Extensionless `#lib/…` specifiers therefore depend on a bundler. Native Node does not probe extensions for an `imports` target, so `apps/app` code is not runnable under bare `node` – it is a browser bundle, and its tests run through Vite. The workspaces that run directly on Bun or Node use relative imports.
-- The repository-wide `@/*` mapping is removed from `packages/typescript-config/base.jsonc`.
+- The repository-wide `@/*` mapping is removed from `packages/typescript-config/base.json`.
 
 ## Alternatives (brief)
 

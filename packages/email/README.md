@@ -16,9 +16,6 @@ Transactional email templates built with React Email.
 # Start email preview development server
 bun email:dev
 
-# Build email templates
-bun email:build
-
 # Export static email templates
 bun email:export
 ```

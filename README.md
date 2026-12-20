@@ -11,7 +11,7 @@ A full-stack monorepo template for building SaaS applications with React 19, tRP
 ## Highlights
 
 - **Type-safe full stack** – TypeScript, tRPC, and Drizzle ORM create a single type contract from database to UI
-- **Edge-native** – Three Cloudflare Workers (web, app, api) connected via service bindings
+- **Edge-native** – Three Cloudflare Workers (site, app, api) connected via service bindings
 - **Auth + billing included** – Better Auth with email OTP, passkey, Google OAuth, organizations, and Stripe subscriptions
 - **Modern React** – React 19, TanStack Router (file-based), TanStack Query, Jotai, Tailwind CSS v4, shadcn/ui
 - **Database ready** – Drizzle ORM with Neon PostgreSQL, migrations, and seed data
@@ -36,21 +36,21 @@ React Starter Kit is proudly supported by these amazing sponsors:
 
 ```
 ├── apps/
-│   ├── web/          Astro marketing site (edge router, serves static + proxies to app/api)
+│   ├── site/         Astro marketing site (edge router, serves static + proxies to app/api)
 │   ├── app/          React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
-│   ├── api/          Hono + tRPC API server (Better Auth, Cloudflare Workers)
-│   └── email/        React Email templates
+│   └── api/          Hono + tRPC API server (Better Auth, Cloudflare Workers)
 ├── packages/
 │   ├── ui/           shadcn/ui components (new-york style)
+│   ├── db/           Drizzle ORM schemas, migrations, and seed data
+│   ├── email/        React Email templates
 │   ├── core/         Shared types and utilities
 │   └── ws-protocol/  WebSocket protocol with type-safe messaging
-├── db/               Drizzle ORM schemas, migrations, and seed data
 ├── infra/            Terraform (Hyperdrive connection pools, R2 storage)
 ├── docs/             VitePress documentation
 └── scripts/          Build automation and dev tools
 ```
 
-Each app deploys independently to Cloudflare Workers. The web worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
+Each app deploys independently to Cloudflare Workers. The site worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
 
 ## Prerequisites
 
@@ -96,11 +96,11 @@ To browse the data, run `bun db:studio` in another terminal. See the [database g
 ### 3. Start Development
 
 ```bash
-# Launch all apps in development mode (web, api, and app)
+# Launch all apps in development mode (site, api, and app)
 bun dev
 
 # Or, start specific apps individually
-bun web:dev  # Marketing site
+bun site:dev  # Marketing site
 bun app:dev  # Main application
 bun api:dev  # API server
 ```
@@ -167,7 +167,7 @@ bun db:migrate:production   # reads .env.production.local, and only that file
 ### 4. Build and Deploy
 
 ```bash
-# Builds, then deploys api -> app -> web (service-binding targets first)
+# Builds, then deploys api -> app -> site (service-binding targets first)
 bun deploy:staging
 bun deploy:production
 ```

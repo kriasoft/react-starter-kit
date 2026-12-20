@@ -24,7 +24,7 @@ interface Env {
  * `apps/app/routes/`. Missing entries fall through to the marketing site on a
  * direct request, even though client-side navigation still works.
  *
- * `/` is handled below using the auth hint. Everything under `apps/web/pages/`
+ * `/` is handled below using the auth hint. Everything under `apps/site/pages/`
  * is marketing-owned and must not appear here. `apps/app/lib/edge-routing.test.ts`
  * checks both directions.
  */

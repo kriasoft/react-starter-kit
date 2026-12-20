@@ -61,17 +61,12 @@ jobs:
         with:
           name: build
           path: apps
-      # `apps/email/dist` is not deployed directly – the API worker imports
-      # `@repo/email`, whose exports point there, so `worker.ts` fails to bundle
-      # without it.
-      #
-      # `scripts/deploy.ts` checks the same three, and this stays anyway: that
+      # `scripts/deploy.ts` checks the same two, and this stays anyway: that
       # check runs after the migration, and a restore that silently dropped a
       # `dist` should fail before the point of no return, not after it.
       - name: Verify build artifacts
         run: |
-          test -d apps/email/dist
-          test -d apps/web/dist
+          test -d apps/site/dist
           test -d apps/app/dist
 
       # Everything checkable before the first mutation, checked here: the
@@ -126,7 +121,7 @@ jobs:
           else
             env_args=(--env "$DEPLOY_ENV")
           fi
-          for app in api app web; do
+          for app in api app site; do
             bun wrangler deploy --config "apps/${app}/wrangler.jsonc" "${env_args[@]}" --dry-run
           done
 
@@ -157,7 +152,7 @@ jobs:
           bun run "db:migrate:${DEPLOY_ENV}"
 
       # Order matters: a service binding resolves its target by name at deploy
-      # time, so `api` and `app` must exist before `web` binds to them. `web`
+      # time, so `api` and `app` must exist before `site` binds to them. `site`
       # also holds the only public route, so flipping it last moves user traffic
       # after the workers behind it are new.
       #

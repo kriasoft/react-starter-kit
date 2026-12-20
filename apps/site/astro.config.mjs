@@ -15,11 +15,11 @@ export default defineConfig({
   output: "static",
   integrations: [react()],
   // Without a port in the origin, the default applies.
-  server: { port: Number(new URL(env.WEB_ORIGIN).port) || undefined },
+  server: { port: Number(new URL(env.SITE_ORIGIN).port) || undefined },
   vite: {
     // Astro recommends Tailwind v4's dedicated Vite plugin.
     plugins: [tailwindcss()],
-    // Fail when the port is taken instead of moving away from WEB_ORIGIN.
+    // Fail when the port is taken instead of moving away from SITE_ORIGIN.
     server: { strictPort: true },
   },
 });

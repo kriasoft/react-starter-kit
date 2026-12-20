@@ -16,7 +16,7 @@ IDs are opaque strings – clients must not parse or decode them.
 
 ## Prefix Map
 
-Defined in `db/schema/id.ts`. Keys are Better Auth model names (not table names).
+Defined in `packages/db/schema/id.ts`. Keys are Better Auth model names (not table names).
 
 | Model | Prefix | Notes |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ advanced: {
 },
 ```
 
-**Drizzle schema** – `db/schema/*.ts` use `.$defaultFn()` instead of `gen_random_uuid()`:
+**Drizzle schema** – `packages/db/schema/*.ts` use `.$defaultFn()` instead of `gen_random_uuid()`:
 
 ```ts
 id: text().primaryKey().$defaultFn(() => generateAuthId("user")),
@@ -64,6 +64,6 @@ id: text().primaryKey().$defaultFn(() => generateAuthId("user")),
 
 ## Adding a New Model
 
-1. Add the prefix to `AUTH_PREFIX` in `db/schema/id.ts`
+1. Add the prefix to `AUTH_PREFIX` in `packages/db/schema/id.ts`
 2. Use `.$defaultFn(() => generateAuthId("modelName"))` in the schema
 3. Re-generate migrations: `bun db:generate`

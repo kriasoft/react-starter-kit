@@ -1,5 +1,5 @@
 {
-  "extends": "../packages/typescript-config/node.jsonc",
+  "extends": "@repo/typescript-config/node.json",
   "compilerOptions": {
     "composite": true,
     "noEmit": true,

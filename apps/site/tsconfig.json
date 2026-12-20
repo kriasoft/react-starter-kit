@@ -3,13 +3,9 @@
   "compilerOptions": {
     "composite": true,
     "noEmit": true,
-    "tsBuildInfoFile": "../../.cache/tsconfig/web.tsbuildinfo",
+    "tsBuildInfoFile": "../../.cache/tsconfig/site.tsbuildinfo",
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "paths": {
-      "@repo/ui": ["../../packages/ui"],
-      "@repo/ui/*": ["../../packages/ui/*"]
-    },
     "types": ["astro/client", "@cloudflare/workers-types"]
   },
   "contentMappers": [

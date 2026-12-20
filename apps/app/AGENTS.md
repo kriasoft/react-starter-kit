@@ -19,7 +19,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## tRPC Client
 
 - `credentials: "include"` for cookie-based auth, batched via `httpBatchLink`.
-- API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the web worker in production.
+- API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the site worker in production.
 - `lib/trpc.ts` exports only `trpcClient`. Query modules in `lib/queries/` wrap it in `queryOptions()` factories so each concern has one cache-key definition.
 - Not every server call is tRPC. Auth, organization, and Stripe mutations go through the Better Auth client – wrapping them would duplicate a boundary the plugin already enforces. Reads that join plugin state with application data (`billing.subscription`) stay tRPC.
 

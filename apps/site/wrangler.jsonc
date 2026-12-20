@@ -3,7 +3,7 @@
 
   // [METADATA]
   // Edge router that receives all traffic and routes to api/app via service bindings.
-  "name": "example-web",
+  "name": "example-site",
   "main": "./worker.ts",
   "compatibility_date": "2026-12-16",
   "workers_dev": false,

@@ -14,7 +14,6 @@ node_modules/
 
 # Cache
 /.cache
-/*/.swc/
 tmp/
 
 # Testing
@@ -46,9 +45,7 @@ tmp/
 .astro/
 
 # TanStack Router
-# Generated route tree files should not be committed
-*/lib/routeTree.gen.ts
-*/.tanstack/
+.tanstack/
 
 # VitePress
 docs/.vitepress/cache
@@ -56,6 +53,7 @@ docs/.vitepress/dist
 
 # React Email
 .react-email/
+packages/email/out/
 
 # Srcpack
 .srcpack/

@@ -18,7 +18,7 @@ if (target !== undefined && target !== "staging" && target !== "production") {
   );
 }
 
-const envFile = (name: string) => resolve(__dirname, "..", name);
+const envFile = (name: string) => resolve(__dirname, "../..", name);
 
 // Staging and production fail closed: read that environment's file and nothing
 // else, and let it win over an inherited `DATABASE_URL`. The cascade below is

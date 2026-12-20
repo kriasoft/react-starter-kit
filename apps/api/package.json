@@ -4,12 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./auth": "./lib/auth.ts",
-    "./package.json": "./package.json"
+    ".": "./index.ts"
   },
   "scripts": {
-    "predev": "bun --filter @repo/email build",
     "dev": "bun run --watch --env-file ../../.env --env-file ../../.env.local ./dev.ts",
     "build": "bun build index.ts --outdir dist --target bun",
     "test": "bun --bun vitest",
@@ -20,29 +17,24 @@
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
     "@better-auth/stripe": "^1.7.31",
-    "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
     "@trpc/server": "^11.37.2",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.3",
     "pg": "^8.23.1",
     "resend": "^6.50.0",
-    "stripe": "^23.4.0"
+    "stripe": "^23.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
-    "hono": "^5.0.3",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2",
-    "wrangler": "^4.176.0",
-    "zod": "^4.6.7"
-  },
-  "peerDependencies": {
-    "hono": "^5.0.3",
-    "zod": "^4.6.7"
+    "wrangler": "^4.176.0"
   }
 }

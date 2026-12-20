@@ -5,8 +5,6 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./schema": "./schema/index.ts",
-    "./schema/*": "./schema/*",
     "./testing": "./testing.ts"
   },
   "scripts": {
@@ -31,7 +29,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "^3.3.0"
+    "@paralleldrive/cuid2": "^3.3.0",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
@@ -39,15 +38,10 @@
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "better-auth": "^1.7.31",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2"
-  },
-  "peerDependencies": {
-    "drizzle-orm": "^0.45.4"
   }
 }

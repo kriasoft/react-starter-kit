@@ -28,7 +28,7 @@ organization({
 
 ### `organization`
 
-Defined in `db/schema/organization.ts`:
+Defined in `packages/db/schema/organization.ts`:
 
 | Column             | Type   | Description                           |
 | ------------------ | ------ | ------------------------------------- |
@@ -54,7 +54,7 @@ A unique constraint on `(userId, organizationId)` prevents duplicate memberships
 
 ### `invitation`
 
-Manages pending invitations, defined in `db/schema/invitation.ts`:
+Manages pending invitations, defined in `packages/db/schema/invitation.ts`:
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ The oldest membership wins, with `id` breaking `createdAt` ties so the choice ca
 
 `apps/app/routes/(app)/members.tsx` is the worked example. It reads `activeOrganizationId` from the session, lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`, and falls back to a create-organization form when no organization is active – sign-up deliberately does not create one, and the active organization can also be cleared.
 
-Inviting others is not wired up: `inviteMember` needs `sendInvitationEmail` on the organization plugin and an invitation template in `apps/email/`. See [Email](/email) for adding one.
+Inviting others is not wired up: `inviteMember` needs `sendInvitationEmail` on the organization plugin and an invitation template in `packages/email/`. See [Email](/email) for adding one.
 
 ## Billing Integration
 

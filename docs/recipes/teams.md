@@ -4,7 +4,7 @@ Teams let you create subgroups within organizations. This recipe enables Better 
 
 ## 1. Add the schema
 
-Create `db/schema/team.ts`:
+Create `packages/db/schema/team.ts`:
 
 ```typescript
 import { relations } from "drizzle-orm";
@@ -81,7 +81,7 @@ export const teamMemberRelations = relations(teamMember, ({ one }) => ({
 }));
 ```
 
-Export it from `db/schema/index.ts`:
+Export it from `packages/db/schema/index.ts`:
 
 ```typescript
 export * from "./team"; // [!code ++]
@@ -89,7 +89,7 @@ export * from "./team"; // [!code ++]
 
 ## 2. Extend session and invitation tables
 
-Add `activeTeamId` to the session table in `db/schema/user.ts`:
+Add `activeTeamId` to the session table in `packages/db/schema/user.ts`:
 
 ```typescript
 export const session = pgTable(
@@ -103,7 +103,7 @@ export const session = pgTable(
 );
 ```
 
-Add `teamId` to the invitation table in `db/schema/invitation.ts` for team-scoped invitations:
+Add `teamId` to the invitation table in `packages/db/schema/invitation.ts` for team-scoped invitations:
 
 ```typescript
 export const invitation = pgTable(

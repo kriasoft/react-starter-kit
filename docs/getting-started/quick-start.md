@@ -110,7 +110,7 @@ This starts three services concurrently:
 | ------- | ----------------------- | ------------------------- |
 | App     | `http://localhost:5173` | React SPA with hot reload |
 | API     | `http://127.0.0.1:8787` | Hono + tRPC server        |
-| Web     | `http://localhost:4321` | Astro marketing site      |
+| Site    | `http://localhost:4321` | Astro marketing site      |
 
 If a port is taken, `bun dev` stops with an error. [Change the port](./environment-variables.md#application) in `.env.local`.
 
@@ -119,7 +119,7 @@ You can also start services individually:
 ```bash
 bun app:dev     # React app only
 bun api:dev     # API server only
-bun web:dev     # Marketing site only
+bun site:dev    # Marketing site only
 bun email:dev   # Email template preview at http://localhost:3001
 ```
 
@@ -145,7 +145,7 @@ With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code
 1. Update branding in `apps/app/index.html`
 2. Edit the homepage at `apps/app/routes/(app)/index.tsx`
 3. Add API procedures in `apps/api/routers/`
-4. Define data models in `db/schema/`
+4. Define data models in `packages/db/schema/`
 
 ## Development Commands
 
@@ -160,6 +160,6 @@ bun run build    # Production build for all deployable workspaces
 
 ::: info
 
-After modifying tRPC routes, types update automatically – no manual sync needed. After editing `db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.
+After modifying tRPC routes, types update automatically – no manual sync needed. After editing `packages/db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.
 
 :::

@@ -1,11 +1,11 @@
 # Database
 
-The `db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections.
+The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections.
 
 ## Workspace Structure
 
 ```bash
-db/
+packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated SQL migrations
 ├── seeds/              # Seed data scripts
@@ -54,10 +54,10 @@ The app role holds no DDL privileges – it cannot create, alter or drop anythin
 
 `CONNECT` is revoked from `PUBLIC` on the database as well. Postgres grants it to everyone by default, so on a Neon project holding both environments a leaked staging credential could otherwise open the production database.
 
-`db/scripts/grant-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
+`packages/db/scripts/grant-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
 
 ```bash
-psql "$DATABASE_URL" -f db/scripts/grant-app-role.sql \
+psql "$DATABASE_URL" -f packages/db/scripts/grant-app-role.sql \
   -v role=app_staging -v password='...'
 ```
 
@@ -69,16 +69,15 @@ The app connection string is what Hyperdrive gets – see [Production Database](
 
 Run from the repo root. Some take a `:staging` or `:production` suffix to target another environment – see [Environment Targeting](#environment-targeting) for which, and why the rest do not.
 
-| Command            | Description                                         |
-| ------------------ | --------------------------------------------------- |
-| `bun db:generate`  | Generate migration SQL from schema changes          |
-| `bun db:migrate`   | Apply migrations; create a local database if needed |
-| `bun db:push`      | Push schema directly (skips migration files)        |
-| `bun db:studio`    | Open Drizzle Studio browser UI                      |
-| `bun db:seed`      | Run seed scripts                                    |
-| `bun db:check`     | Check generated migration history for conflicts     |
-| `bun db:export`    | Export database via pg_dump to `db/backups/`        |
-| `bun db:typecheck` | Run TypeScript type-checking on the `db/` workspace |
+| Command           | Description                                           |
+| ----------------- | ----------------------------------------------------- |
+| `bun db:generate` | Generate migration SQL from schema changes            |
+| `bun db:migrate`  | Apply migrations; create a local database if needed   |
+| `bun db:push`     | Push schema directly (skips migration files)          |
+| `bun db:studio`   | Open Drizzle Studio browser UI                        |
+| `bun db:seed`     | Run seed scripts                                      |
+| `bun db:check`    | Check generated migration history for conflicts       |
+| `bun db:export`   | Export database via pg_dump to `packages/db/backups/` |
 
 ## Environment Targeting
 
@@ -110,7 +109,7 @@ Not every command has `:staging` and `:production` variants, by design:
 
 The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` connection string.
 
-`db:push` is enforced local, not merely documented as local. `db/scripts/guard-push.ts` resolves the same `DATABASE_URL` the command would use and refuses any host outside loopback, because `push` infers a schema change and applies it in place – against a database holding real rows that is a migration nobody reviewed, and it will drop a column, and its data, to make the shapes agree. The committed `.env` points at `localhost`, but the moment `.env.local` carries a hosted branch the dangerous thing becomes the easy thing.
+`db:push` is enforced local, not merely documented as local. `packages/db/scripts/guard-push.ts` resolves the same `DATABASE_URL` the command would use and refuses any host outside loopback, because `push` infers a schema change and applies it in place – against a database holding real rows that is a migration nobody reviewed, and it will drop a column, and its data, to make the shapes agree. The committed `.env` points at `localhost`, but the moment `.env.local` carries a hosted branch the dangerous thing becomes the easy thing.
 
 ```bash
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
@@ -124,11 +123,10 @@ See [Environment Variables](/getting-started/environment-variables) for full det
 
 ## Importing Schemas
 
-The `@repo/db` package exports three entry points:
+The `@repo/db` package exports two entry points:
 
 ```ts
-import * as schema from "@repo/db"; // full schema + type exports
-import { user, session } from "@repo/db/schema"; // individual tables
+import { schema, session, user } from "@repo/db"; // full schema, or individual tables
 import { createTestDatabase } from "@repo/db/testing"; // test database
 ```
 

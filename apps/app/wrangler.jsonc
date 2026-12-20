@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
 
   // [METADATA]
-  // App worker accessed via service binding from web worker (no routes needed).
+  // App worker accessed via service binding from site worker (no routes needed).
   "name": "example-app",
   "compatibility_date": "2026-12-16",
   "workers_dev": false,

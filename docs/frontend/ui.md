@@ -139,7 +139,7 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
 
 ### CSS Variables
 
-Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set — `apps/app/styles/globals.css` is shown here, and `apps/web` keeps a matching copy for the marketing site:
+Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set — `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
 
 ```css
 :root {
@@ -224,13 +224,10 @@ Scanning is textual, so Tailwind only sees complete class names. `bg-red-500` is
 
 **Nothing is styled at all.** `apps/app/index.tsx` must import `./styles/globals.css`.
 
-**TypeScript can't resolve `@repo/ui`.** The consuming app needs both the path alias and the project reference in its `tsconfig.json`:
+**TypeScript can't resolve `@repo/ui`.** The consuming app needs `"@repo/ui": "workspace:*"` in its `package.json`, followed by `bun install`, and a project reference in its `tsconfig.json`:
 
 ```json
 {
-  "compilerOptions": {
-    "paths": { "@repo/ui": ["../../packages/ui"] }
-  },
   "references": [{ "path": "../../packages/ui" }]
 }
 ```

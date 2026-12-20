@@ -90,9 +90,6 @@ jobs:
           terraform_version: ">=1.12.0 <2.0.0"
       - run: bun infra:check
 
-      # `apps/api` references `apps/email`, so `tsc --build` emits the template
-      # declarations before compiling the code that imports them – and leaves
-      # `apps/email/dist` in place for the artifact below.
       - run: bun typecheck
 
       - run: bun run test -- --run
@@ -100,7 +97,7 @@ jobs:
       # The API build targets the container image (apps/api/Dockerfile) –
       # Wrangler bundles `worker.ts` from source – so it runs here as a compile
       # check and contributes nothing to the deploy artifact.
-      - run: bun --filter @repo/web build
+      - run: bun --filter @repo/site build
       - run: bun --filter @repo/api build
       - run: bun --filter @repo/app build
 
@@ -108,9 +105,8 @@ jobs:
       # production error setting in docs/.vitepress/theme/index.ts.
       - run: bun docs:build
 
-      # Exactly what the deploy job consumes. `apps/api` deploys from source,
-      # but imports `@repo/email`, which resolves through `./dist` – so Wrangler
-      # cannot bundle the API worker without it on a fresh checkout.
+      # Exactly what the deploy job consumes. `apps/api` is absent because
+      # Wrangler bundles it, and the packages it imports, from source.
       #
       # Checked on every run, uploaded only on runs that can deploy, so a pull
       # request fails here rather than at the next release. Hence looking for a
@@ -118,7 +114,7 @@ jobs:
       # `if-no-files-found` would only catch it on a deploying run.
       - name: Verify build output
         run: |
-          for dir in apps/email/dist apps/web/dist apps/app/dist; do
+          for dir in apps/site/dist apps/app/dist; do
             if [[ -z "$(find "$dir" -type f -print -quit 2>/dev/null)" ]]; then
               echo "::error::$dir holds no files – the deploy artifact would be empty."
               exit 1
@@ -134,8 +130,7 @@ jobs:
         with:
           name: build
           path: |
-            apps/email/dist
-            apps/web/dist
+            apps/site/dist
             apps/app/dist
           if-no-files-found: error
           # Staging deploys minutes later. Production may wait on a reviewer,

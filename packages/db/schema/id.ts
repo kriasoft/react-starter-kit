@@ -33,7 +33,7 @@ export function generateAuthId(model: AuthModel): string {
   const prefix = AUTH_PREFIX[model];
   if (!prefix) {
     throw new Error(
-      `Unknown auth model "${String(model)}". Add it to AUTH_PREFIX in db/schema/id.ts`,
+      `Unknown auth model "${String(model)}". Add it to AUTH_PREFIX in packages/db/schema/id.ts`,
     );
   }
   return `${prefix}_${createId()}`;

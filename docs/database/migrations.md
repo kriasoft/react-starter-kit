@@ -1,10 +1,10 @@
 # Migrations
 
-Drizzle Kit generates SQL migrations by diffing your TypeScript schema against the latest snapshot. Migration files live in `db/migrations/` alongside a journal that tracks applied versions.
+Drizzle Kit generates SQL migrations by diffing your TypeScript schema against the latest snapshot. Migration files live in `packages/db/migrations/` alongside a journal that tracks applied versions.
 
 ## Workflow
 
-**1. Edit the schema** in `db/schema/`.
+**1. Edit the schema** in `packages/db/schema/`.
 
 **2. Generate a migration:**
 
@@ -12,7 +12,7 @@ Drizzle Kit generates SQL migrations by diffing your TypeScript schema against t
 bun db:generate
 ```
 
-This produces a numbered SQL file (e.g., `0001_add_product_table.sql`) in `db/migrations/`.
+This produces a numbered SQL file (e.g., `0001_add_product_table.sql`) in `packages/db/migrations/`.
 
 **3. Review the generated SQL.** Drizzle Kit's output is generally correct, but always check for destructive operations – column drops, type changes, or data loss.
 

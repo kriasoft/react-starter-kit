@@ -13,7 +13,7 @@
 - `sortImports` in `.oxfmtrc.json` sorts imports, with defaults and nothing else. Markdown opts out: sorting a code sample moves the `// path/to/file.ts` line above its first import. Oxfmt already formats every file it owns in `bun run format`, checks them in CI, and checks the staged ones on commit, so import order costs no new dependency and no extra pass ([ADR-005](/adr/005-oxlint-oxfmt)).
 - The VS Code code action is removed. `editor.defaultFormatter` is already `oxc.oxc-vscode`, so format-on-save keeps sorting.
 - `internalPattern` is left at its default (`["~/", "@/", "#"]`), which puts `@repo/*` with the externals and `#*` in a group of its own. That distinction is the one [ADR-006](/adr/006-subpath-imports) draws: `@repo/ui` is another package, `#lib/…` is this package's own file.
-- `sortSideEffects` is left off, its default. `db/scripts/seed.ts` imports `../drizzle.config` last to load environment variables before anything reads `DATABASE_URL`; sorting side-effect imports would move it.
+- `sortSideEffects` is left off, its default. `packages/db/scripts/seed.ts` imports `../drizzle.config` last to load environment variables before anything reads `DATABASE_URL`; sorting side-effect imports would move it.
 
 ## Alternatives (brief)
 

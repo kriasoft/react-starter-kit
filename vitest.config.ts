@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "db"],
+    projects: ["apps/api", "apps/app", "packages/db"],
 
     // `coverage` runs Vitest on Node while `test` runs it on Bun: merging this
     // suite's v8 coverage overflows the stack inside `@bcoe/v8-coverage`.
@@ -19,7 +19,11 @@ export default defineConfig({
 
       // Without `include`, a module no test imported is absent from the report
       // rather than 0%. Limited to the workspaces that have tests.
-      include: ["apps/api/**/*.ts", "apps/app/**/*.{ts,tsx}", "db/**/*.ts"],
+      include: [
+        "apps/api/**/*.ts",
+        "apps/app/**/*.{ts,tsx}",
+        "packages/db/**/*.ts",
+      ],
 
       // Generated code, build output and test scaffolding only – untested
       // source stays in and reports 0%.
@@ -30,7 +34,7 @@ export default defineConfig({
         "**/dist/**",
         "apps/app/lib/routeTree.gen.ts",
         "apps/app/vitest.setup.ts",
-        "db/migrations/**",
+        "packages/db/migrations/**",
       ],
     },
   },

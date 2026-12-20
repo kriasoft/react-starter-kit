@@ -9,19 +9,10 @@
 
     /* Modules */
     "module": "ESNext",
+    // No `paths` for `@repo/*`: each workspace declares what it imports, and the
+    // target's package.json "exports" decides what is public. An alias would
+    // resolve an undeclared dependency, or a private file, without complaint.
     "moduleResolution": "Bundler",
-    // TypeScript 7 removed `baseUrl`. `paths` resolve relative to the config
-    // that declares them, so "../../" anchors these at the repository root.
-    "paths": {
-      "@repo/api": ["../../apps/api"],
-      "@repo/api/*": ["../../apps/api/*"],
-      "@repo/core": ["../../packages/core"],
-      "@repo/core/*": ["../../packages/core/*"],
-      "@repo/db": ["../../db"],
-      "@repo/db/*": ["../../db/*"],
-      "@repo/ws-protocol": ["../../packages/ws-protocol"],
-      "@repo/ws-protocol/*": ["../../packages/ws-protocol/*"]
-    },
     "resolveJsonModule": true,
     "allowImportingTsExtensions": false,
 

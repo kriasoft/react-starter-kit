@@ -4,19 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./templates/*": {
-      "types": "./dist/templates/*.d.ts",
-      "import": "./dist/templates/*.js"
-    },
-    "./package.json": "./package.json"
+    ".": "./index.ts"
   },
   "scripts": {
     "dev": "bunx react-email dev --port 3001",
-    "build": "tsc",
     "export": "bunx react-email export",
     "typecheck": "tsc --noEmit"
   },

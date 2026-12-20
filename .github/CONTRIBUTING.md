@@ -39,10 +39,10 @@ Before starting work on a significant change, open an issue to discuss your prop
 3. Start the development server:
 
    ```bash
-   bun dev                # Start all apps (web + api + app)
+   bun dev                # Start all apps (site + api + app)
 
    # Or individually:
-   bun web:dev            # Marketing site
+   bun site:dev            # Marketing site
    bun app:dev            # Main application
    bun api:dev            # API server
    ```
@@ -62,12 +62,12 @@ See [`AGENTS.md`](../AGENTS.md) for the full monorepo layout, tech stack, and av
 
 ### Database schema changes
 
-This repository keeps a single squashed migration, so a schema change regenerates `db/migrations/0000_init.sql` rather than adding to it. Plain `bun db:generate` would append `0001_*` against the existing snapshot, so:
+This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/0000_init.sql` rather than adding to it. Plain `bun db:generate` would append `0001_*` against the existing snapshot, so:
 
 ```bash
-# from db/migrations/meta/_journal.json, note the entry's `when` value,
+# from packages/db/migrations/meta/_journal.json, note the entry's `when` value,
 # then set "entries" to []
-rm db/migrations/0000_init.sql db/migrations/meta/0000_snapshot.json
+rm packages/db/migrations/0000_init.sql packages/db/migrations/meta/0000_snapshot.json
 bun db:generate --name init
 # restore the original `when` so the entry keeps its identity
 ```

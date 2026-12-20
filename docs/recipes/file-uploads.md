@@ -136,6 +136,16 @@ Re-export it from the package entrypoint:
 export * from "./uploads.js"; // [!code ++]
 ```
 
+Declare the dependency in both `apps/api/package.json` and `apps/app/package.json`, then run `bun install`:
+
+```json
+"dependencies": {
+  "@repo/core": "workspace:*" // [!code ++]
+}
+```
+
+Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` files, so `bun typecheck` builds it first.
+
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
 Then add a router that generates presigned PUT URLs and confirms uploads:

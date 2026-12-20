@@ -38,9 +38,9 @@ steps:
   - run: bun infra:check
 
   # Build and test
-  - run: bun typecheck # tsc --build, .astro included; builds apps/email for apps/api
+  - run: bun typecheck # tsc --build, .astro included
   - run: bun run test -- --run # Vitest
-  - run: bun --filter @repo/web build
+  - run: bun --filter @repo/site build
   - run: bun --filter @repo/api build
   - run: bun --filter @repo/app build
   - run: bun docs:build # dead links, and errors VitePress only logs
@@ -51,7 +51,7 @@ steps:
   - uses: actions/upload-artifact@... # v7.0.2
 ```
 
-The artifact carries what the deploy job consumes, which is not the same as everything the build produces: `apps/email/dist`, `apps/web/dist` and `apps/app/dist`. `apps/api` deploys from source – Wrangler bundles `worker.ts` – so it contributes no `dist` of its own, but it imports `@repo/email`, whose package exports resolve through `apps/email/dist`. Drop that directory and the deploy fails at bundling with `Could not resolve "@repo/email"`. The API's own `bun api:build` output targets the container image instead, so CI runs it as a compile check without shipping it.
+The artifact carries what the deploy job consumes, which is not the same as everything the build produces: `apps/site/dist` and `apps/app/dist`. `apps/api` deploys from source – Wrangler bundles `worker.ts` and the packages it imports – so it contributes no `dist`. The API's own `bun api:build` output targets the container image instead, so CI runs it as a compile check without shipping it.
 
 Verifying and uploading are separate on purpose. When deployment is enabled, the upload runs only on deploy-capable runs – a push to `main` or a production dispatch – while the artifact contract itself is checked on every run, so a pull request that breaks it fails there rather than at the next release.
 
@@ -148,7 +148,7 @@ Expand first – add the column, backfill it, ship code that reads both shapes �
 
 :::
 
-Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `web` binds to them. `web` also holds the public route, so flipping it last means user traffic moves only after the workers behind it are new.
+Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. `site` also holds the public route, so flipping it last means user traffic moves only after the workers behind it are new.
 
 The expand/contract rule applies to API responses as well, over a longer window than the deploy: every user still running the SPA they loaded an hour ago keeps calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
 
@@ -301,7 +301,8 @@ Pull requests are built, linted, type-checked and tested, but not deployed. A si
 To look at a change running on Cloudflare before merging, upload a version against **staging** without moving any traffic onto it:
 
 ```bash
-bun wrangler versions upload --config apps/web/wrangler.jsonc --env staging
+bun site:build
+bun wrangler versions upload --config apps/site/wrangler.jsonc --env staging
 ```
 
 Use `--env staging`, not the top-level config. The top level _is_ production, so a preview of it would carry production service bindings and a publicly reachable URL would serve production data.
@@ -309,7 +310,7 @@ Use `--env staging`, not the top-level config. The top level _is_ production, so
 Preview URLs are **off** by default here: `preview_urls` follows `workers_dev`, which is `false`. Opt in inside the staging environment only, so the switch cannot reach production:
 
 ```jsonc
-// apps/web/wrangler.jsonc
+// apps/site/wrangler.jsonc
 "env": {
   "staging": {
     "preview_urls": true
@@ -317,9 +318,9 @@ Preview URLs are **off** by default here: `preview_urls` follows `workers_dev`, 
 }
 ```
 
-Once enabled, `versions upload` prints a URL for the new version. Its service bindings resolve to the already-deployed staging `app` and `api`, so a frontend change previews fully and a full-stack change only partly – the API half is whatever staging last deployed.
+Once enabled, `versions upload` prints a URL for the new version. Its service bindings resolve to the already-deployed staging `app` and `api`, so only a marketing-site or edge-routing change previews fully – the SPA and the API are whatever staging last deployed.
 
-The environment has to exist first: Cloudflare documents that `versions upload` fails on a worker it would have to create, so deploy staging once with `bun wrangler deploy --config apps/web/wrangler.jsonc --env staging` before previewing against it.
+The environment has to exist first: Cloudflare documents that `versions upload` fails on a worker it would have to create, so deploy staging once with `bun wrangler deploy --config apps/site/wrangler.jsonc --env staging` before previewing against it.
 
 ## PR Title Check
 

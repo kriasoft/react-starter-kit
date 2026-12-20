@@ -227,10 +227,10 @@ Auth errors (401) get the auth-specific fallback. Other errors (500, network) ge
 
 The API worker manages a lightweight routing cookie alongside the session. On sign-in, it sets `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev). On sign-out or invalid session, it clears it.
 
-The web edge worker reads this cookie to decide how to route `/`:
+The site worker reads this cookie to decide how to route `/`:
 
 ```ts
-// apps/web/worker.ts
+// apps/site/worker.ts
 const hasAuthHint =
   getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
 

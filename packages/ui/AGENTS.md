@@ -3,11 +3,11 @@ shadcn/ui component library (new-york style, Radix primitives, Tailwind v4). Con
 ## Scope
 
 - Only generic primitives belong here. If a component imports a route, a query, or the session, it belongs in `apps/app/components/` instead.
-- Nothing here imports application or domain code (`apps/`, `db/`). Consumers still have to supply Tailwind `@source` entries and the theme tokens.
-- Imports inside this package go through Node subpath imports — `#lib/utils`, `#components/toggle` — declared in `package.json#imports` and mirrored by the `components.json` aliases, so the CLI generates them natively. They resolve against _this_ package from every workspace, so a consumer needs no matching file of its own. Requires `moduleResolution: "bundler"`, which `packages/typescript-config/base.jsonc` already sets.
+- Nothing here imports application or domain code (`apps/`, `packages/db/`). Consumers still have to supply Tailwind `@source` entries and the theme tokens.
+- Imports inside this package go through Node subpath imports — `#lib/utils`, `#components/toggle` — declared in `package.json#imports` and mirrored by the `components.json` aliases, so the CLI generates them natively. They resolve against _this_ package from every workspace, so a consumer needs no matching file of its own. Requires `moduleResolution: "bundler"`, which `packages/typescript-config/base.json` already sets.
 - `index.ts` exports the top-level primitives in `components/`. Nested files are implementation details — promote one deliberately if it should be public.
 
-- `scripts/` is intentionally outside the tsconfig `include`. These are Bun CLI tools, while the library's declaration build uses the browser-only React preset (`types: ["vite/client"]`). Including them would require Bun/Node types and emit declarations for tooling. Both commands hit the network and overwrite files, so smoke-test changes on a single component (`bun ui:update button`).
+- `scripts/` is intentionally outside the tsconfig `include`. These are Bun CLI tools, while the library's declaration build uses the browser-only React preset. Including them would require Bun/Node types and emit declarations for tooling. Both commands hit the network and overwrite files, so smoke-test changes on a single component (`bun ui:update button`).
 
 ## Adding and Updating Components
 
@@ -24,10 +24,10 @@ shadcn/ui component library (new-york style, Radix primitives, Tailwind v4). Con
 ## Styling
 
 - Every component accepts `className` and passes it through `cn()` last — directly, or via the `className` slot on a `cva` variants call — so callers can override defaults without a specificity fight.
-- Use theme tokens (`bg-primary`, `text-muted-foreground`), never raw colors. Each consumer defines the values in its own `styles/globals.css` — `apps/app` and `apps/web` keep separate copies, so a palette change means editing both. `styles.css` here exists only to satisfy the shadcn CLI.
+- Use theme tokens (`bg-primary`, `text-muted-foreground`), never raw colors. Each consumer defines the values in its own `styles/globals.css` — `apps/app` and `apps/site` keep separate copies, so a palette change means editing both. `styles.css` here exists only to satisfy the shadcn CLI.
 - Class names must appear as complete literals — Tailwind scans text, so `` `bg-${color}-500` `` produces nothing.
 - Consuming apps must `@source` every directory here that holds class names, or those classes are stripped from their build.
-- Enter/exit utilities (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) come from `tw-animate-css`, which each consumer imports separately — `apps/app` does, `apps/web` does not, because nothing it renders is animated. Adding an animated component to a consumer that lacks the import fails silently: Tailwind does not recognise the class names, drops them, and reports nothing, so the component simply renders without transitions.
+- Enter/exit utilities (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) come from `tw-animate-css`, which each consumer imports separately — `apps/app` does, `apps/site` does not, because nothing it renders is animated. Adding an animated component to a consumer that lacks the import fails silently: Tailwind does not recognise the class names, drops them, and reports nothing, so the component simply renders without transitions.
 
 ## Conventions
 

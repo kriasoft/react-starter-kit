@@ -4,8 +4,8 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The web worker forwards a hardcoded list of top-level paths to this app
- * (`apps/web/worker.ts`). Anything missing from that list falls through to the
+ * The site worker forwards a hardcoded list of top-level paths to this app
+ * (`apps/site/worker.ts`). Anything missing from that list falls through to the
  * marketing assets and 404s – but only on direct load or refresh, since
  * client-side navigation never hits the edge. This guards that gap.
  */
@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 // works whether vitest runs from the repo root or the app project directory.
 function findRepoRoot(): string {
   let dir = resolve(process.cwd());
-  while (!existsSync(join(dir, "apps", "web", "worker.ts"))) {
+  while (!existsSync(join(dir, "apps", "site", "worker.ts"))) {
     const parent = dirname(dir);
     if (parent === dir) throw new Error("monorepo root not found");
     dir = parent;
@@ -23,7 +23,10 @@ function findRepoRoot(): string {
 }
 
 const repoRoot = findRepoRoot();
-const workerSource = readFileSync(join(repoRoot, "apps/web/worker.ts"), "utf8");
+const workerSource = readFileSync(
+  join(repoRoot, "apps/site/worker.ts"),
+  "utf8",
+);
 
 // The page and endpoint file types Astro turns into routes. Anything else under
 // `pages/` is inert, so it must not be mistaken for a marketing URL.
@@ -31,7 +34,7 @@ const workerSource = readFileSync(join(repoRoot, "apps/web/worker.ts"), "utf8");
 const ASTRO_ROUTE = /\.(astro|md|mdx|html|js|ts)$/;
 
 /**
- * The first URL segment of every marketing page, read from `apps/web/pages`.
+ * The first URL segment of every marketing page, read from `apps/site/pages`.
  * These must NOT be forwarded to the app; a hardcoded list would go stale the
  * moment someone adds a page.
  *
@@ -39,7 +42,7 @@ const ASTRO_ROUTE = /\.(astro|md|mdx|html|js|ts)$/;
  * extension is stripped from the URL – `rss.xml.ts` serves /rss.xml.
  */
 function marketingOwnedPaths(): Set<string> {
-  const pagesDir = join(repoRoot, "apps/web/pages");
+  const pagesDir = join(repoRoot, "apps/site/pages");
 
   const visible = (dir: string) =>
     readdirSync(dir, { withFileTypes: true }).filter(
@@ -86,7 +89,7 @@ function forwardedPaths(): string[] {
   const block = workerSource.match(
     /const APP_PATHS = \[([\s\S]*?)\] as const;/,
   );
-  if (!block) throw new Error("APP_PATHS not found in apps/web/worker.ts");
+  if (!block) throw new Error("APP_PATHS not found in apps/site/worker.ts");
   return [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
@@ -136,7 +139,7 @@ describe("edge routing", () => {
 
     expect(
       missing,
-      `Add these to APP_PATHS in apps/web/worker.ts, or they will 404 on direct load: ${missing.join(", ")}`,
+      `Add these to APP_PATHS in apps/site/worker.ts, or they will 404 on direct load: ${missing.join(", ")}`,
     ).toEqual([]);
   });
 
@@ -147,7 +150,7 @@ describe("edge routing", () => {
 
     expect(
       collisions,
-      `These app routes collide with apps/web/pages: ${collisions.join(", ")}`,
+      `These app routes collide with apps/site/pages: ${collisions.join(", ")}`,
     ).toEqual([]);
   });
 
@@ -167,10 +170,10 @@ describe("edge routing", () => {
 
   it("declares service bindings in every wrangler environment", () => {
     // Cloudflare does not inherit bindings into named environments. An env
-    // block without `services` deploys a web worker whose API_SERVICE and
+    // block without `services` deploys a site worker whose API_SERVICE and
     // APP_SERVICE are undefined, so every proxied request throws at runtime.
     const jsonc = readFileSync(
-      join(repoRoot, "apps/web/wrangler.jsonc"),
+      join(repoRoot, "apps/site/wrangler.jsonc"),
       "utf8",
     );
     const config = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "")) as {
@@ -185,7 +188,7 @@ describe("edge routing", () => {
 
     expect(
       missing,
-      `Add "services" to these envs in apps/web/wrangler.jsonc: ${missing.join(", ")}`,
+      `Add "services" to these envs in apps/site/wrangler.jsonc: ${missing.join(", ")}`,
     ).toEqual([]);
   });
 });

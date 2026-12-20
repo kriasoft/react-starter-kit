@@ -1,6 +1,6 @@
 # Seeding
 
-Seed scripts populate your database with test data for development. They live in `db/seeds/` and are orchestrated by `db/scripts/seed.ts`.
+Seed scripts populate your database with test data for development. They live in `packages/db/seeds/` and are orchestrated by `packages/db/scripts/seed.ts`.
 
 ## Running Seeds
 
@@ -16,7 +16,7 @@ There is deliberately no `db:seed:production`, and the script refuses to seed pr
 ## Project Structure
 
 ```
-db/
+packages/db/
 ├── seeds/
 │   └── users.ts          # Creates 10 test user accounts
 └── scripts/
@@ -27,10 +27,10 @@ The seed runner imports your Drizzle config for environment resolution, connects
 
 ## Writing a Custom Seed
 
-**1. Create a seed file** in `db/seeds/`:
+**1. Create a seed file** in `packages/db/seeds/`:
 
 ```ts
-// db/seeds/products.ts
+// packages/db/seeds/products.ts
 import type { Database } from "../index";
 import { product } from "../schema";
 
@@ -48,7 +48,7 @@ export async function seedProducts(db: Database) {
 **2. Register in the seed runner:**
 
 ```ts
-// db/scripts/seed.ts
+// packages/db/scripts/seed.ts
 import { seedUsers } from "../seeds/users";
 import { seedProducts } from "../seeds/products"; // [!code ++]
 

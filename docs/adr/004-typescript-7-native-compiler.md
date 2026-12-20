@@ -13,7 +13,7 @@
 ## Decision
 
 - Every workspace compiles with TypeScript 7. The root `tsc --build` walks the project-reference graph and is the single source of type-checking truth; per-workspace `typecheck` scripts are a convenience that runs the same compiler.
-- `.astro` files are type-checked by the same root build. TypeScript 7.1 content mappers let a package translate other file types for `tsc`; `apps/web/tsconfig.json` registers `@astrojs/ts-content-mapper`. This replaces `astro check`, which needed a second, TypeScript 6 install.
+- `.astro` files are type-checked by the same root build. TypeScript 7.1 content mappers let a package translate other file types for `tsc`; `apps/site/tsconfig.json` registers `@astrojs/ts-content-mapper`. This replaces `astro check`, which needed a second, TypeScript 6 install.
 - Content mappers execute code from `node_modules`, so `tsc` refuses to load one without `--runExternalCode`. The flag lives in the `typecheck` scripts: use `bun typecheck`, not a bare `tsc --build`, which fails with TS18068.
 - Editors move with it. `typescript.tsdk` configured VS Code's built-in extension, which loads `tsserver.js` – a file TypeScript 7 does not ship. `.vscode/` now recommends `TypeScriptTeam.native-preview` and points `js/ts.tsdk.path` at the same workspace install.
 - ESLint is replaced by Oxlint rather than pinned to TypeScript 6; see [ADR-005](/adr/005-oxlint-oxfmt).
@@ -30,5 +30,5 @@
 
 ## Links
 
-- Code/Docs: `packages/typescript-config/`, `apps/web/tsconfig.json`, [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)
+- Code/Docs: `packages/typescript-config/`, `apps/site/tsconfig.json`, [Announcing TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)
 - Related ADRs: [ADR-005](/adr/005-oxlint-oxfmt)

@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./package.json": "./package.json"
+    ".": "./index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

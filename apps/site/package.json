@@ -1,5 +1,5 @@
 {
-  "name": "@repo/web",
+  "name": "@repo/site",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -25,12 +25,12 @@
   "devDependencies": {
     "@astrojs/ts-content-mapper": "^0.2.1",
     "@cloudflare/workers-types": "^5.20261217.1",
-    "@repo/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
+    "vite": "~8.4.4",
     "wrangler": "^4.176.0"
   }
 }

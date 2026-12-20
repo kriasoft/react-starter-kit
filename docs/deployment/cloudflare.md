@@ -4,12 +4,12 @@ Each app has its own `wrangler.jsonc` with per-environment configuration for var
 
 ## Wrangler Configuration
 
-The **web** worker is the edge router. It receives all traffic via route patterns and forwards requests to **app** and **api** workers through service bindings:
+The **site** worker is the edge router. It receives all traffic via route patterns and forwards requests to **app** and **api** workers through service bindings:
 
 ```jsonc
-// apps/web/wrangler.jsonc (simplified)
+// apps/site/wrangler.jsonc (simplified)
 {
-  "name": "example-web",
+  "name": "example-site",
   "routes": [{ "pattern": "example.com", "custom_domain": true }],
   "services": [
     { "binding": "APP_SERVICE", "service": "example-app" },
@@ -43,7 +43,7 @@ Service bindings are non-inheritable in Wrangler – each environment (`dev`, `s
 
 ::: warning
 
-Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for named environments. Keep all three names and the web worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
+Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for named environments. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
 
 :::
 
@@ -66,7 +66,7 @@ Change `RESEND_EMAIL_FROM` before your first real users. Every environment ships
 
 :::
 
-There is no CORS configuration because there are no cross-origin requests: the browser only ever talks to the web worker, which reaches the API over a service binding. Sending no CORS headers is what keeps another origin from reading API responses – the browser's same-origin policy does the work.
+There is no CORS configuration because there are no cross-origin requests: the browser only ever talks to the site worker, which reaches the API over a service binding. Sending no CORS headers is what keeps another origin from reading API responses – the browser's same-origin policy does the work.
 
 Better Auth additionally validates `Origin` and `callbackURL` against `trustedOrigins` (set from `APP_ORIGIN`), but only for its own `/api/auth/*` endpoints. tRPC routes have no origin check of their own. If you move the API to a separate hostname, adding CORS is not sufficient – the tRPC routes then need CSRF protection too, since they rely on being same-origin today.
 
@@ -109,10 +109,10 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the app cannot 
 
 ## Build and Deploy
 
-Email templates must compile before the API worker bundles them. The root build script lets Bun order that workspace dependency while independent builds can run in parallel:
+One command builds and deploys all three workers:
 
 ```bash
-# Build and deploy all three workers, in order
+# Build, then deploy in order
 bun deploy:staging
 bun deploy:production
 
@@ -120,24 +120,24 @@ bun deploy:production
 bun deploy:staging --skip-build
 ```
 
-`scripts/deploy.ts` builds, checks each `dist/` exists, then deploys `api` → `app` → `web`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
+`scripts/deploy.ts` builds, checks each `dist/` exists, then deploys `api` → `app` → `site`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
 
 The per-worker scripts stay for the cases the release path does not cover – redeploying one worker after a config change, or a dry run:
 
 ```bash
 bun run build
 bun api:deploy --env=""
-bun wrangler deploy --config apps/web/wrangler.jsonc --env staging --dry-run
+bun wrangler deploy --config apps/site/wrangler.jsonc --env staging --dry-run
 ```
 
 ## Custom Domain
 
 1. Add your domain to Cloudflare and update nameservers at your registrar
-2. Update `routes` in `apps/web/wrangler.jsonc` with your domain
+2. Update `routes` in `apps/site/wrangler.jsonc` with your domain
 3. Set SSL/TLS encryption mode to **Full (strict)** in the Cloudflare dashboard
 4. Enable **Always Use HTTPS**
 
-The `web` worker is the origin for the whole hostname, so it uses a [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) rather than a route:
+The `site` worker is the origin for the whole hostname, so it uses a [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) rather than a route:
 
 ```jsonc
 "routes": [{ "pattern": "example.com", "custom_domain": true }]

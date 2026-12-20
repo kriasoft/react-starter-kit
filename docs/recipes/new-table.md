@@ -4,10 +4,10 @@ This recipe walks through adding a new database table, from schema definition to
 
 ## 1. Define the schema
 
-Create a file in `db/schema/` with your table definition:
+Create a file in `packages/db/schema/` with your table definition:
 
 ```ts
-// db/schema/project.ts
+// packages/db/schema/project.ts
 import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { generateId } from "./id";
@@ -57,25 +57,25 @@ Key conventions:
 ## 2. Export from the barrel file
 
 ```ts
-// db/schema/index.ts
+// packages/db/schema/index.ts
 export * from "./project"; // [!code ++]
 ```
 
 ## 3. Generate and apply the migration
 
 ```bash
-bun db:generate    # Creates a new SQL migration file in db/migrations/
+bun db:generate    # Creates a new SQL migration file in packages/db/migrations/
 bun db:migrate     # Applies it to your local database
 ```
 
-Review the generated SQL in `db/migrations/` before applying to staging or production.
+Review the generated SQL in `packages/db/migrations/` before applying to staging or production.
 
 ## 4. Add seed data (optional)
 
 Create a seed function:
 
 ```ts
-// db/seeds/projects.ts
+// packages/db/seeds/projects.ts
 import type { Database } from "../index";
 import { project } from "../schema";
 
@@ -93,7 +93,7 @@ export async function seedProjects(db: Database) {
 }
 ```
 
-Call it from `db/scripts/seed.ts`:
+Call it from `packages/db/scripts/seed.ts`:
 
 ```ts
 import { seedProjects } from "../seeds/projects";

@@ -7,7 +7,7 @@ Database layer using [Drizzle ORM](https://orm.drizzle.team/) and PostgreSQL ([N
 ## Structure
 
 ```bash
-db/
+packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Seed scripts (e.g., users)
@@ -54,7 +54,7 @@ bun db:export:production
 
 ## Typical Workflow
 
-1. Update schema in `db/schema`, re-exporting any new file from `schema/index.ts` – that barrel is what Drizzle Kit reads.
+1. Update schema in `packages/db/schema`, re-exporting any new file from `schema/index.ts` – that barrel is what Drizzle Kit reads.
 2. Generate a migration: `bun db:generate --name <migration-name>`.
 3. Apply locally: `bun db:migrate`.
 4. Validate in Drizzle Studio: `bun db:studio`.
@@ -63,9 +63,7 @@ bun db:export:production
 ## Importing Schemas
 
 ```typescript
-import { schema, type Database } from "@repo/db";
-import { user } from "@repo/db/schema/user";
-import { organization, member } from "@repo/db/schema/organization";
+import { member, schema, user, type Database } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 ```
 
@@ -86,4 +84,4 @@ See [Testing](https://reactstarter.com/testing) for the full guide.
 
 ## ID Generation
 
-Primary keys use application-generated prefixed CUID2 IDs (e.g. `usr_ght4k2jxm7pqbv01`) via `$defaultFn()`: `generateAuthId(model)` for Better Auth models and `generateId("xxx")` for domain tables. See `db/schema/id.ts` for the prefix map.
+Primary keys use application-generated prefixed CUID2 IDs (e.g. `usr_ght4k2jxm7pqbv01`) via `$defaultFn()`: `generateAuthId(model)` for Better Auth models and `generateId("xxx")` for domain tables. See `packages/db/schema/id.ts` for the prefix map.

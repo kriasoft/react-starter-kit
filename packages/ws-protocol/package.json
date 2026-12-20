@@ -6,12 +6,15 @@
   "exports": {
     ".": "./index.ts",
     "./messages": "./messages.ts",
-    "./router": "./router.ts",
-    "./package.json": "./package.json"
+    "./router": "./router.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "example": "bun run example.ts"
+  },
+  "dependencies": {
+    "@ws-kit/zod": "^0.10.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
@@ -19,12 +22,6 @@
     "@ws-kit/bun": "^0.10.1",
     "@ws-kit/memory": "^0.10.1",
     "@ws-kit/pubsub": "^0.10.2",
-    "@ws-kit/zod": "^0.10.2",
-    "typescript": "~7.1.2",
-    "zod": "^4.6.7"
-  },
-  "peerDependencies": {
-    "@ws-kit/zod": "^0.10.2",
-    "zod": "^4.6.7"
+    "typescript": "~7.1.2"
   }
 }
