@@ -2,7 +2,7 @@ import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createAuth, findInitialOrganization } from "./auth";
+import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -118,20 +118,61 @@ describe("findInitialOrganization", () => {
 });
 
 describe("createAuth", () => {
+  const env: AuthEnv = {
+    ENVIRONMENT: "development",
+    APP_NAME: "Example",
+    APP_ORIGIN: "https://example.com",
+    BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
+    RESEND_API_KEY: "re_test",
+    RESEND_EMAIL_FROM: "noreply@example.com",
+  };
+
   it.each([
     ["http://localhost:5173", "better-auth-5173.session_token"],
     ["https://example.com", "__Secure-better-auth.session_token"],
   ])("names the session cookie for %s", async (APP_ORIGIN, name) => {
-    const auth = createAuth(db, {
-      ENVIRONMENT: "development",
-      APP_NAME: "Example",
-      APP_ORIGIN,
-      BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-      RESEND_API_KEY: "re_test",
-      RESEND_EMAIL_FROM: "noreply@example.com",
-    });
+    const auth = createAuth(db, { ...env, APP_ORIGIN });
     const { authCookies } = await auth.$context;
 
     expect(authCookies.sessionToken.name).toBe(name);
   });
+
+  // Rate limit counters outlive a test, so every run needs new addresses.
+  let lastHost = 0;
+  const newClientIp = () => `192.0.2.${++lastHost}`;
+
+  it.each(["staging", "production"] as const)(
+    "limits sign-in attempts per client address in %s",
+    async (ENVIRONMENT) => {
+      const signInStatus = async (ip: string, forwardedFor: string) => {
+        // One instance per request, as in worker.ts.
+        const auth = createAuth(db, { ...env, ENVIRONMENT });
+        const response = await auth.handler(
+          new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "cf-connecting-ip": ip,
+              "x-forwarded-for": forwardedFor,
+            },
+            body: JSON.stringify({
+              email: "nobody@example.com",
+              password: "wrong-password",
+            }),
+          }),
+        );
+        return response.status;
+      };
+
+      // A new X-Forwarded-For each time must not reset the limit.
+      const clientIp = newClientIp();
+      expect(await signInStatus(clientIp, "203.0.113.1")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.2")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.3")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.4")).toBe(429);
+
+      // Another client is unaffected, even with the same X-Forwarded-For.
+      expect(await signInStatus(newClientIp(), "203.0.113.4")).toBe(401);
+    },
+  );
 });

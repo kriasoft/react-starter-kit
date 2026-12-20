@@ -53,7 +53,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 ### Edge controls
 
 - [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script and Google Fonts need explicit handling.
-- [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints. No in-process map can enforce a global limit across Worker isolates; use a WAF rule or a Rate Limiting binding.
+- [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints. Better Auth's [built-in limiter](/auth/#rate-limiting) counts per Worker isolate, which only slows an attacker. A WAF rule counts per Cloudflare location; for a strict global limit, use Better Auth's [database storage](https://www.better-auth.com/docs/concepts/rate-limit#storage).
 - [ ] Verify headers on deployed site, app, and API responses rather than only in local builds.
 - [ ] Keep preview URLs disabled unless their authentication, service bindings, and data isolation have been reviewed.
 

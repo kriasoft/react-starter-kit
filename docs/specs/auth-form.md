@@ -52,7 +52,7 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 - Codes are six numeric digits, expire after five minutes, and are invalidated after three failed attempts.
 - The field uses `autocomplete="one-time-code"`, `inputmode="numeric"`, and autofocus.
 - `TOO_MANY_ATTEMPTS` and `OTP_EXPIRED` return the form to the email step while preserving the explanation. Other failures stay on the OTP step.
-- The resend button has a 30-second client-side cooldown. This is interface feedback, not server-side abuse protection; production deployments still need rate limiting at Cloudflare.
+- The resend button has a 30-second client-side cooldown. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
 
 ## Props and completion
 
