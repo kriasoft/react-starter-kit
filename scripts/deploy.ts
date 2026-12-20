@@ -72,9 +72,10 @@ for (const artifact of [
   }
 }
 
-// No `--env-file`, deliberately. From the repo root, Wrangler finds `.env`,
-// `.env.local` and, for a named environment, `.env.<env>.local` by itself;
-// listing files would suppress the last one. Exported values win over all three.
+// Wrangler reads `.env`, `.env.local` and, for a named environment,
+// `.env.<env>.local` by itself, the last one winning. Exported values beat all
+// three, so Bun must not export the files first: `--no-env-file` here and in
+// package.json keeps `.env.local` from overriding the staging account or token.
 
 // Production is Wrangler's top-level environment, which is selected by an empty
 // `--env`. Mapping it here, once, is why nothing downstream has to remember
@@ -97,6 +98,7 @@ for (const config of [
 ]) {
   await run([
     "bun",
+    "--no-env-file",
     "wrangler",
     "deploy",
     "--config",

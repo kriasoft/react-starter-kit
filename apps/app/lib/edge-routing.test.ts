@@ -101,7 +101,12 @@ function topLevelRoutes(): string[] {
     throw new Error("fullPaths not found in apps/app/lib/routeTree.gen.ts");
   }
 
-  const segments = [...union[1].matchAll(/'([^']*)'/g)]
+  const paths = [...union[1].matchAll(/["']([^"']*)["']/g)];
+  if (paths.length === 0) {
+    throw new Error("No routes found in apps/app/lib/routeTree.gen.ts");
+  }
+
+  const segments = paths
     .map((match) => match[1].split("/")[1])
     // "/" yields an empty segment. The auth-hint handler routes it, not
     // APP_PATHS.
@@ -131,6 +136,11 @@ describe("edge routing", () => {
     ).toEqual([]);
   });
 
+  it("forwards the app's bundle to the app worker", () => {
+    // Vite writes every asset under `_app/`; see `apps/app/vite.config.ts`.
+    expect(forwardedPaths()).toContain("_app");
+  });
+
   it("defines no app route that shadows a marketing page", () => {
     // Such a route is unwinnable: listed in APP_PATHS it hides the marketing
     // page, left out it 404s on direct load. Rename the route instead.
@@ -156,28 +166,42 @@ describe("edge routing", () => {
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
   });
 
-  it("declares service bindings in every wrangler environment", () => {
-    // Cloudflare does not inherit bindings into named environments. With one
-    // missing or misspelled, every request proxied through it throws at runtime.
-    const jsonc = readFileSync(
-      join(repoRoot, "apps/site/wrangler.jsonc"),
-      "utf8",
-    );
-    type Environment = { services?: { binding: string }[] };
-    const config = JSON.parse(
-      jsonc.replace(/^\s*\/\/.*$/gm, ""),
-    ) as Environment & {
+  it("binds the api and app workers in every environment", () => {
+    // Cloudflare does not inherit bindings into named environments, and a dry
+    // run accepts any target. A missing, misspelled or swapped one fails only
+    // once requests go through it.
+    type Environment = { services?: { binding: string; service: string }[] };
+    type Config = Environment & {
+      name: string;
       env?: Record<string, Environment>;
     };
+    const readConfig = (app: string) =>
+      JSON.parse(
+        readFileSync(
+          join(repoRoot, "apps", app, "wrangler.jsonc"),
+          "utf8",
+        ).replace(/^\s*\/\/.*$/gm, ""),
+      ) as Config;
 
-    for (const [name, environment] of Object.entries({
-      production: config,
-      ...config.env,
-    })) {
+    const site = readConfig("site");
+    const api = readConfig("api").name;
+    const app = readConfig("app").name;
+
+    for (const [suffix, environment] of [
+      ["", site] as const,
+      ...Object.entries(site.env ?? {}).map(
+        ([name, environment]) => [`-${name}`, environment] as const,
+      ),
+    ]) {
       expect(
-        environment.services?.map(({ binding }) => binding),
-        `"services" of ${name} in apps/site/wrangler.jsonc`,
-      ).toEqual(expect.arrayContaining(["API_SERVICE", "APP_SERVICE"]));
+        environment.services,
+        `"services" of ${site.name}${suffix} in apps/site/wrangler.jsonc`,
+      ).toEqual(
+        expect.arrayContaining([
+          { binding: "API_SERVICE", service: `${api}${suffix}` },
+          { binding: "APP_SERVICE", service: `${app}${suffix}` },
+        ]),
+      );
     }
   });
 });

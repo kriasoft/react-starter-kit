@@ -51,14 +51,14 @@ See [Architecture: Edge](/architecture/edge) for details on the service binding 
 
 ## Environment Variables
 
-Each worker declares `vars` per environment in `wrangler.jsonc`. The API worker has the most:
+Only the API worker has variables. `apps/api/wrangler.jsonc` declares them per environment:
 
-| Variable            | Worker | Description                                   |
-| ------------------- | ------ | --------------------------------------------- |
-| `ENVIRONMENT`       | all    | `development`, `staging`, `production`        |
-| `APP_NAME`          | api    | Display name used in emails                   |
-| `APP_ORIGIN`        | api    | Full origin URL (e.g., `https://example.com`) |
-| `RESEND_EMAIL_FROM` | api    | Sender address for transactional emails       |
+| Variable            | Description                                   |
+| ------------------- | --------------------------------------------- |
+| `ENVIRONMENT`       | `development`, `staging`, `production`        |
+| `APP_NAME`          | Display name used in emails                   |
+| `APP_ORIGIN`        | Full origin URL (e.g., `https://example.com`) |
+| `RESEND_EMAIL_FROM` | Sender address for transactional emails       |
 
 ::: danger
 

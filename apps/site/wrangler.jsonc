@@ -38,23 +38,8 @@
   "routes": [
     { "pattern": "example.com", "custom_domain": true }
   ],
-  "vars": {
-    "ENVIRONMENT": "production"
-  },
 
   "env": {
-    // [ENV:DEVELOPMENT]
-    // Named Wrangler development environment; `bun dev` uses Astro instead.
-    "dev": {
-      "services": [
-        { "binding": "APP_SERVICE", "service": "example-app-dev" },
-        { "binding": "API_SERVICE", "service": "example-api-dev" }
-      ],
-      "vars": {
-        "ENVIRONMENT": "development"
-      }
-    },
-
     // [ENV:STAGING]
     // Command: bun wrangler deploy --env staging
     "staging": {
@@ -62,9 +47,6 @@
         { "binding": "APP_SERVICE", "service": "example-app-staging" },
         { "binding": "API_SERVICE", "service": "example-api-staging" }
       ],
-      "vars": {
-        "ENVIRONMENT": "staging"
-      },
       // oxfmt-ignore
       "routes": [
         { "pattern": "staging.example.com", "custom_domain": true }

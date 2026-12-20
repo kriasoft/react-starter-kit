@@ -15,27 +15,9 @@
     "not_found_handling": "single-page-application"
   },
 
-  // [ENV:PRODUCTION]
-  // Command: bun wrangler deploy --env=""
-  "vars": {
-    "ENVIRONMENT": "production"
-  },
-
+  // Production is the top level (`--env=""`). Staging differs only in its name,
+  // which Wrangler derives: `example-app-staging`.
   "env": {
-    // [ENV:DEVELOPMENT]
-    // Named Wrangler development environment; `bun dev` uses Vite instead.
-    "dev": {
-      "vars": {
-        "ENVIRONMENT": "development"
-      }
-    },
-
-    // [ENV:STAGING]
-    // Command: bun wrangler deploy --env staging
-    "staging": {
-      "vars": {
-        "ENVIRONMENT": "staging"
-      }
-    }
+    "staging": {}
   }
 }
