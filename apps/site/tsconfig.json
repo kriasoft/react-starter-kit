@@ -1,0 +1,16 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "../../.cache/tsconfig/site.tsbuildinfo",
+    "jsx": "react-jsx",
+    "types": ["astro/client", "@cloudflare/workers-types"]
+  },
+  "contentMappers": [
+    { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }
+  ],
+  "include": ["**/*.ts", "**/*.tsx", "**/*.json", "**/*.astro"],
+  "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
+  "references": [{ "path": "../../packages/ui" }]
+}

@@ -4,6 +4,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - File-based routing in `routes/`. `lib/routeTree.gen.ts` is auto-generated – never edit it.
 - Route groups: `(app)/` = protected, `(auth)/` = public. Parentheses don't affect URLs.
+- A new top-level path also goes in `APP_PATHS` in `apps/site/worker.ts`, or it 404s on direct load in production. `lib/edge-routing.test.ts` checks this.
 - `route.tsx` in a group = layout with shared `beforeLoad`; individual files for pages.
 
 ## Authentication
@@ -19,7 +20,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## tRPC Client
 
 - `credentials: "include"` for cookie-based auth, batched via `httpBatchLink`.
-- API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the web worker in production.
+- API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the site worker in production.
 - `lib/trpc.ts` exports only `trpcClient`. Query modules in `lib/queries/` wrap it in `queryOptions()` factories so each concern has one cache-key definition.
 - Not every server call is tRPC. Auth, organization, and Stripe mutations go through the Better Auth client – wrapping them would duplicate a boundary the plugin already enforces. Reads that join plugin state with application data (`billing.subscription`) stay tRPC.
 
@@ -37,7 +38,8 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Mounting never writes to storage – the default stays absent until the user picks. An absent key and a stored `"system"` behave identically, so don't build logic on the difference.
 - That script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
 - `systemThemeAtom` is lazy so its first read happens during render. Seeding it with a value would repaint a frame after the inline script already got it right – `theme.test.tsx` guards this.
-- `--theme-color` in `styles/globals.css` is the source for `<meta name="theme-color">`. `index.html` (both values) and `public/site.manifest` (light) must repeat it, since they load before any stylesheet. Change all three together – no test catches this drift.
+- `--theme-color` in `styles/globals.css` is the source for `<meta name="theme-color">`. `index.html` (both values) and `public/site.manifest` (light) must repeat it, since they load before any stylesheet. Change them together – no test catches this drift.
+- `site` serves the domain, so in production every file in `public/` except `_headers` comes from the copy in `apps/site/public/`. `edge-routing.test.ts` keeps the two in step; import anything only the app needs, and Vite bundles it under `/_app`.
 
 ## Error Handling
 

@@ -1,21 +1,14 @@
-/**
- * Minimal WebSocket server example using WS-Kit.
- *
- * Run with: bun run example.ts
- */
+/** @file Demo server: `bun --filter @repo/ws-protocol example`. */
 
 import { createBunHandler } from "@ws-kit/bun";
 import { memoryPubSub } from "@ws-kit/memory";
 import { withPubSub } from "@ws-kit/pubsub";
 
-import { createAppRouter, Notification } from "./index";
+import { NotificationMessage } from "./messages";
+import { createWsRouter } from "./router";
 
-// Create the router with pub/sub support
-const router = createAppRouter().plugin(
-  withPubSub({ adapter: memoryPubSub() }),
-);
+const router = createWsRouter().plugin(withPubSub({ adapter: memoryPubSub() }));
 
-// Create Bun WebSocket handlers
 const { fetch: handleWebSocket, websocket } = createBunHandler(router, {
   authenticate() {
     return { connectedAt: Date.now() };
@@ -32,13 +25,13 @@ const server = Bun.serve({
       return handleWebSocket(req, server);
     }
 
-    // Broadcast endpoint for testing pub/sub
+    // Reaches only clients a handler has subscribed; this demo subscribes none.
     if (url.pathname === "/broadcast" && req.method === "POST") {
-      router.publish("notifications", Notification, {
+      router.publish("notifications", NotificationMessage, {
         level: "info",
-        message: "Hello to all connected clients!",
+        message: "Hello, subscribers!",
       });
-      return new Response("Broadcast sent");
+      return new Response("Published");
     }
 
     return new Response(
@@ -52,7 +45,7 @@ Try sending:
 - {"type": "ECHO", "meta": {}, "payload": {"text": "Hello"}}
 - {"type": "GET_USER", "meta": {"correlationId": "1"}, "payload": {"id": "123"}}
 
-Broadcast to all clients:
+Publish to the "notifications" topic:
 - curl -X POST http://localhost:3000/broadcast
     `,
       {
@@ -72,47 +65,3 @@ WebSocket server running at:
 Test with:
    wscat -c ws://localhost:${server.port}/ws
 `);
-
-// ============================================================================
-// Example Client Code (for reference)
-// ============================================================================
-/*
-import { wsClient, message, z } from "@ws-kit/client/zod";
-import { Ping, Pong, Echo, GetUser } from "@repo/ws-protocol/messages";
-
-// Create typed client
-const client = wsClient({
-  url: "ws://localhost:3000/ws",
-  reconnect: { enabled: true },
-});
-
-// Handle incoming messages
-client.on(Pong, (msg) => {
-  console.log("Received Pong");
-});
-
-client.on(Echo, (msg) => {
-  console.log("Echo response:", msg.payload.text);
-});
-
-// Connect and send messages
-await client.connect();
-
-// Send ping
-client.send(Ping);
-
-// Send echo
-client.send(Echo, { text: "Hello server!" });
-
-// RPC request with typed response
-const user = await client.request(
-  GetUser,
-  { id: "123" },
-  GetUser.response,
-  { timeoutMs: 5000 }
-);
-console.log("User:", user.payload.name);
-
-// Cleanup
-await client.close();
-*/

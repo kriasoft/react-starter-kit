@@ -1,0 +1,24 @@
+{
+  "name": "@repo/email",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "dev": "bunx react-email dev --port 3001",
+    "export": "bunx react-email export",
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-email": "^6.11.21"
+  },
+  "devDependencies": {
+    "@react-email/ui": "^6.11.21",
+    "@repo/typescript-config": "workspace:*",
+    "@types/react": "^19.3.4",
+    "typescript": "~7.1.2"
+  }
+}

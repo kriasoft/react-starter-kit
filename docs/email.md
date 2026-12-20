@@ -1,35 +1,35 @@
 # Email
 
-Transactional emails are built with [React Email](https://react.email/) and delivered through [Resend](https://resend.com/). The `apps/email/` workspace owns all templates and rendering – the API imports compiled templates and sends them via the Resend SDK.
+Transactional emails are built with [React Email](https://react.email/) and delivered through [Resend](https://resend.com/). The `packages/email/` workspace owns all templates and rendering – the API imports the templates and sends them via the Resend SDK.
 
 ## Workspace Structure
 
 ```bash
-apps/email/
+packages/email/
 ├── components/
-│   └── BaseTemplate.tsx       # Shared header, footer, and styling
+│   └── email-layout.tsx         # Shared header, footer, and styling
 ├── templates/
-│   ├── otp-email.tsx          # OTP codes (sign-in, verification, password reset, email change)
-│   ├── email-verification.tsx # Link-based email verification
-│   └── password-reset.tsx     # Link-based password reset
-├── emails/                    # Preview files for dev server (sample data)
-├── utils/
-│   └── render.ts              # renderEmailToHtml() / renderEmailToText()
-├── index.ts                   # Public exports
+│   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
+│   ├── verification-email.tsx   # Link-based email verification
+│   └── password-reset-email.tsx # Link-based password reset
+├── emails/                      # Preview files for dev server (sample data)
+├── lib/
+│   └── render.ts                # renderEmailToHtml() / renderEmailToText()
+├── index.ts                     # Public exports
 └── package.json
 ```
 
 ## Templates
 
-Three templates ship out of the box, all wrapped in `BaseTemplate` for consistent branding:
+Every template is wrapped in `EmailLayout`, which holds the branding. Replace its placeholder logo with a hosted PNG: Gmail blocks SVG images and data URIs.
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
 | `OTPEmail` | [Email & OTP](/auth/email-otp) auth flow | `emailOTP` plugin callback |
-| `EmailVerification` | Link-based email verification | `sendVerificationEmail()` |
-| `PasswordReset` | Password reset flow | `sendPasswordReset()` |
+| `VerificationEmail` | Link-based email verification | `sendVerificationEmail()` |
+| `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordReset` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
 ## Development
 
@@ -41,12 +41,6 @@ bun email:dev
 
 This starts the React Email preview server at `http://localhost:3001`. Files in `emails/` provide sample data for each template – edit them to test different states.
 
-::: tip
-
-The email workspace must be built before the API can import templates. The root `bun dev` handles this automatically, but if you run the API standalone, run `bun email:build` first.
-
-:::
-
 ## Sending Emails
 
 The API sends emails through helper functions in `apps/api/lib/email.ts`. Each helper renders a template to both HTML and plain text, then sends via Resend:
@@ -55,14 +49,14 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 // apps/api/lib/email.ts
 import { OTPEmail, renderEmailToHtml, renderEmailToText } from "@repo/email";
 
-const component = OTPEmail({
+const element = OTPEmail({
   otp,
   type,
   appName: env.APP_NAME,
   appUrl: env.APP_ORIGIN,
 });
-const html = await renderEmailToHtml(component);
-const text = await renderEmailToText(component);
+const html = await renderEmailToHtml(element);
+const text = await renderEmailToText(element);
 
 await sendEmail(env, {
   to: email,
@@ -76,9 +70,9 @@ Available sender functions:
 
 | Function | Purpose |
 | --- | --- |
-| `sendOTP()` | OTP codes for all auth flows |
+| `sendOTPEmail()` | OTP codes for all auth flows |
 | `sendVerificationEmail()` | Link-based email verification |
-| `sendPasswordReset()` | Password reset links |
+| `sendPasswordResetEmail()` | Password reset links |
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
 ::: warning
@@ -89,7 +83,7 @@ Available sender functions:
 
 ### Development Shortcut
 
-In development, `sendOTP()` also prints the code to the terminal for convenience:
+In development, `sendOTPEmail()` also prints the code to the terminal:
 
 ```txt
 OTP code for user@example.com: 482901
@@ -99,14 +93,14 @@ The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fa
 
 ## Adding a Template
 
-1. Create the template in `apps/email/templates/`:
+1. Create the template in `packages/email/templates/`:
 
 ```tsx
-// apps/email/templates/invitation.tsx
+// packages/email/templates/invitation-email.tsx
 import { Button, Heading, Text } from "react-email";
-import { BaseTemplate } from "../components/BaseTemplate";
+import { EmailLayout } from "../components/email-layout";
 
-interface InvitationProps {
+interface InvitationEmailProps {
   inviterName: string;
   orgName: string;
   acceptUrl: string;
@@ -114,15 +108,15 @@ interface InvitationProps {
   appUrl?: string;
 }
 
-export function Invitation({
+export function InvitationEmail({
   inviterName,
   orgName,
   acceptUrl,
   appName,
   appUrl,
-}: InvitationProps) {
+}: InvitationEmailProps) {
   return (
-    <BaseTemplate
+    <EmailLayout
       preview={`${inviterName} invited you to ${orgName}`}
       appName={appName}
       appUrl={appUrl}
@@ -136,18 +130,18 @@ export function Invitation({
         {inviterName} invited you to join <strong>{orgName}</strong>.
       </Text>
       <Button href={acceptUrl}>Accept Invitation</Button>
-    </BaseTemplate>
+    </EmailLayout>
   );
 }
 ```
 
-2. Export it from `apps/email/index.ts`:
+2. Export it from `packages/email/index.ts`:
 
 ```ts
-export { Invitation } from "./templates/invitation.js";
+export { InvitationEmail } from "./templates/invitation-email.js";
 ```
 
-3. Add a preview file in `apps/email/emails/` with sample props for the dev server.
+3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
 
@@ -160,14 +154,14 @@ export { Invitation } from "./templates/invitation.js";
 | `APP_NAME` | Yes | Used in email subject lines and branding |
 | `APP_ORIGIN` | Yes | Used for links in email footer |
 
-Set both in `.env.local` for development. In deployed environments, store `RESEND_API_KEY` as a Worker secret and `RESEND_EMAIL_FROM` as a non-secret Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
+Set the two `RESEND_*` values in `.env.local` for development; `.env` has defaults for the rest. In deployed environments, store `RESEND_API_KEY` as a Worker secret and `RESEND_EMAIL_FROM` as a non-secret Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
 
 ## File Map
 
 | Layer            | Files                                         |
 | ---------------- | --------------------------------------------- |
-| Templates        | `apps/email/templates/*.tsx`                  |
-| Shared layout    | `apps/email/components/BaseTemplate.tsx`      |
-| Rendering        | `apps/email/utils/render.ts`                  |
+| Templates        | `packages/email/templates/*.tsx`              |
+| Shared layout    | `packages/email/components/email-layout.tsx`  |
+| Rendering        | `packages/email/lib/render.ts`                |
 | Sending          | `apps/api/lib/email.ts`                       |
 | Auth integration | `emailOTP` callback in `apps/api/lib/auth.ts` |

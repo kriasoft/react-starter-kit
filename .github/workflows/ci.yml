@@ -84,15 +84,12 @@ jobs:
       # The same range the roots and the HCP workspaces declare, each resolved
       # independently – they may differ for a day after a release, which is
       # harmless while none can leave the range. Raising the floor means editing
-      # all four: both roots, the HCP workspaces, here, and infra.yml.
+      # every copy: both roots, the HCP workspaces, here, and infra.yml.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: ">=1.12.0 <2.0.0"
       - run: bun infra:check
 
-      # `apps/api` references `apps/email`, so `tsc --build` emits the template
-      # declarations before compiling the code that imports them – and leaves
-      # `apps/email/dist` in place for the artifact below.
       - run: bun typecheck
 
       - run: bun run test -- --run
@@ -100,7 +97,7 @@ jobs:
       # The API build targets the container image (apps/api/Dockerfile) –
       # Wrangler bundles `worker.ts` from source – so it runs here as a compile
       # check and contributes nothing to the deploy artifact.
-      - run: bun --filter @repo/web build
+      - run: bun --filter @repo/site build
       - run: bun --filter @repo/api build
       - run: bun --filter @repo/app build
 
@@ -108,21 +105,16 @@ jobs:
       # production error setting in docs/.vitepress/theme/index.ts.
       - run: bun docs:build
 
-      # Exactly what the deploy job consumes. `apps/api` deploys from source,
-      # but imports `@repo/email`, which resolves through `./dist` – so Wrangler
-      # cannot bundle the API worker without it on a fresh checkout.
+      # Exactly what the deploy job consumes. `apps/api` is absent because
+      # Wrangler bundles it, and the packages it imports, from source.
       #
       # Checked on every run, uploaded only on runs that can deploy, so a pull
-      # request fails here rather than at the next release. Hence looking for a
-      # file rather than the directory: an empty `dist` uploads nothing, and
-      # `if-no-files-found` would only catch it on a deploying run.
-      - name: Verify build output
+      # request fails here rather than at the next release. `deploy.yml` repeats
+      # the check on the downloaded artifact.
+      - name: Verify frontend assets
         run: |
-          for dir in apps/email/dist apps/web/dist apps/app/dist; do
-            if [[ -z "$(find "$dir" -type f -print -quit 2>/dev/null)" ]]; then
-              echo "::error::$dir holds no files – the deploy artifact would be empty."
-              exit 1
-            fi
+          for file in apps/{site,app}/dist/index.html; do
+            test -s "$file" || { echo "::error::$file is missing or empty"; exit 1; }
           done
 
       # Must stay a superset of both deploy jobs' conditions, or a release
@@ -132,11 +124,12 @@ jobs:
           vars.DEPLOY_ENABLED == 'true' &&
           (github.event_name == 'push' || inputs.deploy_production)
         with:
-          name: build
+          name: frontend-assets
           path: |
-            apps/email/dist
-            apps/web/dist
+            apps/site/dist
             apps/app/dist
+          # Otherwise `.well-known/` is dropped, though a local deploy includes it.
+          include-hidden-files: true
           if-no-files-found: error
           # Staging deploys minutes later. Production may wait on a reviewer,
           # and GitHub allows 30 days before failing the job – an artifact that

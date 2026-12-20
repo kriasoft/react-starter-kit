@@ -1,25 +1,15 @@
 # TypeScript Configuration
 
-Shared TypeScript configuration for the monorepo.
-
-## Usage
-
-Extend from the appropriate configuration in your `tsconfig.json`:
+Shared `tsconfig.json` presets for the monorepo.
 
 ```jsonc
-// React applications
-{ "extends": "@repo/typescript-config/react.jsonc" }
+// React and DOM
+{ "extends": "@repo/typescript-config/react.json" }
 
-// Node.js/Bun applications
-{ "extends": "@repo/typescript-config/node.jsonc" }
-
-// Cloudflare Workers
-{ "extends": "@repo/typescript-config/cloudflare.jsonc" }
+// Bun scripts and servers
+{ "extends": "@repo/typescript-config/bun.json" }
 ```
 
-## Available Configurations
+Both extend `base.json`, which is not exported. `apps/site` extends Astro's own preset instead.
 
-- `base.jsonc` -- Core strict-mode configuration shared by all targets
-- `react.jsonc` -- React applications with DOM types and JSX support
-- `node.jsonc` -- Node.js/Bun backend services
-- `cloudflare.jsonc` -- Cloudflare Workers edge functions
+The presets are `.json`, not `.jsonc`: TypeScript does not resolve a `.jsonc` file through a package's `exports`.

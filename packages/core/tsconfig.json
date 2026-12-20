@@ -1,12 +1,9 @@
 {
-  "extends": "../typescript-config/node.jsonc",
+  "extends": "@repo/typescript-config/bun.json",
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "./dist",
-    "rootDir": "./"
+    "outDir": "./dist"
   },
-  "include": ["**/*.ts"],
-  "exclude": ["**/node_modules/**/*", "dist"]
+  "include": ["**/*.ts"]
 }

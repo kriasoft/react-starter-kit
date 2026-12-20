@@ -33,7 +33,7 @@ worker.ts / dev.ts
   ├── context init (db, auth)
   └── mount app.ts
         ├── GET  /api          → API info (JSON)
-        ├── GET  /health       → health check
+        ├── GET  /api/health   → health check
         ├── *    /api/auth/*   → Better Auth handler
         └── *    /api/trpc/*   → tRPC fetch adapter
 ```
@@ -69,7 +69,7 @@ worker.route("/", app);
 | --- | --- | --- | --- |
 | `/` | GET | Hono | Redirects to `/api` |
 | `/api` | GET | Hono | API metadata (name, version, endpoints) |
-| `/health` | GET | Hono | Health check – returns `{ status, timestamp }` |
+| `/api/health` | GET | Hono | Health check – returns `{ status, timestamp }` |
 | `/api/auth/*` | GET, POST | Better Auth | Authentication routes ([docs](https://www.better-auth.com/docs/api-reference)) |
 | `/api/trpc/*` | \* | tRPC | Type-safe RPC – application-owned queries and mutations |
 
@@ -97,7 +97,7 @@ apps/api/
 ├── lib/
 │   ├── app.ts             # Hono app + tRPC router composition
 │   ├── auth.ts            # Better Auth configuration
-│   ├── context.ts         # TRPCContext and AppContext types
+│   ├── context.ts         # TRPCContext and HonoEnv types
 │   ├── db.ts              # Drizzle ORM database factory
 │   ├── email.ts           # Resend email utilities
 │   ├── env.ts             # Environment contract and inferred type

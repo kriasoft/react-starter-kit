@@ -2,7 +2,7 @@
 
 # React Starter Kit
 
-<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit."><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f" height="20"></a> <a href="https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit."><img src="https://img.shields.io/badge/Ask_Claude-D97757?logo=claude&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
+<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f" height="20"></a> <a href="https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_Claude-D97757?logo=claude&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
 
 </div>
 
@@ -11,7 +11,7 @@ A full-stack monorepo template for building SaaS applications with React 19, tRP
 ## Highlights
 
 - **Type-safe full stack** – TypeScript, tRPC, and Drizzle ORM create a single type contract from database to UI
-- **Edge-native** – Three Cloudflare Workers (web, app, api) connected via service bindings
+- **Edge-native** – Three Cloudflare Workers (site, app, api) connected via service bindings
 - **Auth + billing included** – Better Auth with email OTP, passkey, Google OAuth, organizations, and Stripe subscriptions
 - **Modern React** – React 19, TanStack Router (file-based), TanStack Query, Jotai, Tailwind CSS v4, shadcn/ui
 - **Database ready** – Drizzle ORM with Neon PostgreSQL, migrations, and seed data
@@ -36,29 +36,30 @@ React Starter Kit is proudly supported by these amazing sponsors:
 
 ```
 ├── apps/
-│   ├── web/          Astro marketing site (edge router, serves static + proxies to app/api)
-│   ├── app/          React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
-│   ├── api/          Hono + tRPC API server (Better Auth, Cloudflare Workers)
-│   └── email/        React Email templates
+│   ├── site/               Astro marketing site (edge router, serves static + proxies to app/api)
+│   ├── app/                React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
+│   └── api/                Hono + tRPC API server (Better Auth, Cloudflare Workers)
 ├── packages/
-│   ├── ui/           shadcn/ui components (new-york style)
-│   ├── core/         Shared types and utilities
-│   └── ws-protocol/  WebSocket protocol with type-safe messaging
-├── db/               Drizzle ORM schemas, migrations, and seed data
-├── infra/            Terraform (Hyperdrive connection pools, R2 storage)
-├── docs/             VitePress documentation
-└── scripts/          Build automation and dev tools
+│   ├── ui/                 shadcn/ui components (new-york style)
+│   ├── db/                 Drizzle ORM schemas, migrations, and seed data
+│   ├── email/              React Email templates
+│   ├── core/               Shared code (empty until something is shared)
+│   ├── ws-protocol/        WebSocket message template, not used by the apps
+│   └── typescript-config/  Shared tsconfig.json presets
+├── infra/                  Terraform (Hyperdrive, optional R2 storage)
+├── docs/                   VitePress documentation
+└── scripts/                Repository scripts, such as the deploy
 ```
 
-Each app deploys independently to Cloudflare Workers. The web worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
+Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
 
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
 - [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
-- [VS Code](https://code.visualstudio.com/) with our [recommended extensions](.vscode/extensions.json)
-- [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) browser extension (recommended)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
+
+Recommended: [VS Code](https://code.visualstudio.com/) with our [extensions](.vscode/extensions.json), and [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi).
 
 ## Quick Start
 
@@ -80,14 +81,15 @@ docker run -d --name example-db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-To use a different database, set `DATABASE_URL` in `.env.local`; the API and the `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
+To use a different database, set `DATABASE_URL` in `.env.local`; the local API and the development `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
 Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
-bun db:seed  # optional sample data
 ```
+
+Optionally, add sample data with `bun db:seed`.
 
 Put real credentials in `.env.local` too. It is git-ignored and overrides `.env`, which is committed and holds only shared defaults.
 
@@ -96,14 +98,10 @@ To browse the data, run `bun db:studio` in another terminal. See the [database g
 ### 3. Start Development
 
 ```bash
-# Launch all apps in development mode (web, api, and app)
 bun dev
-
-# Or, start specific apps individually
-bun web:dev  # Marketing site
-bun app:dev  # Main application
-bun api:dev  # API server
 ```
+
+This starts all three apps. To start one, use `bun app:dev`, `bun api:dev` or `bun site:dev`.
 
 | App            | URL                     |
 | -------------- | ----------------------- |
@@ -121,58 +119,9 @@ When you want to bring in newer React Starter Kit changes, ask your coding agent
 
 ## Production Deployment
 
-The short version. The [deployment guide](https://reactstarter.com/deployment/) covers each step in full.
+The site, app and API each deploy as a Cloudflare Worker, backed by Neon PostgreSQL. The [deployment guide](https://reactstarter.com/deployment/) walks through infrastructure, secrets, migrations and CI.
 
-### 1. Provision Infrastructure
-
-Terraform creates the Hyperdrive configuration the API worker connects through:
-
-```bash
-bun infra:production apply
-```
-
-Paste the `hyperdrive_id` it prints into the `hyperdrive` block of `apps/api/wrangler.jsonc`.
-
-### 2. Environment Setup
-
-Configure your production secrets in Cloudflare Workers:
-
-```bash
-# Required – the API refuses to deploy without these
-bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
-
-# Google sign-in (optional – email OTP and passkeys work without it)
-bun wrangler secret put GOOGLE_CLIENT_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put GOOGLE_CLIENT_SECRET --config apps/api/wrangler.jsonc --env=""
-
-# Stripe billing (optional – set all four to enable, or none; annual is extra)
-bun wrangler secret put STRIPE_SECRET_KEY --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_STARTER_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env="" # optional
-```
-
-All of these belong to the API worker, which is what `--config` selects – without it Wrangler has no worker to attach the secret to. Use `--env staging` for staging; production is the top-level config, selected explicitly with `--env=""`. Non-sensitive vars like `RESEND_EMAIL_FROM` go in `wrangler.jsonc` directly.
-
-Set `RESEND_EMAIL_FROM` to an address on a domain you have verified with Resend. The default `onboarding@resend.dev` only delivers to your own inbox, and sign-in is email OTP – leave it and no one else can sign in.
-
-### 3. Migrate the Production Database
-
-```bash
-bun db:migrate:production   # reads .env.production.local, and only that file
-```
-
-### 4. Build and Deploy
-
-```bash
-# Builds, then deploys api -> app -> web (service-binding targets first)
-bun deploy:staging
-bun deploy:production
-```
-
-CI runs the same script, so a release from your machine and one from GitHub Actions cannot drift.
+Once an environment is set up and migrated, build and deploy to it with one command, `bun deploy:staging` or `bun deploy:production`.
 
 ## Backers
 
@@ -186,15 +135,12 @@ CI runs the same script, so a release from your machine and one from GitHub Acti
 
 **[Documentation](https://reactstarter.com/)** covers auth, database, billing, deployment, and more.
 
-You can also ask [ChatGPT](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit.) or [Claude](https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit%2C%20then%20answer%20my%20questions%20about%20React%20Starter%20Kit.). These questions open in ChatGPT with a link to the relevant docs page:
+You can also ask [ChatGPT](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build.) or [Claude](https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build.). These questions open in ChatGPT with links to the relevant docs:
 
-- [How do I add a new tRPC endpoint?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-procedure%20and%20explain%20how%20to%20add%20a%20new%20tRPC%20endpoint%20in%20React%20Starter%20Kit.)
-- [Help me create a database table](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-table%20and%20help%20me%20create%20a%20database%20table%20in%20React%20Starter%20Kit.)
-- [How does authentication work?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fauth%2F%20and%20explain%20how%20authentication%20works%20in%20React%20Starter%20Kit.)
-- [Explain the project structure](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2Fproject-structure%20and%20explain%20the%20project%20structure%20of%20React%20Starter%20Kit.)
-- [How do I deploy to Cloudflare?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fdeployment%2F%20and%20explain%20how%20to%20deploy%20to%20Cloudflare%20in%20React%20Starter%20Kit.)
-- [Add a new page with routing](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-page%20and%20help%20me%20add%20a%20new%20page%20with%20routing%20in%20React%20Starter%20Kit.)
-- [How do I send emails?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Femail%20and%20explain%20how%20to%20send%20emails%20in%20React%20Starter%20Kit.)
+- [Is React Starter Kit a good fit for my project?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Ask%20me%20what%20I%27m%20building%2C%20then%20assess%20whether%20React%20Starter%20Kit%20is%20a%20good%20fit.%20Explain%20the%20trade-offs%2C%20what%20I%20can%20reuse%2C%20and%20what%20I%27d%20need%20to%20change.)
+- [How do I build my first full-stack feature?](https://chatgpt.com/?prompt=Read%20the%20React%20Starter%20Kit%20recipes%20at%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-table%2C%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-procedure%20and%20https%3A%2F%2Freactstarter.com%2Frecipes%2Fnew-page.%20Ask%20me%20what%20feature%20I%20want%20to%20build%2C%20then%20walk%20me%20through%20it%20using%20the%20project%27s%20conventions.%20Include%20prerequisites%2C%20file%20paths%2C%20commands%2C%20and%20how%20to%20verify%20each%20step.)
+- [How does a request travel from the browser to the database?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Farchitecture%2F%2C%20https%3A%2F%2Freactstarter.com%2Farchitecture%2Fedge%20and%20https%3A%2F%2Freactstarter.com%2Ffrontend%2Fstate.%20Trace%20a%20signed-in%20user%27s%20request%20in%20React%20Starter%20Kit%20from%20a%20React%20component%20through%20TanStack%20Query%2C%20tRPC%2C%20Cloudflare%20Workers%20and%20Drizzle%20to%20PostgreSQL.%20Name%20the%20files%20involved%20and%20explain%20what%20changes%20in%20local%20development.)
+- [How do I add subscription plans with Stripe?](https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fbilling%2F%2C%20https%3A%2F%2Freactstarter.com%2Fbilling%2Fplans%20and%20https%3A%2F%2Freactstarter.com%2Fbilling%2Fcheckout.%20Ask%20me%20which%20plans%20and%20limits%20I%20want%2C%20then%20walk%20me%20through%20adding%20them%20to%20React%20Starter%20Kit%2C%20in%20both%20Stripe%20and%20the%20code.%20Include%20file%20paths%2C%20commands%2C%20and%20how%20to%20test%20in%20Stripe%20test%20mode.)
 
 ## Contributing
 

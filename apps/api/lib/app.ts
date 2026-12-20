@@ -9,7 +9,7 @@ import { Hono } from "hono";
 
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
-import type { AppContext } from "./context.js";
+import type { HonoEnv } from "./context.js";
 import { router } from "./trpc.js";
 
 // tRPC API router
@@ -19,7 +19,7 @@ const appRouter = router({
 });
 
 // HTTP router
-const app = new Hono<AppContext>();
+const app = new Hono<HonoEnv>();
 
 app.get("/", (c) => c.redirect("/api"));
 
@@ -31,7 +31,7 @@ app.get("/api", (c) => {
     endpoints: {
       trpc: "/api/trpc",
       auth: "/api/auth",
-      health: "/health",
+      health: "/api/health",
     },
     documentation: {
       trpc: "https://trpc.io",
@@ -41,7 +41,7 @@ app.get("/api", (c) => {
 });
 
 // Health check endpoint
-app.get("/health", (c) => {
+app.get("/api/health", (c) => {
   return c.json({ status: "healthy", timestamp: new Date().toISOString() });
 });
 

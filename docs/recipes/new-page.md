@@ -31,7 +31,7 @@ Run `bun app:dev` – TanStack Router regenerates `lib/routeTree.gen.ts` automat
 
 ## 2. Let the edge route it
 
-The web worker forwards a fixed list of top-level paths to the app worker. Add every new top-level path to `APP_PATHS` in `apps/web/worker.ts`:
+The site worker forwards a fixed list of top-level paths to the app worker. Add every new top-level path to `APP_PATHS` in `apps/site/worker.ts`:
 
 ```ts
 const APP_PATHS = [
@@ -44,7 +44,7 @@ const APP_PATHS = [
 ] as const;
 ```
 
-Skip this and the page works when you click a link but 404s on direct load or refresh – client-side navigation never reaches the edge. The path must also not collide with a marketing page in `apps/web/pages/`, which the web worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on both mistakes.
+Skip this and the page works when you click a link but 404s on direct load or refresh – client-side navigation never reaches the edge. The path must also not collide with a marketing page in `apps/site/pages/`, which the site worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on both mistakes.
 
 ## 3. Add navigation
 
@@ -123,7 +123,7 @@ apps/app/routes/(auth)/invite.tsx
 
 Pages outside `(app)/` skip the auth guard and don't render the app shell layout. They still need their path in `APP_PATHS`.
 
-Marketing pages are a different thing: `/`, `/about`, `/features` and `/pricing` are Astro pages in `apps/web/pages/`, served by the web worker. Adding an app route with one of those names shadows the marketing page, so pick a path the marketing site doesn't own.
+For a marketing page, add an Astro page to `apps/site/pages/` instead.
 
 ## Reference
 

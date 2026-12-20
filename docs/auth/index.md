@@ -48,7 +48,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
-        await sendPasswordReset(env, { user, url });
+        await sendPasswordResetEmail(env, { user, url });
       },
     },
 
@@ -94,12 +94,12 @@ All auth tables use prefixed CUID2 IDs generated at the application level:
 ```ts
 advanced: {
   database: {
-    generateId: ({ model }) => generateAuthId(model),
+    generateId: ({ model }) => generateAuthId(model as AuthModel),
   },
 },
 ```
 
-This produces IDs like `usr_cm...`, `ses_cm...`, `org_cm...` – making it easy to identify what kind of record an ID refers to.
+This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to identify what kind of record an ID refers to.
 
 ## Client Configuration
 
@@ -146,7 +146,7 @@ See the [Better Auth API reference](https://www.better-auth.com/docs/api-referen
 
 ## Database Tables
 
-Authentication uses 9 database tables defined in `db/schema/`:
+Authentication uses these tables, defined in `packages/db/schema/`:
 
 | Table | File | Description |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Authentication uses 9 database tables defined in `db/schema/`:
 
 ## Auth Hint Cookie
 
-The API worker sets a lightweight cookie (`__Host-auth` in HTTPS, `auth` in HTTP dev) on sign-in and clears it on sign-out. The web edge worker reads this cookie to route `/` – authenticated users get the app, anonymous users get the marketing page. This cookie is a routing hint only, not a security boundary. See [ADR-001](/adr/001-auth-hint-cookie) for the full rationale.
+The API worker sets a lightweight cookie (`__Host-auth` in HTTPS, `auth` in HTTP dev) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – authenticated users get the app, anonymous users get the marketing page. This cookie is a routing hint only, not a security boundary. See [ADR-001](/adr/001-auth-hint-cookie) for the full rationale.
 
 ## Environment Variables
 

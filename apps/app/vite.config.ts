@@ -54,20 +54,11 @@ export default defineProject(({ mode }) => {
       },
     },
 
-    resolve: {
-      conditions: ["module", "browser", "development|production"],
-      // Native replacement for vite-tsconfig-paths (Vite 8+).
-      tsconfigPaths: true,
-    },
-
     plugins: [
       tailwindcss(),
       tanstackRouter({
         routesDirectory: "./routes",
         generatedRouteTree: "./lib/routeTree.gen.ts",
-        routeFileIgnorePrefix: "-",
-        quoteStyle: "single",
-        semicolons: false,
         autoCodeSplitting: true,
       }),
       // Oxc-based; Vite 8 recommends it over plugin-react-swc when no SWC
@@ -81,8 +72,9 @@ export default defineProject(({ mode }) => {
       port: Number(new URL(env.APP_ORIGIN).port) || undefined,
       strictPort: true,
       proxy: {
-        // Proxy API requests to the backend server during development
-        "/api": {
+        // The paths the site worker forwards in production. A plain "/api" is a
+        // prefix and would also claim an app route such as /api-docs.
+        "^/api(/|\\?|$)": {
           target: env.API_ORIGIN,
           changeOrigin: true,
           configure(proxy) {

@@ -1,0 +1,15 @@
+{
+  "extends": "@repo/typescript-config/bun.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./dist"
+  },
+  "include": [
+    "schema/**/*.ts",
+    "seeds/**/*.ts",
+    "scripts/**/*.ts",
+    "*.ts",
+    "*.json"
+  ]
+}

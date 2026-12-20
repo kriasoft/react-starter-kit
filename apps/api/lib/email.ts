@@ -1,7 +1,7 @@
 import {
-  EmailVerification,
+  VerificationEmail,
   OTPEmail,
-  PasswordReset,
+  PasswordResetEmail,
   renderEmailToHtml,
   renderEmailToText,
 } from "@repo/email";
@@ -23,16 +23,9 @@ type EmailEnv = Pick<Env, "RESEND_API_KEY" | "RESEND_EMAIL_FROM">;
 
 type TemplateEnv = EmailEnv & Pick<Env, "APP_NAME" | "APP_ORIGIN">;
 
-/**
- * Send an email using the Resend client.
- *
- * @param env Environment variables containing Resend configuration
- * @param options Email configuration
- */
 export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   const emailSchema = z.email();
 
-  // Validate all recipients before sending
   const recipients = Array.isArray(options.to) ? options.to : [options.to];
   for (const email of recipients) {
     const result = emailSchema.safeParse(email);
@@ -77,12 +70,7 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   }
 }
 
-/**
- * Send email verification message.
- *
- * @param env Environment variables
- * @param options User and verification URL (should be time-limited, signed token)
- */
+/** `url` must carry a signed, time-limited token. */
 export async function sendVerificationEmail(
   env: TemplateEnv,
   options: {
@@ -90,15 +78,15 @@ export async function sendVerificationEmail(
     url: string;
   },
 ) {
-  const component = EmailVerification({
+  const element = VerificationEmail({
     userName: options.user.name,
     verificationUrl: options.url,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: options.user.email,
@@ -108,28 +96,23 @@ export async function sendVerificationEmail(
   });
 }
 
-/**
- * Send password reset email.
- *
- * @param env Environment variables
- * @param options User and reset URL (must be single-use token with short expiration)
- */
-export async function sendPasswordReset(
+/** `url` must carry a single-use, short-lived token. */
+export async function sendPasswordResetEmail(
   env: TemplateEnv,
   options: {
     user: { email: string; name?: string };
     url: string;
   },
 ) {
-  const component = PasswordReset({
+  const element = PasswordResetEmail({
     userName: options.user.name,
     resetUrl: options.url,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: options.user.email,
@@ -139,13 +122,8 @@ export async function sendPasswordReset(
   });
 }
 
-/**
- * Send OTP email for authentication.
- *
- * @param env Environment variables
- * @param options Email, OTP code (must be rate-limited, time-bound, single-use), and type
- */
-export async function sendOTP(
+/** `otp` must be single-use and short-lived, and sending rate-limited. */
+export async function sendOTPEmail(
   env: TemplateEnv & Pick<Env, "ENVIRONMENT">,
   options: {
     email: string;
@@ -157,15 +135,15 @@ export async function sendOTP(
     console.log(`OTP code for ${options.email}: ${options.otp}`);
   }
 
-  const component = OTPEmail({
+  const element = OTPEmail({
     otp: options.otp,
     type: options.type,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   const typeLabels = {
     "sign-in": "Sign In",

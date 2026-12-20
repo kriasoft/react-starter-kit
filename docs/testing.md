@@ -13,18 +13,18 @@ The root config defines the projects:
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "db"],
+    projects: ["apps/api", "apps/app", "packages/db"],
   },
 });
 ```
 
-`apps/api` and `db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`:
+`apps/api` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`:
 
-| Project    | Environment    | Setup file        |
-| ---------- | -------------- | ----------------- |
-| `apps/api` | Node (default) | –                 |
-| `db`       | Node (default) | –                 |
-| `apps/app` | `happy-dom`    | `vitest.setup.ts` |
+| Project       | Environment    | Setup file        |
+| ------------- | -------------- | ----------------- |
+| `apps/api`    | Node (default) | –                 |
+| `packages/db` | Node (default) | –                 |
+| `apps/app`    | `happy-dom`    | `vitest.setup.ts` |
 
 The app setup file registers [jest-dom](https://github.com/testing-library/jest-dom) matchers like `toBeInTheDocument()`:
 
@@ -37,15 +37,15 @@ import "@testing-library/jest-dom/vitest";
 
 From the repository root:
 
-```bash
-bun run test                       # All projects, watch mode
-bun run test --run                 # Single run (no watch)
-bun run test --project @repo/api   # API tests only
-bun run test --project @repo/app   # Frontend tests only
-bun run test --project @repo/db    # Schema tests only
-bun run test billing               # Filter by filename
-bun run coverage                   # Coverage report (single run)
-```
+| Command                            | Purpose                      |
+| ---------------------------------- | ---------------------------- |
+| `bun run test`                     | All projects, watch mode     |
+| `bun run test --run`               | Single run (no watch)        |
+| `bun run test --project @repo/api` | API tests only               |
+| `bun run test --project @repo/app` | Frontend tests only          |
+| `bun run test --project @repo/db`  | Schema tests only            |
+| `bun run test billing`             | Filter by filename           |
+| `bun run coverage`                 | Coverage report (single run) |
 
 Coverage uses the [V8 provider](https://vitest.dev/guide/coverage), printing a table and writing HTML to gitignored `coverage/`. The totals count every source file matched by `coverage.include`, not only the ones a test imported, so an untested module pulls the number down instead of disappearing from it.
 
@@ -55,7 +55,7 @@ Use `bun run test`, not `bun test`. The latter invokes Bun's test runner instead
 
 The script itself is `bun --bun vitest` – still Vitest, with `--bun` only choosing the faster runtime to run it on. `bun run coverage` is the exception and runs on Node, because merging v8 coverage for this suite overflows Bun's stack.
 
-Only the root, `apps/api`, `apps/app` and `db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
+Only the root, `apps/api`, `apps/app` and `packages/db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
 
 :::
 
@@ -81,13 +81,13 @@ afterAll(close);
 beforeEach(reset);
 ```
 
-`createTestDatabase()` boots [PGlite](https://pglite.dev/) – Postgres compiled to WebAssembly – and applies the committed migrations from `db/migrations`. Migrations, constraints and queries execute in a Postgres engine rather than against a mock, with no container to start and no service to configure in CI.
+`createTestDatabase()` boots [PGlite](https://pglite.dev/) – Postgres compiled to WebAssembly – and applies the committed migrations from `packages/db/migrations`. Migrations, constraints and queries execute in a Postgres engine rather than against a mock, with no container to start and no service to configure in CI.
 
 `db` is typed as `Database`, the same driver-agnostic client production code receives – so a test cannot depend on an API the code under test does not have.
 
 Each call returns its own in-memory instance, so test files never see one another's rows. Create it once per file and call `reset()` – a `truncate` across every table in the schema – between tests.
 
-Because it applies migrations rather than pushing the schema, a migration that will not apply fails here instead of on deploy. It does not comprehensively compare `db/schema` against the migrated result: an unmigrated table is caught when `reset()` tries to truncate it, but an existing column or constraint can drift unless a test exercises it. The suite covers the committed migrations and the invariants it asserts explicitly – not full schema-to-migration equivalence.
+Because it applies migrations rather than pushing the schema, a migration that will not apply fails here instead of on deploy. It does not comprehensively compare `packages/db/schema` against the migrated result: an unmigrated table is caught when `reset()` tries to truncate it, but an existing column or constraint can drift unless a test exercises it. The suite covers the committed migrations and the invariants it asserts explicitly – not full schema-to-migration equivalence.
 
 ::: tip Why not mock `db.query`?
 
@@ -98,7 +98,7 @@ A mocked `findFirst` proves which lookups a procedure runs and what it does with
 Writes go through Drizzle, so `$defaultFn` fills in prefixed IDs and `.returning()` hands back what the database actually stored:
 
 ```ts
-// db/schema/index.test.ts
+// packages/db/schema/index.test.ts
 const [org] = await db
   .insert(organization)
   .values({ name: "Acme", slug: "acme" })
@@ -354,7 +354,7 @@ apps/
         └── queries/
             ├── billing.test.ts      # query option tests
             └── session.test.ts      # guards, cache helpers, sign-out mutation
-db/
+packages/db/
 └── schema/
     └── index.test.ts                # cascades, unique constraints, ID prefixes
 ```

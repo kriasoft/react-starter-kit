@@ -121,7 +121,7 @@ We greatly value the contributions of security researchers. With your permission
 
 - **Never commit secrets** — use `.env.local` (gitignored) for local development
 - **Production secrets** — store in Cloudflare Workers secrets or GitHub Actions secrets
-- **Client-exposed variables** — only `VITE_*` (Vite/app) and `PUBLIC_*` (Astro/web) prefixed variables are exposed to the browser
+- **Client-exposed variables** — only `VITE_*` (Vite/app) and `PUBLIC_*` (Astro/site) prefixed variables are exposed to the browser
 
 ## Additional Resources
 

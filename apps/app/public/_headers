@@ -5,7 +5,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
 
-# CSP is intentionally deferred. Copying apps/web's `default-src 'self'` policy
+# CSP is intentionally deferred. Copying apps/site's `default-src 'self'` policy
 # would block the inline theme script, Google Fonts stylesheet, and font files.
 # When adding one, hash the script and allow fonts.googleapis.com for styles and
 # fonts.gstatic.com for fonts; avoid `script-src 'unsafe-inline'`.

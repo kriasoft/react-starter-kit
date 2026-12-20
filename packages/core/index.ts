@@ -1,7 +1,7 @@
 /**
- * @file Core package entrypoint.
+ * @file Code shared by more than one workspace.
  *
- * Placeholder for shared utilities and WebSocket functionality.
+ * Empty until something is – see docs/recipes/file-uploads.md for an example.
  */
 
-export default {};
+export {};

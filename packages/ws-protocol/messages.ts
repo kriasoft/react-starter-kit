@@ -1,77 +1,27 @@
 /**
- * WebSocket message schemas for the application protocol.
- *
- * Uses @ws-kit/zod for type-safe message definitions with Zod validation.
- * All messages follow the envelope structure: { type, meta, payload }.
- *
- * @example
- * ```ts
- * import { Ping, Pong, Echo } from "@repo/ws-protocol";
- *
- * // Send a ping
- * ctx.send(Ping);
- *
- * // Send an echo with payload
- * ctx.send(Echo, { text: "Hello" });
- * ```
+ * @file Message schemas, shared by the server and its clients. On the wire each
+ * message is `{ type, meta, payload }`.
  */
 
 import { message, rpc, z } from "@ws-kit/zod";
 
-// ============================================================================
-// Connection Health
-// ============================================================================
-
-/** Ping message for connection health checks. Server responds with Pong. */
+/** Health check; the server replies with `Pong`. */
 export const Ping = message("PING", { timestamp: z.number().optional() });
 
-/** Pong message sent in response to Ping. */
 export const Pong = message("PONG", { timestamp: z.number().optional() });
 
-// ============================================================================
-// Echo (Simple Request/Response)
-// ============================================================================
-
-/** Echo message - server echoes back the same text. */
+/** The server sends the same text back. */
 export const Echo = message("ECHO", { text: z.string() });
 
-// ============================================================================
-// Notifications
-// ============================================================================
-
-/** Server notification broadcast to clients. */
-export const Notification = message("NOTIFICATION", {
+/** Published to the `notifications` topic. */
+export const NotificationMessage = message("NOTIFICATION", {
   level: z.enum(["info", "warning", "error"]),
   message: z.string(),
 });
 
-// ============================================================================
-// Error Handling
-// ============================================================================
-
-/** Error message for communicating protocol-level errors. */
-export const ErrorMessage = message("ERROR", {
-  code: z.enum(["INVALID_MESSAGE", "UNAUTHORIZED", "SERVER_ERROR"]),
-  message: z.string(),
-});
-
-// ============================================================================
-// RPC Examples
-// ============================================================================
-
-/**
- * Get user by ID - example RPC with request/response pattern.
- * Request: GET_USER with { id }
- * Response: USER with { id, name, email }
- */
+/** Example RPC: a `GET_USER` request answered by `USER`. */
 export const GetUser = rpc("GET_USER", { id: z.string() }, "USER", {
   id: z.string(),
   name: z.string(),
   email: z.string().optional(),
 });
-
-// ============================================================================
-// Type Exports
-// ============================================================================
-
-export type { InferMessage, InferPayload, InferResponse } from "@ws-kit/zod";

@@ -1,29 +1,24 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-
-import { describe, expect, it } from "vitest";
-
 /**
- * The web worker forwards a hardcoded list of top-level paths to this app
- * (`apps/web/worker.ts`). Anything missing from that list falls through to the
- * marketing assets and 404s – but only on direct load or refresh, since
- * client-side navigation never hits the edge. This guards that gap.
+ * @file Checks what the three workers assume about each other: the paths the
+ * site worker forwards, the pages and files that win over them, and the names,
+ * domains and bindings in each `wrangler.jsonc`.
+ *
+ * No build or dry run fails when these disagree. A path missing from
+ * `APP_PATHS`, for example, 404s only on direct load or refresh, since
+ * client-side navigation never hits the edge.
  */
 
-// Walk up from the test runner's cwd until the monorepo root is found, so this
-// works whether vitest runs from the repo root or the app project directory.
-function findRepoRoot(): string {
-  let dir = resolve(process.cwd());
-  while (!existsSync(join(dir, "apps", "web", "worker.ts"))) {
-    const parent = dirname(dir);
-    if (parent === dir) throw new Error("monorepo root not found");
-    dir = parent;
-  }
-  return dir;
-}
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 
-const repoRoot = findRepoRoot();
-const workerSource = readFileSync(join(repoRoot, "apps/web/worker.ts"), "utf8");
+import JSON5 from "json5";
+import { describe, expect, it } from "vitest";
+
+const repoRoot = resolve(import.meta.dirname, "../../..");
+const workerSource = readFileSync(
+  join(repoRoot, "apps/site/worker.ts"),
+  "utf8",
+);
 
 // The page and endpoint file types Astro turns into routes. Anything else under
 // `pages/` is inert, so it must not be mistaken for a marketing URL.
@@ -31,15 +26,14 @@ const workerSource = readFileSync(join(repoRoot, "apps/web/worker.ts"), "utf8");
 const ASTRO_ROUTE = /\.(astro|md|mdx|html|js|ts)$/;
 
 /**
- * The first URL segment of every marketing page, read from `apps/web/pages`.
- * These must NOT be forwarded to the app; a hardcoded list would go stale the
- * moment someone adds a page.
+ * The first URL segment of every marketing page, read from `apps/site/pages`.
+ * These must NOT be forwarded to the app.
  *
  * Astro drops `_`-prefixed names from routing at every level, and only the last
  * extension is stripped from the URL – `rss.xml.ts` serves /rss.xml.
  */
 function marketingOwnedPaths(): Set<string> {
-  const pagesDir = join(repoRoot, "apps/web/pages");
+  const pagesDir = join(repoRoot, "apps/site/pages");
 
   const visible = (dir: string) =>
     readdirSync(dir, { withFileTypes: true }).filter(
@@ -86,7 +80,7 @@ function forwardedPaths(): string[] {
   const block = workerSource.match(
     /const APP_PATHS = \[([\s\S]*?)\] as const;/,
   );
-  if (!block) throw new Error("APP_PATHS not found in apps/web/worker.ts");
+  if (!block) throw new Error("APP_PATHS not found in apps/site/worker.ts");
   return [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
@@ -95,9 +89,8 @@ function forwardedPaths(): string[] {
  *
  * `routeTree.gen.ts` is TanStack Router's own resolution of the filename
  * grammar – route groups, pathless layouts, flat dotted routes and excluded
- * `-` modules are already applied. Re-deriving that here would be a second,
- * worse copy of their parser. The router plugin in `vite.config.ts` regenerates
- * the tree when vitest boots, so this always reads the current route files.
+ * `-` modules are already applied. The router plugin in `vite.config.ts`
+ * regenerates it when Vitest starts, so it matches the current route files.
  */
 function topLevelRoutes(): string[] {
   const tree = readFileSync(
@@ -110,7 +103,12 @@ function topLevelRoutes(): string[] {
     throw new Error("fullPaths not found in apps/app/lib/routeTree.gen.ts");
   }
 
-  const segments = [...union[1].matchAll(/'([^']*)'/g)]
+  const paths = [...union[1].matchAll(/["']([^"']*)["']/g)];
+  if (paths.length === 0) {
+    throw new Error("No routes found in apps/app/lib/routeTree.gen.ts");
+  }
+
+  const segments = paths
     .map((match) => match[1].split("/")[1])
     // "/" yields an empty segment. The auth-hint handler routes it, not
     // APP_PATHS.
@@ -129,6 +127,28 @@ function topLevelRoutes(): string[] {
   return [...new Set(segments)];
 }
 
+type Environment = {
+  name?: string;
+  routes?: (string | { pattern: string; custom_domain?: boolean })[];
+  services?: { binding: string; service: string }[];
+};
+type Config = Environment & {
+  name: string;
+  env?: Record<string, Environment>;
+};
+
+function readConfig(app: string): Config {
+  const path = join(repoRoot, "apps", app, "wrangler.jsonc");
+  // Wrangler allows comments and trailing commas.
+  return JSON5.parse(readFileSync(path, "utf8"));
+}
+
+/** Wrangler adds a suffix unless the environment sets its own name. */
+function workerName(config: Config, environment?: string) {
+  if (!environment) return config.name;
+  return config.env?.[environment]?.name ?? `${config.name}-${environment}`;
+}
+
 describe("edge routing", () => {
   it("forwards every top-level app route to the app worker", () => {
     const forwarded = new Set(forwardedPaths());
@@ -136,18 +156,23 @@ describe("edge routing", () => {
 
     expect(
       missing,
-      `Add these to APP_PATHS in apps/web/worker.ts, or they will 404 on direct load: ${missing.join(", ")}`,
+      `Add these to APP_PATHS in apps/site/worker.ts, or they will 404 on direct load: ${missing.join(", ")}`,
     ).toEqual([]);
   });
 
-  it("defines no app route that shadows a marketing page", () => {
-    // Such a route is unwinnable: listed in APP_PATHS it hides the marketing
-    // page, left out it 404s on direct load. Rename the route instead.
+  it("forwards the app's bundle to the app worker", () => {
+    // Vite writes bundled assets under `_app/`; see `apps/app/vite.config.ts`.
+    expect(forwardedPaths()).toContain("_app");
+  });
+
+  it("defines no app route that a marketing page shadows", () => {
+    // Static files are served before the site worker runs, so on direct load the
+    // marketing page wins even over APP_PATHS. Rename the route instead.
     const collisions = topLevelRoutes().filter((r) => MARKETING_OWNED.has(r));
 
     expect(
       collisions,
-      `These app routes collide with apps/web/pages: ${collisions.join(", ")}`,
+      `These app routes collide with apps/site/pages: ${collisions.join(", ")}`,
     ).toEqual([]);
   });
 
@@ -165,27 +190,89 @@ describe("edge routing", () => {
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
   });
 
-  it("declares service bindings in every wrangler environment", () => {
-    // Cloudflare does not inherit bindings into named environments. An env
-    // block without `services` deploys a web worker whose API_SERVICE and
-    // APP_SERVICE are undefined, so every proxied request throws at runtime.
-    const jsonc = readFileSync(
-      join(repoRoot, "apps/web/wrangler.jsonc"),
-      "utf8",
-    );
-    const config = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "")) as {
-      services?: unknown[];
-      env?: Record<string, { services?: unknown[] }>;
-    };
+  it("reserves /api for the API worker", () => {
+    // The site worker forwards all of it, so an app route or a marketing page
+    // there would never load.
+    expect(topLevelRoutes()).not.toContain("api");
+    expect([...MARKETING_OWNED]).not.toContain("api");
+  });
 
-    expect(config.services, "top-level services missing").toBeDefined();
-    const missing = Object.entries(config.env ?? {})
-      .filter(([, block]) => !block.services)
-      .map(([name]) => name);
+  it("shares its public files with the marketing site", () => {
+    // Root URLs such as /favicon.ico reach the app's own copy only in local
+    // development. In production the site worker answers them from its assets.
+    const appDir = join(repoRoot, "apps/app/public");
+    const siteDir = join(repoRoot, "apps/site/public");
+
+    const stale = readdirSync(appDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name !== "_headers")
+      .map((entry) => relative(appDir, join(entry.parentPath, entry.name)))
+      .filter((path) => {
+        const copy = join(siteDir, path);
+        return (
+          !existsSync(copy) ||
+          !readFileSync(copy).equals(readFileSync(join(appDir, path)))
+        );
+      });
 
     expect(
-      missing,
-      `Add "services" to these envs in apps/web/wrangler.jsonc: ${missing.join(", ")}`,
+      stale,
+      `Copy these from apps/app/public to apps/site/public, or production serves something else: ${stale.join(", ")}`,
     ).toEqual([]);
+  });
+
+  it("configures staging for every worker", () => {
+    // With no `env` at all, Wrangler only warns, and a staging deploy takes the
+    // production domain, bindings and database.
+    for (const app of ["api", "app", "site"]) {
+      expect(readConfig(app).env, `apps/${app}/wrangler.jsonc`).toHaveProperty(
+        "staging",
+      );
+    }
+  });
+
+  it("gives every worker and environment its own name and custom domains", () => {
+    // A deploy replaces the worker that has its name. In CI, it also takes a
+    // domain from another worker without asking. An environment without `routes`
+    // inherits the production ones; use `[]` for none.
+    const owners: Record<string, string[]> = {};
+    for (const app of ["api", "app", "site"]) {
+      const config = readConfig(app);
+      for (const key of [undefined, ...Object.keys(config.env ?? {})]) {
+        const environment = key ? config.env![key] : config;
+        const domains = (environment.routes ?? config.routes ?? []).flatMap(
+          (route) =>
+            typeof route !== "string" && route.custom_domain
+              ? route.pattern
+              : [],
+        );
+        for (const claim of [workerName(config, key), ...domains]) {
+          (owners[claim] ??= []).push(`${app} (${key ?? "top level"})`);
+        }
+      }
+    }
+    const shared = Object.entries(owners).filter(([, by]) => by.length > 1);
+    expect(shared, "names and domains used more than once").toEqual([]);
+  });
+
+  it("binds the api and app workers in production and staging", () => {
+    // Cloudflare does not inherit bindings into named environments, and a dry
+    // run accepts any target. A missing, misspelled or swapped one fails only
+    // once requests go through it.
+    const site = readConfig("site");
+    const api = readConfig("api");
+    const app = readConfig("app");
+
+    for (const environment of [undefined, "staging"]) {
+      const { services } = environment ? site.env![environment] : site;
+      expect(
+        services,
+        `"services" of ${workerName(site, environment)} in apps/site/wrangler.jsonc`,
+      ).toEqual(
+        expect.arrayContaining([
+          { binding: "API_SERVICE", service: workerName(api, environment) },
+          { binding: "APP_SERVICE", service: workerName(app, environment) },
+        ]),
+      );
+    }
   });
 });

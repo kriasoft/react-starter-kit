@@ -45,7 +45,7 @@ Do not run destructive cleanup merely to make the system look normal. Preserve t
 ## 3. Investigate
 
 - [ ] Establish the earliest known exploitation and the last known safe state.
-- [ ] Trace the request path through web, app, API, provider, and database logs.
+- [ ] Trace the request path through site, app, API, provider, and database logs.
 - [ ] Check sibling endpoints and repeated code patterns, not only the reported URL.
 - [ ] Determine whether cached results, queues, webhooks, object storage, logs, backups, or third parties contain affected data.
 - [ ] Identify which credentials and sessions existed during the affected window and whether they were used unexpectedly.
@@ -61,7 +61,7 @@ Cloudflare request IDs and the API request ID are useful correlation keys. Avoid
 3. Run the checks in the [security checklist](./checklist).
 4. Deploy to staging and verify the containment still holds.
 5. Apply production database changes only after reviewing compatibility with the currently deployed Worker versions.
-6. Deploy service-binding targets before the web router: API, app, then web.
+6. Deploy service-binding targets before the edge router: API, app, then site.
 7. Verify authentication, authorization, enabled integrations, headers, rate-limits, logs, and key user flows in production.
 8. Remove temporary controls only after the permanent fix is confirmed.
 9. Reconcile dashboard changes with Wrangler, Terraform, and documentation so a later deploy cannot undo the response.

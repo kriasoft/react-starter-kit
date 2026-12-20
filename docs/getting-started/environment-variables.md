@@ -12,7 +12,7 @@ Different tools read different files; staging and production application Workers
 | --- | --- | --- |
 | `.env` | Yes | Shared local-development placeholders |
 | `.env.local` | No | Overrides for Vite, Astro, the local API, and development `db:*` commands |
-| `.env.staging.local` | No | Staging `db:*` commands; must contain `DATABASE_URL` |
+| `.env.staging.local` | No | Staging `db:*` commands, which require `DATABASE_URL`, and Wrangler with `--env staging` |
 | `.env.production.local` | No | Production `db:*` commands; must contain `DATABASE_URL` |
 
 Terraform needs no env file: each root in `infra/envs/` names its HCP organization and workspace inline. See [Infrastructure](https://github.com/kriasoft/react-starter-kit/tree/main/infra#setup).
@@ -50,11 +50,11 @@ In local development, the API dev server points that binding at `DATABASE_URL`, 
 | --- | --- | --- |
 | `APP_NAME` | Yes | Display name in emails, passkey prompts, and the app header |
 | `APP_ORIGIN` | Yes | Full origin URL (e.g., `http://localhost:5173`) |
-| `WEB_ORIGIN` | Yes | Local marketing site URL (e.g., `http://localhost:4321`); deployed, the site is at `APP_ORIGIN` |
+| `SITE_ORIGIN` | Yes | Local marketing site URL (e.g., `http://localhost:4321`); deployed, the site is at `APP_ORIGIN` |
 | `API_ORIGIN` | Dev only | API URL that Vite proxies `/api` to (e.g., `http://127.0.0.1:8787`) |
 | `ENVIRONMENT` | Yes | `development`, `staging`, or `production` |
 
-In development, the app, marketing site and API listen on the ports in `APP_ORIGIN`, `WEB_ORIGIN` and `API_ORIGIN`. To change a port, edit its URL in `.env.local` and restart. A server whose port is taken fails to start instead of moving to the next one.
+In development, the app, marketing site and API listen on the ports in `APP_ORIGIN`, `SITE_ORIGIN` and `API_ORIGIN`. To change a port, edit its URL in `.env.local` and restart. A server whose port is taken fails to start instead of moving to the next one.
 
 The API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and should say `127.0.0.1`: on macOS, `localhost` can reach another server that listens on all interfaces on the same port.
 
@@ -68,7 +68,7 @@ Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon
 
 Include a username and password, even if your Postgres doesn't ask for them: Wrangler's local Hyperdrive requires both. Percent-encode special characters in the password, such as `%24` for `$`, which Bun would otherwise expand as a variable.
 
-Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a security warning. You can ignore it: version 8 verifies the server's certificate, and the warning is that version 9 won't. Don't switch to `verify-full` to silence it, because `bun db:export` would then need a [root certificate file](https://www.postgresql.org/docs/current/libpq-ssl.html). If your server uses a private CA, add `sslrootcert=/path/to/ca.pem`.
+Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a security warning. You can ignore it: version 8 verifies the server's certificate, and the warning is that version 9 won't. Don't switch to `verify-full` to silence it, because `bun db:dump` would then need a [root certificate file](https://www.postgresql.org/docs/current/libpq-ssl.html). If your server uses a private CA, add `sslrootcert=/path/to/ca.pem`.
 
 ### Authentication
 
@@ -109,3 +109,5 @@ See [Billing](/billing/) for Stripe configuration.
 | ----------------------- | ----------- | ---------------------------------- |
 | `CLOUDFLARE_ACCOUNT_ID` | Deploy only | Cloudflare account ID              |
 | `CLOUDFLARE_API_TOKEN`  | Deploy only | API token for Wrangler deployments |
+
+Wrangler reads both from `.env.local`, and for staging `.env.staging.local` overrides it; an exported value beats both. It does not read `.env.production.local`, because production is its unnamed environment.

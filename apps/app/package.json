@@ -11,9 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "bun --bun vitest",
-    "typecheck": "tsc --noEmit",
-    "deploy": "wrangler deploy --env-file ../../.env --env-file ../../.env.local",
-    "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
+    "typecheck": "tsc --build"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
@@ -41,17 +39,16 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
-    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "happy-dom": "^21.0.4",
+    "json5": "^2.2.3",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "~7.1.2",
     "vite": "~8.4.4",
-    "vitest": "~5.1.2",
-    "wrangler": "^4.176.0"
+    "vitest": "~5.1.2"
   }
 }

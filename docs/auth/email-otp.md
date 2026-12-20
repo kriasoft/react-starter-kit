@@ -13,7 +13,7 @@ The `emailOTP` plugin is configured in `apps/api/lib/auth.ts`:
 ```ts
 emailOTP({
   async sendVerificationOTP({ email, otp, type }) {
-    await sendOTP(env, { email, otp, type });
+    await sendOTPEmail(env, { email, otp, type });
   },
   otpLength: 6,
   expiresIn: 300,      // 5 minutes
@@ -35,15 +35,15 @@ OTP emails are sent via [React Email](https://react.email/) templates rendered t
 
 ```ts
 // apps/api/lib/email.ts
-export async function sendOTP(env, { email, otp, type }) {
+export async function sendOTPEmail(env, { email, otp, type }) {
   // In development, OTP is also printed to the console
   if (env.ENVIRONMENT === "development") {
     console.log(`OTP code for ${email}: ${otp}`);
   }
 
-  const component = OTPEmail({ otp, type, appName: env.APP_NAME });
-  const html = await renderEmailToHtml(component);
-  const text = await renderEmailToText(component);
+  const element = OTPEmail({ otp, type, appName: env.APP_NAME });
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
 
   return sendEmail(env, {
     to: email,

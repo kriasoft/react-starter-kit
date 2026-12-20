@@ -9,12 +9,14 @@
 # https://bun.sh/docs/install/lockfile
 node_modules/
 
+# Database dumps; they may hold production data
+backups/
+
 # Logs
 *.log
 
 # Cache
 /.cache
-/*/.swc/
 tmp/
 
 # Testing
@@ -46,9 +48,7 @@ tmp/
 .astro/
 
 # TanStack Router
-# Generated route tree files should not be committed
-*/lib/routeTree.gen.ts
-*/.tanstack/
+.tanstack/
 
 # VitePress
 docs/.vitepress/cache
@@ -56,10 +56,7 @@ docs/.vitepress/dist
 
 # React Email
 .react-email/
-
-# Srcpack
-.srcpack/
-srcpack.config.ts
+packages/email/out/
 
 # Local development files
 *.local.md

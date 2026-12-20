@@ -1,56 +1,56 @@
 # Architecture Overview
 
-React Starter Kit runs on three Cloudflare Workers connected by [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). A single domain receives all traffic – the **web** worker routes each request to the right destination without any cross-worker public URLs.
+React Starter Kit runs on three Cloudflare Workers connected by [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). A single domain receives all traffic – the **site** worker routes each request to the right destination without any cross-worker public URLs.
 
 ## Request Flow
 
 ```mermaid
 sequenceDiagram
     participant Browser
-    participant Web as Web Worker
+    participant Site as Site Worker
     participant App as App Worker
     participant API as API Worker
     participant DB as Neon PostgreSQL
 
-    Browser->>Web: GET /
+    Browser->>Site: GET /
     alt auth-hint cookie present
-        Web->>App: service binding
-        App-->>Web: SPA (dashboard)
+        Site->>App: service binding
+        App-->>Site: SPA (dashboard)
     else no cookie
-        Web-->>Browser: marketing page
+        Site-->>Browser: marketing page
     end
 
-    Browser->>Web: GET /settings
-    Web->>App: service binding
-    App-->>Web: SPA assets
+    Browser->>Site: GET /settings
+    Site->>App: service binding
+    App-->>Site: SPA assets
 
-    Browser->>Web: POST /api/trpc/billing.subscription
-    Web->>API: service binding
+    Browser->>Site: POST /api/trpc/billing.subscription
+    Site->>API: service binding
     API->>DB: Hyperdrive
     DB-->>API: query result
-    API-->>Web: JSON response
-    Web-->>Browser: JSON response
+    API-->>Site: JSON response
+    Site-->>Browser: JSON response
 ```
 
 ## Workers
 
 | Worker | Workspace | Purpose | Has `nodejs_compat` |
 | --- | --- | --- | :-: |
-| **web** | `apps/web` | Marketing site + edge router – receives all traffic, routes to app/api | No |
+| **site** | `apps/site` | Marketing site + edge router – receives all traffic, routes to app/api | No |
 | **app** | `apps/app` | SPA static assets (React, TanStack Router) | No |
 | **api** | `apps/api` | Hono server – tRPC, Better Auth, webhooks | Yes |
 
-### Web Worker
+### Site Worker
 
-The web worker is the only worker attached to a public hostname (`example.com`). It decides where each request goes:
+The site worker is the only worker attached to a public hostname (`example.com`). It decides where each request goes:
 
 - `/api/*` – forwarded to the API worker
 - The SPA paths listed in `APP_PATHS` (`/login`, `/signup`, `/members`, `/settings`) and `/_app/*` – forwarded to the app worker
-- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if signed in, marketing site if not)
-- Everything else – served from the web worker's own static assets (marketing pages)
+- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if present, marketing site if not)
+- Everything else – served from the site worker's own static assets (marketing pages)
 
 ```ts
-// apps/web/worker.ts (simplified)
+// apps/site/worker.ts (simplified)
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
 // Exact path plus descendants – never a bare prefix, which would send
@@ -75,7 +75,7 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 
 A static asset worker with `not_found_handling: "single-page-application"` – any path that doesn't match a file returns `index.html`, enabling client-side routing via TanStack Router.
 
-The app worker has no custom worker script. It is accessed only through service bindings from the web worker.
+The app worker has no custom worker script. It is accessed only through service bindings from the site worker.
 
 ### API Worker
 
@@ -88,14 +88,14 @@ Primary endpoints:
 | `/api/auth/*` | Better Auth (login, signup, sessions, OAuth callbacks) |
 | `/api/trpc/*` | tRPC procedures (batching enabled)                     |
 | `/api`        | API info (name, version, endpoint list)                |
-| `/health`     | Health check                                           |
+| `/api/health` | Health check                                           |
 
 ## Service Bindings
 
 Service bindings let workers call each other directly over Cloudflare's internal network – no HTTP round-trip through the public internet.
 
 ```jsonc
-// apps/web/wrangler.jsonc
+// apps/site/wrangler.jsonc
 "services": [
   { "binding": "APP_SERVICE", "service": "example-app" },
   { "binding": "API_SERVICE", "service": "example-api" }
@@ -104,7 +104,7 @@ Service bindings let workers call each other directly over Cloudflare's internal
 
 ::: warning
 
-Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. Forgetting this causes staging workers to bind to production services.
+Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. An environment without them still deploys, with only a warning, but the site worker can then reach neither the app nor the API.
 
 :::
 
@@ -116,11 +116,11 @@ The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudfl
 
 ## Auth Hint Cookie
 
-The `/` route serves two different experiences – a marketing page for visitors and the app dashboard for signed-in users. The web worker needs a fast signal to choose without owning auth logic.
+The `/` route serves two different experiences – a marketing page for visitors and the app dashboard for signed-in users. The site worker needs a fast signal to choose without owning auth logic.
 
-**How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The web worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
+**How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The site worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
 
-This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the app worker validates the real session.
+This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the app validates the real session.
 
 ::: info
 
@@ -135,19 +135,19 @@ See [ADR-001](/adr/001-auth-hint-cookie) for the full decision record and [Sessi
 | Environment | Runtime | Domain | Database | Command |
 | --- | --- | --- | --- | --- |
 | Development | Vite/Astro/Bun | `localhost:5173` | `DATABASE_URL` | `bun dev` |
-| Staging | `*-staging` | `staging.example.com` | Staging | `wrangler deploy --env staging` |
-| Production | `*` (no suffix) | `example.com` | Production | `wrangler deploy --env=""` |
+| Staging | `*-staging` | `staging.example.com` | Staging | `bun deploy:staging` |
+| Production | `*` (no suffix) | `example.com` | Production | `bun deploy:production` |
 
 Staging and production each have their own database, Hyperdrive binding and service bindings. In local development, the API connects straight to Postgres, and Vite proxies API requests to the Bun server.
 
 ## Build Order
 
-The API server imports the compiled email package, so that workspace must build first. The web and app builds are independent. `bun run build` lets Bun order the email → API dependency while running independent work as soon as it is ready.
+There is none: `packages/*` export TypeScript source, so each app's bundler compiles what it imports and the apps build independently. See [ADR-008](/adr/008-workspace-layout).
 
 ## Key Invariants
 
-- The **API worker is the sole authority** for authentication and data access – the web worker never validates sessions or queries the database.
-- Only the **web worker** has public routes. App and API workers are accessed exclusively through service bindings.
+- The **API worker is the sole authority** for authentication and data access – the site worker never validates sessions or queries the database.
+- Only the **site worker** has public routes. App and API workers are accessed exclusively through service bindings.
 - **Service bindings are non-inheritable** – every Wrangler environment must declare its own bindings.
 - The auth hint cookie is a **routing optimization**, not a security mechanism.
 - The API worker is the only worker with `nodejs_compat` enabled.

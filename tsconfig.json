@@ -3,10 +3,10 @@
   "references": [
     { "path": "./apps/app" },
     { "path": "./apps/api" },
-    { "path": "./apps/email" },
-    { "path": "./apps/web" },
-    { "path": "./db" },
+    { "path": "./apps/site" },
     { "path": "./packages/core" },
+    { "path": "./packages/db" },
+    { "path": "./packages/email" },
     { "path": "./packages/ui" },
     { "path": "./packages/ws-protocol" },
     { "path": "./scripts" }

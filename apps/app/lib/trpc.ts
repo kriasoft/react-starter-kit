@@ -25,7 +25,7 @@ if (import.meta.env.DEV) {
 links.push(
   httpBatchLink({
     // Always same-origin: the vite dev server proxies /api to API_ORIGIN, and
-    // in production the web worker forwards it over a service binding.
+    // in production the site worker forwards it over a service binding.
     url: "/api/trpc",
     // Custom headers for request tracking
     headers() {

@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Schema
 
-The database schema lives in `db/schema/`, with one file per entity group. Drizzle ORM's `casing: "snake_case"` option maps camelCase TypeScript properties to snake_case database columns automatically.
+The database schema lives in `packages/db/schema/`, with one file per entity group. Drizzle ORM's `casing: "snake_case"` option maps camelCase TypeScript properties to snake_case database columns automatically.
 
 ## Conventions
 
@@ -22,7 +22,7 @@ The database schema lives in `db/schema/`, with one file per entity group. Drizz
 | passkey      | `pky`  | `passkey`      |
 | subscription | `sub`  | `subscription` |
 
-IDs are generated at the application level via `$defaultFn()` – no database sequences or UUID functions. See `db/schema/id.ts` for the implementation and [Prefixed CUID2 IDs](/specs/prefixed-ids) for design rationale.
+IDs are generated at the application level via `$defaultFn()` – no database sequences or UUID functions. See `packages/db/schema/id.ts` for the implementation and [Prefixed CUID2 IDs](/specs/prefixed-ids) for design rationale.
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
@@ -160,7 +160,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | --- | --- | --- |
 | `user` | `schema/user.ts` | User accounts – name, email, verification status, Stripe customer ID |
 | `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](/auth/sessions) |
-| `identity` | `schema/user.ts` | OAuth credentials and email/password (Better Auth's `account` table, [renamed](/auth/#identity-table-rename)) |
+| `identity` | `schema/user.ts` | OAuth credentials and email/password (Better Auth's `account` table, [renamed](/auth/#server-configuration)) |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
 
@@ -175,7 +175,7 @@ Authentication tables follow [Better Auth's schema requirements](https://www.bet
 ::: details user table – TypeScript definition
 
 ```ts
-// db/schema/user.ts
+// packages/db/schema/user.ts
 export const user = pgTable("user", {
   id: text()
     .primaryKey()
@@ -234,10 +234,10 @@ Several tables include columns beyond Better Auth's defaults:
 
 ## Adding a New Table
 
-**1. Create a schema file** in `db/schema/`:
+**1. Create a schema file** in `packages/db/schema/`:
 
 ```ts
-// db/schema/product.ts
+// packages/db/schema/product.ts
 import { relations } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { generateId } from "./id";
@@ -288,7 +288,7 @@ export const productRelations = relations(product, ({ one }) => ({
 **2. Export from the barrel file:**
 
 ```ts
-// db/schema/index.ts
+// packages/db/schema/index.ts
 export * from "./product"; // [!code ++]
 ```
 
@@ -306,7 +306,7 @@ See [Migrations](./migrations) for the full workflow.
 To add custom columns to authentication tables, update both the Drizzle schema and the Better Auth config:
 
 ```ts
-// db/schema/user.ts – add the column
+// packages/db/schema/user.ts – add the column
 export const user = pgTable("user", {
   // ... existing fields ...
   phoneNumber: text(), // [!code ++]

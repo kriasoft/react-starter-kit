@@ -12,10 +12,10 @@ import { Button, Card, Input, cn } from "@repo/ui";
 
 ## Commands
 
-```bash
-bun ui:add <component>    # Add a shadcn/ui component
-bun ui:update             # Re-fetch installed components
-```
+| Command                  | Purpose                       |
+| ------------------------ | ----------------------------- |
+| `bun ui:add <component>` | Add a shadcn/ui component     |
+| `bun ui:update`          | Re-fetch installed components |
 
 See [AGENTS.md](./AGENTS.md) for the conventions these commands assume.
 
@@ -23,7 +23,6 @@ See [AGENTS.md](./AGENTS.md) for the conventions these commands assume.
 
 ```bash
 components/       # shadcn/ui components
-hooks/            # Custom React hooks
 lib/              # Utilities (cn function)
 scripts/          # ui:add / ui:update and their postprocessing
 index.ts          # Generated barrel export

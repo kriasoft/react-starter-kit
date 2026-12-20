@@ -41,7 +41,7 @@ bun wrangler rollback --config apps/api/wrangler.jsonc \
   --message="Reverting due to auth regression"
 ```
 
-Repeat for each affected worker (`apps/app/`, `apps/web/`).
+Repeat for each affected worker (`apps/app/`, `apps/site/`).
 
 ::: warning
 

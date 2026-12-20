@@ -91,7 +91,7 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 
 | Layer | Files |
 | --- | --- |
-| Schema | `db/schema/subscription.ts`, `stripeCustomerId` on user + organization tables |
+| Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on user + organization tables |
 | Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |

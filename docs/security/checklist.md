@@ -4,11 +4,11 @@ Use this checklist when changing authentication, authorization, data access, or 
 
 ## Existing Safeguards
 
-- The browser uses one public origin. The web worker forwards API requests over a service binding, so the default deployment needs no CORS policy.
+- The browser uses one public origin. The site worker forwards API requests over a service binding, so the default deployment needs no CORS policy.
 - Better Auth validates its own requests against `APP_ORIGIN`; sessions use HTTP-only cookies.
 - `protectedProcedure` rejects requests without both a session and user.
 - Hyperdrive's query cache is [turned off](/database/#connection-architecture), so session, membership, and billing checks read current rows.
-- API responses pass through Hono's `secureHeaders()` middleware. Static web assets have a CSP and other headers in `apps/web/public/_headers`.
+- API responses pass through Hono's `secureHeaders()` middleware. Static web assets have a CSP and other headers in `apps/site/public/_headers`.
 - Wrangler requires `BETTER_AUTH_SECRET` and `RESEND_API_KEY` before a deployed API version is accepted. Optional integrations validate complete credential sets at their feature boundary.
 - CI runs formatting, linting, type checking, tests, builds, and Terraform validation. Application deployment remains disabled in the starter kit until credentials are configured.
 
@@ -47,14 +47,14 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 - [ ] Set Google credentials together, Stripe's four required values together, and leave unused optional integrations unset.
 - [ ] Confirm `APP_ORIGIN`, Google callback URLs, Stripe webhook URLs, and service-binding targets all use the intended environment.
 - [ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`. `db:push` already refuses a non-local database, so treat reaching for `ALLOW_REMOTE_DB_PUSH=1` as the exception it is.
-- [ ] Give Hyperdrive a [least-privilege database role](/database/#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `db/scripts/grant-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
-- [ ] Publish the legal pages your product needs. `BaseTemplate.tsx` already links `/privacy` and `/unsubscribe` from every email footer; neither exists in the starter. The auth form ships no terms notice for the same reason – add one once the documents are real.
+- [ ] Give Hyperdrive a [least-privilege database role](/database/#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `packages/db/scripts/create-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
+- [ ] Publish the legal pages your product needs. `email-layout.tsx` already links `/privacy` and `/unsubscribe` from every email footer; neither exists in the starter. The auth form ships no terms notice for the same reason – add one once the documents are real.
 
 ### Edge controls
 
 - [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script and Google Fonts need explicit handling.
 - [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints. No in-process map can enforce a global limit across Worker isolates; use a WAF rule or a Rate Limiting binding.
-- [ ] Verify headers on deployed web, app, and API responses rather than only in local builds.
+- [ ] Verify headers on deployed site, app, and API responses rather than only in local builds.
 - [ ] Keep preview URLs disabled unless their authentication, service bindings, and data isolation have been reviewed.
 
 ### Repository and operations

@@ -1,9 +1,9 @@
 {
-  "extends": "../packages/typescript-config/node.jsonc",
+  "extends": "@repo/typescript-config/bun.json",
   "compilerOptions": {
     "composite": true,
     "noEmit": true,
     "tsBuildInfoFile": "../.cache/tsconfig/scripts.tsbuildinfo"
   },
-  "include": ["**/*.ts", "**/*.js"]
+  "include": ["**/*.ts"]
 }

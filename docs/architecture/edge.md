@@ -8,18 +8,18 @@ Each worker has its own `wrangler.jsonc` in its workspace directory:
 
 | Worker | Config | `nodejs_compat` | Static assets | Service bindings |
 | --- | --- | :-: | :-: | :-: |
-| web | `apps/web/wrangler.jsonc` | No | Marketing pages | APP_SERVICE, API_SERVICE |
+| site | `apps/site/wrangler.jsonc` | No | Marketing pages | APP_SERVICE, API_SERVICE |
 | app | `apps/app/wrangler.jsonc` | No | SPA bundle | – |
 | api | `apps/api/wrangler.jsonc` | Yes | – | – |
 
-The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `pg`, `crypto`). The web and app workers don't need it – they only serve static assets and proxy requests.
+The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `pg`, `crypto`). The site and app workers don't need it – they only serve static assets and proxy requests.
 
 ## Service Bindings
 
 Service bindings are **non-inheritable** in Wrangler – the top-level declaration only applies to production. Each environment must redeclare its bindings with the correct worker names.
 
 ```jsonc
-// apps/web/wrangler.jsonc
+// apps/site/wrangler.jsonc
 {
   // Production (top-level)
   "services": [
@@ -40,10 +40,10 @@ Service bindings are **non-inheritable** in Wrangler – the top-level declarati
 
 Worker naming convention: `<project>-<worker>-<env>`. Production omits the environment suffix.
 
-| Environment | Web | App | API |
+| Environment | Site | App | API |
 | --- | --- | --- | --- |
-| Production | `example-web` | `example-app` | `example-api` |
-| Staging | `example-web-staging` | `example-app-staging` | `example-api-staging` |
+| Production | `example-site` | `example-app` | `example-api` |
+| Staging | `example-site-staging` | `example-app-staging` | `example-api-staging` |
 
 ## Hyperdrive
 
@@ -58,20 +58,20 @@ Each ID points to that environment's database. See [Production Database](/deploy
 
 ## Static Assets
 
-### Web Worker
+### Site Worker
 
-The web worker serves marketing pages from `apps/web/dist/`. The `run_worker_first` setting forces specific paths through the worker script before falling back to static assets:
+The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_first` setting forces specific paths through the worker script before falling back to static assets:
 
 ```jsonc
-// apps/web/wrangler.jsonc
+// apps/site/wrangler.jsonc
 "assets": {
   "directory": "./dist",
   "binding": "ASSETS",
-  "run_worker_first": ["/"]
+  "run_worker_first": ["/", "/api", "/api/*"]
 }
 ```
 
-This is required for the `/` route where the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. All other paths either match explicit worker routes (`/api/*`, `/login*`) or fall through to static assets.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs and forwards the paths in `APP_PATHS` to the app.
 
 ### App Worker
 
@@ -89,10 +89,10 @@ The app worker is a pure static asset worker with SPA fallback – no custom wor
 
 ## Auth Hint Cookie Routing
 
-The web worker's `/` route uses the auth hint cookie to choose between two upstream workers:
+The site worker's `/` route uses the auth hint cookie to choose between the app worker and its own marketing page:
 
 ```ts
-// apps/web/worker.ts
+// apps/site/worker.ts
 app.on(["GET", "HEAD"], "/", async (c) => {
   const hasAuthHint =
     getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
@@ -151,15 +151,9 @@ Applying it outputs `hyperdrive_id`, which you paste into the matching environme
 | Service | Runtime | Port   | Notes                                      |
 | ------- | ------- | ------ | ------------------------------------------ |
 | app     | Vite    | `5173` | Main development entry point               |
-| web     | Astro   | `4321` | Marketing site                             |
+| site    | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
 These are the defaults; you can [change them](/getting-started/environment-variables#application) in `.env.local`.
 
 The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
-
-::: tip
-
-Email templates must be built before starting the API dev server. `bun dev` handles this: the API's `predev` script builds them.
-
-:::

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "module": "ESNext",
+    // No `paths` for `@repo/*`: each workspace declares what it imports, and the
+    // target's package.json "exports" decides what is public. An alias would
+    // resolve an undeclared dependency, or a private file, without complaint.
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    // Not implied by `strict`.
+    "noImplicitOverride": true,
+    "skipLibCheck": true
+  }
+}

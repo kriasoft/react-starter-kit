@@ -1,13 +1,13 @@
 # Add a Database Table
 
-This recipe walks through adding a new database table, from schema definition to querying it in the API.
+This recipe walks through adding a new database table, from schema definition to seed data.
 
 ## 1. Define the schema
 
-Create a file in `db/schema/` with your table definition:
+Create a file in `packages/db/schema/` with your table definition:
 
 ```ts
-// db/schema/project.ts
+// packages/db/schema/project.ts
 import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { generateId } from "./id";
@@ -57,43 +57,38 @@ Key conventions:
 ## 2. Export from the barrel file
 
 ```ts
-// db/schema/index.ts
+// packages/db/schema/index.ts
 export * from "./project"; // [!code ++]
 ```
 
 ## 3. Generate and apply the migration
 
-```bash
-bun db:generate    # Creates a new SQL migration file in db/migrations/
-bun db:migrate     # Applies it to your local database
-```
-
-Review the generated SQL in `db/migrations/` before applying to staging or production.
+`bun db:generate` writes a SQL migration to `packages/db/migrations/`. Review it, then apply it to your local database with `bun db:migrate`.
 
 ## 4. Add seed data (optional)
 
 Create a seed function:
 
 ```ts
-// db/seeds/projects.ts
+// packages/db/seeds/projects.ts
 import type { Database } from "../index";
 import { project } from "../schema";
 
 export async function seedProjects(db: Database) {
+  // Create an organization at /members, then copy its ID from `bun db:studio`
+  const organizationId = "org_...";
+  // Fixed IDs, so that a second run conflicts instead of adding copies
   const projects = [
-    { name: "Acme Dashboard", organizationId: "org_..." },
-    { name: "Mobile App", organizationId: "org_..." },
+    { id: "prj_acmedashboard001", name: "Acme Dashboard", organizationId },
+    { id: "prj_mobileapp0000001", name: "Mobile App", organizationId },
   ];
 
-  for (const p of projects) {
-    await db.insert(project).values(p).onConflictDoNothing();
-  }
-
+  await db.insert(project).values(projects).onConflictDoNothing();
   console.log(`Seeded ${projects.length} projects`);
 }
 ```
 
-Call it from `db/scripts/seed.ts`:
+Call it from `packages/db/scripts/seed.ts`:
 
 ```ts
 import { seedProjects } from "../seeds/projects";
@@ -101,35 +96,9 @@ import { seedProjects } from "../seeds/projects";
 await seedProjects(db);
 ```
 
-## 5. Query in a tRPC procedure
+## 5. Query it from the API
 
-```ts
-// apps/api/routers/project.ts
-import { TRPCError } from "@trpc/server";
-import { protectedProcedure, router } from "../lib/trpc.js";
-
-export const projectRouter = router({
-  list: protectedProcedure.query(async ({ ctx }) => {
-    const organizationId = ctx.session.activeOrganizationId;
-    if (!organizationId) {
-      throw new TRPCError({ code: "PRECONDITION_FAILED" });
-    }
-
-    const membership = await ctx.db.query.member.findFirst({
-      where: (m, { and, eq }) =>
-        and(eq(m.userId, ctx.user.id), eq(m.organizationId, organizationId)),
-    });
-    if (!membership) throw new TRPCError({ code: "FORBIDDEN" });
-
-    return ctx.db.query.project.findMany({
-      where: (p, { eq }) => eq(p.organizationId, organizationId),
-      orderBy: (p, { desc }) => desc(p.createdAt),
-    });
-  }),
-});
-```
-
-See [Add a tRPC Procedure](/recipes/new-procedure) for the full frontend wiring.
+[Add a tRPC Procedure](./new-procedure.md) continues with this table: it lists and creates projects, checks organization membership, and calls both from the frontend.
 
 ## Reference
 
