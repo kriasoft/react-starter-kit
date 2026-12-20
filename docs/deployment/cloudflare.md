@@ -43,7 +43,7 @@ Service bindings are non-inheritable in Wrangler – each named environment must
 
 ::: warning
 
-Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for named environments. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
+Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for a named environment that doesn't set its own. A deploy replaces any worker in the account with the same name, so never repeat one. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
 
 :::
 

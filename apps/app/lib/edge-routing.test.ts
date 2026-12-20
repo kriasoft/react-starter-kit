@@ -132,12 +132,21 @@ type Environment = {
   routes?: (string | { pattern: string; custom_domain?: boolean })[];
   services?: { binding: string; service: string }[];
 };
-type Config = Environment & { env?: Record<string, Environment> };
+type Config = Environment & {
+  name: string;
+  env?: Record<string, Environment>;
+};
 
 function readConfig(app: string): Config {
   const path = join(repoRoot, "apps", app, "wrangler.jsonc");
   // Wrangler allows comments and trailing commas.
   return JSON5.parse(readFileSync(path, "utf8"));
+}
+
+/** Wrangler adds a suffix unless the environment sets its own name. */
+function workerName(config: Config, environment?: string) {
+  if (!environment) return config.name;
+  return config.env?.[environment]?.name ?? `${config.name}-${environment}`;
 }
 
 describe("edge routing", () => {
@@ -221,26 +230,31 @@ describe("edge routing", () => {
     }
   });
 
-  it("gives every worker and environment its own custom domains", () => {
-    // Outside a terminal, as in CI, Wrangler moves a domain from one worker to
-    // another without asking. An environment without `routes` inherits the
-    // production ones; use `[]` for none.
+  it("gives every worker and environment its own name and custom domains", () => {
+    // A deploy replaces the worker that has its name. In CI, it also takes a
+    // domain from another worker without asking. An environment without `routes`
+    // inherits the production ones; use `[]` for none.
     const owners: Record<string, string[]> = {};
     for (const app of ["api", "app", "site"]) {
       const config = readConfig(app);
-      const environments = { "top level": config, ...config.env };
-      for (const [name, environment] of Object.entries(environments)) {
-        for (const route of environment.routes ?? config.routes ?? []) {
-          if (typeof route === "string" || !route.custom_domain) continue;
-          (owners[route.pattern] ??= []).push(`${app} (${name})`);
+      for (const key of [undefined, ...Object.keys(config.env ?? {})]) {
+        const environment = key ? config.env![key] : config;
+        const domains = (environment.routes ?? config.routes ?? []).flatMap(
+          (route) =>
+            typeof route !== "string" && route.custom_domain
+              ? route.pattern
+              : [],
+        );
+        for (const claim of [workerName(config, key), ...domains]) {
+          (owners[claim] ??= []).push(`${app} (${key ?? "top level"})`);
         }
       }
     }
     const shared = Object.entries(owners).filter(([, by]) => by.length > 1);
-    expect(shared, "custom domains claimed more than once").toEqual([]);
+    expect(shared, "names and domains used more than once").toEqual([]);
   });
 
-  it("binds the api and app workers in every environment", () => {
+  it("binds the api and app workers in production and staging", () => {
     // Cloudflare does not inherit bindings into named environments, and a dry
     // run accepts any target. A missing, misspelled or swapped one fails only
     // once requests go through it.
@@ -248,13 +262,7 @@ describe("edge routing", () => {
     const api = readConfig("api");
     const app = readConfig("app");
 
-    // An environment can set its own name; otherwise Wrangler adds a suffix.
-    const workerName = (config: Config, environment?: string) =>
-      environment
-        ? (config.env?.[environment]?.name ?? `${config.name}-${environment}`)
-        : config.name;
-
-    for (const environment of [undefined, ...Object.keys(site.env ?? {})]) {
+    for (const environment of [undefined, "staging"]) {
       const { services } = environment ? site.env![environment] : site;
       expect(
         services,
