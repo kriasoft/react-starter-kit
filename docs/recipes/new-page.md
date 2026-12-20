@@ -123,7 +123,7 @@ apps/app/routes/(auth)/invite.tsx
 
 Pages outside `(app)/` skip the auth guard and don't render the app shell layout. They still need their path in `APP_PATHS`.
 
-Marketing pages are a different thing: `/`, `/about`, `/features` and `/pricing` are Astro pages in `apps/site/pages/`, served by the site worker. Adding an app route with one of those names shadows the marketing page, so pick a path the marketing site doesn't own.
+For a marketing page, add an Astro page to `apps/site/pages/` instead.
 
 ## Reference
 

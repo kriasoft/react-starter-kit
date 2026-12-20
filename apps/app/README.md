@@ -6,10 +6,10 @@ Single-page application built with React 19, TanStack Router, Jotai, shadcn/ui, 
 
 ## Development
 
-```bash
-bun app:dev       # Start dev server (http://localhost:5173)
-bun app:build     # Build for production
-```
+| Command         | Purpose                                    |
+| --------------- | ------------------------------------------ |
+| `bun app:dev`   | Start dev server (<http://localhost:5173>) |
+| `bun app:build` | Build for production                       |
 
 ## Structure
 

@@ -74,27 +74,32 @@ See [Environment Variables](/getting-started/environment-variables) for the comp
 
 ## Secrets
 
-Secrets are set per worker via the Wrangler CLI. For the API worker:
+Secrets are set per worker via the Wrangler CLI. `--env=""` selects production; for staging, use `--env staging` instead. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
 
 ```bash
-# Generate a secret for Better Auth
-bunx auth@latest secret
-
-# Required. --env="" selects production; for staging, use --env staging instead.
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
+```
 
-# Google sign-in – optional, but set both or neither
+Google sign-in is optional, but set both or neither:
+
+```bash
 bun wrangler secret put GOOGLE_CLIENT_ID --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put GOOGLE_CLIENT_SECRET --config apps/api/wrangler.jsonc --env=""
+```
 
-# Billing – optional, but set all four or none
+Billing is optional, but set all four or none:
+
+```bash
 bun wrangler secret put STRIPE_SECRET_KEY --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put STRIPE_STARTER_PRICE_ID --config apps/api/wrangler.jsonc --env=""
 bun wrangler secret put STRIPE_PRO_PRICE_ID --config apps/api/wrangler.jsonc --env=""
+```
 
-# Annual Pro plan – optional
+If you also offer an annual Pro plan:
+
+```bash
 bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env=""
 ```
 

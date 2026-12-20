@@ -39,24 +39,23 @@ Staging and production each have their own Wrangler configuration, Hyperdrive bi
 4. **Run migrations** – apply the schema to your production database. See [Production Database](/deployment/production-database)
 5. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
 
-Steps 3 to 5 are what an automated release does; push to `main` or dispatch a production run and [CI/CD](/deployment/ci-cd) handles them. To do it by hand:
+Steps 3 to 5 are what an automated release does; push to `main` or dispatch a production run and [CI/CD](/deployment/ci-cd) handles them. To do it by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
 
 ```bash
-# Preflight – nothing here changes production
 bun run build
 
 bun wrangler deploy --config apps/api/wrangler.jsonc --env="" --dry-run
 bun wrangler deploy --config apps/app/wrangler.jsonc --env="" --dry-run
 bun wrangler deploy --config apps/site/wrangler.jsonc --env="" --dry-run
 
-# `--dry-run` never authenticates, so confirm the account separately
 bun wrangler whoami
 ```
 
 Stop unless every command succeeded and `whoami` lists the production account. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; set it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
 
+The next command is the point of no return:
+
 ```bash
-# Point of no return
 bun db:migrate:production && bun deploy:production --skip-build
 ```
 

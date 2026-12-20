@@ -93,8 +93,9 @@ Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
-bun db:seed  # optional sample data
 ```
+
+Optionally, add sample data with `bun db:seed`.
 
 If the database is hosted, it must already exist: setup migrates it but never creates it.
 
@@ -116,12 +117,12 @@ If a port is taken, `bun dev` stops with an error. [Change the port](./environme
 
 You can also start services individually:
 
-```bash
-bun app:dev     # React app only
-bun api:dev     # API server only
-bun site:dev    # Marketing site only
-bun email:dev   # Email template preview at http://localhost:3001
-```
+| Command         | Purpose                                           |
+| --------------- | ------------------------------------------------- |
+| `bun app:dev`   | React app only                                    |
+| `bun api:dev`   | API server only                                   |
+| `bun site:dev`  | Marketing site only                               |
+| `bun email:dev` | Email template preview at `http://localhost:3001` |
 
 ## Sign In
 
@@ -149,14 +150,14 @@ With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code
 
 ## Development Commands
 
-```bash
-bun dev          # Start all services concurrently
-bun run test --run  # Run tests once (drop --run to watch)
-bun lint         # Oxlint
-bun run format:check # Oxfmt (bun run format writes)
-bun typecheck    # TypeScript type checking (tsc --build)
-bun run build    # Production build for all deployable workspaces
-```
+| Command | Purpose |
+| --- | --- |
+| `bun dev` | Start all services concurrently |
+| `bun run test --run` | Run tests once (drop `--run` to watch) |
+| `bun lint` | Lint with Oxlint |
+| `bun run format:check` | Check formatting with Oxfmt (`bun run format` writes) |
+| `bun typecheck` | TypeScript type checking (`tsc --build`) |
+| `bun run build` | Production build for all deployable workspaces |
 
 ::: info
 

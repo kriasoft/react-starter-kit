@@ -46,7 +46,7 @@ const tables = Object.entries(getAuthTables(options)).map(([key, table]) => [
         name,
         {
           type: field.type,
-          required: field.required || false,
+          required: field.required ?? true,
           unique: field.unique || false,
           // Whether Better Auth queries this column often enough to want an
           // index of its own. Composite indexes come from `indexes` above.

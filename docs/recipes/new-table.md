@@ -63,12 +63,7 @@ export * from "./project"; // [!code ++]
 
 ## 3. Generate and apply the migration
 
-```bash
-bun db:generate    # Creates a new SQL migration file in packages/db/migrations/
-bun db:migrate     # Applies it to your local database
-```
-
-Review the generated SQL in `packages/db/migrations/` before applying to staging or production.
+`bun db:generate` writes a SQL migration to `packages/db/migrations/`. Review it, then apply it to your local database with `bun db:migrate`.
 
 ## 4. Add seed data (optional)
 

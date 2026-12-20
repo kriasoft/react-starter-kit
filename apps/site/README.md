@@ -6,10 +6,10 @@ Marketing pages built with Astro, served by a Hono worker that forwards app and 
 
 ## Development
 
-```bash
-bun site:dev       # Start dev server (http://localhost:4321)
-bun site:build     # Build for production
-```
+| Command          | Purpose                                    |
+| ---------------- | ------------------------------------------ |
+| `bun site:dev`   | Start dev server (<http://localhost:4321>) |
+| `bun site:build` | Build for production                       |
 
 The `dev` script sets `ASTRO_DEV_BACKGROUND=0` because Astro otherwise moves to the background when an AI agent starts it, and keeps running after `bun dev` stops.
 

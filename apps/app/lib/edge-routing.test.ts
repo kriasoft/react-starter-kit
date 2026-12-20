@@ -141,9 +141,9 @@ describe("edge routing", () => {
     expect(forwardedPaths()).toContain("_app");
   });
 
-  it("defines no app route that shadows a marketing page", () => {
-    // Such a route is unwinnable: listed in APP_PATHS it hides the marketing
-    // page, left out it 404s on direct load. Rename the route instead.
+  it("defines no app route that a marketing page shadows", () => {
+    // Static files are served before the site worker runs, so on direct load the
+    // marketing page wins even over APP_PATHS. Rename the route instead.
     const collisions = topLevelRoutes().filter((r) => MARKETING_OWNED.has(r));
 
     expect(

@@ -39,21 +39,18 @@ Before starting work on a significant change, open an issue to discuss your prop
 3. Start the development server:
 
    ```bash
-   bun dev                # Start all apps (site + api + app)
-
-   # Or individually:
-   bun site:dev            # Marketing site
-   bun app:dev            # Main application
-   bun api:dev            # API server
+   bun dev
    ```
+
+   This starts all three apps. To start one, use `bun app:dev`, `bun api:dev` or `bun site:dev`.
 
 4. Verify your setup:
 
    ```bash
-   bun run test --run     # Run tests (Vitest)
-   bun lint               # Oxlint
-   bun run format:check   # Oxfmt
-   bun typecheck          # TypeScript
+   bun run test --run
+   bun lint
+   bun run format:check
+   bun typecheck
    ```
 
 ### Project Structure
@@ -64,13 +61,10 @@ See [`AGENTS.md`](../AGENTS.md) for the full monorepo layout, tech stack, and av
 
 This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/0000_init.sql` rather than adding to it. Plain `bun db:generate` would append `0001_*` against the existing snapshot, so:
 
-```bash
-# from packages/db/migrations/meta/_journal.json, note the entry's `when` value,
-# then set "entries" to []
-rm packages/db/migrations/0000_init.sql packages/db/migrations/meta/0000_snapshot.json
-bun db:generate --name init
-# restore the original `when` so the entry keeps its identity
-```
+1. In `packages/db/migrations/meta/_journal.json`, note the `when` value of the entry, then set `"entries"` to `[]`.
+2. Delete `packages/db/migrations/0000_init.sql` and `packages/db/migrations/meta/0000_snapshot.json`.
+3. Run `bun db:generate --name init`.
+4. Restore the original `when`, so the entry keeps its identity.
 
 `meta/0000_snapshot.json` must keep top-level `"version": "7"`. At `"1"` drizzle-kit reports `data is malformed`, writes nothing, and `bun db:check` exits non-zero — a silent no-op that is easy to miss. The journal entry's own `version` is not read.
 

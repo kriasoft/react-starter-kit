@@ -37,15 +37,15 @@ import "@testing-library/jest-dom/vitest";
 
 From the repository root:
 
-```bash
-bun run test                       # All projects, watch mode
-bun run test --run                 # Single run (no watch)
-bun run test --project @repo/api   # API tests only
-bun run test --project @repo/app   # Frontend tests only
-bun run test --project @repo/db    # Schema tests only
-bun run test billing               # Filter by filename
-bun run coverage                   # Coverage report (single run)
-```
+| Command                            | Purpose                      |
+| ---------------------------------- | ---------------------------- |
+| `bun run test`                     | All projects, watch mode     |
+| `bun run test --run`               | Single run (no watch)        |
+| `bun run test --project @repo/api` | API tests only               |
+| `bun run test --project @repo/app` | Frontend tests only          |
+| `bun run test --project @repo/db`  | Schema tests only            |
+| `bun run test billing`             | Filter by filename           |
+| `bun run coverage`                 | Coverage report (single run) |
 
 Coverage uses the [V8 provider](https://vitest.dev/guide/coverage), printing a table and writing HTML to gitignored `coverage/`. The totals count every source file matched by `coverage.include`, not only the ones a test imported, so an untested module pulls the number down instead of disappearing from it.
 

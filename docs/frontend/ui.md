@@ -17,12 +17,12 @@ A component belongs in `packages/ui` only if it would still make sense in a diff
 
 ## Adding Components
 
-```bash
-bun ui:add button              # Add a single component
-bun ui:add dialog card select  # Add several at once
-bun ui:update                  # Re-fetch installed components from the registry
-bun ui:update button card      # Re-fetch selected components
-```
+| Command | Purpose |
+| --- | --- |
+| `bun ui:add button` | Add a single component |
+| `bun ui:add dialog card select` | Add several at once |
+| `bun ui:update` | Re-fetch installed components from the registry |
+| `bun ui:update button card` | Re-fetch selected components |
 
 Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the CLI directly, pointing it at the workspace so it picks up the right `components.json`:
 

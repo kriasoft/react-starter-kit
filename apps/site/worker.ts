@@ -42,8 +42,8 @@ const app = new Hono<{ Bindings: Env }>();
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
 // Match each exact path and its slash-delimited children. A bare `/${path}*`
-// also matches shared prefixes such as `/members-only`; the app worker's SPA
-// fallback would then shadow a marketing page at that path.
+// also matches shared prefixes such as `/members-only`, which would get the app's
+// SPA fallback instead of a 404.
 for (const path of APP_PATHS) {
   app.all(`/${path}`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
   app.all(`/${path}/*`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));

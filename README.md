@@ -86,8 +86,9 @@ Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
-bun db:seed  # optional sample data
 ```
+
+Optionally, add sample data with `bun db:seed`.
 
 Put real credentials in `.env.local` too. It is git-ignored and overrides `.env`, which is committed and holds only shared defaults.
 
@@ -96,14 +97,10 @@ To browse the data, run `bun db:studio` in another terminal. See the [database g
 ### 3. Start Development
 
 ```bash
-# Launch all apps in development mode (site, api, and app)
 bun dev
-
-# Or, start specific apps individually
-bun site:dev  # Marketing site
-bun app:dev  # Main application
-bun api:dev  # API server
 ```
+
+This starts all three apps. To start one, use `bun app:dev`, `bun api:dev` or `bun site:dev`.
 
 | App            | URL                     |
 | -------------- | ----------------------- |
