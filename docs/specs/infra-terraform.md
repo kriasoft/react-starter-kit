@@ -2,7 +2,7 @@
 
 ## Scope
 
-Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-002](/adr/002-terraform-wrangler-boundary) for the decision.
+Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-0002](/adr/0002-terraform-wrangler-boundary) for the decision.
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |
@@ -64,7 +64,7 @@ Three failures are rejected at plan time rather than surfacing later as connecti
 
 ## State
 
-HCP Terraform, via a `cloud` block – state, locking and version history in one place, with no bucket to provision first. See [ADR-003](/adr/003-hcp-terraform-state).
+HCP Terraform, via a `cloud` block – state, locking and version history in one place, with no bucket to provision first. See [ADR-0003](/adr/0003-hcp-terraform-state).
 
 Each root pins its own `cloud` block – `hostname`, organization and `workspaces { name = "example-<env>" }`. Adopters replace the organization and workspace placeholders during setup. One directory therefore selects both the resource names and the state.
 
@@ -72,7 +72,7 @@ Pinning the name rather than supplying `TF_WORKSPACE` is what makes the binding 
 
 Terraform is invoked through two package scripts, `infra:staging` and `infra:production`, which are shorthand for `terraform -chdir=infra/envs/<environment>`.
 
-Each workspace must also set **Terraform Working Directory** to `envs/<env>`. Remote runs upload the configuration, and a root referencing `../../modules/cloudflare` reaches outside its own directory; Terraform uploads parent directories only when a working directory is set, to the depth of that setting. There is no `cloud` block argument for it. It is one of five settings the repository cannot declare, alongside the CLI-driven workflow, Remote execution mode, the workspace Terraform version and the variables themselves – see [ADR-003](/adr/003-hcp-terraform-state) and `infra/README.md`.
+Each workspace must also set **Terraform Working Directory** to `envs/<env>`. Remote runs upload the configuration, and a root referencing `../../modules/cloudflare` reaches outside its own directory; Terraform uploads parent directories only when a working directory is set, to the depth of that setting. There is no `cloud` block argument for it. It is one of five settings the repository cannot declare, alongside the CLI-driven workflow, Remote execution mode, the workspace Terraform version and the variables themselves – see [ADR-0003](/adr/0003-hcp-terraform-state) and `infra/README.md`.
 
 **State is credential-bearing.** Hyperdrive stores the origin password as a discrete field, so it is written to state. `sensitive = true` hides values from output; it does not encrypt them. HCP Terraform encrypts state at rest and retains every version.
 
@@ -94,7 +94,7 @@ One name, three tokens: a shared Plan token for both `-plan` environments, and o
 
 Application deploys use `staging` and `production`, so a Cloudflare token and an HCP token are never reachable from the same job.
 
-Terraform's Cloudflare and database credentials are never stored in GitHub. The separate worker-deploy workflow does hold a `CLOUDFLARE_API_TOKEN` – Cloudflare's **Edit Cloudflare Workers** template, which grants the worker, route and DNS scopes Terraform deliberately lacks.
+The infrastructure workflow never holds Terraform's Cloudflare or database credentials. The separate worker-deploy workflow has its own: a `DATABASE_URL` for migrations and a `CLOUDFLARE_API_TOKEN` – Cloudflare's **Edit Cloudflare Workers** template, which grants the worker, route and DNS scopes Terraform deliberately lacks.
 
 Setting a workspace's execution mode to **Local** stores state remotely but runs Terraform on the caller's machine; HCP then ignores workspace variables, so values come from `TF_VAR_*` or a gitignored `terraform.tfvars`.
 

@@ -29,7 +29,7 @@ my-app/
 
 ### `apps/site` – Marketing Site and Edge Router
 
-Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](/adr/001-auth-hint-cookie) to decide whether `/` shows the app or the landing page.
+Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](/adr/0001-auth-hint-cookie) to decide whether `/` shows the app or the landing page.
 
 ### `apps/app` – Frontend SPA
 
@@ -50,7 +50,7 @@ Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](h
 | `packages/ws-protocol` | WebSocket message protocol template for real-time features. |
 | `packages/typescript-config` | Shared `tsconfig.json` presets for consistent compiler settings. |
 
-Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. Add every new app or code package to `references` in the root `tsconfig.json` too, or `bun typecheck` can miss it. See [ADR-008](/adr/008-workspace-layout).
+Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. Add every new app or code package to `references` in the root `tsconfig.json` too, or `bun typecheck` can miss it. See [ADR-0008](/adr/0008-workspace-layout).
 
 ## Key Configuration Files
 

@@ -55,7 +55,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - The site worker is the only public one. It sends `/api/*` to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. The rest are marketing pages and static files.
 - It reaches the other two through service bindings, which every Wrangler environment declares itself.
 - Only the API worker has `nodejs_compat`.
-- `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/008-workspace-layout.md`.
+- `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/0008-workspace-layout.md`.
 - A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias.
 - A new workspace with TypeScript code goes in the root `tsconfig.json` references, or `bun typecheck` can miss it.
 
@@ -75,7 +75,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - Fail loudly in core logic. Do not silently swallow errors or mask incorrect state.
 - Prefer explicit, readable code over clever or compressed patterns.
 - Use precise TypeScript types. Avoid `any` and unnecessary type assertions – let the compiler enforce correctness.
-- Document non-obvious trade-offs and decisions. Explain why, not what – every word must add value.
+- Document non-obvious trade-offs and decisions. Explain why, not what – every word must add value. Record one that a contributor could undo without knowing why as an ADR, from `docs/adr/template.md`. A change that reverses or alters a recorded decision updates or deletes its ADR in the same change.
 
 ## Formatting
 

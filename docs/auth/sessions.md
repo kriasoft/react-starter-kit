@@ -237,7 +237,7 @@ const hasAuthHint =
 const upstream = hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS;
 ```
 
-This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The app worker is always the authority for session validation.
+This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The API worker is always the authority for session validation.
 
 The cookie lifecycle is managed by Better Auth hooks:
 
@@ -247,4 +247,4 @@ The cookie lifecycle is managed by Better Auth hooks:
 | Sign-out                              | Clear cookie       |
 | Session check with no valid session   | Clear stale cookie |
 
-See [ADR-001](/adr/001-auth-hint-cookie) for the design rationale.
+See [ADR-0001](/adr/0001-auth-hint-cookie) for the design rationale.

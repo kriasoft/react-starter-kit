@@ -1,5 +1,44 @@
-import { defineConfig } from "vitepress";
+import { readdirSync, readFileSync } from "node:fs";
+
+import { defineConfig, type DefaultTheme } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
+
+/**
+ * ADR sidebar entries, read from the files so no hand-kept index can fall
+ * behind. Fails the build on a misnamed file, a duplicate number, or a heading
+ * whose number disagrees with the filename – a merge can bring in all three
+ * silently. `docs:dev` reads them once, at startup.
+ */
+function adrSidebar(): DefaultTheme.SidebarItem[] {
+  const dir = new URL("../adr/", import.meta.url);
+  const ids = new Set<string>();
+
+  return readdirSync(dir)
+    .filter((file) => file.endsWith(".md") && file !== "template.md")
+    .sort()
+    .map((file) => {
+      const fail = (problem: string): never => {
+        throw new Error(`docs/adr/${file}: ${problem}`);
+      };
+      const id = /^(\d{4})-[a-z0-9-]+\.md$/.exec(file)?.[1];
+      if (!id) return fail("name it NNNN-short-topic.md");
+      if (ids.has(id)) return fail(`ADR-${id} is taken`);
+      ids.add(id);
+
+      const text = readFileSync(new URL(file, dir), "utf8");
+      const title = new RegExp(`^# ADR-${id} +(\\S.*)`).exec(text)?.[1];
+      if (!title) return fail(`start with "# ADR-${id} <the decision>"`);
+
+      // VitePress renders the label as HTML: escape it, and drop code marks.
+      return {
+        text: title
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll("`", ""),
+        link: `/adr/${file.slice(0, -3)}`,
+      };
+    });
+}
 
 /**
  * VitePress configuration.
@@ -8,6 +47,9 @@ import llmstxt from "vitepress-plugin-llms";
 export default defineConfig({
   title: "React Starter Kit",
   description: "Production-ready monorepo for building fast web apps",
+
+  // A scaffold to copy, not a page.
+  srcExclude: ["adr/template.md"],
 
   markdown: {
     config(md) {
@@ -105,6 +147,11 @@ export default defineConfig({
           { text: "Overview", link: "/architecture/" },
           { text: "Edge", link: "/architecture/edge" },
         ],
+      },
+      {
+        text: "Architecture Decisions",
+        collapsed: true,
+        items: adrSidebar(),
       },
       {
         text: "Frontend",

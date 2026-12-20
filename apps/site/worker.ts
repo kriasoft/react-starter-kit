@@ -2,10 +2,10 @@
  * Edge router: serves the marketing site, forwards the rest.
  *
  * Routes "/" based on the auth-hint cookie:
- * - Set to "1": proxy to app (session validated there)
+ * - Set to "1": proxy to app (the SPA checks the session with the API)
  * - Otherwise: serve marketing site
  *
- * See docs/adr/001-auth-hint-cookie.md
+ * See docs/adr/0001-auth-hint-cookie.md
  */
 
 import { Hono } from "hono";
@@ -50,7 +50,7 @@ for (const path of APP_PATHS) {
 }
 
 // Home page: route based on the auth-hint cookie
-// __Host-auth (HTTPS) or auth (HTTP dev) – see docs/adr/001-auth-hint-cookie.md
+// __Host-auth (HTTPS) or auth (HTTP dev) – see docs/adr/0001-auth-hint-cookie.md
 app.on(["GET", "HEAD"], "/", async (c) => {
   const hasAuthHint =
     getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";

@@ -33,7 +33,7 @@ Staging and production each have their own Wrangler configuration, Hyperdrive bi
 
 ## Deployment Checklist
 
-1. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations. Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-002](/adr/002-terraform-wrangler-boundary))
+1. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations. Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-0002](/adr/0002-terraform-wrangler-boundary))
 2. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](/deployment/cloudflare) for the full list
 3. **Build and verify** – build the apps, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
 4. **Run migrations** – apply the schema to your production database. See [Production Database](/deployment/production-database)

@@ -47,7 +47,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 │   ├── ws-protocol/        WebSocket message template, not used by the apps
 │   └── typescript-config/  Shared tsconfig.json presets
 ├── infra/                  Terraform (Hyperdrive, optional R2 storage)
-├── docs/                   VitePress documentation
+├── docs/                   VitePress documentation and architecture decision records
 └── scripts/                Repository scripts, such as the deploy
 ```
 
@@ -55,9 +55,11 @@ Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the AP
 
 ## Prerequisites
 
-- [Bun](https://bun.sh/) v1.4+ (replaces Node.js and npm)
+- [Bun](https://bun.sh/) v1.4+ (replaces npm)
 - [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
+
+Node.js is optional; if installed, it must be 22.23.4 or newer. Only `bun run coverage` requires it.
 
 Recommended: [VS Code](https://code.visualstudio.com/) with our [extensions](.vscode/extensions.json), and [React Developer Tools](https://chromewebstore.google.com/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi).
 
