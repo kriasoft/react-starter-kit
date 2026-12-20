@@ -52,7 +52,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - API worker has `nodejs_compat` enabled; site and app workers do NOT.
 - Site worker routes: `/api/*` → API worker, app routes → App worker, static → assets.
 - Service bindings connect workers internally (no public cross-worker URLs).
-- `apps/*` are deployed; `packages/*` are imported, export TypeScript source and have no build step. A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not add a `tsconfig` path alias. See `docs/adr/008-workspace-layout.md`.
+- `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import types from another app, as `apps/app` does from `@repo/api`. A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias. See `docs/adr/008-workspace-layout.md`.
 - Per-workspace conventions live in subdirectory `AGENTS.md` files: `apps/api/`, `apps/app/`, `packages/db/`, `infra/`, `packages/ui/`.
 
 ## Agent Tooling

@@ -17,7 +17,7 @@
   "scripts": {
     "add": "bun scripts/add.ts",
     "update": "bun scripts/update.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --build"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

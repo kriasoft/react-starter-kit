@@ -120,7 +120,7 @@ bun deploy:production
 bun deploy:staging --skip-build
 ```
 
-`scripts/deploy.ts` builds, checks each `dist/` exists, then deploys `api` → `app` → `site`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
+`scripts/deploy.ts` builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
 
 The per-worker scripts stay for the cases the release path does not cover – redeploying one worker after a config change, or a dry run:
 

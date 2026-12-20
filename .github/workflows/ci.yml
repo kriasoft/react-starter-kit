@@ -109,16 +109,12 @@ jobs:
       # Wrangler bundles it, and the packages it imports, from source.
       #
       # Checked on every run, uploaded only on runs that can deploy, so a pull
-      # request fails here rather than at the next release. Hence looking for a
-      # file rather than the directory: an empty `dist` uploads nothing, and
-      # `if-no-files-found` would only catch it on a deploying run.
+      # request fails here rather than at the next release. `deploy.yml` repeats
+      # the check on the downloaded artifact.
       - name: Verify build output
         run: |
-          for dir in apps/site/dist apps/app/dist; do
-            if [[ -z "$(find "$dir" -type f -print -quit 2>/dev/null)" ]]; then
-              echo "::error::$dir holds no files – the deploy artifact would be empty."
-              exit 1
-            fi
+          for file in apps/{site,app}/dist/index.html; do
+            test -s "$file" || { echo "::error::$file is missing or empty"; exit 1; }
           done
 
       # Must stay a superset of both deploy jobs' conditions, or a release

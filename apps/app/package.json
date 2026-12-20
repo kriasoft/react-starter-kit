@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "bun --bun vitest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --build",
     "deploy": "wrangler deploy --env-file ../../.env --env-file ../../.env.local",
     "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
   },

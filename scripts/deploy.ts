@@ -12,7 +12,6 @@
  * separate deliberate act – `bun db:migrate:staging`.
  */
 
-import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const USAGE =
@@ -60,12 +59,14 @@ if (!skipBuild) {
 // Wrangler resolves `./dist` relative to each `wrangler.jsonc` and uploads an
 // empty asset directory without complaint, so a missing build surfaces as a
 // blank site rather than a failed deploy.
-for (const artifact of ["apps/app/dist", "apps/site/dist"]) {
-  try {
-    await access(resolve(repoRoot, artifact));
-  } catch {
+for (const artifact of [
+  "apps/app/dist/index.html",
+  "apps/site/dist/index.html",
+]) {
+  // Bun reports a missing file as size 0.
+  if (Bun.file(resolve(repoRoot, artifact)).size === 0) {
     console.error(
-      `Missing ${artifact}; build first, or omit --skip-build to build automatically.`,
+      `Missing or empty ${artifact}; build first, or omit --skip-build to build automatically.`,
     );
     process.exit(1);
   }

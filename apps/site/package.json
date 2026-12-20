@@ -10,7 +10,7 @@
     "dev": "ASTRO_DEV_BACKGROUND=0 astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "typecheck": "tsc --noEmit --runExternalCode",
+    "typecheck": "tsc --build --runExternalCode",
     "deploy": "wrangler deploy --env-file ../../.env --env-file ../../.env.local",
     "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
   },

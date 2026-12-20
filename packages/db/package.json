@@ -26,7 +26,7 @@
     "check": "bun --bun drizzle-kit check",
     "drop": "bun --bun drizzle-kit drop",
     "test": "bun --bun vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --build"
   },
   "dependencies": {
     "@paralleldrive/cuid2": "^3.3.0",

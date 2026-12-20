@@ -45,7 +45,7 @@ steps:
   - run: bun --filter @repo/app build
   - run: bun docs:build # dead links, and errors VitePress only logs
 
-  # Fails the run if a deployable directory is missing or empty
+  # Fails the run if a deployable `dist/index.html` is missing or empty
   - name: Verify build output
   # Only on runs that can deploy
   - uses: actions/upload-artifact@... # v7.0.2

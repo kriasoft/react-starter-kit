@@ -12,10 +12,10 @@
 
 ## Decision
 
-- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported, `db` and `email` included. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
+- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported, `db` and `email` included. An app may expose types to another app: `apps/app` imports `AppRouter` from `@repo/api`. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
 - The site worker is named `<project>-site`, and its local origin is `SITE_ORIGIN`.
-- Packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; `tsc --build` emits declarations for project references only.
-- A workspace declares every `@repo/*` it imports, and `exports` is the whole public surface. No `tsconfig` aliases one workspace from another. Presets are `.json` so they can be extended by package name.
+- Code packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; project references emit declarations for type checking only.
+- A workspace declares every `@repo/*` it imports, and `exports` is the public surface. Both cover `@repo/*` specifiers only; a relative import into another workspace bypasses them, so do not write one. No `tsconfig` aliases one workspace from another. Presets are `.json` so they can be extended by package name.
 - A script belongs to the workspace whose code it imports. `generate-auth-schema.ts` reads the API's auth config, so it lives in `apps/api/scripts/`, where it is typechecked.
 
 ## Alternatives (brief)
@@ -27,7 +27,8 @@
 ## Impact
 
 - Positive: the directory answers "is this deployed?", and a fresh clone can start, test or deploy an app without building a package first.
-- Negative/Risks: a project deployed as `<project>-web` should keep that name in `apps/site/wrangler.jsonc`. Renaming creates a second worker, and the custom domain has to move to it. A `WEB_ORIGIN` override in `.env.local` has to be renamed.
+- Negative/Risks: a project deployed as `<project>-web` should keep that `name` in `apps/site/wrangler.jsonc`. With a new name, the next deploy creates a second worker, and the custom domain has to move to it.
+- Upgrading: rename a `WEB_ORIGIN` override in `.env.local`. Existing dumps stay in `db/backups/`, still ignored; new ones go to `packages/db/backups/`. `@repo/db/schema` and `@repo/email/templates/*` are gone; import from the package root. So is `@repo/api/auth`, of which the root exports only `createAuth`.
 
 ## Links
 

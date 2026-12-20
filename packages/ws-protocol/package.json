@@ -9,7 +9,7 @@
     "./router": "./router.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --build",
     "example": "bun run example.ts"
   },
   "dependencies": {

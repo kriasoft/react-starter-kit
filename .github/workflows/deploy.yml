@@ -66,8 +66,8 @@ jobs:
       # `dist` should fail before the point of no return, not after it.
       - name: Verify build artifacts
         run: |
-          test -d apps/site/dist
-          test -d apps/app/dist
+          test -s apps/site/dist/index.html
+          test -s apps/app/dist/index.html
 
       # Everything checkable before the first mutation, checked here: the
       # migration below is the point of no return, and a missing credential or a
