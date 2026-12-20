@@ -16,7 +16,7 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 Deployment is **off until you turn it on**. Both deploy jobs require the `DEPLOY_ENABLED` repository variable to be `true`, so a fresh clone runs pure CI – no runner time spent on a release that cannot succeed, and no deployment records implying one happened. See [Enabling Deployments](#enabling-deployments).
 
-A production run builds `main` as of the dispatch and releases that. Two consequences worth being precise about: it is not a promotion of the build staging is running – nothing carries a release identity between runs – and if the deploy waits behind an approval, it still ships the commit that was dispatched and tested, not wherever `main` has moved to since.
+A production run builds `main` as of the dispatch and releases that. It is not a promotion of the build staging is running – nothing carries a release identity between runs. If the deploy waits for an approval, it still ships the commit that was dispatched and tested, even if `main` has moved on.
 
 ## Build Job
 
@@ -25,8 +25,8 @@ The build job runs for every trigger:
 ```yaml
 # .github/workflows/ci.yml – build job (simplified)
 steps:
-  - uses: actions/checkout@... # v7.0.1
-  - uses: oven-sh/setup-bun@... # v2.2.0
+  - uses: actions/checkout@...
+  - uses: oven-sh/setup-bun@...
   - run: bun install --frozen-lockfile
 
   # Formatting and linting run for every trigger
@@ -34,7 +34,7 @@ steps:
   - run: bun lint
 
   # Terraform fmt + validate for both roots, without credentials or state
-  - uses: hashicorp/setup-terraform@... # v4.0.1
+  - uses: hashicorp/setup-terraform@...
   - run: bun infra:check
 
   # Build and test
@@ -48,10 +48,10 @@ steps:
   # Fails the run if a deployable `dist/index.html` is missing or empty
   - name: Verify frontend assets
   # Only on runs that can deploy
-  - uses: actions/upload-artifact@... # v7.0.2
+  - uses: actions/upload-artifact@...
 ```
 
-The artifact carries what the deploy job consumes, which is not the same as everything the build produces: `apps/site/dist` and `apps/app/dist`. `apps/api` deploys from source – Wrangler bundles `worker.ts` and the packages it imports – so it contributes no `dist`. The API's own `bun api:build` output targets the container image instead, so CI runs it as a compile check without shipping it.
+The artifact carries only what the deploy job needs: `apps/site/dist` and `apps/app/dist`. Wrangler bundles `apps/api` from source. `bun api:build` targets the container image, so CI runs it only as a compile check.
 
 Verifying and uploading are separate on purpose. When deployment is enabled, the upload runs only on deploy-capable runs – a push to `main` or a production dispatch – while the artifact contract itself is checked on every run, so a pull request that breaks it fails there rather than at the next release.
 
@@ -244,7 +244,7 @@ Environments and reviewers have different availability:
 | Private, Pro or Team | Yes | No |
 | Private, eligible Enterprise | Yes | Yes |
 
-The two rows below "Public" fail in different ways, so they need different answers:
+Private repositories without reviewers fail in one of two ways:
 
 **Private on Pro or Team.** Everything here works except the pause. The gate silently does not exist rather than failing loudly – a production deploy runs immediately, and an infrastructure dispatch with **apply** on plans and then applies without stopping. Verify under **Settings → Environments → production** before treating it as real, then get the effect by hand:
 
@@ -287,7 +287,7 @@ Both jobs are restricted to `main` – by a first-step check in the workflow and
 Every action is pinned to a commit SHA with the version in a trailing comment:
 
 ```yaml
-- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+- uses: actions/checkout@<commit-sha> # vX.Y.Z
 ```
 
 A tag is mutable – its owner can move it to new code – so a commit SHA is the only reference that means the same thing tomorrow. That matters most in exactly these workflows, which hold deployment credentials.

@@ -17,7 +17,6 @@ export function OTPEmail({
   appUrl,
   expiresInMinutes = 5,
 }: OTPEmailProps) {
-  // [CONTENT_MAPPING] Maps type enum to user-facing labels and descriptions
   const typeLabels = {
     "sign-in": "Sign In",
     "email-verification": "Email Verification",

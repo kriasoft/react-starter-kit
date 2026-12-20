@@ -3,8 +3,7 @@
   "compilerOptions": {
     "composite": true,
     "emitDeclarationOnly": true,
-    "outDir": "./dist",
-    "types": ["bun", "node"]
+    "outDir": "./dist"
   },
   "include": [
     "schema/**/*.ts",

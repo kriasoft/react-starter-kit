@@ -18,7 +18,7 @@
 
 - Every foreign key column gets an index: `{table}_{column}_idx`. All foreign keys use `onDelete: "cascade"`.
 - Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)`, `identity(providerId, accountId)`.
-- Better Auth keys an identity on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column back – see the note on `identity` in `schema/user.ts`.
+- Better Auth keys an identity on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `identity` in `schema/user.ts`.
 - The `invitation` unique is a starter limitation: Better Auth creates a new row for a later invitation, so remove the constraint before supporting re-invites after acceptance, rejection, or cancellation.
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design).
 
@@ -37,7 +37,7 @@
 
 - Commands target development unless `DATABASE_ENV` is `staging` or `production`. Only the `:staging` and `:production` scripts set it; `ENVIRONMENT` is the API's runtime mode and has no effect here.
 - `migrate` first runs `scripts/ensure-database.ts`, which creates a missing database only if it is local. The `:staging` and `:production` variants skip it.
-- `migrate`, `studio` and `export` have `:staging` / `:production` variants; `seed` stops at `:staging`; `generate` and `push` have none.
-- **`push` is enforced local, not merely documented as local.** `scripts/guard-push.ts` resolves the same `DATABASE_URL` the command would use and refuses a non-local host; `ALLOW_REMOTE_DB_PUSH=1` is the deliberate way past it. Reshaping in place is an unreviewed migration that can drop a column and its data.
-- `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. It is documentation-and-tooling only – nothing in the repo runs it.
+- `migrate`, `studio` and `dump` have `:staging` / `:production` variants; `seed` stops at `:staging`; `generate` and `push` have none.
+- **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.
+- `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. Run it by hand; nothing in the repo does.
 - Development loads `.env.local` → `.env`, first value wins, and an exported value beats both, except that a non-local `DATABASE_URL` is refused unless it matches the files. The local API uses the same order without that check. Staging and production load only `.env.{DATABASE_ENV}.local`, override exported values, and throw if it is absent.

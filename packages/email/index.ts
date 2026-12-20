@@ -1,4 +1,4 @@
-export { EmailVerification } from "./templates/email-verification.js";
-export { PasswordReset } from "./templates/password-reset.js";
+export { VerificationEmail } from "./templates/verification-email.js";
+export { PasswordResetEmail } from "./templates/password-reset-email.js";
 export { OTPEmail } from "./templates/otp-email.js";
-export { renderEmailToHtml, renderEmailToText } from "./utils/render.js";
+export { renderEmailToHtml, renderEmailToText } from "./lib/render.js";

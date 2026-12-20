@@ -4,27 +4,17 @@ Type-safe WebSocket protocol definitions using [WS-Kit](https://github.com/krias
 
 [Documentation](https://reactstarter.com/recipes/websockets)
 
-## Quick Start
-
-```bash
-bun run example       # Run example server
-```
-
 ## Usage
 
 ```typescript
-import { z, message, rpc } from "@ws-kit/zod";
-import { createRouter, withZod } from "@ws-kit/zod";
+import { Ping } from "@repo/ws-protocol/messages";
+import { createWsRouter } from "@repo/ws-protocol/router";
 
-const Ping = message("PING", { timestamp: z.number().optional() });
-const Pong = message("PONG", { timestamp: z.number() });
-
-const router = createRouter<{ userId?: string }>()
-  .plugin(withZod())
-  .on(Ping, (ctx) => {
-    ctx.send(Pong, { timestamp: Date.now() });
-  });
+const router = createWsRouter(); // server: pass to a WS-Kit adapter
+client.send(Ping); // client: the same schemas
 ```
+
+Run the demo server with `bun --filter @repo/ws-protocol example`.
 
 ## Structure
 
@@ -32,5 +22,4 @@ const router = createRouter<{ userId?: string }>()
 messages.ts   # Message schema definitions
 router.ts     # Router factory with handlers
 example.ts    # Example server
-index.ts      # Public exports
 ```

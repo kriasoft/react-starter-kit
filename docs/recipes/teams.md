@@ -118,6 +118,16 @@ export const invitation = pgTable(
 
 ## 3. Enable the teams plugin
 
+Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_PREFIX` in `packages/db/schema/id.ts`:
+
+```typescript
+const AUTH_PREFIX = {
+  // ...existing prefixes
+  team: "tea", // [!code ++]
+  teamMember: "tmb", // [!code ++]
+} as const;
+```
+
 In `apps/api/lib/auth.ts`, add the new tables to the Drizzle adapter schema and enable teams in the organization plugin:
 
 ```typescript

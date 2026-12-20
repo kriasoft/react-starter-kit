@@ -5,7 +5,6 @@
     "noEmit": true,
     "tsBuildInfoFile": "../../.cache/tsconfig/site.tsbuildinfo",
     "jsx": "react-jsx",
-    "jsxImportSource": "react",
     "types": ["astro/client", "@cloudflare/workers-types"]
   },
   "contentMappers": [

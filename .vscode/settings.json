@@ -24,7 +24,6 @@
     "**/.git": true,
     "**/.gitattributes": true,
     "**/.husky": true,
-    "**/.pnp.*": true,
     "**/node_modules": true,
     "**/bun.lock": true
   },
@@ -44,68 +43,33 @@
     ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*)[\"'`]"],
     ["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*)[\"'`]"]
   ],
-  "terminal.integrated.env.linux": {
-    "CACHE_DIR": "${workspaceFolder}/.cache"
-  },
-  "terminal.integrated.env.osx": {
-    "CACHE_DIR": "${workspaceFolder}/.cache"
-  },
-  "terminal.integrated.env.windows": {
-    "CACHE_DIR": "${workspaceFolder}\\.cache"
-  },
   "cSpell.ignoreWords": [
-    "browserslist",
     "bunx",
-    "cloudfunctions",
-    "corejs",
-    "corepack",
-    "endregion",
     "entrypoint",
-    "envalid",
-    "esmodules",
     "esnext",
-    "firestore",
-    "globby",
     "hono",
     "hyperdrive",
-    "identitytoolkit",
     "jamstack",
     "koistya",
     "konstantin",
     "kriasoft",
     "llms",
-    "localforage",
-    "miniflare",
-    "neondatabase",
-    "nodenext",
-    "notistack",
-    "oidc",
-    "openai",
     "oxfmt",
     "oxfmtrc",
     "oxlint",
     "oxlintrc",
-    "pathinfo",
-    "pino",
-    "pnpify",
     "reactstarter",
     "refetch",
-    "refetchable",
-    "relyingparty",
     "signup",
     "sourcemap",
-    "swapi",
     "tanstack",
     "tarkus",
-    "tfbackend",
     "tfstate",
     "tfvars",
     "trpc",
-    "tslib",
     "typechecking",
     "vite",
     "vitepress",
-    "vitest",
-    "webflow"
+    "vitest"
   ]
 }

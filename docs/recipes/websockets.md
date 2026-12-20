@@ -38,8 +38,8 @@ Register the message handler in `packages/ws-protocol/router.ts`:
 // packages/ws-protocol/router.ts
 import { ChatMessage } from "./messages";
 
-export function createAppRouter(): Router<AppData> {
-  const router = createRouter<AppData>()
+export function createWsRouter(): Router<ConnectionData> {
+  const router = createRouter<ConnectionData>()
     .plugin(withZod())
     // ... existing handlers
     .on(ChatMessage, (ctx) => {
@@ -117,15 +117,13 @@ A server you deploy is its own app, since `packages/` holds only what is [import
 `apps/ws/index.ts`:
 
 ```ts
-import { createAppRouter } from "@repo/ws-protocol/router";
+import { createWsRouter } from "@repo/ws-protocol/router";
 
 import { createBunHandler } from "@ws-kit/bun";
 import { memoryPubSub } from "@ws-kit/memory";
 import { withPubSub } from "@ws-kit/pubsub";
 
-const router = createAppRouter().plugin(
-  withPubSub({ adapter: memoryPubSub() }),
-);
+const router = createWsRouter().plugin(withPubSub({ adapter: memoryPubSub() }));
 
 const { fetch: handleWebSocket, websocket } = createBunHandler(router, {
   authenticate() {
@@ -155,7 +153,7 @@ For Cloudflare Workers, use `@ws-kit/cloudflare` with Durable Objects instead of
 Add `"@repo/ws-protocol": "workspace:*"` to `dependencies` in `apps/app/package.json`, run `bun install`, and add `{ "path": "../../packages/ws-protocol" }` to `references` in `apps/app/tsconfig.json`.
 
 ```ts
-import { Ping, Pong, ChatMessage } from "@repo/ws-protocol";
+import { Ping, Pong, ChatMessage } from "@repo/ws-protocol/messages";
 
 const ws = new WebSocket("ws://localhost:3000/ws");
 
@@ -189,7 +187,7 @@ bun add --filter @repo/app @ws-kit/client
 
 ```ts
 import { wsClient } from "@ws-kit/client/zod";
-import { ChatMessage, Pong } from "@repo/ws-protocol";
+import { ChatMessage, GetUser } from "@repo/ws-protocol/messages";
 
 const client = wsClient({
   url: "ws://localhost:3000/ws",
@@ -206,6 +204,13 @@ client.send(ChatMessage, {
   text: "Hello!",
   sentAt: Date.now(),
 });
+```
+
+An `rpc()` message takes its response schema and resolves with the typed reply:
+
+```ts
+const user = await client.request(GetUser, { id: "123" }, GetUser.response);
+console.log(user.payload.name);
 ```
 
 ## Reference

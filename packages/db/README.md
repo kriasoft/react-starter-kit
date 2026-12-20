@@ -11,7 +11,7 @@ packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Seed scripts (e.g., users)
-├── scripts/            # DB utilities (seed/export)
+├── scripts/            # Seed, dump, database setup
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps
@@ -41,16 +41,16 @@ bun db:seed       # Run seed scripts
 bun db:check      # Check generated migration history for conflicts
 ```
 
-`migrate`, `studio` and `export` also take `:staging` or `:production`; `seed` takes `:staging`. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing:
+`migrate`, `studio` and `dump` also take `:staging` or `:production`; `seed` takes `:staging`. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing:
 
 ```bash
 bun db:migrate:staging
 bun db:migrate:production
 bun db:studio:production
-bun db:export:production
+bun db:dump:production
 ```
 
-`generate` never touches a database, and `push` skips migration files, so it belongs to local prototyping only. `seed` stops at `:staging` because the seeds create test accounts.
+`generate` never touches a database, and `push` skips migration files, so it is for local prototyping only. `seed` stops at `:staging` because the seeds create test accounts.
 
 ## Typical Workflow
 

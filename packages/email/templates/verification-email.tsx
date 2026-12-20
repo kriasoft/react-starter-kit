@@ -2,35 +2,35 @@ import { Button, Heading, Section, Text } from "react-email";
 
 import { EmailLayout, colors } from "../components/email-layout";
 
-interface PasswordResetProps {
+interface VerificationEmailProps {
   userName?: string;
-  resetUrl: string;
+  verificationUrl: string;
   appName?: string;
   appUrl?: string;
 }
 
-export function PasswordReset({
+export function VerificationEmail({
   userName,
-  resetUrl,
+  verificationUrl,
   appName,
   appUrl,
-}: PasswordResetProps) {
-  const preview = `Reset your password for ${appName || "your account"}`;
+}: VerificationEmailProps) {
+  const preview = `Verify your email address for ${appName || "your account"}`;
 
   return (
     <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>
-      <Heading style={heading}>Reset your password</Heading>
+      <Heading style={heading}>Verify your email address</Heading>
 
       <Text style={paragraph}>Hi{userName ? ` ${userName}` : ""},</Text>
 
       <Text style={paragraph}>
-        We received a request to reset your password. Click the button below to
-        choose a new password.
+        Thanks for signing up! Please click the button below to verify your
+        email address and complete your account setup.
       </Text>
 
       <Section style={buttonContainer}>
-        <Button href={resetUrl} style={button}>
-          Reset Password
+        <Button href={verificationUrl} style={button}>
+          Verify Email Address
         </Button>
       </Section>
 
@@ -38,22 +38,15 @@ export function PasswordReset({
         Or copy and paste this URL into your browser:
       </Text>
 
-      <Text style={linkText}>{resetUrl}</Text>
+      <Text style={linkText}>{verificationUrl}</Text>
 
-      {/* NOTE: 1-hour expiration balances security vs user convenience */}
       <Text style={paragraph}>
-        <strong>This password reset link will expire in 1 hour</strong> for
-        security reasons.
+        This verification link will expire in 24 hours for security reasons.
       </Text>
 
       <Text style={paragraph}>
-        If you didn't request a password reset, you can safely ignore this
-        email. Your password will remain unchanged.
-      </Text>
-
-      <Text style={securityNote}>
-        <strong>Security tip:</strong> Never share this reset link with anyone.
-        Our support team will never ask for your password or login credentials.
+        If you didn't create an account with us, you can safely ignore this
+        email.
       </Text>
     </EmailLayout>
   );
@@ -78,9 +71,8 @@ const buttonContainer = {
   margin: "32px 0",
 };
 
-// Uses danger color (red) to emphasize the security-sensitive nature of password resets
 const button = {
-  backgroundColor: colors.danger,
+  backgroundColor: colors.primary,
   borderRadius: "6px",
   color: colors.white,
   fontSize: "16px",
@@ -101,15 +93,4 @@ const linkText = {
   backgroundColor: "#f8f9fa",
   borderRadius: "4px",
   border: "1px solid #e9ecef",
-};
-
-const securityNote = {
-  fontSize: "14px",
-  lineHeight: "20px",
-  color: "#6c757d",
-  margin: "24px 0 0",
-  padding: "16px",
-  backgroundColor: colors.warning,
-  borderRadius: "4px",
-  border: `1px solid ${colors.warningBorder}`,
 };

@@ -9,7 +9,7 @@ packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated SQL migrations
 ├── seeds/              # Seed data scripts
-├── scripts/            # Utilities (seed runner, export)
+├── scripts/            # Seed, dump, database setup
 ├── drizzle.config.ts   # Drizzle Kit configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── index.ts            # Re-exports schema, DatabaseSchema and Database types
@@ -69,15 +69,15 @@ The app connection string is what Hyperdrive gets – see [Production Database](
 
 Run from the repo root. Some take a `:staging` or `:production` suffix to target another environment – see [Environment Targeting](#environment-targeting) for which, and why the rest do not.
 
-| Command           | Description                                           |
-| ----------------- | ----------------------------------------------------- |
-| `bun db:generate` | Generate migration SQL from schema changes            |
-| `bun db:migrate`  | Apply migrations; create a local database if needed   |
-| `bun db:push`     | Push schema directly (skips migration files)          |
-| `bun db:studio`   | Open Drizzle Studio browser UI                        |
-| `bun db:seed`     | Run seed scripts                                      |
-| `bun db:check`    | Check generated migration history for conflicts       |
-| `bun db:export`   | Export database via pg_dump to `packages/db/backups/` |
+| Command           | Description                                          |
+| ----------------- | ---------------------------------------------------- |
+| `bun db:generate` | Generate migration SQL from schema changes           |
+| `bun db:migrate`  | Apply migrations; create a local database if needed  |
+| `bun db:push`     | Push schema directly (skips migration files)         |
+| `bun db:studio`   | Open Drizzle Studio browser UI                       |
+| `bun db:seed`     | Run seed scripts                                     |
+| `bun db:check`    | Check generated migration history for conflicts      |
+| `bun db:dump`     | Dump database with pg_dump to `packages/db/backups/` |
 
 ## Environment Targeting
 
@@ -102,20 +102,18 @@ Not every command has `:staging` and `:production` variants, by design:
 
 | Command | Remote variants | Why |
 | --- | --- | --- |
-| `db:migrate`, `db:studio`, `db:export` | Yes | Applying migrations, inspecting and backing up are real remote operations |
+| `db:migrate`, `db:studio`, `db:dump` | Yes | Applying migrations, inspecting and backing up are real remote operations |
 | `db:seed` | `:staging` only | Seeds create test accounts – they have no business in production |
 | `db:generate` | No | Reads the schema and existing migrations; it never connects to a database |
 | `db:push` | No | Syncs schema without a migration file – prototyping only, never deployed |
 
 The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` connection string.
 
-`db:push` is enforced local, not merely documented as local. `packages/db/scripts/guard-push.ts` resolves the same `DATABASE_URL` the command would use and refuses any host outside loopback, because `push` infers a schema change and applies it in place – against a database holding real rows that is a migration nobody reviewed, and it will drop a column, and its data, to make the shapes agree. The committed `.env` points at `localhost`, but the moment `.env.local` carries a hosted branch the dangerous thing becomes the easy thing.
+`db:push` refuses a non-local `DATABASE_URL`, even one set in `.env.local` (`packages/db/scripts/guard-push.ts`). It applies inferred changes in place, with no migration to review, and can drop a column and its data. For a remote database that is disposable, override the check:
 
 ```bash
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
 ```
-
-That is the deliberate way past it, for a remote database that is set in `.env.local` and genuinely disposable. Reaching for it by habit means it has stopped being a control.
 
 There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string.
 
@@ -123,7 +121,7 @@ See [Environment Variables](/getting-started/environment-variables) for full det
 
 ## Importing Schemas
 
-The `@repo/db` package exports two entry points:
+The `@repo/db` package exports the schema, and a test database:
 
 ```ts
 import { schema, session, user } from "@repo/db"; // full schema, or individual tables

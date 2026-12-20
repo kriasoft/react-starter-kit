@@ -12,8 +12,7 @@
 
 ## Decision
 
-- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported, `db` and `email` included. An app may import only types from another app, as `apps/app` does `AppRouter` from `@repo/api`; shared runtime code goes in a package. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
-- The site worker is named `<project>-site`, and its local origin is `SITE_ORIGIN`.
+- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported. An app may import only types from another app, as `apps/app` does `AppRouter` from `@repo/api`; shared runtime code goes in a package. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
 - Code packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; project references emit declarations for type checking only.
 - A workspace declares every `@repo/*` it imports, and `exports` is the public surface. Both cover `@repo/*` specifiers only; a relative import into another workspace bypasses them, so do not write one. No `tsconfig` aliases one workspace from another.
 - A script belongs to the workspace whose code it imports. `print-auth-schema.ts` reads the API's auth config, so it lives in `apps/api/scripts/`, where it is typechecked.

@@ -13,18 +13,18 @@ The root config defines the projects:
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "db"],
+    projects: ["apps/api", "apps/app", "packages/db"],
   },
 });
 ```
 
-`apps/api` and `db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`:
+`apps/api` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`:
 
-| Project    | Environment    | Setup file        |
-| ---------- | -------------- | ----------------- |
-| `apps/api` | Node (default) | –                 |
-| `db`       | Node (default) | –                 |
-| `apps/app` | `happy-dom`    | `vitest.setup.ts` |
+| Project       | Environment    | Setup file        |
+| ------------- | -------------- | ----------------- |
+| `apps/api`    | Node (default) | –                 |
+| `packages/db` | Node (default) | –                 |
+| `apps/app`    | `happy-dom`    | `vitest.setup.ts` |
 
 The app setup file registers [jest-dom](https://github.com/testing-library/jest-dom) matchers like `toBeInTheDocument()`:
 
@@ -55,7 +55,7 @@ Use `bun run test`, not `bun test`. The latter invokes Bun's test runner instead
 
 The script itself is `bun --bun vitest` – still Vitest, with `--bun` only choosing the faster runtime to run it on. `bun run coverage` is the exception and runs on Node, because merging v8 coverage for this suite overflows Bun's stack.
 
-Only the root, `apps/api`, `apps/app` and `db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
+Only the root, `apps/api`, `apps/app` and `packages/db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
 
 :::
 

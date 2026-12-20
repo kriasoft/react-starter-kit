@@ -89,7 +89,7 @@ The app worker is a pure static asset worker with SPA fallback – no custom wor
 
 ## Auth Hint Cookie Routing
 
-The site worker's `/` route uses the auth hint cookie to choose between two upstream workers:
+The site worker's `/` route uses the auth hint cookie to choose between the app worker and its own marketing page:
 
 ```ts
 // apps/site/worker.ts

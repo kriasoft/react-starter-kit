@@ -7,29 +7,29 @@ Transactional emails are built with [React Email](https://react.email/) and deli
 ```bash
 packages/email/
 ├── components/
-│   └── email-layout.tsx       # Shared header, footer, and styling
+│   └── email-layout.tsx         # Shared header, footer, and styling
 ├── templates/
-│   ├── otp-email.tsx          # OTP codes (sign-in, verification, password reset, email change)
-│   ├── email-verification.tsx # Link-based email verification
-│   └── password-reset.tsx     # Link-based password reset
-├── emails/                    # Preview files for dev server (sample data)
-├── utils/
-│   └── render.ts              # renderEmailToHtml() / renderEmailToText()
-├── index.ts                   # Public exports
+│   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
+│   ├── verification-email.tsx   # Link-based email verification
+│   └── password-reset-email.tsx # Link-based password reset
+├── emails/                      # Preview files for dev server (sample data)
+├── lib/
+│   └── render.ts                # renderEmailToHtml() / renderEmailToText()
+├── index.ts                     # Public exports
 └── package.json
 ```
 
 ## Templates
 
-Three templates ship out of the box, all wrapped in `EmailLayout` for consistent branding:
+Every template is wrapped in `EmailLayout`, which holds the branding. Replace its placeholder logo with a hosted PNG: Gmail blocks SVG images and data URIs.
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
 | `OTPEmail` | [Email & OTP](/auth/email-otp) auth flow | `emailOTP` plugin callback |
-| `EmailVerification` | Link-based email verification | `sendVerificationEmail()` |
-| `PasswordReset` | Password reset flow | `sendPasswordReset()` |
+| `VerificationEmail` | Link-based email verification | `sendVerificationEmail()` |
+| `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordReset` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
 ## Development
 
@@ -70,9 +70,9 @@ Available sender functions:
 
 | Function | Purpose |
 | --- | --- |
-| `sendOTP()` | OTP codes for all auth flows |
+| `sendOTPEmail()` | OTP codes for all auth flows |
 | `sendVerificationEmail()` | Link-based email verification |
-| `sendPasswordReset()` | Password reset links |
+| `sendPasswordResetEmail()` | Password reset links |
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
 ::: warning
@@ -83,7 +83,7 @@ Available sender functions:
 
 ### Development Shortcut
 
-In development, `sendOTP()` also prints the code to the terminal for convenience:
+In development, `sendOTPEmail()` also prints the code to the terminal:
 
 ```txt
 OTP code for user@example.com: 482901
@@ -96,11 +96,11 @@ The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fa
 1. Create the template in `packages/email/templates/`:
 
 ```tsx
-// packages/email/templates/invitation.tsx
+// packages/email/templates/invitation-email.tsx
 import { Button, Heading, Text } from "react-email";
 import { EmailLayout } from "../components/email-layout";
 
-interface InvitationProps {
+interface InvitationEmailProps {
   inviterName: string;
   orgName: string;
   acceptUrl: string;
@@ -108,13 +108,13 @@ interface InvitationProps {
   appUrl?: string;
 }
 
-export function Invitation({
+export function InvitationEmail({
   inviterName,
   orgName,
   acceptUrl,
   appName,
   appUrl,
-}: InvitationProps) {
+}: InvitationEmailProps) {
   return (
     <EmailLayout
       preview={`${inviterName} invited you to ${orgName}`}
@@ -138,7 +138,7 @@ export function Invitation({
 2. Export it from `packages/email/index.ts`:
 
 ```ts
-export { Invitation } from "./templates/invitation.js";
+export { InvitationEmail } from "./templates/invitation-email.js";
 ```
 
 3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
@@ -162,6 +162,6 @@ Set both in `.env.local` for development. In deployed environments, store `RESEN
 | ---------------- | --------------------------------------------- |
 | Templates        | `packages/email/templates/*.tsx`              |
 | Shared layout    | `packages/email/components/email-layout.tsx`  |
-| Rendering        | `packages/email/utils/render.ts`              |
+| Rendering        | `packages/email/lib/render.ts`                |
 | Sending          | `apps/api/lib/email.ts`                       |
 | Auth integration | `emailOTP` callback in `apps/api/lib/auth.ts` |

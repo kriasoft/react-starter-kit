@@ -14,7 +14,11 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
 
-import { sendOTP, sendPasswordReset, sendVerificationEmail } from "./email";
+import {
+  sendOTPEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "./email";
 import type { Env } from "./env";
 import { canManageOrgBilling, planLimits } from "./plans";
 
@@ -23,10 +27,6 @@ import { canManageOrgBilling, planLimits } from "./plans";
 // __Host- prefix requires Secure; use plain name in HTTP dev
 const AUTH_HINT_VALUE = "1";
 
-/**
- * Environment variables required for authentication configuration.
- * Extracted from the main Env type for better type safety and documentation.
- */
 export type AuthEnv = Pick<
   Env,
   | "ENVIRONMENT"
@@ -220,7 +220,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
-        await sendPasswordReset(env, { user, url });
+        await sendPasswordResetEmail(env, { user, url });
       },
     },
 
@@ -251,7 +251,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       }),
       emailOTP({
         async sendVerificationOTP({ email, otp, type }) {
-          await sendOTP(env, { email, otp, type });
+          await sendOTPEmail(env, { email, otp, type });
         },
         otpLength: 6,
         expiresIn: 300, // 5 minutes

@@ -10,9 +10,6 @@ export default defineConfig({
   // The edge worker serves marketing, app, and API routes on one public origin.
   site: env.APP_ORIGIN,
   srcDir: ".",
-  publicDir: "./public",
-  outDir: "./dist",
-  output: "static",
   integrations: [react()],
   // Without a port in the origin, the default applies.
   server: { port: Number(new URL(env.SITE_ORIGIN).port) || undefined },

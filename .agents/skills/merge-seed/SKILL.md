@@ -51,15 +51,17 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
 - **Migrations** — a migration that may have run is immutable. Never resolve changes to one in place: if upstream modified it, escalate; otherwise keep local migration history and express incoming schema changes as new migrations.
 - **ADRs** — local numbering is stable; renumber a colliding incoming ADR and fix its links.
-- **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path.
+- **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 
 Don't bring in upstream features that conflict with documented product scope.
 
 ## Verify
 
 ```bash
-bun install --frozen-lockfile && bun typecheck && bun lint && bun run test -- --run && bun run build
+bun install --frozen-lockfile && bun run format:check && bun lint && bun typecheck && bun run test -- --run && bun run build
 ```
+
+Also run `bun docs:build` when docs changed, and `bun infra:check` when `infra/` did.
 
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 

@@ -35,9 +35,11 @@ import type { Database } from "../index";
 import { product } from "../schema";
 
 export async function seedProducts(db: Database) {
+  // Use the IDs of an existing organization and user
+  const owner = { organizationId: "org_...", createdBy: "usr_..." };
   const data = [
-    { name: "Starter Plan Guide", price: 0, organizationId: "org_..." },
-    { name: "Pro Onboarding Kit", price: 4900, organizationId: "org_..." },
+    { name: "Starter Plan Guide", price: 0, ...owner },
+    { name: "Pro Onboarding Kit", price: 4900, ...owner },
   ];
 
   await db.insert(product).values(data).onConflictDoNothing();

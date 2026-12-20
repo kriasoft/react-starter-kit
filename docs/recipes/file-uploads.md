@@ -379,6 +379,7 @@ Add a Hono route that reads from R2 via the binding. Uploads are **private by de
 ```ts
 // apps/api/routes/uploads.ts
 import { Hono } from "hono";
+import type { AuthSession } from "../lib/auth.js";
 import type { HonoEnv } from "../lib/context.js";
 
 const uploads = new Hono<HonoEnv>();
@@ -393,7 +394,8 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
 
   // Scope the read to the caller. 404 rather than 403 – a 403 would confirm
   // the key exists to someone who only guessed it.
-  const ownerId = session.session.activeOrganizationId ?? session.user.id;
+  const { activeOrganizationId }: AuthSession = session.session;
+  const ownerId = activeOrganizationId ?? session.user.id;
   const key = c.req.param("key");
   if (!key.startsWith(`${ownerId}/`)) {
     return c.notFound();

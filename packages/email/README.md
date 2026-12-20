@@ -6,9 +6,9 @@ Transactional email templates built with React Email.
 
 ## Templates
 
-- **EmailVerification** - Email verification with verification link
-- **PasswordReset** - Password reset with secure reset link
-- **OTPEmail** - One-time password codes for sign-in, verification, or password reset
+- **OTPEmail** – codes for sign-in, email verification, password reset and email change
+- **VerificationEmail** – link to verify an email address
+- **PasswordResetEmail** – link to reset a password
 
 ## Development
 
@@ -20,14 +20,14 @@ bun email:dev
 bun email:export
 ```
 
-The development server will be available at <http://localhost:3001>
+The preview server runs at <http://localhost:3001>.
 
 ## Usage
 
 ```typescript
-import { EmailVerification, renderEmailToHtml } from "@repo/email";
+import { VerificationEmail, renderEmailToHtml } from "@repo/email";
 
-const element = EmailVerification({
+const element = VerificationEmail({
   userName: "John Doe",
   verificationUrl: "https://example.com/verify?token=abc123",
   appName: "My App",
@@ -42,6 +42,6 @@ const html = await renderEmailToHtml(element);
 ```bash
 templates/        # React Email component templates
 components/       # Shared components (EmailLayout)
-utils/            # Rendering utilities
+lib/              # Rendering utilities
 emails/           # Preview files for development server
 ```

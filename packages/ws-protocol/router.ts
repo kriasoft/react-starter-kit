@@ -1,68 +1,20 @@
-/**
- * WebSocket router factory for the application.
- *
- * Uses @ws-kit/zod for type-safe message routing with Zod validation.
- * Supports middleware, lifecycle hooks, and pub/sub patterns.
- *
- * @example
- * ```ts
- * import { createBunHandler } from "@ws-kit/bun";
- * import { createAppRouter } from "@repo/ws-protocol/router";
- *
- * const router = createAppRouter();
- * const { fetch, websocket } = createBunHandler(router);
- *
- * Bun.serve({
- *   port: 3000,
- *   fetch(req, server) {
- *     if (new URL(req.url).pathname === "/ws") {
- *       return fetch(req, server);
- *     }
- *     return new Response("WebSocket server");
- *   },
- *   websocket,
- * });
- * ```
- */
-
 import { createRouter, withZod, type Router } from "@ws-kit/zod";
 
 import { Ping, Pong, Echo, GetUser } from "./messages";
 
-/**
- * Connection data stored per WebSocket connection.
- */
-export interface AppData extends Record<string, unknown> {
+/** Stored per connection, as `ctx.data`. */
+export interface ConnectionData extends Record<string, unknown> {
   connectedAt?: number;
   userId?: string;
 }
 
 /**
- * Creates the application WebSocket router with message handlers.
- *
- * The router is configured with:
- * - Zod validation plugin for type-safe payload validation
- * - Ping/Pong handlers for connection health checks
- * - Echo handler for testing
- * - GetUser RPC handler as an example
- *
- * @example
- * ```ts
- * const router = createAppRouter();
- *
- * // Add custom handlers
- * router.on(CustomMessage, (ctx) => {
- *   // Handle custom message
- * });
- * ```
+ * The application's message handlers. Runtime-neutral: the server adds its own
+ * adapter and plugins, such as pub/sub. See `example.ts`.
  */
-export function createAppRouter(): Router<AppData> {
-  const router = createRouter<AppData>()
+export function createWsRouter(): Router<ConnectionData> {
+  const router = createRouter<ConnectionData>()
     .plugin(withZod())
-
-    // =========================================================================
-    // Lifecycle Hooks
-    // =========================================================================
 
     .onOpen((ctx) => {
       ctx.assignData({ connectedAt: Date.now() });
@@ -81,10 +33,6 @@ export function createAppRouter(): Router<AppData> {
       console.error("[WS] Error:", error);
     })
 
-    // =========================================================================
-    // Message Handlers
-    // =========================================================================
-
     .on(Ping, (ctx) => {
       ctx.send(Pong, { timestamp: Date.now() });
     })
@@ -93,17 +41,8 @@ export function createAppRouter(): Router<AppData> {
       ctx.send(Echo, { text: ctx.payload.text });
     })
 
-    // =========================================================================
-    // RPC Handlers
-    // =========================================================================
-
     .rpc(GetUser, async (ctx) => {
-      // Example: fetch user from database
-      // const user = await db.query.users.findFirst({
-      //   where: eq(users.id, ctx.payload.id),
-      // });
-
-      // Mock response for demonstration
+      // Mock response; query the database here.
       ctx.reply({
         id: ctx.payload.id,
         name: `User ${ctx.payload.id}`,
@@ -113,6 +52,3 @@ export function createAppRouter(): Router<AppData> {
 
   return router;
 }
-
-// Re-export for convenience
-export { createRouter, withZod } from "@ws-kit/zod";

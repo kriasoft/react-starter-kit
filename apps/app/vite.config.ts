@@ -54,20 +54,11 @@ export default defineProject(({ mode }) => {
       },
     },
 
-    resolve: {
-      conditions: ["module", "browser", "development|production"],
-      // Native replacement for vite-tsconfig-paths (Vite 8+).
-      tsconfigPaths: true,
-    },
-
     plugins: [
       tailwindcss(),
       tanstackRouter({
         routesDirectory: "./routes",
         generatedRouteTree: "./lib/routeTree.gen.ts",
-        routeFileIgnorePrefix: "-",
-        quoteStyle: "single",
-        semicolons: false,
         autoCodeSplitting: true,
       }),
       // Oxc-based; Vite 8 recommends it over plugin-react-swc when no SWC
