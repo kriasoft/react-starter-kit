@@ -12,7 +12,7 @@
       "#*": ["./*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "**/*.json", "./global.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", "**/*.json"],
   "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
   "references": [{ "path": "../api" }, { "path": "../../packages/ui" }]
 }

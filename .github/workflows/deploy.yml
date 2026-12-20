@@ -152,14 +152,12 @@ jobs:
           bun run "db:migrate:${DEPLOY_ENV}"
 
       # Order matters: a service binding resolves its target by name at deploy
-      # time, so `api` and `app` must exist before `site` binds to them. `site`
-      # also holds the only public route, so flipping it last moves user traffic
-      # after the workers behind it are new.
+      # time, so `api` and `app` must exist before `site` binds to them.
       #
-      # That narrows the skew but cannot remove it, and does nothing for the
-      # browser – every user still running the SPA they loaded an hour ago keeps
-      # calling the new API. So API responses evolve like the schema: add the
-      # field, ship the clients that read it, drop the old shape later.
+      # It is not a traffic switch. The running `site` reaches the new API as
+      # soon as it deploys, and so does every browser still on the SPA it loaded
+      # an hour ago. So API responses evolve like the schema: add the field, ship
+      # the clients that read it, drop the old shape later.
       - name: Deploy workers
         env:
           # Set explicitly: a token with access to more than one account cannot

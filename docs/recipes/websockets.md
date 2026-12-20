@@ -104,7 +104,7 @@ A server you deploy is its own app, since `packages/` holds only what is [import
 
 ```json
 {
-  "extends": "@repo/typescript-config/node.json",
+  "extends": "@repo/typescript-config/bun.json",
   "compilerOptions": {
     "noEmit": true,
     "tsBuildInfoFile": "../../.cache/tsconfig/ws.tsbuildinfo"

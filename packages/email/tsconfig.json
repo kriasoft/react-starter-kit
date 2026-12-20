@@ -2,12 +2,8 @@
   "extends": "@repo/typescript-config/react.json",
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
-    "declarationMap": true,
     "emitDeclarationOnly": true,
-    "outDir": "./dist",
-    "rootDir": "./"
+    "outDir": "./dist"
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["dist", "node_modules", ".react-email"]
+  "include": ["**/*.ts", "**/*.tsx"]
 }

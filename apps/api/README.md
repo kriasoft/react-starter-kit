@@ -2,14 +2,13 @@
 
 Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs on Cloudflare Workers.
 
-[Documentation](https://reactstarter.com/api/) | [Auth](https://reactstarter.com/auth/) | [Database](https://reactstarter.com/database/)
+[Documentation](https://reactstarter.com/api/) | [Auth](https://reactstarter.com/auth/) | [Database](https://reactstarter.com/database/) | [Deployment](https://reactstarter.com/deployment/)
 
 ## Development
 
 ```bash
 bun api:dev       # Start dev server (http://127.0.0.1:8787)
-bun api:build     # Build for production
-bun api:deploy    # Deploy to Cloudflare Workers
+bun api:build     # Bundle for the Docker image; Wrangler bundles the worker
 ```
 
 ## Structure

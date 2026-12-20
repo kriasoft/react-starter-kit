@@ -23,7 +23,6 @@ See [AGENTS.md](./AGENTS.md) for the conventions these commands assume.
 
 ```bash
 components/       # shadcn/ui components
-hooks/            # Custom React hooks
 lib/              # Utilities (cn function)
 scripts/          # ui:add / ui:update and their postprocessing
 index.ts          # Generated barrel export

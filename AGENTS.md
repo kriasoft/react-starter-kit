@@ -38,7 +38,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 # Per-app: bun {site,app,api}:{dev,build,deploy}; test for app/api
 # Database: bun db:{push,generate,migrate,studio,seed,export}
 #   :staging / :production on migrate, studio, export; seed stops at :staging;
-#   generate is local-only, and push refuses a non-local database
+#   generate never touches a database, and push refuses a non-local one
 ```
 
 ## Verification
@@ -52,12 +52,12 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - API worker has `nodejs_compat` enabled; site and app workers do NOT.
 - Site worker routes: `/api/*` → API worker, app routes → App worker, static → assets.
 - Service bindings connect workers internally (no public cross-worker URLs).
-- `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import types from another app, as `apps/app` does from `@repo/api`. A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias. See `docs/adr/008-workspace-layout.md`.
+- `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias. See `docs/adr/008-workspace-layout.md`.
 - Per-workspace conventions live in subdirectory `AGENTS.md` files: `apps/api/`, `apps/app/`, `packages/db/`, `infra/`, `packages/ui/`.
 
 ## Agent Tooling
 
-- `AGENTS.md` files are the canonical instructions; per-tool files (`CLAUDE.md`, `.gemini/settings.json`) only point at them.
+- `AGENTS.md` files are the canonical instructions; per-tool files (`CLAUDE.md`, `.gemini/settings.json`) point at them and add only what is specific to the tool.
 - **Every directory with an `AGENTS.md` needs a sibling `CLAUDE.md` containing `@AGENTS.md`.** Codex scopes nested `AGENTS.md` to its directory tree natively; Claude Code's nested lookup matches only `CLAUDE.md`, so without the adapter it never loads the scoped file. Adding a scoped `AGENTS.md` without one is a silent no-op for Claude.
 - **Skills live in `.agents/skills/<name>/SKILL.md`, symlinked into `.claude/skills/<name>/`.** Both vendors build on the Agent Skills format, but only the discovery paths differ: Codex scans `.agents/skills/` from the repo root natively, Claude Code scans `.claude/skills/`. One canonical copy plus a symlink is what makes a skill visible to both. Third-party skills installed by the `skills` CLI are tracked in `skills-lock.json` – do not hand-edit those directories.
 - Skills are for workflows the model should recognise and reach for on its own; their `description` is the trigger. A prompt you invoke deliberately stays a Claude Code command in `.claude/commands/<name>.md`, which has no portable equivalent.

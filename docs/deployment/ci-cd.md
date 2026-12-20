@@ -148,7 +148,7 @@ Expand first â€“ add the column, backfill it, ship code that reads both shapes â
 
 :::
 
-Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. `site` also holds the public route, so flipping it last means user traffic moves only after the workers behind it are new.
+Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. It is not a traffic switch: the running `site` reaches each new worker as soon as it deploys.
 
 The expand/contract rule applies to API responses as well, over a longer window than the deploy: every user still running the SPA they loaded an hour ago keeps calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
 

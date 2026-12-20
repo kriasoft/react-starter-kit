@@ -72,13 +72,9 @@ for (const artifact of [
   }
 }
 
-// No `--env-file`, deliberately. Wrangler already loads `.env`, `.env.local`
-// and – when `--env` names one – `.env.<env>.local` relative to the working
-// directory, which is why `cwd` above is the repo root. Listing the first two
-// explicitly, as the per-worker `*:deploy` scripts do, would only suppress the
-// third on a staging deploy. Real credentials stay safe either way: Wrangler
-// merges the files under `process.env`, so an exported value wins over the
-// placeholders in the committed `.env`.
+// No `--env-file`, deliberately. From the repo root, Wrangler finds `.env`,
+// `.env.local` and, for a named environment, `.env.<env>.local` by itself;
+// listing files would suppress the last one. Exported values win over all three.
 
 // Production is Wrangler's top-level environment, which is selected by an empty
 // `--env`. Mapping it here, once, is why nothing downstream has to remember
@@ -91,9 +87,9 @@ console.log(
 );
 
 // Order matters. A service binding resolves its target by name at deploy time,
-// so api and app must exist before site binds to them, and site holds the only
-// public route – flipping it last moves user traffic after the workers behind
-// it are new.
+// so api and app must exist before site binds to them. It is not a traffic
+// switch: the running site reaches each new worker as soon as it deploys, so
+// adjacent versions have to be compatible.
 for (const config of [
   "apps/api/wrangler.jsonc",
   "apps/app/wrangler.jsonc",

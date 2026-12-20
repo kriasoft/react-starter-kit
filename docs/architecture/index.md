@@ -46,7 +46,7 @@ The site worker is the only worker attached to a public hostname (`example.com`)
 
 - `/api/*` – forwarded to the API worker
 - The SPA paths listed in `APP_PATHS` (`/login`, `/signup`, `/members`, `/settings`) and `/_app/*` – forwarded to the app worker
-- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if signed in, marketing site if not)
+- `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if present, marketing site if not)
 - Everything else – served from the site worker's own static assets (marketing pages)
 
 ```ts

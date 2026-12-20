@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -10,19 +10,7 @@ import { describe, expect, it } from "vitest";
  * client-side navigation never hits the edge. This guards that gap.
  */
 
-// Walk up from the test runner's cwd until the monorepo root is found, so this
-// works whether vitest runs from the repo root or the app project directory.
-function findRepoRoot(): string {
-  let dir = resolve(process.cwd());
-  while (!existsSync(join(dir, "apps", "site", "worker.ts"))) {
-    const parent = dirname(dir);
-    if (parent === dir) throw new Error("monorepo root not found");
-    dir = parent;
-  }
-  return dir;
-}
-
-const repoRoot = findRepoRoot();
+const repoRoot = resolve(import.meta.dirname, "../../..");
 const workerSource = readFileSync(
   join(repoRoot, "apps/site/worker.ts"),
   "utf8",
@@ -169,26 +157,25 @@ describe("edge routing", () => {
   });
 
   it("declares service bindings in every wrangler environment", () => {
-    // Cloudflare does not inherit bindings into named environments. An env
-    // block without `services` deploys a site worker whose API_SERVICE and
-    // APP_SERVICE are undefined, so every proxied request throws at runtime.
+    // Cloudflare does not inherit bindings into named environments. With one
+    // missing or misspelled, every request proxied through it throws at runtime.
     const jsonc = readFileSync(
       join(repoRoot, "apps/site/wrangler.jsonc"),
       "utf8",
     );
-    const config = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "")) as {
-      services?: unknown[];
-      env?: Record<string, { services?: unknown[] }>;
+    type Block = { services?: { binding: string }[] };
+    const config = JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "")) as Block & {
+      env?: Record<string, Block>;
     };
 
-    expect(config.services, "top-level services missing").toBeDefined();
-    const missing = Object.entries(config.env ?? {})
-      .filter(([, block]) => !block.services)
-      .map(([name]) => name);
-
-    expect(
-      missing,
-      `Add "services" to these envs in apps/site/wrangler.jsonc: ${missing.join(", ")}`,
-    ).toEqual([]);
+    for (const [name, block] of Object.entries({
+      production: config,
+      ...config.env,
+    })) {
+      expect(
+        block.services?.map(({ binding }) => binding),
+        `"services" of ${name} in apps/site/wrangler.jsonc`,
+      ).toEqual(expect.arrayContaining(["API_SERVICE", "APP_SERVICE"]));
+    }
   });
 });

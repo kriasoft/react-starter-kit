@@ -1,15 +1,12 @@
 {
-  "extends": "@repo/typescript-config/node.json",
+  "extends": "@repo/typescript-config/bun.json",
   "compilerOptions": {
     "composite": true,
-    "declaration": true,
-    "declarationMap": true,
     "emitDeclarationOnly": true,
     "outDir": "./dist",
     "types": ["@cloudflare/workers-types", "bun"]
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
   "references": [
     { "path": "../../packages/db" },
     { "path": "../../packages/email" }

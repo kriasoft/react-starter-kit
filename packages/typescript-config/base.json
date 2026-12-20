@@ -1,40 +1,17 @@
 {
-  /* Visit https://aka.ms/tsconfig to read more about this file */
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    /* Type Checking */
-    "strict": true,
-    // Not implied by `strict`.
-    "noImplicitOverride": true,
-
-    /* Modules */
+    "target": "ESNext",
+    "lib": ["ESNext"],
     "module": "ESNext",
     // No `paths` for `@repo/*`: each workspace declares what it imports, and the
     // target's package.json "exports" decides what is public. An alias would
     // resolve an undeclared dependency, or a private file, without complaint.
     "moduleResolution": "Bundler",
-    "resolveJsonModule": true,
-    "allowImportingTsExtensions": false,
-
-    /* Emit */
-    // noEmit is set per-package based on needs
-
-    /* JavaScript Support */
-    "allowJs": true,
-
-    /* Interop Constraints */
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "isolatedModules": true,
     "verbatimModuleSyntax": true,
-
-    /* Language and Environment */
-    "target": "ESNext",
-    "lib": ["ESNext"],
-    "useDefineForClassFields": true,
-
-    /* Completeness */
+    "strict": true,
+    // Not implied by `strict`.
+    "noImplicitOverride": true,
     "skipLibCheck": true
   }
 }

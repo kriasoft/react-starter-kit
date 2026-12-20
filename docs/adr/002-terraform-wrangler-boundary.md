@@ -19,12 +19,12 @@
 
 - **Terraform owns Worker versions and deployments too** – couples every application deploy to an infrastructure apply, and Cloudflare requires replicating the whole Wrangler config into the uploading tool.
 - **Drop Terraform, use `wrangler hyperdrive create`** – simpler onboarding, but loses declarative reproducibility and drift detection for the one durable, credential-bearing resource.
-- **Keep the placeholder `AAAA 100::` DNS record and plain routes** – still workable, and still necessary if you split one hostname across several Workers by path. It reintroduces the ordering dependency where Terraform must create DNS before Wrangler can attach a route.
+- **Keep the placeholder `AAAA 100::` DNS record and plain routes** – still workable. It reintroduces the ordering dependency where Terraform must create DNS before Wrangler can attach a route.
 
 ## Impact
 
 - Positive: application deploys never run Terraform; Terraform's API token needs only Hyperdrive access, plus R2 when the uploads bucket is enabled – never workers, routes or DNS; there is one answer to "which tool owns this field".
-- Negative/Risks: the Hyperdrive ID is copied into `wrangler.jsonc` by hand once per environment. A Custom Domain claims the whole hostname, so serving a second Worker from a path on it requires switching back to routes plus a DNS record.
+- Negative/Risks: the Hyperdrive ID is copied into `wrangler.jsonc` by hand once per environment.
 
 ## Links
 

@@ -121,58 +121,13 @@ When you want to bring in newer React Starter Kit changes, ask your coding agent
 
 ## Production Deployment
 
-The short version. The [deployment guide](https://reactstarter.com/deployment/) covers each step in full.
+The site, app and API each deploy as a Cloudflare Worker, backed by Neon PostgreSQL. The [deployment guide](https://reactstarter.com/deployment/) walks through infrastructure, secrets, migrations and CI.
 
-### 1. Provision Infrastructure
-
-Terraform creates the Hyperdrive configuration the API worker connects through:
+Once an environment is set up and migrated, build and deploy to it with one command:
 
 ```bash
-bun infra:production apply
+bun deploy:staging     # or deploy:production
 ```
-
-Paste the `hyperdrive_id` it prints into the `hyperdrive` block of `apps/api/wrangler.jsonc`.
-
-### 2. Environment Setup
-
-Configure your production secrets in Cloudflare Workers:
-
-```bash
-# Required – the API refuses to deploy without these
-bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
-
-# Google sign-in (optional – email OTP and passkeys work without it)
-bun wrangler secret put GOOGLE_CLIENT_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put GOOGLE_CLIENT_SECRET --config apps/api/wrangler.jsonc --env=""
-
-# Stripe billing (optional – set all four to enable, or none; annual is extra)
-bun wrangler secret put STRIPE_SECRET_KEY --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_STARTER_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env="" # optional
-```
-
-All of these belong to the API worker, which is what `--config` selects – without it Wrangler has no worker to attach the secret to. Use `--env staging` for staging; production is the top-level config, selected explicitly with `--env=""`. Non-sensitive vars like `RESEND_EMAIL_FROM` go in `wrangler.jsonc` directly.
-
-Set `RESEND_EMAIL_FROM` to an address on a domain you have verified with Resend. The default `onboarding@resend.dev` only delivers to your own inbox, and sign-in is email OTP – leave it and no one else can sign in.
-
-### 3. Migrate the Production Database
-
-```bash
-bun db:migrate:production   # reads .env.production.local, and only that file
-```
-
-### 4. Build and Deploy
-
-```bash
-# Builds, then deploys api -> app -> site (service-binding targets first)
-bun deploy:staging
-bun deploy:production
-```
-
-CI runs the same script, so a release from your machine and one from GitHub Actions cannot drift.
 
 ## Backers
 

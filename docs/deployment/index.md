@@ -35,9 +35,9 @@ Staging and production each have their own Wrangler configuration, Hyperdrive bi
 
 1. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations. Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-002](/adr/002-terraform-wrangler-boundary))
 2. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](/deployment/cloudflare) for the full list
-3. **Build and verify** – compile every workspace, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
+3. **Build and verify** – build the apps, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
 4. **Run migrations** – apply the schema to your production database. See [Production Database](/deployment/production-database)
-5. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, and `site` holds the public route, so it flips last
+5. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
 
 Steps 3 to 5 are what an automated release does; push to `main` or dispatch a production run and [CI/CD](/deployment/ci-cd) handles them. To do it by hand:
 

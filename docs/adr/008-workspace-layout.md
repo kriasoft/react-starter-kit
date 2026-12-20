@@ -12,23 +12,30 @@
 
 ## Decision
 
-- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported, `db` and `email` included. An app may expose types to another app: `apps/app` imports `AppRouter` from `@repo/api`. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
+- `apps/*` are deployed on their own: `site` (marketing pages and edge router), `app`, `api`. `packages/*` are imported, `db` and `email` included. An app may import only types from another app, as `apps/app` does `AppRouter` from `@repo/api`; shared runtime code goes in a package. `docs`, `infra` and `scripts` stay at the root because nothing imports or deploys them as an app.
 - The site worker is named `<project>-site`, and its local origin is `SITE_ORIGIN`.
 - Code packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; project references emit declarations for type checking only.
-- A workspace declares every `@repo/*` it imports, and `exports` is the public surface. Both cover `@repo/*` specifiers only; a relative import into another workspace bypasses them, so do not write one. No `tsconfig` aliases one workspace from another. Presets are `.json` so they can be extended by package name.
+- A workspace declares every `@repo/*` it imports, and `exports` is the public surface. Both cover `@repo/*` specifiers only; a relative import into another workspace bypasses them, so do not write one. No `tsconfig` aliases one workspace from another.
 - A script belongs to the workspace whose code it imports. `generate-auth-schema.ts` reads the API's auth config, so it lives in `apps/api/scripts/`, where it is typechecked.
 
 ## Alternatives (brief)
 
 - **Keep `db` at the root** – shorter paths, but a second rule for where a package lives.
-- **Move `email` and keep its build** – the artifact's common root would shift from `apps/` to the repository, adding a step to preserve one that bundlers make unnecessary.
+- **Move `email` and keep its build** – the API would still depend on a step that bundlers make unnecessary.
 - **Keep the aliases** – nothing to declare when adding an import, at the cost of `package.json` no longer being true.
 
 ## Impact
 
 - Positive: the directory answers "is this deployed?", and a fresh clone can start, test or deploy an app without building a package first.
-- Negative/Risks: a project deployed as `<project>-web` should keep that `name` in `apps/site/wrangler.jsonc`. With a new name, the next deploy creates a second worker, and the custom domain has to move to it.
-- Upgrading: rename a `WEB_ORIGIN` override in `.env.local`. Existing dumps stay in `db/backups/`, still ignored; new ones go to `packages/db/backups/`. `@repo/db/schema` and `@repo/email/templates/*` are gone; import from the package root. So is `@repo/api/auth`, of which the root exports only `createAuth`.
+- Negative/Risks: nothing stops a relative import from crossing workspaces; the rule relies on review.
+
+## Upgrading
+
+- Deployed as `<project>-web`? Keep that `name` in `apps/site/wrangler.jsonc`. With a new one, the next deploy creates a second worker, and the custom domain has to move to it.
+- Rename a `WEB_ORIGIN` override in `.env.local` to `SITE_ORIGIN`, and `bun web:*` to `bun site:*`. `bun email:build` is gone; `bun db:typecheck` is now `bun --filter @repo/db typecheck`.
+- Import from the root of `@repo/db` and `@repo/email`; `@repo/db/schema` and `@repo/email/templates/*` are gone. `@repo/api` exports the app and its types only.
+- Extend `@repo/typescript-config/react.json` or `bun.json` instead of the `.jsonc` presets.
+- Existing dumps stay in `db/backups/`, still ignored. New ones go to `packages/db/backups/`.
 
 ## Links
 

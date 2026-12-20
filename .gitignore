@@ -58,10 +58,6 @@ docs/.vitepress/dist
 .react-email/
 packages/email/out/
 
-# Srcpack
-.srcpack/
-srcpack.config.ts
-
 # Local development files
 *.local.md
 *.local.json

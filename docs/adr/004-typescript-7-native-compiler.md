@@ -25,7 +25,7 @@
 
 ## Impact
 
-- Positive: one compiler and one command check every file, fast enough to run on every commit. The removed options and stricter defaults were already satisfied here.
+- Positive: one compiler and one command check every workspace, fast enough to run on every commit. The removed options and stricter defaults were already satisfied here.
 - Negative/Risks: `@astrojs/ts-content-mapper` is pre-1.0. It reports errors only; `astro check` also printed hints, such as uses of deprecated APIs.
 
 ## Links

@@ -116,7 +116,7 @@ One command builds and deploys all three workers:
 bun deploy:staging
 bun deploy:production
 
-# Skip the build and deploy what is already in dist/
+# Reuse the site and app already in dist/; Wrangler still bundles the API
 bun deploy:staging --skip-build
 ```
 
@@ -145,7 +145,7 @@ The `site` worker is the origin for the whole hostname, so it uses a [Custom Dom
 
 Wrangler creates the DNS record and certificate on deploy, so Terraform owns no DNS and its API token needs no zone permissions. The pattern must be a bare hostname – no `/*` and no `zone_name`. Wrangler refuses to attach a custom domain while a conflicting DNS record exists, so remove any record you created for that hostname first.
 
-To serve a second worker from a path on the same hostname, switch back to plain `routes` with `zone_name` and create a proxied placeholder record yourself. See [ADR-002](/adr/002-terraform-wrangler-boundary).
+To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-002](/adr/002-terraform-wrangler-boundary).
 
 ## Infrastructure with Terraform
 

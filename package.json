@@ -67,7 +67,6 @@
     "mermaid": "^13.0.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "srcpack": "^1.0.0",
     "typescript": "~7.1.2",
     "vitepress": "1.6.4",
     "vitepress-plugin-llms": "^1.15.0",

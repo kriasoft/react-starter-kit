@@ -41,7 +41,7 @@ bun db:seed       # Run seed scripts
 bun db:check      # Check generated migration history for conflicts
 ```
 
-Append `:staging` or `:production` to target other environments. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing:
+`migrate`, `studio` and `export` also take `:staging` or `:production`; `seed` takes `:staging`. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing:
 
 ```bash
 bun db:migrate:staging
@@ -50,7 +50,7 @@ bun db:studio:production
 bun db:export:production
 ```
 
-`db:generate` and `db:push` have no remote variants – `generate` never touches a database, and `push` skips migration files, so it belongs to local prototyping only. `db:seed` stops at `:staging`; the seeds create test accounts.
+`generate` never touches a database, and `push` skips migration files, so it belongs to local prototyping only. `seed` stops at `:staging` because the seeds create test accounts.
 
 ## Typical Workflow
 
