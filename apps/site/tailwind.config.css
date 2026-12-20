@@ -1,8 +1,3 @@
-/**
- * Tailwind CSS v4 configuration for the marketing site.
- * @see https://tailwindcss.com/docs/configuration
- */
-
 @import "tailwindcss";
 
 /* Content paths for Tailwind to scan */

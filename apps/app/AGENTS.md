@@ -37,7 +37,8 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Mounting never writes to storage – the default stays absent until the user picks. An absent key and a stored `"system"` behave identically, so don't build logic on the difference.
 - That script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
 - `systemThemeAtom` is lazy so its first read happens during render. Seeding it with a value would repaint a frame after the inline script already got it right – `theme.test.tsx` guards this.
-- `--theme-color` in `styles/globals.css` is the source for `<meta name="theme-color">`. `index.html` (both values) and `public/site.manifest` (light) must repeat it, since they load before any stylesheet. Change all three together – no test catches this drift.
+- `--theme-color` in `styles/globals.css` is the source for `<meta name="theme-color">`. `index.html` (both values) and `public/site.manifest` (light) must repeat it, since they load before any stylesheet. Change them together – no test catches this drift.
+- `site` serves the domain, so in production every file in `public/` except `_headers` comes from the copy in `apps/site/public/`. `edge-routing.test.ts` keeps the two in step; import anything only the app needs, and Vite bundles it under `/_app`.
 
 ## Error Handling
 

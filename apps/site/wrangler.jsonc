@@ -14,9 +14,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Force worker execution for "/" to enable auth-aware routing
-    // See docs/adr/001-auth-hint-cookie.md
-    "run_worker_first": ["/"]
+    // Assets are served before the worker runs, except on these paths: "/" is
+    // routed by the auth hint (docs/adr/001-auth-hint-cookie.md), and "/api"
+    // belongs to the API.
+    "run_worker_first": ["/", "/api", "/api/*"]
   },
 
   // [SERVICE BINDINGS]

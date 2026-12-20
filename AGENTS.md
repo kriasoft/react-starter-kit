@@ -35,7 +35,7 @@ bun infra:check                # Terraform fmt + validate, no credentials or sta
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
 bun deploy:{staging,production} # Build and deploy api → app → site; no migrations
 
-# Per-app: bun {site,app,api}:{dev,build,deploy}; test for app/api
+# Per-app: bun {site,app,api}:{dev,build}; test for app/api
 # Database: bun db:{push,generate,migrate,studio,seed,dump}
 #   :staging / :production on migrate, studio, dump; seed stops at :staging;
 #   generate never touches a database, and push refuses a non-local one

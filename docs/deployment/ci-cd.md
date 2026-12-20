@@ -95,21 +95,21 @@ Three things are deliberately absent. A display-name input would be a second spe
 
 One job, one order: preflight, migrations, then the three workers.
 
-The preflight is everything checkable before the first mutation. The migration is the point of no return, so a missing credential, invalid Cloudflare authentication or a worker that does not bundle should be found before it, not after. Each step is also scoped with `env:` to no more than it needs, which makes the release read as a capability ladder:
+The migration is the point of no return, so a missing credential, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step is also scoped with `env:` to no more than it needs, which makes the release read as a capability ladder:
 
-| Step in `deploy.yml` | Cloudflare | Database | Changes |
-| --- | --- | --- | --- |
-| Preflight – credentials | ✓ | ✓ | nothing |
-| Preflight – Cloudflare authentication | ✓ |  | nothing |
-| Preflight – worker bundles |  |  | nothing |
-| Run database migrations |  | ✓ | the schema |
-| Deploy workers | ✓ |  | the three workers |
+| Step in `deploy.yml`           | Cloudflare | Database | Changes           |
+| ------------------------------ | ---------- | -------- | ----------------- |
+| Preflight – credentials        | ✓          | ✓        | nothing           |
+| Preflight – Cloudflare account | ✓          |          | nothing           |
+| Preflight – worker bundles     |            |          | nothing           |
+| Run database migrations        |            | ✓        | the schema        |
+| Deploy workers                 | ✓          |          | the three workers |
 
 Three preflight steps rather than one because each needs strictly less than the last, and `env:` is what enforces it – as one step, every Wrangler process would inherit the database URL for no reason.
 
-The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The authentication check is `wrangler whoami --account "$CLOUDFLARE_ACCOUNT_ID" --json`, where `--json` is what makes an unauthenticated call exit non-zero instead of printing a friendly message.
+The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token.
 
-That is authentication, not authorization: `whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
+`whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
 
 The preflight derives its `--env` argument itself rather than taking one from the deploy step, because the two environments are not spelled alike and the failure is silent:
 
@@ -123,9 +123,9 @@ else
 fi
 ```
 
-Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it. The deploy step gets the same guarantee from the other side – it runs `bun scripts/deploy.ts "$DEPLOY_ENV" --skip-build`, and that script rejects anything other than `staging` or `production` before it maps production to the empty `--env`. A lost value fails the run rather than reaching Wrangler as a blank environment.
+Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it. The deploy step gets the same guarantee from the other side – it runs `bun run "deploy:${DEPLOY_ENV}" --skip-build`, and only `deploy:staging` and `deploy:production` exist. A lost value fails the run rather than reaching Wrangler as a blank environment.
 
-Calling the script instead of three inline `wrangler deploy` lines is what makes `bun deploy:production` from a laptop and a release from Actions the same release: same order, same environment mapping, one place to change either. `--skip-build` because the artifact restored above is the build CI already verified.
+Calling that command instead of three inline `wrangler deploy` lines is what makes `bun deploy:production` from a laptop and a release from Actions the same release: same order, same environment mapping, one place to change either. `--skip-build` because the artifact restored above is the build CI already verified.
 
 The migration step writes the secret to a file rather than exporting it:
 

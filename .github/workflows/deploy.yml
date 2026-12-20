@@ -69,9 +69,9 @@ jobs:
           test -s apps/site/dist/index.html
           test -s apps/app/dist/index.html
 
-      # Everything checkable before the first mutation, checked here: the
-      # migration below is the point of no return, and a missing credential or a
-      # worker that does not bundle should not surface after the schema moved.
+      # The migration below is the point of no return, so a missing credential,
+      # the wrong account or a worker that does not bundle has to surface here,
+      # not after the schema moved.
       #
       # Three steps rather than one because each needs strictly less than the
       # last, and `env:` is what enforces it. As one step, every Wrangler
@@ -97,16 +97,22 @@ jobs:
             fi
           done
 
-      # Authentication, not authorisation: proves the token is valid and belongs
-      # to the target account, and `--json` is what makes an unauthenticated
-      # call exit non-zero rather than print a friendly message and pass. It
-      # cannot prove the token carries Workers Scripts Write – Cloudflare's
-      # **Edit Cloudflare Workers** template does.
-      - name: Preflight – Cloudflare authentication
+      # Proves that the token is valid and can see the target account. Wrangler
+      # only lists the accounts and, with `--json`, ignores `--account`, so the
+      # comparison is here. It cannot prove the token carries Workers Scripts
+      # Write – Cloudflare's **Edit Cloudflare Workers** template does.
+      - name: Preflight – Cloudflare account
+        shell: bash # Sets pipefail, which the default shell does not.
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: bun wrangler whoami --account "$CLOUDFLARE_ACCOUNT_ID" --json > /dev/null
+        run: |
+          if ! bun wrangler whoami --json |
+            jq --exit-status 'any(.accounts[]; .id == env.CLOUDFLARE_ACCOUNT_ID)' > /dev/null
+          then
+            echo "::error::CLOUDFLARE_API_TOKEN is invalid or cannot access the account in CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
 
       # `--dry-run` compiles each worker against its target environment without
       # uploading or authenticating – hence no credentials in this step.
@@ -165,10 +171,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DEPLOY_ENV: ${{ inputs.environment }}
-        # `bun deploy:{staging,production}` runs the same script locally, so a
-        # release from a laptop and one from CI cannot drift in order or in
-        # environment selection. It maps production to Wrangler's empty `--env`
-        # itself and rejects any other environment name outright, so a value
-        # lost in transit fails the run rather than deploying production.
-        # `--skip-build` because the restored artifact is the verified build.
-        run: bun scripts/deploy.ts "$DEPLOY_ENV" --skip-build
+        # The same command as a local release. No script matches an unknown or
+        # empty environment, so a value lost in transit fails the run rather
+        # than deploying production. `--skip-build` because the restored
+        # artifact is the verified build.
+        run: bun run "deploy:${DEPLOY_ENV}" --skip-build

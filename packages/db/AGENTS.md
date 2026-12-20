@@ -35,7 +35,7 @@
 
 ## Environment
 
-- Commands target development unless `DATABASE_ENV` is `staging` or `production`. Only the `:staging` and `:production` scripts set it; `ENVIRONMENT` is the API's runtime mode and has no effect here.
+- Commands target development; the `:staging` and `:production` variants select another environment. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it – do the same in a new one. `ENVIRONMENT` is the API's runtime mode and has no effect here.
 - `migrate` first runs `scripts/ensure-database.ts`, which creates a missing database only if it is local. The `:staging` and `:production` variants skip it.
 - `migrate`, `studio` and `dump` have `:staging` / `:production` variants; `seed` stops at `:staging`; `generate` and `push` have none.
 - **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.

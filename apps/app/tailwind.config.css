@@ -1,8 +1,3 @@
-/**
- * Tailwind CSS v4 configuration for the main app.
- * @see https://tailwindcss.com/docs/v4-beta
- */
-
 @import "tailwindcss";
 
 /* Provides the enter/exit utilities used by shadcn dialogs and selects;

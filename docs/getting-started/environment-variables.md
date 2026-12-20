@@ -12,7 +12,7 @@ Different tools read different files; staging and production application Workers
 | --- | --- | --- |
 | `.env` | Yes | Shared local-development placeholders |
 | `.env.local` | No | Overrides for Vite, Astro, the local API, and development `db:*` commands |
-| `.env.staging.local` | No | Staging `db:*` commands; must contain `DATABASE_URL` |
+| `.env.staging.local` | No | Staging `db:*` commands, which require `DATABASE_URL`, and Wrangler with `--env staging` |
 | `.env.production.local` | No | Production `db:*` commands; must contain `DATABASE_URL` |
 
 Terraform needs no env file: each root in `infra/envs/` names its HCP organization and workspace inline. See [Infrastructure](https://github.com/kriasoft/react-starter-kit/tree/main/infra#setup).
@@ -109,3 +109,5 @@ See [Billing](/billing/) for Stripe configuration.
 | ----------------------- | ----------- | ---------------------------------- |
 | `CLOUDFLARE_ACCOUNT_ID` | Deploy only | Cloudflare account ID              |
 | `CLOUDFLARE_API_TOKEN`  | Deploy only | API token for Wrangler deployments |
+
+Wrangler reads both from `.env.local`, and for staging `.env.staging.local` overrides it; an exported value beats both. It does not read `.env.production.local`, because production is its unnamed environment.

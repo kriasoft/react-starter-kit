@@ -85,7 +85,6 @@
         "typescript": "~7.1.2",
         "vite": "~8.4.4",
         "vitest": "~5.1.2",
-        "wrangler": "^4.176.0",
       },
     },
     "apps/site": {
@@ -108,7 +107,6 @@
         "tailwindcss": "^4.3.5",
         "typescript": "~7.1.2",
         "vite": "~8.4.4",
-        "wrangler": "^4.176.0",
       },
     },
     "packages/core": {

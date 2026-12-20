@@ -50,19 +50,17 @@ bun wrangler deploy --config apps/app/wrangler.jsonc --env="" --dry-run
 bun wrangler deploy --config apps/site/wrangler.jsonc --env="" --dry-run
 
 # `--dry-run` never authenticates, so confirm the account separately
-bun wrangler whoami --account <production-account-id>
+bun wrangler whoami
 ```
 
-Stop unless every command succeeded and `whoami` reports the account you meant. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
+Stop unless every command succeeded and `whoami` lists the production account. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; set it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
 
 ```bash
 # Point of no return
-bun db:migrate:production
-
-bun deploy:production --skip-build
+bun db:migrate:production && bun deploy:production --skip-build
 ```
 
-`bun deploy:{staging,production}` is the same script CI runs, so a release from a laptop and one from Actions cannot disagree about the order or about which environment they hit. It maps production to Wrangler's empty `--env` itself and refuses any name that is not `staging` or `production`, which is the part worth not retyping: an empty `--env` is production, so a value that goes missing deploys it. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.
+`bun deploy:{staging,production}` is the same command CI runs, so both deploy in the same order and to the same environments. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.
 
 The order matters for the same reason it does in CI: migrations run against workers that are still the old ones, so a schema change has to be [additive](/deployment/ci-cd#release-order) until the new workers are live. Deploying one worker at a time is not atomic – a failure partway leaves some workers new and some old, which the same additive rule is what makes survivable.
 

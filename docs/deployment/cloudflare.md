@@ -17,7 +17,7 @@ The **site** worker is the edge router. It receives all traffic via route patter
   ],
   "assets": {
     "directory": "./dist",
-    "run_worker_first": ["/"],
+    "run_worker_first": ["/", "/api", "/api/*"],
   },
 }
 ```
@@ -37,7 +37,7 @@ The **app** worker serves the SPA with `not_found_handling: "single-page-applica
 
 ::: info
 
-Service bindings are non-inheritable in Wrangler – each environment (`dev`, `staging`) must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
+Service bindings are non-inheritable in Wrangler – each named environment must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
 
 :::
 
@@ -122,11 +122,11 @@ bun deploy:staging --skip-build
 
 `scripts/deploy.ts` builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. CI calls the same script, so there is one deploy path rather than two that can drift. Production is Wrangler's top-level environment, selected by an empty `--env`; the script owns that mapping so nothing else has to remember that a missing value means production.
 
-The per-worker scripts stay for the cases the release path does not cover – redeploying one worker after a config change, or a dry run:
+A local deploy skips CI's tests, migrations and preflight. To redeploy one worker after a config change, or to try a dry run, call Wrangler directly:
 
 ```bash
 bun run build
-bun api:deploy --env=""
+bun wrangler deploy --config apps/api/wrangler.jsonc --env=""
 bun wrangler deploy --config apps/site/wrangler.jsonc --env staging --dry-run
 ```
 

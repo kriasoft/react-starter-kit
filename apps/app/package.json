@@ -11,9 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "bun --bun vitest",
-    "typecheck": "tsc --build",
-    "deploy": "wrangler deploy --env-file ../../.env --env-file ../../.env.local",
-    "logs": "wrangler tail --env-file ../../.env --env-file ../../.env.local"
+    "typecheck": "tsc --build"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
@@ -50,7 +48,6 @@
     "tw-animate-css": "^1.5.0",
     "typescript": "~7.1.2",
     "vite": "~8.4.4",
-    "vitest": "~5.1.2",
-    "wrangler": "^4.176.0"
+    "vitest": "~5.1.2"
   }
 }

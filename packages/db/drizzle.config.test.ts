@@ -64,6 +64,13 @@ it("ignores ENVIRONMENT and NODE_ENV", async () => {
   expect(config).toMatchObject({ dbCredentials: { url: configured } });
 });
 
+it("targets development when a script says so", async () => {
+  vi.stubEnv("DATABASE_ENV", "development");
+  vi.stubEnv("DATABASE_URL", undefined);
+  const { default: config } = await import("./drizzle.config");
+  expect(config).toMatchObject({ dbCredentials: { url: configured } });
+});
+
 it("uses the production file over the shell", async () => {
   vi.stubEnv("DATABASE_ENV", "production");
   vi.stubEnv("DATABASE_URL", configured);

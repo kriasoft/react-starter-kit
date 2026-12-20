@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Usage: bun scripts/seed.ts        (DATABASE_ENV=staging to target staging)
+// Usage: bun db:seed, or bun db:seed:staging
 //
 // Development and staging only. These seeds create test accounts, so there is
 // no production variant – put real reference data in a migration instead.

@@ -1,33 +1,24 @@
-#!/usr/bin/env bun
-
 /**
  * @file Builds and deploys the three workers to one environment.
  *
- * The same command runs from a laptop and from `deploy.yml`, so a release from
- * either cannot drift in order or in environment selection. CI passes
- * `--skip-build` because it deploys the artifact it already verified.
+ * `bun deploy:staging` and `bun deploy:production` run this, locally and in
+ * `deploy.yml`, so both deploy in the same order with the same environment
+ * mapping. CI passes `--skip-build` to deploy the build it already verified.
  *
- * Migrations are not here. They run before the workers in CI, under a
- * credential this script never sees, and applying them from a laptop is a
- * separate deliberate act – `bun db:migrate:staging`.
+ * Migrations are a separate step that runs first: `bun db:migrate:staging`.
+ *
+ * Those commands pass `--no-env-file`, because Wrangler loads the env files
+ * itself. A value Bun loaded from `.env.local` would be inherited and beat
+ * the staging account or token in `.env.staging.local`.
  */
 
 import { resolve } from "node:path";
 
-const USAGE =
-  "Usage: bun scripts/deploy.ts <staging|production> [--skip-build]";
+const USAGE = "Usage: bun deploy:<staging|production> [--skip-build]";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const [environment, ...options] = Bun.argv.slice(2);
 
-if (environment === "--help" || environment === "-h") {
-  console.log(USAGE);
-  process.exit(0);
-}
-
-// Unknown flags are rejected rather than ignored: a mistyped `--skip-builds`
-// that silently rebuilt would waste minutes, and one that silently skipped
-// would deploy a stale `dist`.
 if (
   (environment !== "staging" && environment !== "production") ||
   options.some((option) => option !== "--skip-build")
@@ -72,11 +63,6 @@ for (const artifact of [
   }
 }
 
-// Wrangler reads `.env`, `.env.local` and, for a named environment,
-// `.env.<env>.local` by itself, the last one winning. Exported values beat all
-// three, so Bun must not export the files first: `--no-env-file` here and in
-// package.json keeps `.env.local` from overriding the staging account or token.
-
 // Production is Wrangler's top-level environment, which is selected by an empty
 // `--env`. Mapping it here, once, is why nothing downstream has to remember
 // that an absent value deploys production.
@@ -98,7 +84,6 @@ for (const config of [
 ]) {
   await run([
     "bun",
-    "--no-env-file",
     "wrangler",
     "deploy",
     "--config",

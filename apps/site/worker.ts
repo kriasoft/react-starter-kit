@@ -1,9 +1,9 @@
 /**
  * Edge router: serves the marketing site, forwards the rest.
  *
- * Routes "/" based on auth-hint cookie presence:
- * - Cookie present: proxy to app (session validated there)
- * - No cookie: serve marketing site
+ * Routes "/" based on the auth-hint cookie:
+ * - Set to "1": proxy to app (session validated there)
+ * - Otherwise: serve marketing site
  *
  * See docs/adr/001-auth-hint-cookie.md
  */
@@ -26,7 +26,7 @@ interface Env {
  *
  * `/` is handled below using the auth hint. Everything under `apps/site/pages/`
  * is marketing-owned and must not appear here. `apps/app/lib/edge-routing.test.ts`
- * checks both directions.
+ * checks both rules.
  */
 const APP_PATHS = [
   "_app", // Vite build output (JS, CSS, assets)
@@ -49,7 +49,7 @@ for (const path of APP_PATHS) {
   app.all(`/${path}/*`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
 }
 
-// Home page: route based on auth-hint cookie presence
+// Home page: route based on the auth-hint cookie
 // __Host-auth (HTTPS) or auth (HTTP dev) – see docs/adr/001-auth-hint-cookie.md
 app.on(["GET", "HEAD"], "/", async (c) => {
   const hasAuthHint =

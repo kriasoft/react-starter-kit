@@ -81,7 +81,7 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 
 ## Environment Targeting
 
-Database commands target development. Only the `:staging` and `:production` variants select another environment, by setting `DATABASE_ENV`; `ENVIRONMENT` and `NODE_ENV` have no effect. Development cascades through env files, first value wins, and an exported value beats both:
+Database commands target development. Only the `:staging` and `:production` variants select another environment. Each script that connects sets `DATABASE_ENV` itself, so an exported `DATABASE_ENV`, `ENVIRONMENT` or `NODE_ENV` cannot redirect it. Development cascades through env files, first value wins, and an exported value beats both:
 
 ```
 .env.local  →  .env

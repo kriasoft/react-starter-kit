@@ -67,11 +67,11 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 "assets": {
   "directory": "./dist",
   "binding": "ASSETS",
-  "run_worker_first": ["/"]
+  "run_worker_first": ["/", "/api", "/api/*"]
 }
 ```
 
-This is required for the `/` route where the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. All other paths either match explicit worker routes (`/api/*`, the paths in `APP_PATHS`) or fall through to static assets.
+This is required for the `/` route where the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api` it keeps a static file from answering for the API. All other paths either match explicit worker routes (`/api/*`, the paths in `APP_PATHS`) or fall through to static assets.
 
 ### App Worker
 

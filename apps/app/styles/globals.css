@@ -48,8 +48,9 @@
   /*
    * Mobile browser chrome, published via <meta name="theme-color">.
    * Hex rather than oklch(): browsers ignore a theme-color they can't parse.
-   * index.html (both themes) and public/site.manifest (light) repeat these
-   * values – they load before any stylesheet. Change them together.
+   * index.html (both themes) and site.manifest (light, in public/ here and in
+   * apps/site) repeat these values – they load before any stylesheet. Change
+   * them together.
    */
   --theme-color: #fafafa;
 }

@@ -5,16 +5,15 @@ import { defineConfig } from "drizzle-kit";
 
 import { isLocalDatabase } from "./scripts/local-database";
 
-// Only the `:staging` and `:production` scripts set this; unset means
-// development. Not `ENVIRONMENT` or `NODE_ENV`: one left in the shell would
-// redirect every other command. No "test" either, since tests run against
-// PGlite in-process (`@repo/db/testing`).
-const target = process.env.DATABASE_ENV;
+// Every script that connects sets this, development included, so a value left in
+// the shell cannot redirect it. Not `ENVIRONMENT` or `NODE_ENV`, which mean
+// something else. No "test": tests run on PGlite (`@repo/db/testing`).
+const target = process.env.DATABASE_ENV ?? "development";
 
 // A typo or an empty value must not fall through to development.
-if (target !== undefined && target !== "staging" && target !== "production") {
+if (!["development", "staging", "production"].includes(target)) {
   throw new Error(
-    `Unknown DATABASE_ENV "${target}". Expected "staging" or "production"; leave it unset for development.`,
+    `Unknown DATABASE_ENV "${target}". Expected "development", "staging" or "production".`,
   );
 }
 
@@ -25,7 +24,7 @@ const envFile = (name: string) => resolve(__dirname, "../..", name);
 // convenient locally but dangerous here – a missing file or a value left
 // exported by an earlier command would silently point an environment-named
 // migration at a different database, with no output saying so.
-if (target) {
+if (target !== "development") {
   const { error, parsed } = configDotenv({
     path: envFile(`.env.${target}.local`),
     override: true,

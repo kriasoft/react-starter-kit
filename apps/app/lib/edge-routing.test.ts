@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -137,7 +137,7 @@ describe("edge routing", () => {
   });
 
   it("forwards the app's bundle to the app worker", () => {
-    // Vite writes every asset under `_app/`; see `apps/app/vite.config.ts`.
+    // Vite writes bundled assets under `_app/`; see `apps/app/vite.config.ts`.
     expect(forwardedPaths()).toContain("_app");
   });
 
@@ -164,6 +164,36 @@ describe("edge routing", () => {
   it("does not forward paths the marketing site owns", () => {
     const forwarded = forwardedPaths();
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
+  });
+
+  it("leaves /api to the API worker", () => {
+    // The site worker forwards all of it, so an app route or a marketing page
+    // there would never load.
+    expect(topLevelRoutes()).not.toContain("api");
+    expect([...MARKETING_OWNED]).not.toContain("api");
+  });
+
+  it("shares its public files with the marketing site", () => {
+    // Root URLs such as /favicon.ico reach the app's own copy only in local
+    // development. In production the site worker answers them from its assets.
+    const appDir = join(repoRoot, "apps/app/public");
+    const siteDir = join(repoRoot, "apps/site/public");
+
+    const stale = readdirSync(appDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name !== "_headers")
+      .map((entry) => relative(appDir, join(entry.parentPath, entry.name)))
+      .filter((path) => {
+        const copy = join(siteDir, path);
+        return (
+          !existsSync(copy) ||
+          !readFileSync(copy).equals(readFileSync(join(appDir, path)))
+        );
+      });
+
+    expect(
+      stale,
+      `Copy these from apps/app/public to apps/site/public, or production serves something else: ${stale.join(", ")}`,
+    ).toEqual([]);
   });
 
   it("binds the api and app workers in every environment", () => {
