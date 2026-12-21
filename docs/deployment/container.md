@@ -49,7 +49,7 @@ The image does not run migrations. Apply them first, as for the workers: see [Pr
 - **Connection pool.** One pool for the process, instead of one connection per request. Inside a `db.transaction()` callback, a query through `db` instead of `tx` [runs outside the transaction](/database/queries#transactions) whenever another connection is free, rather than failing.
 - **Timeouts.** Bun's idle timeout is off, so a slow request is not cut off. Set request and idle-connection limits on the proxy or platform in front.
 - **Shutdown.** On `SIGTERM` or `SIGINT` the server refuses new connections, lets requests in flight finish, then closes the pool; a second signal exits at once. The host's grace period is the deadline: 10 seconds by default on Docker and Cloud Run, but some hosts default to none, so check yours.
-- **Rate limiting.** Counters live in each process's memory, so each replica limits separately.
+- **Rate limiting.** Better Auth's counters live in each process's memory, so each replica limits separately. The per-address email limit is in Postgres, so replicas share it.
 
 ## Client IP
 

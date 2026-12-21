@@ -8,7 +8,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 
 ## Conventions
 
-**Primary keys** – All tables use application-generated prefixed CUID2 IDs (e.g., `usr_ght4k2jxm7pqbv01`). The 3-character prefix encodes the entity type for recognition in logs, URLs, and support tickets.
+**Primary keys** – Entity tables use application-generated prefixed CUID2 IDs (e.g., `usr_ght4k2jxm7pqbv01`). The 3-character prefix encodes the entity type for recognition in logs, URLs, and support tickets. The one exception, `auth_email_limit`, is keyed by the email address it counts: nothing references its rows.
 
 | Model        | Prefix | Table          |
 | ------------ | ------ | -------------- |
@@ -163,6 +163,8 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | `identity` | `schema/user.ts` | OAuth credentials and email/password (Better Auth's `account` table, [renamed](/auth/#server-configuration)) |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
+
+`auth_email_limit` (`schema/auth-email-limit.ts`) is not a Better Auth table: it counts auth email requests per address – see [Rate Limiting](/auth/#rate-limiting).
 
 An identity is keyed on `(providerId, accountId)`, enforced by the `identity_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. The account ID alone is not the key: one person can hold the same subject identifier at two providers.
 

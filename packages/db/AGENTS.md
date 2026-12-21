@@ -2,7 +2,7 @@
 
 - Every new table file must be re-exported from `schema/index.ts`. `drizzle.config.ts` points at that barrel rather than the directory, so an unexported table is invisible to `db:generate`, which reports no changes instead of failing.
 - Drizzle `casing: "snake_case"` – use camelCase in TypeScript, columns map to snake_case in DB.
-- Primary keys use application-generated prefixed CUID2 IDs: `generateAuthId(model)` for Better Auth models and `generateId("xxx")` for domain tables. See `schema/id.ts` for the prefix map.
+- Primary keys use application-generated prefixed CUID2 IDs: `generateAuthId(model)` for Better Auth models and `generateId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `auth_email_limit`, keyed by the email it counts.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
 - `identity` table = Better Auth's `account` table, renamed via `account.modelName: "identity"` in auth config.
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.

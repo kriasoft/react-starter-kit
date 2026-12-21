@@ -23,6 +23,8 @@ emailOTP({
 
 OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
 
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message the form shows as is ("Try again in 12 minutes."), and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
+
 ::: warning Unverified accounts lose their password
 
 Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
@@ -116,13 +118,14 @@ The input field restricts to 6 numeric digits with `inputMode="numeric"` and `au
 
 ## Error Handling
 
-The OTP plugin returns specific error codes that map to user-friendly messages:
+Verification errors carry codes the form maps to messages; a send past the [email limit](./#rate-limiting) returns 429 with a message the form shows as is:
 
 | Error Code | User Message | Behavior |
 | --- | --- | --- |
 | `TOO_MANY_ATTEMPTS` | "Too many failed attempts. Please request a new code." | Returns to email step |
 | `OTP_EXPIRED` | "Code has expired. Please request a new one." | Returns to email step |
 | `INVALID_OTP` | Server message or "Invalid verification code" fallback | Stays on OTP step (can retry) |
+| 429 on send or resend | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on the current step |
 
 When `TOO_MANY_ATTEMPTS` or `OTP_EXPIRED` occurs, the form automatically returns to the email step so the user can request a fresh code.
 
