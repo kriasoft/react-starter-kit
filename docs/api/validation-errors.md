@@ -117,7 +117,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       headers,
     });
   }
-  console.error(`[${c.req.method}] ${c.req.path}:`, err);
+  console.error(`[${c.get("requestId")}] ${c.req.method} ${c.req.path}:`, err);
   return c.json({ error: "Internal Server Error" }, 500);
 };
 ```
@@ -129,7 +129,7 @@ The tRPC adapter also logs errors independently:
 
 ```ts
 onError({ error, path }) {
-  console.error("tRPC error on path", path, ":", error);
+  console.error(`[${c.get("requestId")}] tRPC error on ${path}:`, error);
 },
 ```
 

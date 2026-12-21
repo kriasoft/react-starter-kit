@@ -12,9 +12,12 @@ export const authConfig = {
   },
 } as const;
 
-// Only allows same-origin relative paths (starts with "/" but not "//")
+// A root-relative path only. Browsers read `\` as `/` and drop tabs and
+// newlines, so either could turn the path into another host.
 export function isValidRedirectUrl(url: string): boolean {
-  return url.startsWith("/") && !url.startsWith("//");
+  return (
+    url.startsWith("/") && !url.startsWith("//") && !/[\\\p{Cc}]/u.test(url)
+  );
 }
 
 // Returns "/" for invalid or missing URLs

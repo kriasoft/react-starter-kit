@@ -65,7 +65,7 @@ describe("theme", () => {
   beforeEach(() => {
     mediaListeners.clear();
     systemPrefersDark = false;
-    localStorage.clear();
+    vi.stubGlobal("localStorage", new window.Storage());
     root.classList.remove("dark");
     root.style.colorScheme = "";
 

@@ -7,8 +7,9 @@ import { loadEnv } from "vite";
 const env = loadEnv(process.env.NODE_ENV || "development", "../..", "");
 
 export default defineConfig({
-  // The edge worker serves marketing, app, and API routes on one public origin.
-  site: env.APP_ORIGIN,
+  // Social tags name the production origin, on staging too: one build serves
+  // both, and .env holds the development origin.
+  site: "https://example.com",
   srcDir: ".",
   integrations: [react()],
   // Without a port in the origin, the default applies.

@@ -3,7 +3,7 @@ import { Client } from "pg";
 /**
  * Whether a connection string can only reach this machine.
  *
- * Every form that is genuinely local has to pass: refusing one teaches the
+ * Every ordinary local form has to pass: refusing one teaches the
  * developer to set `ALLOW_REMOTE_DB_PUSH` by habit, and then it protects
  * nothing.
  *
@@ -18,8 +18,9 @@ export function isLocalDatabase(databaseUrl: string): boolean {
     .replace(/\.$/, "")
     .toLowerCase();
 
-  // A path is a unix socket.
-  if (host.startsWith("/")) return true;
+  // A path is a unix socket: local, unless it has a colon, as Cloud SQL's
+  // `project:region:instance` does.
+  if (host.startsWith("/")) return !host.includes(":");
 
   // `localhost` and everything under it are reserved for loopback (RFC 6761).
   if (host === "localhost" || host.endsWith(".localhost")) return true;

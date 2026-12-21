@@ -153,7 +153,7 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 ## Enabling Deployments
 
 1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](/deployment/cloudflare).
-2. Replace the two `example.com` deployment URLs in `.github/workflows/ci.yml` – they are what each environment links to from the Deployments view.
+2. Replace the two `example.com` deployment URLs in `.github/workflows/ci.yml` – they are what each environment links to from the Deployments view. Set the production site origin as described in [Custom Domain](./cloudflare.md#custom-domain).
 3. Create the GitHub environments below and add their secrets.
 4. Set the `DEPLOY_ENABLED` repository variable to `true`.
 
