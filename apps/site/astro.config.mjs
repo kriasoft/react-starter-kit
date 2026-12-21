@@ -7,8 +7,10 @@ import { loadEnv } from "vite";
 const env = loadEnv(process.env.NODE_ENV || "development", "../..", "");
 
 export default defineConfig({
-  // The edge worker serves marketing, app, and API routes on one public origin.
-  site: env.APP_ORIGIN,
+  // Social tags name production on every build, staging included, so a shared
+  // link never points at staging; `APP_ORIGIN` would give the dev server's.
+  // `edge-routing.test.ts` holds it to a custom domain in `wrangler.jsonc`.
+  site: "https://example.com",
   srcDir: ".",
   integrations: [react()],
   // Without a port in the origin, the default applies.

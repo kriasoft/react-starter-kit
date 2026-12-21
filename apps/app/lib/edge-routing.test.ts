@@ -1,7 +1,8 @@
 /**
  * @file Checks what the three workers assume about each other: the paths the
- * site worker forwards, the pages and files that win over them, and the names,
- * domains and bindings in each `wrangler.jsonc`.
+ * site worker forwards, the pages and files that win over them, the names,
+ * domains and bindings in each `wrangler.jsonc`, and the origin in the
+ * marketing pages' social tags.
  *
  * No build or dry run fails when these disagree. A path missing from
  * `APP_PATHS`, for example, 404s only on direct load or refresh, since
@@ -252,6 +253,22 @@ describe("edge routing", () => {
     }
     const shared = Object.entries(owners).filter(([, by]) => by.length > 1);
     expect(shared, "names and domains used more than once").toEqual([]);
+  });
+
+  it("sets Astro's site to a production custom domain", () => {
+    const origins = (readConfig("site").routes ?? []).flatMap((route) =>
+      typeof route !== "string" && route.custom_domain
+        ? [`https://${route.pattern}`]
+        : [],
+    );
+    const astroConfigSource = readFileSync(
+      join(repoRoot, "apps/site/astro.config.mjs"),
+      "utf8",
+    );
+    const origin = astroConfigSource.match(
+      /^[ \t]*site:\s*["']([^"']+)["']/m,
+    )?.[1];
+    expect(origins).toContain(origin);
   });
 
   it("binds the api and app workers in production and staging", () => {

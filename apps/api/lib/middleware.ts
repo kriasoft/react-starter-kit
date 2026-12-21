@@ -23,7 +23,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       headers,
     });
   }
-  console.error(`[${c.req.method}] ${c.req.path}:`, err);
+  console.error(`[${c.get("requestId")}] ${c.req.method} ${c.req.path}:`, err);
   return c.json({ error: "Internal Server Error" }, 500);
 };
 

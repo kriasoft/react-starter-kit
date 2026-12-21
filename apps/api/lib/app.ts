@@ -91,7 +91,7 @@ app.use("/api/trpc/*", (c) => {
       enabled: true,
     },
     onError({ error, path }) {
-      console.error("tRPC error on path", path, ":", error);
+      console.error(`[${c.get("requestId")}] tRPC error on ${path}:`, error);
     },
   });
 });

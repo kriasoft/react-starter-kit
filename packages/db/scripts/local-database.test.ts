@@ -27,6 +27,11 @@ describe("isLocalDatabase", () => {
     ["postgresql://u:p@127.0.0.1.evil.com/db", "a loopback-shaped prefix"],
     ["postgresql://u:p@notlocalhost/db", "a name merely ending in the word"],
     ["postgresql://u:p@localhost/db?host=10.0.0.5", "a remote host parameter"],
+    ["postgresql:///db?host=/cloudsql/p:r:i", "a Cloud SQL socket"],
+    [
+      "postgresql:///db?host=%2Ftmp%2Fp%3Ar%3Ai",
+      "a Cloud SQL socket in another folder",
+    ],
   ])("refuses %s – %s", (url) => {
     expect(isLocalDatabase(url)).toBe(false);
   });

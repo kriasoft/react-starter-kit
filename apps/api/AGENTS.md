@@ -37,4 +37,4 @@
 
 ## Worker Entry
 
-- `worker.ts` is the Cloudflare Workers entrypoint (`export default`). Hono middleware stack: `secureHeaders` → `requestId` (CF-Ray or UUID) → `logger` → context init (Drizzle + auth instances).
+- `worker.ts` is the Cloudflare Workers entrypoint (`export default`). Hono middleware stack: `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `logger` → context init (Drizzle + auth instances).
