@@ -68,7 +68,7 @@ Request
   ├── notFoundHandler       ← returns 404 JSON for unmatched routes
   │
   ├── secureHeaders()       ← standard API security headers (no CSP by default)
-  ├── requestId()           ← generates X-Request-Id (uses CF-Ray if available)
+  ├── requestId()           ← sets X-Request-Id (incoming, CF-Ray or UUID)
   ├── logger()              ← logs request method, path, status, duration
   │
   ├── context init          ← creates db and auth; sets on Hono context
@@ -84,15 +84,9 @@ The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another laye
 
 :::
 
-::: tip
-
-In production (`worker.ts`), the request ID generator uses the Cloudflare Ray ID when available. In local development (`dev.ts`), it falls back to the default UUID generator since `cf-ray` headers aren't present.
-
-:::
-
 ## Request ID
 
-The request ID middleware uses the Cloudflare Ray ID when available, falling back to `crypto.randomUUID()` in local development:
+Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only without one. The Worker's generator (`worker.ts`) uses the Cloudflare Ray ID, falling back to a UUID; the development server (`dev.ts`) uses Hono's default UUID:
 
 ```ts
 export function requestIdGenerator(c: Context): string {
@@ -100,4 +94,4 @@ export function requestIdGenerator(c: Context): string {
 }
 ```
 
-The ID is available via the `X-Request-Id` response header for tracing requests across logs.
+The middleware sets the `X-Request-Id` response header, and the HTTP and tRPC error handlers prefix their logs with the ID.

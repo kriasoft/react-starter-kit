@@ -55,7 +55,7 @@ Gemini CLI loads a trusted project's `.env` into every command it runs, which wo
 
 - **Worktrees inside the repository** belong in a folder Git ignores, as `.claude/worktrees/` and `.gemini/worktrees/` are. Otherwise the main checkout's `bun lint` and `bun run format` reach into them.
 - **Databases outlive their worktree.** An empty one holds about 8 MB. Each is named after its worktree; drop the ones you no longer need with `dropdb`.
-- **A tunnel to a hosted database looks local.** Don't keep one in the main checkout's `.env.local`.
+- **A tunnel or proxy to a hosted database can look local**, over a `localhost` port or a socket. Don't keep its URL in the main checkout's `.env.local`.
 - **Webhooks**, such as `stripe listen --forward-to`, must target the worktree's `APP_ORIGIN`.
 - **Google sign-in** needs each redirect URL registered. Test it in the main checkout.
 - **Passkeys** are scoped to `localhost`, so the browser also offers ones registered in other worktrees.

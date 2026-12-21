@@ -1,14 +1,14 @@
 import { Client } from "pg";
 
 /**
- * Whether a connection string can only reach this machine.
+ * Whether a connection string looks local to the PostgreSQL driver.
  *
  * Every ordinary local form has to pass: refusing one teaches the
  * developer to set `ALLOW_REMOTE_DB_PUSH` by habit, and then it protects
  * nothing.
  *
- * It catches mistakes, not intent: a `localhost` port forwarded to production
- * looks local and is allowed.
+ * It catches mistakes, not intent: a `localhost` port or a socket forwarded to
+ * production can look local and be allowed.
  */
 export function isLocalDatabase(databaseUrl: string): boolean {
   // Ask the driver, without connecting: a `host` parameter overrides the URL's

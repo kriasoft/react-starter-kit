@@ -13,6 +13,7 @@ it.each([
   "/\\example.invalid",
   "/\t/example.invalid",
   "/\n/example.invalid",
+  "/\r/example.invalid",
   "//example.invalid",
   "https://example.invalid",
   "example.invalid",

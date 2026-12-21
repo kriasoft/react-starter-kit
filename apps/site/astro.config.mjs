@@ -7,8 +7,8 @@ import { loadEnv } from "vite";
 const env = loadEnv(process.env.NODE_ENV || "development", "../..", "");
 
 export default defineConfig({
-  // Social tags name the production origin, on staging too: one build serves
-  // both, and .env holds the development origin.
+  // Social tags name production on every build, staging included: builds take
+  // no per-target origin, and .env holds the development one.
   site: "https://example.com",
   srcDir: ".",
   integrations: [react()],

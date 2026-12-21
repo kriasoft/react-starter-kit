@@ -65,6 +65,8 @@ describe("theme", () => {
   beforeEach(() => {
     mediaListeners.clear();
     systemPrefersDark = false;
+    // `vi.restoreAllMocks` can't undo a spy on Happy DOM's Storage, so each
+    // test gets a fresh one.
     vi.stubGlobal("localStorage", new window.Storage());
     root.classList.remove("dark");
     root.style.colorScheme = "";

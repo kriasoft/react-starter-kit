@@ -126,7 +126,7 @@ bun run build && bun wrangler deploy --config apps/site/wrangler.jsonc --env sta
 ## Custom Domain
 
 1. Add your domain to Cloudflare and update nameservers at your registrar
-2. Update `routes` in `apps/site/wrangler.jsonc` with your domain and set `site` in `apps/site/astro.config.mjs` to the production HTTPS origin for social metadata
+2. Update `routes` in `apps/site/wrangler.jsonc` with your domain and set `site` in `apps/site/astro.config.mjs` to the primary production HTTPS origin, without a trailing slash. Staging uses it for social metadata too
 3. Set SSL/TLS encryption mode to **Full (strict)** in the Cloudflare dashboard
 4. Enable **Always Use HTTPS**
 
