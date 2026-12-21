@@ -432,7 +432,7 @@ test.each([".env.development", ".env.development.local"])(
     const { status, stderr } = run(a, strict);
     expect(status).not.toBe(0);
     expect(stderr.trim()).toBe(
-      `Remove API_ORIGIN from ${path}: it overrides the worktree block.`,
+      `Remove API_ORIGIN from ${path}: it can override the worktree block.`,
     );
   },
 );
@@ -452,7 +452,7 @@ test.each([".env.local", ".env.production.local"])(
     const { status, stderr } = run(a, strict);
     expect(status).not.toBe(0);
     expect(stderr.trim()).toBe(
-      `Remove DATABASE_URL from ${path}: it overrides the worktree block.`,
+      `Remove DATABASE_URL from ${path}: it can override the worktree block.`,
     );
   },
 );
@@ -472,7 +472,7 @@ test("--strict follows filesystem case sensitivity for packages/db/.ENV.local", 
   if (existsSync(join(a, "packages/db/.env.local"))) {
     expect(status).not.toBe(0);
     expect(stderr.trim()).toBe(
-      "Remove DATABASE_URL from packages/db/.env.local: it overrides the worktree block.",
+      "Remove DATABASE_URL from packages/db/.env.local: it can override the worktree block.",
     );
   } else {
     expect(status, stderr).toBe(0);

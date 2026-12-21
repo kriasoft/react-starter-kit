@@ -20,9 +20,9 @@ import { parseEnv } from "node:util";
 
 import { isLocalDatabase } from "@repo/db/local-database";
 
-const BLOCK =
+const BLOCK_RE =
   /\s*^# >>> worktree (.+?)[ \t]*\r?\n[\s\S]*?^# <<< worktree[ \t]*\r?$\s*/m;
-const ORIGINS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
+const ORIGIN_KEYS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
 
 // Git hooks export these for their own repository, which would make another
 // checkout look like this one.
@@ -69,7 +69,7 @@ process.chdir(join(import.meta.dir, ".."));
 if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) process.exit(0);
 
 // Unique per worktree, and unchanged by `git worktree move` or a new branch.
-// A submodule also has a `.git` file, but no common directory of its own.
+// A submodule also has a `.git` file, but no common directory of its blockEnv.
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
@@ -85,7 +85,7 @@ if (recorded !== join(realpathSync("."), ".git"))
   );
 
 const current = read(".env.local");
-const match = current.match(BLOCK);
+const match = current.match(BLOCK_RE);
 const markers =
   current.match(/^[^\S\r\n]*# (?:>>>|<<<) worktree\b/gm)?.length ?? 0;
 if (markers !== (match ? 2 : 0))
@@ -123,20 +123,20 @@ const suffix = `_wt_${name ? `${name}_` : ""}${id.slice(0, 8)}`;
 // could migrate someone else's database. Only later commands check:
 // `bun install` passes `.env` values to its hooks as if they were exported.
 if (process.argv.includes("--strict")) {
-  const own = owned ? parseEnv(match[0]) : {};
-  const effective = parseEnv(current);
-  const keys = [...ORIGINS, "DATABASE_URL"];
+  const blockEnv = owned ? parseEnv(match[0]) : {};
+  const fileEnv = parseEnv(current);
+  const keys = [...ORIGIN_KEYS, "DATABASE_URL"];
   const errors: string[] = [];
   for (const key of keys) {
-    if (key in process.env && process.env[key] !== own[key]) {
+    if (key in process.env && process.env[key] !== blockEnv[key]) {
       errors.push(
         `${key} in the environment differs from the worktree block. Unset it, or restart \`bun dev\` after editing .env.local.`,
       );
     }
     if (owned) {
-      if (!(key in own)) {
+      if (!(key in blockEnv)) {
         errors.push(`${key} is missing from the worktree block in .env.local.`);
-      } else if (effective[key] !== own[key]) {
+      } else if (fileEnv[key] !== blockEnv[key]) {
         errors.push(
           `${key} is set again after the worktree block in .env.local.`,
         );
@@ -145,7 +145,7 @@ if (process.argv.includes("--strict")) {
   }
   // Agents may migrate this worktree's database unattended, so an edited block
   // must still name it, not another checkout's.
-  const databaseUrl = own.DATABASE_URL;
+  const databaseUrl = blockEnv.DATABASE_URL;
   if (
     owned &&
     databaseUrl !== undefined &&
@@ -157,7 +157,7 @@ if (process.argv.includes("--strict")) {
     );
   }
   // Vite and Astro load mode files after .env.local.
-  const overrides = [
+  const overrideFiles = [
     ".env.development",
     ".env.development.local",
     // Bun loads these for the database scripts, ahead of drizzle.config.ts's
@@ -170,12 +170,12 @@ if (process.argv.includes("--strict")) {
       `packages/db/.env.${mode}.local`,
     ]),
   ];
-  for (const path of overrides) {
+  for (const path of overrideFiles) {
     const env = parseEnv(read(path));
     for (const key of keys) {
       if (key in env) {
         errors.push(
-          `Remove ${key} from ${path}: it overrides the worktree block.`,
+          `Remove ${key} from ${path}: it can override the worktree block.`,
         );
       }
     }
@@ -205,7 +205,7 @@ for (const path of checkouts) {
     ...parseEnv(read(path, ".env")),
     ...parseEnv(read(path, ".env.local")),
   };
-  for (const key of ORIGINS) {
+  for (const key of ORIGIN_KEYS) {
     const url = URL.parse(env[key] ?? "");
     if (url?.port) taken.add(Math.floor(Number(url.port) / 10));
   }
@@ -246,7 +246,7 @@ DATABASE_URL=${database}
 
 // Last, because the final assignment of a key wins in Bun, Vite and dotenv.
 // Renaming replaces a symlinked `.env.local` instead of writing through it.
-const rest = current.replace(BLOCK, "\n").trim();
+const rest = current.replace(BLOCK_RE, "\n").trim();
 const temp = `.env.${randomUUID()}.local`;
 writeFileSync(temp, rest ? `${rest}\n\n${block}` : block, {
   mode: 0o600,
