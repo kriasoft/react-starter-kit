@@ -8,19 +8,21 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   linkSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
 import { isLocalDatabase } from "@repo/db/local-database";
 
 const BLOCK =
-  /\s*^# >>> worktree (.+?)\r?\n[\s\S]*?^# <<< worktree[ \t]*\r?$\s*/m;
+  /\s*^# >>> worktree (.+?)[ \t]*\r?\n[\s\S]*?^# <<< worktree[ \t]*\r?$\s*/m;
 const ORIGINS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
 
 // Git hooks export these for their own repository, which would make another
@@ -45,15 +47,20 @@ function slug(name: string, max: number) {
     .replace(/^_|_$/g, "");
 }
 
-function read(...path: string[]) {
-  const file = join(...path);
+// A sibling can be removed mid-scan, so a missing file counts as empty; any
+// other error surfaces.
+function ifExists<T>(get: () => T, otherwise: T): T {
   try {
-    return readFileSync(file, "utf8");
+    return get();
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return "";
+      return otherwise;
     throw error;
   }
+}
+
+function read(...path: string[]) {
+  return ifExists(() => readFileSync(join(...path), "utf8"), "");
 }
 
 process.chdir(join(import.meta.dir, ".."));
@@ -68,9 +75,20 @@ const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
 
+// A copied or restored checkout's .git file can name a live sibling's Git
+// directory, and so its ID and database.
+const backlink = read(gitDir, "gitdir").replace(/\r?\n$/, "");
+const recorded =
+  backlink && ifExists(() => realpathSync(resolve(gitDir, backlink)), "");
+if (recorded !== join(realpathSync("."), ".git"))
+  throw new Error(
+    `Git records another checkout for ${gitDir}. If you moved this one, run \`git worktree repair\`; if it is a copy, create a new worktree instead.`,
+  );
+
 const current = read(".env.local");
 const match = current.match(BLOCK);
-const markers = current.match(/^# (?:>>>|<<<) worktree\b/gm)?.length ?? 0;
+const markers =
+  current.match(/^[^\S\r\n]*# (?:>>>|<<<) worktree\b/gm)?.length ?? 0;
 if (markers !== (match ? 2 : 0))
   throw new Error(
     ".env.local must hold at most one complete worktree block; remove the extra markers.",
@@ -81,7 +99,8 @@ if (markers !== (match ? 2 : 0))
 // creation times are unreported on some filesystems. Linking publishes the ID
 // whole, so concurrent setups agree.
 const idFile = join(gitDir, "local-env-id");
-if (!read(idFile)) {
+let id = read(idFile);
+if (!id) {
   const temp = `${idFile}.${randomUUID()}`;
   writeFileSync(temp, randomBytes(16).toString("hex"), { flag: "wx" });
   try {
@@ -92,8 +111,8 @@ if (!read(idFile)) {
   } finally {
     unlinkSync(temp);
   }
+  id = read(idFile);
 }
-const id = read(idFile);
 if (!/^[0-9a-f]{32}$/.test(id))
   throw new Error(`Invalid worktree ID in ${idFile}.`);
 
@@ -112,7 +131,7 @@ if (process.argv.includes("--strict")) {
   for (const key of keys) {
     if (key in process.env && process.env[key] !== own[key]) {
       errors.push(
-        `Unset ${key}: the exported value overrides the worktree block.`,
+        `${key} in the environment differs from the worktree block. Unset it, or restart \`bun dev\` after editing .env.local.`,
       );
     }
     if (owned) {
@@ -138,8 +157,16 @@ if (process.argv.includes("--strict")) {
       `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
     );
   }
-  // Vite and Astro load mode files after .env.local.
-  for (const path of [".env.development", ".env.development.local"]) {
+  // Vite and Astro load mode files after .env.local. Bun loads workspace
+  // env files before drizzle.config.ts can load the root files.
+  const overrides = [
+    ".env.development",
+    ".env.development.local",
+    ...ifExists(() => readdirSync("packages/db"), [] as string[])
+      .filter((name) => name.startsWith(".env"))
+      .map((name) => join("packages/db", name)),
+  ];
+  for (const path of overrides) {
     const env = parseEnv(read(path));
     for (const key of keys) {
       if (key in env) {

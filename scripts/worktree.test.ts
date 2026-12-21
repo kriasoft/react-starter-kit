@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -9,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { parseEnv } from "node:util";
 
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -88,6 +89,52 @@ test("skips a source archive", () => {
   rmSync(join(main, ".git"), { recursive: true });
   setup(main);
   expect(() => file(main)).toThrow("ENOENT");
+});
+
+test.each(["file", "symlink"])(
+  "refuses a copied checkout with a .git %s",
+  (kind) => {
+    const a = addWorktree("a");
+    setup(a);
+    const before = file(a);
+    const copy = join(dir, "copy");
+    cpSync(a, copy, { recursive: true, verbatimSymlinks: true });
+    if (kind === "symlink") {
+      rmSync(join(copy, ".git"));
+      symlinkSync(join(a, ".git"), join(copy, ".git"));
+    }
+    const gitDir = join(main, ".git/worktrees/a");
+    for (const command of [install, strict]) {
+      const { status, stderr } = run(copy, command);
+      expect(status).not.toBe(0);
+      expect(stderr).toContain(
+        `Git records another checkout for ${gitDir}. If you moved this one, run \`git worktree repair\`; if it is a copy, create a new worktree instead.`,
+      );
+      expect(file(copy)).toBe(before);
+    }
+    expect(file(a)).toBe(before);
+  },
+);
+
+test("accepts a relative Git backlink", () => {
+  const a = join(dir, "a");
+  ok(
+    main,
+    "git",
+    "-c",
+    "worktree.useRelativePaths=true",
+    "worktree",
+    "add",
+    "--detach",
+    a,
+  );
+  const gitDir = join(main, ".git/worktrees/a");
+  const backlink = join(gitDir, "gitdir");
+  // Older Git versions ignore worktree.useRelativePaths.
+  if (isAbsolute(readFileSync(backlink, "utf8")))
+    writeFileSync(backlink, `${relative(gitDir, join(a, ".git"))}\n`);
+  setup(a);
+  ok(a, ...strict);
 });
 
 test("gives each worktree its own ports and database, once", () => {
@@ -187,6 +234,25 @@ test("refuses an owned block followed by a copied block", () => {
   rejectsBlock(a, file(a) + file(b));
 });
 
+test("refuses a copied block with indented markers", () => {
+  const [a, b] = [addWorktree("a"), addWorktree("b")];
+  setup(a);
+  rejectsBlock(b, file(a).replace(/^#/gm, "\u00a0#"));
+});
+
+test("preserves edits when the ID has trailing spaces", () => {
+  const a = addWorktree("a");
+  setup(a);
+  const edited = file(a)
+    .replace(/^# >>> worktree .+$/m, "$&  ")
+    .replace(/^APP_ORIGIN=.*/m, "APP_ORIGIN=http://localhost:32000");
+  writeFileSync(join(a, ".env.local"), edited);
+  setup(a);
+  expect(file(a)).toBe(edited);
+  ok(a, ...strict);
+  expect(file(a)).toBe(edited);
+});
+
 test("refuses a dangling opening marker before provisioning", () => {
   const a = addWorktree("a");
   rejectsBlock(a, "# >>> worktree previous\n");
@@ -266,8 +332,8 @@ test("--strict refuses an exported URL unless it matches", () => {
     });
     expect(status).not.toBe(0);
     expect(stderr.trim().split("\n")).toEqual([
-      "Unset API_ORIGIN: the exported value overrides the worktree block.",
-      "Unset DATABASE_URL: the exported value overrides the worktree block.",
+      "API_ORIGIN in the environment differs from the worktree block. Unset it, or restart `bun dev` after editing .env.local.",
+      "DATABASE_URL in the environment differs from the worktree block. Unset it, or restart `bun dev` after editing .env.local.",
     ]);
   };
   refused();
@@ -361,6 +427,22 @@ test.each([".env.development", ".env.development.local"])(
     expect(status).not.toBe(0);
     expect(stderr.trim()).toBe(
       `Remove API_ORIGIN from ${path}: it overrides the worktree block.`,
+    );
+  },
+);
+
+test.each([".env.local", ".env.production.local"])(
+  "--strict refuses DATABASE_URL in packages/db/%s",
+  (name) => {
+    const a = addWorktree("a");
+    setup(a);
+    mkdirSync(join(a, "packages/db"), { recursive: true });
+    const path = `packages/db/${name}`;
+    writeFileSync(join(a, path), `DATABASE_URL=${LOCAL}\n`);
+    const { status, stderr } = run(a, strict);
+    expect(status).not.toBe(0);
+    expect(stderr.trim()).toBe(
+      `Remove DATABASE_URL from ${path}: it overrides the worktree block.`,
     );
   },
 );

@@ -3,6 +3,7 @@
  * only the vars and the Hyperdrive binding from wrangler.jsonc.
  */
 
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { Hono } from "hono";
@@ -17,6 +18,19 @@ import type { HonoEnv } from "./lib/context.js";
 import { createDb } from "./lib/db.js";
 import { envSchema, type Env } from "./lib/env.js";
 import { errorHandler, notFoundHandler } from "./lib/middleware.js";
+
+// --watch restarts reload env files without rerunning the package script.
+// Its preflight is still needed because Bun loads env files before dev.ts runs.
+const check = Bun.spawnSync(
+  [
+    process.execPath,
+    "--no-env-file",
+    resolve(import.meta.dir, "../../scripts/worktree.ts"),
+    "--strict",
+  ],
+  { stdout: "inherit", stderr: "inherit" },
+);
+if (!check.success) process.exit(1);
 
 const { values: args } = parseArgs({
   args: Bun.argv.slice(2),
