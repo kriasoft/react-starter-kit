@@ -69,7 +69,8 @@ process.chdir(join(import.meta.dir, ".."));
 if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) process.exit(0);
 
 // Unique per worktree, and unchanged by `git worktree move` or a new branch.
-// A submodule also has a `.git` file, but no common directory of its blockEnv.
+// A submodule's checkout also has a `.git` file, but there the Git directory is
+// also the common directory.
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
