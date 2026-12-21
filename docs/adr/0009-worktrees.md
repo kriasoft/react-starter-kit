@@ -6,7 +6,7 @@ Agents and orchestrators run several checkouts of the repository at once as link
 
 ## Decision
 
-- **The repository isolates itself.** `scripts/worktree.ts` runs on `postinstall`, so any tool needs at most one setup command, `bun run setup`, and a plain `git worktree add` followed by `bun install` works too.
+- **The repository isolates itself.** `scripts/worktree.ts` runs on `postinstall`, so any tool needs at most one setup command, `bun run setup`, and a plain `git worktree add` followed by `bun install` works too. Production installs run it as well, so what it imports, `@repo/db` and its `pg`, are regular dependencies.
 - **`.env.local` is the interface.** The script appends a managed block with `APP_ORIGIN`, `SITE_ORIGIN`, `API_ORIGIN` and `DATABASE_URL`, which Vite, Astro, the API and Drizzle already read, so no command needs a wrapper. It is written once and never rewritten, so a developer can edit it.
 - **Git is the registry.** A random ID in the worktree's private Git directory marks the block. Unlike the path, it survives a repository move; unlike the name or the creation time, which some filesystems don't report, it is never reused, so a block restored from a removed worktree is replaced. Ports start at a slot derived from the ID and skip slots that any checkout in `git worktree list` configures. The main checkout is never touched.
 - **One Postgres server, one database per worktree,** named after the main database, the worktree and its ID: simultaneous setups agree, a deleted block finds its generated database again while the main database settings are unchanged, and a new worktree under an old name starts empty. Only a local server is inherited, so setup never copies hosted credentials.
