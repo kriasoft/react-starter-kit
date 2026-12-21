@@ -18,8 +18,6 @@ import {
 import { basename, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
-import { isLocalDatabase } from "@repo/db/local-database";
-
 const BLOCK_RE =
   /\s*^# >>> worktree (.+?)[ \t]*\r?\n[\s\S]*?^# <<< worktree[ \t]*\r?$\s*/m;
 const ORIGIN_KEYS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
@@ -74,6 +72,10 @@ if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) process.exit(0);
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
+
+// Loaded only now: the main checkout and archives must install without dev
+// dependencies, as `bun install --production` does.
+const { isLocalDatabase } = await import("@repo/db/local-database");
 
 // A copied or restored checkout's .git file can name a live sibling's Git
 // directory, and so its ID and database.

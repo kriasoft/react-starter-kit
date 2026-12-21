@@ -97,6 +97,14 @@ test("skips a source archive", () => {
   expect(() => file(main)).toThrow("ENOENT");
 });
 
+test("needs no dependencies outside a linked worktree", () => {
+  // As after `bun install --production`, which skips dev dependencies.
+  rmSync(join(main, "scripts/node_modules"));
+  setup(main);
+  rmSync(join(main, ".git"), { recursive: true });
+  setup(main);
+});
+
 test.each(["file", "symlink"])(
   "refuses a copied checkout with a .git %s",
   (kind) => {

@@ -9,7 +9,7 @@ bun dev
 
 Worktrees run side by side, each with its own ports, sign-in sessions and database. The main checkout keeps its ports and database. Open the `APP_ORIGIN` from the worktree's `.env.local`, not `localhost:5173`.
 
-Worktrees need a local Postgres whose role can create databases (`CREATEDB`), also when the main checkout uses a hosted one, which they never share. See [Set Up the Database](./quick-start.md#set-up-the-database), then run `bun db:migrate` again.
+`bun dev` and the database commands that connect need a local Postgres whose role can create databases (`CREATEDB`), also when the main checkout uses a hosted one, which worktrees never share; `bun install` and the tests do not. See [Set Up the Database](./quick-start.md#set-up-the-database), then run `bun db:migrate` again.
 
 ## How It Works
 
@@ -53,6 +53,7 @@ Gemini CLI loads a trusted project's `.env` into every command it runs, which wo
 
 ## Limits
 
+- **Worktrees inside the repository** belong in a folder Git ignores, as `.claude/worktrees/` and `.gemini/worktrees/` are. Otherwise the main checkout's `bun lint` and `bun run format` reach into them.
 - **Databases outlive their worktree.** An empty one holds about 8 MB. Each is named after its worktree; drop the ones you no longer need with `dropdb`.
 - **A tunnel to a hosted database looks local.** Don't keep one in the main checkout's `.env.local`.
 - **Webhooks**, such as `stripe listen --forward-to`, must target the worktree's `APP_ORIGIN`.
