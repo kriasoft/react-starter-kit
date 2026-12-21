@@ -59,7 +59,7 @@ Billing reads use `session.activeOrganizationId` when present and otherwise fall
 
 The plugin uses `stripeCustomerId` on the `user` and `organization` tables, and a `subscription` table. The plugin manages the subscription table – no manual inserts/updates needed.
 
-Schema must match plugin expectations. After auth config changes, update the schema in `db/schema/` and run `bun db:generate` to create migrations.
+Schema must match plugin expectations. After auth config changes, update the schema in `packages/db/schema/` and run `bun db:generate` to create migrations.
 
 ## Plan Configuration
 
@@ -127,7 +127,7 @@ Checkout and webhook flows are not retested at app level – verified via `strip
 
 | Layer | Files |
 | --- | --- |
-| Schema | `db/schema/subscription.ts`, `stripeCustomerId` in `db/schema/user.ts` and `db/schema/organization.ts` |
+| Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` in `packages/db/schema/user.ts` and `packages/db/schema/organization.ts` |
 | Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
 | Router | `apps/api/routers/billing.ts`, registered in `apps/api/lib/app.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |

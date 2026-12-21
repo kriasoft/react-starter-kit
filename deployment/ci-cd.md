@@ -7,19 +7,19 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 ## Pipeline Overview
 
-`ci.yml` runs one **build** job, followed by the applicable deploy job. Pull requests are verified but never deployed:
+`ci.yml` runs a **build** job, followed by the applicable deploy job, and beside it a **container** job that checks the [container image](/deployment/container). Deploys wait only for the build. Pull requests are verified but never deployed:
 
 | Trigger | Condition | Deploys to |
 | --- | --- | --- |
 | `pull_request` | Any PR to `main` | Nothing |
 | `merge_group` | Queued merge, if you enable a merge queue | Nothing |
 | `push` | Any push to `main` | Staging |
-| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – build only |
+| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – checks only |
 | `workflow_dispatch` | Manual from `main`, `deploy_production` on | Production |
 
 Deployment is **off until you turn it on**. Both deploy jobs require the `DEPLOY_ENABLED` repository variable to be `true`, so a fresh clone runs pure CI – no runner time spent on a release that cannot succeed, and no deployment records implying one happened. See [Enabling Deployments](#enabling-deployments).
 
-A production run builds `main` as of the dispatch and releases that. Two consequences worth being precise about: it is not a promotion of the build staging is running – nothing carries a release identity between runs – and if the deploy waits behind an approval, it still ships the commit that was dispatched and tested, not wherever `main` has moved to since.
+A production run builds `main` as of the dispatch and releases that. It is not a promotion of the build staging is running – nothing carries a release identity between runs. If the deploy waits for an approval, it still ships the commit that was dispatched and tested, even if `main` has moved on.
 
 ## Build Job
 
@@ -28,8 +28,8 @@ The build job runs for every trigger:
 ```yaml
 # .github/workflows/ci.yml – build job (simplified)
 steps:
-  - uses: actions/checkout@... # v7.0.1
-  - uses: oven-sh/setup-bun@... # v2.2.0
+  - uses: actions/checkout@...
+  - uses: oven-sh/setup-bun@...
   - run: bun install --frozen-lockfile
 
   # Formatting and linting run for every trigger
@@ -37,25 +37,23 @@ steps:
   - run: bun lint
 
   # Terraform fmt + validate for both roots, without credentials or state
-  - uses: hashicorp/setup-terraform@... # v4.0.1
+  - uses: hashicorp/setup-terraform@...
   - run: bun infra:check
 
   # Build and test
-  - run: bun typecheck # tsc --build; apps/api references apps/email, so it builds too
-  - run: bun --filter @repo/web check # .astro templates (tsc can't parse them)
+  - run: bun typecheck # tsc --build, .astro included
   - run: bun run test -- --run # Vitest
-  - run: bun --filter @repo/web build
-  - run: bun --filter @repo/api build
+  - run: bun --filter @repo/site build
   - run: bun --filter @repo/app build
   - run: bun docs:build # dead links, and errors VitePress only logs
 
-  # Fails the run if a deployable directory is missing or empty
-  - name: Verify build output
+  # Fails the run if a deployable `dist/index.html` is missing or empty
+  - name: Verify frontend assets
   # Only on runs that can deploy
-  - uses: actions/upload-artifact@... # v7.0.1
+  - uses: actions/upload-artifact@...
 ```
 
-The artifact carries what the deploy job consumes, which is not the same as everything the build produces: `apps/email/dist`, `apps/web/dist` and `apps/app/dist`. `apps/api` deploys from source – Wrangler bundles `worker.ts` – so it contributes no `dist` of its own, but it imports `@repo/email`, whose package exports resolve through `apps/email/dist`. Drop that directory and the deploy fails at bundling with `Could not resolve "@repo/email"`. The API's own `bun api:build` output targets the container image instead, so CI runs it as a compile check without shipping it.
+The artifact carries only what the deploy job needs: `apps/site/dist` and `apps/app/dist`. Wrangler bundles `apps/api` from source.
 
 Verifying and uploading are separate on purpose. When deployment is enabled, the upload runs only on deploy-capable runs – a push to `main` or a production dispatch – while the artifact contract itself is checked on every run, so a pull request that breaks it fails there rather than at the next release.
 
@@ -71,7 +69,7 @@ concurrency:
 
 Keying on the event keeps a manual production run and ordinary CI on `main` in separate groups, so a merge cannot cancel a production release. The `deploy`/`check` suffix separates the two things a manual dispatch can be – for pushes and pull requests it always resolves to `check`.
 
-Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows – deploying B on the way to C buys nothing. That is also why the suffix earns its keep: without it, a build-only dispatch would count as the same operation and evict a production release still waiting its turn.
+Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows. The suffix matters here too: without it, a build-only dispatch would evict a production release still waiting its turn.
 
 ## Release Workflow
 
@@ -99,21 +97,19 @@ Three things are deliberately absent. A display-name input would be a second spe
 
 One job, one order: preflight, migrations, then the three workers.
 
-The preflight is everything checkable before the first mutation. The migration is the point of no return, so a missing credential, invalid Cloudflare authentication or a worker that does not bundle should be found before it, not after. Each step is also scoped with `env:` to no more than it needs, which makes the release read as a capability ladder:
+The migration is the point of no return, so a missing credential, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step also gets only the credentials it needs through `env:`, so no Wrangler process inherits the database URL:
 
-| Step in `deploy.yml` | Cloudflare | Database | Changes |
-| --- | --- | --- | --- |
-| Preflight – credentials | ✓ | ✓ | nothing |
-| Preflight – Cloudflare authentication | ✓ |  | nothing |
-| Preflight – worker bundles |  |  | nothing |
-| Run database migrations |  | ✓ | the schema |
-| Deploy workers | ✓ |  | the three workers |
+| Step in `deploy.yml`           | Cloudflare | Database | Changes           |
+| ------------------------------ | ---------- | -------- | ----------------- |
+| Preflight – credentials        | ✓          | ✓        | nothing           |
+| Preflight – Cloudflare account | ✓          |          | nothing           |
+| Preflight – worker bundles     |            |          | nothing           |
+| Run database migrations        |            | ✓        | the schema        |
+| Deploy workers                 | ✓          |          | the three workers |
 
-Three preflight steps rather than one because each needs strictly less than the last, and `env:` is what enforces it – as one step, every Wrangler process would inherit the database URL for no reason.
+The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token.
 
-The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The authentication check is `wrangler whoami --account "$CLOUDFLARE_ACCOUNT_ID" --json`, where `--json` is what makes an unauthenticated call exit non-zero instead of printing a friendly message.
-
-That is authentication, not authorization: `whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
+`whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
 
 The preflight derives its `--env` argument itself rather than taking one from the deploy step, because the two environments are not spelled alike and the failure is silent:
 
@@ -127,9 +123,7 @@ else
 fi
 ```
 
-Deriving it twice is deliberate: an empty `--env` selects production, so a value that went missing in transit would deploy it. The deploy step gets the same guarantee from the other side – it runs `bun scripts/deploy.ts "$DEPLOY_ENV" --skip-build`, and that script rejects anything other than `staging` or `production` before it maps production to the empty `--env`. A lost value fails the run rather than reaching Wrangler as a blank environment.
-
-Calling the script instead of three inline `wrangler deploy` lines is what makes `bun deploy:production` from a laptop and a release from Actions the same release: same order, same environment mapping, one place to change either. `--skip-build` because the artifact restored above is the build CI already verified.
+The deploy step runs `bun run "deploy:${DEPLOY_ENV}" --skip-build`, the same command as a local release. Only `deploy:staging` and `deploy:production` exist, so a lost value fails the run rather than reaching Wrangler as an empty `--env`, which would deploy production. `--skip-build` because the artifact restored above is the build CI already verified.
 
 The migration step writes the secret to a file rather than exporting it:
 
@@ -152,16 +146,16 @@ Expand first – add the column, backfill it, ship code that reads both shapes �
 
 :::
 
-Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `web` binds to them. `web` also holds the public route, so flipping it last means user traffic moves only after the workers behind it are new.
+Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. It is not a traffic switch: the running `site` reaches each new worker as soon as it deploys.
 
-The expand/contract rule applies to API responses as well, over a longer window than the deploy: every user still running the SPA they loaded an hour ago keeps calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
+The expand/contract rule applies to API responses as well, over a longer window than the deploy: users on an SPA they loaded earlier keep calling the new API, and no deploy order reaches them. Add the new field, ship the clients that read it, drop the old shape in a later release.
 
 Both rules exist because nothing in the release is atomic. Ordering narrows each window, but a failed step, a timeout or a lost runner can still stop it midway – what makes a partial release safe is that each step survives on its own.
 
 ## Enabling Deployments
 
 1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](/deployment/cloudflare).
-2. Replace the two `example.com` deployment URLs in `.github/workflows/ci.yml` – they are what each environment links to from the Deployments view.
+2. Replace the two `example.com` deployment URLs in `.github/workflows/ci.yml` – they are what each environment links to from the Deployments view. Set the production site origin as described in [Custom Domain](./cloudflare.md#custom-domain).
 3. Create the GitHub environments below and add their secrets.
 4. Set the `DEPLOY_ENABLED` repository variable to `true`.
 
@@ -248,7 +242,7 @@ Environments and reviewers have different availability:
 | Private, Pro or Team | Yes | No |
 | Private, eligible Enterprise | Yes | Yes |
 
-The two rows below "Public" fail in different ways, so they need different answers:
+Private repositories without reviewers fail in one of two ways:
 
 **Private on Pro or Team.** Everything here works except the pause. The gate silently does not exist rather than failing loudly – a production deploy runs immediately, and an infrastructure dispatch with **apply** on plans and then applies without stopping. Verify under **Settings → Environments → production** before treating it as real, then get the effect by hand:
 
@@ -291,7 +285,7 @@ Both jobs are restricted to `main` – by a first-step check in the workflow and
 Every action is pinned to a commit SHA with the version in a trailing comment:
 
 ```yaml
-- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+- uses: actions/checkout@<commit-sha> # vX.Y.Z
 ```
 
 A tag is mutable – its owner can move it to new code – so a commit SHA is the only reference that means the same thing tomorrow. That matters most in exactly these workflows, which hold deployment credentials.
@@ -305,7 +299,8 @@ Pull requests are built, linted, type-checked and tested, but not deployed. A si
 To look at a change running on Cloudflare before merging, upload a version against **staging** without moving any traffic onto it:
 
 ```bash
-bun wrangler versions upload --config apps/web/wrangler.jsonc --env staging
+bun site:build
+bun wrangler versions upload --config apps/site/wrangler.jsonc --env staging
 ```
 
 Use `--env staging`, not the top-level config. The top level *is* production, so a preview of it would carry production service bindings and a publicly reachable URL would serve production data.
@@ -313,7 +308,7 @@ Use `--env staging`, not the top-level config. The top level *is* production, so
 Preview URLs are **off** by default here: `preview_urls` follows `workers_dev`, which is `false`. Opt in inside the staging environment only, so the switch cannot reach production:
 
 ```jsonc
-// apps/web/wrangler.jsonc
+// apps/site/wrangler.jsonc
 "env": {
   "staging": {
     "preview_urls": true
@@ -321,21 +316,21 @@ Preview URLs are **off** by default here: `preview_urls` follows `workers_dev`, 
 }
 ```
 
-Once enabled, `versions upload` prints a URL for the new version. Its service bindings resolve to the already-deployed staging `app` and `api`, so a frontend change previews fully and a full-stack change only partly – the API half is whatever staging last deployed.
+Once enabled, `versions upload` prints a URL for the new version. Its service bindings resolve to the already-deployed staging `app` and `api`, so only a marketing-site or edge-routing change previews fully – the SPA and the API are whatever staging last deployed.
 
-The environment has to exist first: Cloudflare documents that `versions upload` fails on a worker it would have to create, so deploy staging once with `bun wrangler deploy --config apps/web/wrangler.jsonc --env staging` before previewing against it.
+The environment has to exist first: Cloudflare documents that `versions upload` fails on a worker it would have to create, so deploy staging once with `bun wrangler deploy --config apps/site/wrangler.jsonc --env staging` before previewing against it.
 
 ## PR Title Check
 
 `pr-title.yml` checks the pull request title against the [Conventional Commits](https://www.conventionalcommits.org/) spec using `amannn/action-semantic-pull-request`. The title, not the commits: with the repository configured for squash merging as below, that title becomes the commit title on `main`.
 
-It runs on `pull_request_target`, which executes the workflow definition from the base branch and is the mode the action documents for pull requests from forks. That trigger deserves care, and it is safe here for two reasons that must both stay true: the job never checks out or executes the pull request's code, and its token is read-only.
+It runs on `pull_request`. Reading a title needs only the read-only token that pull requests from forks receive, and GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) on public repositories. The trade-off is that the workflow file comes from the pull request, so an author can alter their own check – read the title before merging.
 
 ### Repository Settings
 
 The check assumes the PR title ends up as the commit title, which is a repository setting a clone does not inherit. If you want Conventional Commits on `main`, configure under **Settings → General → Pull Requests**:
 
-* Enable squash merging. If Conventional Commits on `main` is meant to be an invariant rather than a habit, disable merge commits and rebase merging – otherwise any contributor can bypass the convention by choosing another method.
+* Enable squash merging. If Conventional Commits on `main` is meant to be an invariant rather than a habit, disable merge commits and rebase merging – otherwise anyone who can merge can bypass the convention by choosing another method.
 * Set the squash commit title to **Pull request title**.
 * If you enable a merge queue, set its merge method to squash as well.
 

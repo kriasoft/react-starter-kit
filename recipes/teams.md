@@ -7,7 +7,7 @@ Teams let you create subgroups within organizations. This recipe enables Better 
 
 ## 1. Add the schema
 
-Create `db/schema/team.ts`:
+Create `packages/db/schema/team.ts`:
 
 ```typescript
 import { relations } from "drizzle-orm";
@@ -84,7 +84,7 @@ export const teamMemberRelations = relations(teamMember, ({ one }) => ({
 }));
 ```
 
-Export it from `db/schema/index.ts`:
+Export it from `packages/db/schema/index.ts`:
 
 ```typescript
 export * from "./team"; // [!code ++]
@@ -92,7 +92,7 @@ export * from "./team"; // [!code ++]
 
 ## 2. Extend session and invitation tables
 
-Add `activeTeamId` to the session table in `db/schema/user.ts`:
+Add `activeTeamId` to the session table in `packages/db/schema/user.ts`:
 
 ```typescript
 export const session = pgTable(
@@ -106,20 +106,32 @@ export const session = pgTable(
 );
 ```
 
-Add `teamId` to the invitation table in `db/schema/invitation.ts` for team-scoped invitations:
+Add `teamId` to the invitation table in `packages/db/schema/invitation.ts` for team-scoped invitations:
 
 ```typescript
 export const invitation = pgTable(
   "invitation",
   {
     // ...existing columns
-    teamId: text().references(() => team.id, { onDelete: "cascade" }), // [!code ++]
+    teamId: text(), // [!code ++]
   },
   // ...
 );
 ```
 
+It has no foreign key, because Better Auth stores several comma-separated IDs when an invitation covers more than one team.
+
 ## 3. Enable the teams plugin
+
+Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_PREFIX` in `packages/db/schema/id.ts`:
+
+```typescript
+const AUTH_PREFIX = {
+  // ...existing prefixes
+  team: "tea", // [!code ++]
+  teamMember: "tmb", // [!code ++]
+} as const;
+```
 
 In `apps/api/lib/auth.ts`, add the new tables to the Drizzle adapter schema and enable teams in the organization plugin:
 

@@ -3,11 +3,11 @@ url: /database/migrations.md
 ---
 # Migrations
 
-Drizzle Kit generates SQL migrations by diffing your TypeScript schema against the latest snapshot. Migration files live in `db/migrations/` alongside a journal that tracks applied versions.
+Drizzle Kit generates SQL migrations by diffing your TypeScript schema against the latest snapshot. Migration files live in `packages/db/migrations/` alongside a journal that lists them in order. Each database records which ones it has applied.
 
 ## Workflow
 
-**1. Edit the schema** in `db/schema/`.
+**1. Edit the schema** in `packages/db/schema/`.
 
 **2. Generate a migration:**
 
@@ -15,7 +15,7 @@ Drizzle Kit generates SQL migrations by diffing your TypeScript schema against t
 bun db:generate
 ```
 
-This produces a numbered SQL file (e.g., `0001_add_product_table.sql`) in `db/migrations/`.
+This produces a numbered SQL file (e.g., `0001_add_product_table.sql`) in `packages/db/migrations/`.
 
 **3. Review the generated SQL.** Drizzle Kit's output is generally correct, but always check for destructive operations – column drops, type changes, or data loss.
 
@@ -35,7 +35,7 @@ bun db:studio
 
 | Command | What it does | Use when |
 | --- | --- | --- |
-| `bun db:migrate` | Applies pending migrations to local DB | Local and shared development |
+| `bun db:migrate` | Applies pending migrations to the development DB | Local and shared development |
 | `bun db:migrate:<env>` | Applies pending migrations to named DB | Staging and production |
 | `bun db:push` | Syncs schema directly, no migration files | Local development, rapid prototyping |
 
@@ -43,20 +43,13 @@ Use `push` only for a disposable prototyping database. It is faster because it s
 
 ::: warning
 
-Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Recreate the local database first.
+Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first; `db:migrate` creates it again.
 
 :::
 
 ## Targeting Environments
 
-Append `:staging` or `:production` to run against other databases:
-
-```bash
-bun db:migrate:staging
-bun db:migrate:production
-```
-
-These set `ENVIRONMENT` internally and load only the matching `.env.{env}.local` file. They fail when that file is missing instead of falling back to a local URL, and its `DATABASE_URL` overrides an inherited shell value.
+To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:production`. Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](/database/#environment-targeting).
 
 ## Migration History Checks
 

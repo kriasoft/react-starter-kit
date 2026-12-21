@@ -1,0 +1,1 @@
+import{e as l}from"./entities.CCCnlQJS.js";function n(e){return!e.includes("ﬂ")&&!e.includes("¶ß")?e:e.replace(/ﬂ°(?!°)(\w+)¶ß/g,(c,r)=>l(`&${r};`,0)?c:`#${r};`).replace(/ﬂ°°/g,"&#").replace(/ﬂ°/g,"&").replace(/¶ß/g,";")}const a=e=>e.includes("#")?e.replace(/#(\w+);/g,(c,r)=>{const s=/^\d+$/.test(r)?`&#${r};`:`&${r};`;return s[1]==="#"||l(s,0)?s:c}):e;export{a,n as d};

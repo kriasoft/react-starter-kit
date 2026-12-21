@@ -5,9 +5,11 @@ url: /recipes/new-procedure.md
 
 This recipe adds a new tRPC procedure with input validation and wires it up from the API to the frontend.
 
-::: tip Prerequisite
+::: tip Prerequisites
 
 The example continues the `project` table from [Add a Database Table](./new-table.md) – complete its steps 1–3 first, or the schema references below will not compile.
+
+Projects belong to an organization, and signing up doesn't create one. Create yours on the Members page (`/members`), or both procedures fail with `PRECONDITION_FAILED`.
 
 :::
 

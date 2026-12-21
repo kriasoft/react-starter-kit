@@ -4,7 +4,7 @@ url: /auth.md
 
 # Authentication Overview
 
-Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API worker. The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
+Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API, whether a Worker or the [container image](/deployment/container). The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
 
 ## What's Included
 
@@ -34,7 +34,7 @@ The Stripe plugin is conditionally loaded – it activates only when all four re
 
 ## Server Configuration
 
-The auth instance is created per-request in `apps/api/lib/auth.ts`:
+The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per request on Workers and in development, once per process in the [container image](/deployment/container).
 
 ```ts
 // apps/api/lib/auth.ts
@@ -48,7 +48,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     emailAndPassword: {
       enabled: true,
       sendResetPassword: async ({ user, url }) => {
-        await sendPasswordReset(env, { user, url });
+        await sendPasswordResetEmail(env, { user, url });
       },
     },
 
@@ -85,6 +85,8 @@ The `account` model is renamed to `identity` to better describe its purpose – 
 account: { modelName: "identity" },
 ```
 
+When `APP_ORIGIN` has a port, as in local development, Better Auth's cookie names start with `better-auth-<port>` instead of `better-auth`. Browsers share cookies across ports, so two local projects would otherwise sign each other out.
+
 ### ID Generation
 
 All auth tables use prefixed CUID2 IDs generated at the application level:
@@ -92,12 +94,18 @@ All auth tables use prefixed CUID2 IDs generated at the application level:
 ```ts
 advanced: {
   database: {
-    generateId: ({ model }) => generateAuthId(model),
+    generateId: ({ model }) => generateAuthId(model as AuthModel),
   },
 },
 ```
 
-This produces IDs like `usr_cm...`, `ses_cm...`, `org_cm...` – making it easy to identify what kind of record an ID refers to.
+This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to identify what kind of record an ID refers to.
+
+### Rate Limiting
+
+Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
+
+Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](/deployment/container#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
 
 ## Client Configuration
 
@@ -144,7 +152,7 @@ See the [Better Auth API reference](https://www.better-auth.com/docs/api-referen
 
 ## Database Tables
 
-Authentication uses 9 database tables defined in `db/schema/`:
+Authentication uses these tables, defined in `packages/db/schema/`:
 
 | Table | File | Description |
 | --- | --- | --- |
@@ -160,7 +168,7 @@ Authentication uses 9 database tables defined in `db/schema/`:
 
 ## Auth Hint Cookie
 
-The API worker sets a lightweight cookie (`__Host-auth` in HTTPS, `auth` in HTTP dev) on sign-in and clears it on sign-out. The web edge worker reads this cookie to route `/` – authenticated users get the app, anonymous users get the marketing page. This cookie is a routing hint only, not a security boundary. See [ADR-001](/adr/001-auth-hint-cookie) for the full rationale.
+The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](/adr/0001-auth-hint-cookie) for the full rationale.
 
 ## Environment Variables
 

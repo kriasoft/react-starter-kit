@@ -13,51 +13,25 @@ Defined in `apps/api/lib/context.ts`, the context provides:
 | --- | --- | --- |
 | `req` | `Request` | The incoming HTTP request |
 | `info` | `CreateHTTPContextOptions["info"]` | tRPC request metadata (headers, connection info) |
-| `db` | [`Database`](/database/#importing-schemas) | Drizzle client via uncached Hyperdrive |
-| `dbCached` | [`Database`](/database/#importing-schemas) | Drizzle client via cached Hyperdrive |
+| `db` | [`Database`](/database/#importing-schemas) | Drizzle client from the [entry point](/api/#entry-points) |
 | `session` | `AuthSession \| null` | Authenticated session from Better Auth |
 | `user` | `AuthUser \| null` | Authenticated user data |
 | `res?` | `Response` | Optional HTTP response from Hono context |
 | `resHeaders?` | `Headers` | Response headers (for setting cookies, etc.) |
 | `env` | `Env` | Environment variables and secrets |
 
-### Two Database Connections
-
-The context provides two database connections with different caching behaviors:
-
-* **`ctx.db`** – the default, uncached connection. Use for writes, transactions, auth, permissions, billing, and reads that must see the latest data.
-* **`ctx.dbCached`** – opts into Hyperdrive's query cache. The staleness window is Terraform-owned; see [Production Database](/deployment/production-database).
-
-```ts
-// Read with caching when staleness is acceptable
-const users = await ctx.dbCached.select().from(user);
-
-// Writes and fresh reads use the default connection
-await ctx.db.insert(post).values({ title: "Hello" });
-```
-
 ## How Context is Constructed
 
 Context is created per-request in the tRPC fetch adapter (`apps/api/lib/app.ts`):
 
 ```ts
-app.use("/api/trpc/*", (c) => {
+routes.use("/api/trpc/*", (c) => {
   return fetchRequestHandler({
     req: c.req.raw,
     router: appRouter,
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
-      const db = c.get("db");
-      const dbCached = c.get("dbCached");
-      const auth = c.get("auth");
-
-      if (!db) throw new Error("Database not available in context");
-      if (!dbCached)
-        throw new Error("Cached database not available in context");
-      if (!auth)
-        throw new Error("Authentication service not available in context");
-
-      const sessionData = await auth.api.getSession({
+      const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
       });
 
@@ -67,8 +41,7 @@ app.use("/api/trpc/*", (c) => {
         resHeaders,
         info,
         env: c.env,
-        db,
-        dbCached,
+        db: c.get("db"),
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };
@@ -78,11 +51,11 @@ app.use("/api/trpc/*", (c) => {
 });
 ```
 
-The `db`, `dbCached`, and `auth` values come from the Hono middleware layer (set in `worker.ts`). The tRPC context adds session resolution on top.
+The `db` and `auth` values come from the `init` callback each entry point passes to `createApp()`, so both are always set. The tRPC context adds session resolution on top.
 
 ## Middleware Chain
 
-The Worker entrypoint (`worker.ts`) applies middleware in order:
+`createApp()` in `lib/app.ts` applies the same middleware for every entry point, in order:
 
 ```txt
 Request
@@ -91,12 +64,12 @@ Request
   ├── notFoundHandler       ← returns 404 JSON for unmatched routes
   │
   ├── secureHeaders()       ← standard API security headers (no CSP by default)
-  ├── requestId()           ← generates X-Request-Id (uses CF-Ray if available)
-  ├── logger()              ← logs request method, path, status, duration
+  ├── requestId()           ← sets X-Request-Id (incoming, CF-Ray or UUID)
+  ├── accessLog             ← route pattern or encoded tRPC path, no query
   │
-  ├── context init          ← creates db, dbCached, auth; sets on Hono context
+  ├── init                  ← the entry point's db and auth, set on Hono context
   │
-  └── app.ts routes
+  └── routes
         ├── /api/auth/*     ← Better Auth (session resolved internally)
         └── /api/trpc/*     ← tRPC (session resolved in createContext)
 ```
@@ -107,15 +80,9 @@ The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another laye
 
 :::
 
-::: tip
-
-In production (`worker.ts`), the request ID generator uses the Cloudflare Ray ID when available. In local development (`dev.ts`), it falls back to the default UUID generator since `cf-ray` headers aren't present.
-
-:::
-
 ## Request ID
 
-The request ID middleware uses the Cloudflare Ray ID when available, falling back to `crypto.randomUUID()` in local development:
+Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator when it is missing or invalid. The generator, in `lib/middleware.ts`, uses the Cloudflare Ray ID, falling back to a UUID:
 
 ```ts
 export function requestIdGenerator(c: Context): string {
@@ -123,4 +90,4 @@ export function requestIdGenerator(c: Context): string {
 }
 ```
 
-The ID is available via the `X-Request-Id` response header for tracing requests across logs.
+The middleware sets the `X-Request-Id` response header, and the HTTP and tRPC error handlers prefix their logs with the ID.

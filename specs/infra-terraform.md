@@ -5,16 +5,16 @@ url: /specs/infra-terraform.md
 
 ## Scope
 
-Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-002](/adr/002-terraform-wrangler-boundary) for the decision.
+Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-0002](/adr/0002-terraform-wrangler-boundary) for the decision.
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |
-| `cloudflare_hyperdrive_config` × 2/env | Worker names, code, versions, deployments |
+| `cloudflare_hyperdrive_config` | Worker names, code, versions, deployments |
 | `cloudflare_r2_bucket` + `_cors` (opt-in) | Routes, custom domains, service bindings, vars, secrets, assets |
 
 The uploads bucket carries its own CORS policy: browsers reject a presigned `PUT` to a bucket without one, so the policy belongs with the Terraform-owned bucket rather than as a dashboard step. It allows `PUT` with `Content-Type` from `uploads_cors_origins`, which must be explicit – a `*` origin is rejected at plan time.
 
-**Invariant:** no field is configured by both tools. The only values crossing the boundary are stable, non-secret resource identifiers – the two Hyperdrive IDs, plus the R2 bucket name when uploads are enabled.
+**Invariant:** no field is configured by both tools. The only values crossing the boundary are stable, non-secret resource identifiers – the Hyperdrive ID, plus the R2 bucket name when uploads are enabled.
 
 **Non-goals:** worker deployment, DNS, multi-region orchestration, blue-green deploys, autoscaling.
 
@@ -28,7 +28,7 @@ infra/
 
 One root per environment, one HCP Terraform workspace per root. Each root hard-codes its own `environment` and workspace name, so it cannot create another environment's resources or write its state.
 
-There is no `dev` root. Local development uses `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>` and provisions nothing.
+There is no `dev` root. Local development connects to `DATABASE_URL` and provisions nothing.
 
 There is no `preview` root either. A single shared preview environment is not per-PR isolation – concurrent pull requests would overwrite each other's deployment and share one database – and it duplicates staging's role. Add an environment by copying a root and adding a matching `wrangler.jsonc` block.
 
@@ -43,16 +43,9 @@ Version constraints live in env roots; the module declares `source` only. Lock f
 
 ## Hyperdrive
 
-Two configurations per environment, matching the two bindings in `apps/api/`:
+One configuration per environment, named `<slug>-<env>` and bound as `HYPERDRIVE` in `apps/api/`. `caching.disabled` is set explicitly because Cloudflare caches by default and does not invalidate on write.
 
-| Name                    | `caching.disabled` | Binding               |
-| ----------------------- | ------------------ | --------------------- |
-| `<slug>-<env>-cached`   | `false`            | `HYPERDRIVE_CACHED`   |
-| `<slug>-<env>-uncached` | `true`             | `HYPERDRIVE_UNCACHED` |
-
-`cache_max_age_seconds` (60) and `cache_stale_while_revalidate_seconds` (15) are set explicitly rather than inherited, so the staleness window is reviewable in the configuration.
-
-`origin_connection_limit` is a soft maximum per configuration – Cloudflare may briefly exceed it. It defaults to 20, inside Cloudflare's Workers Free ceiling so the starter works on any plan. Both env roots expose it so it can be raised per deployment; the origin sees twice the value.
+`origin_connection_limit` is a soft maximum – Cloudflare may briefly exceed it. It defaults to 20, inside Cloudflare's Workers Free ceiling so the starter works on any plan. Both env roots expose it so it can be raised per deployment.
 
 ### Connection URL
 
@@ -70,11 +63,11 @@ Three failures are rejected at plan time rather than surfacing later as connecti
 | --- | --- |
 | Malformed URL | Nothing to parse. |
 | Percent-encoded credentials | Terraform has no `urldecode`, so the escape sequence would be stored verbatim. |
-| A `-pooler` host | Hyperdrive is the pool; Neon's transaction-mode pooler breaks its prepared statements. |
+| A `-pooler` host | Hyperdrive is already the pool; a second would compete for the same connections. |
 
 ## State
 
-HCP Terraform, via a `cloud` block – state, locking and version history in one place, with no bucket to provision first. See [ADR-003](/adr/003-hcp-terraform-state).
+HCP Terraform, via a `cloud` block – state, locking and version history in one place, with no bucket to provision first. See [ADR-0003](/adr/0003-hcp-terraform-state).
 
 Each root pins its own `cloud` block – `hostname`, organization and `workspaces { name = "example-<env>" }`. Adopters replace the organization and workspace placeholders during setup. One directory therefore selects both the resource names and the state.
 
@@ -82,7 +75,7 @@ Pinning the name rather than supplying `TF_WORKSPACE` is what makes the binding 
 
 Terraform is invoked through two package scripts, `infra:staging` and `infra:production`, which are shorthand for `terraform -chdir=infra/envs/<environment>`.
 
-Each workspace must also set **Terraform Working Directory** to `envs/<env>`. Remote runs upload the configuration, and a root referencing `../../modules/cloudflare` reaches outside its own directory; Terraform uploads parent directories only when a working directory is set, to the depth of that setting. There is no `cloud` block argument for it. It is one of five settings the repository cannot declare, alongside the CLI-driven workflow, Remote execution mode, the workspace Terraform version and the variables themselves – see [ADR-003](/adr/003-hcp-terraform-state) and `infra/README.md`.
+Each workspace must also set **Terraform Working Directory** to `envs/<env>`. Remote runs upload the configuration, and a root referencing `../../modules/cloudflare` reaches outside its own directory; Terraform uploads parent directories only when a working directory is set, to the depth of that setting. There is no `cloud` block argument for it. It is one of five settings the repository cannot declare, alongside the CLI-driven workflow, Remote execution mode, the workspace Terraform version and the variables themselves – see [ADR-0003](/adr/0003-hcp-terraform-state) and `infra/README.md`.
 
 **State is credential-bearing.** Hyperdrive stores the origin password as a discrete field, so it is written to state. `sensitive = true` hides values from output; it does not encrypt them. HCP Terraform encrypts state at rest and retains every version.
 
@@ -104,7 +97,7 @@ One name, three tokens: a shared Plan token for both `-plan` environments, and o
 
 Application deploys use `staging` and `production`, so a Cloudflare token and an HCP token are never reachable from the same job.
 
-Terraform's Cloudflare and database credentials are never stored in GitHub. The separate worker-deploy workflow does hold a `CLOUDFLARE_API_TOKEN` – Cloudflare's **Edit Cloudflare Workers** template, which grants the worker, route and DNS scopes Terraform deliberately lacks.
+The infrastructure workflow never holds Terraform's Cloudflare or database credentials. The separate worker-deploy workflow has its own: a `DATABASE_URL` for migrations and a `CLOUDFLARE_API_TOKEN` – Cloudflare's **Edit Cloudflare Workers** template, which grants the worker, route and DNS scopes Terraform deliberately lacks.
 
 Setting a workspace's execution mode to **Local** stores state remotely but runs Terraform on the caller's machine; HCP then ignores workspace variables, so values come from `TF_VAR_*` or a gitignored `terraform.tfvars`.
 
@@ -112,7 +105,7 @@ Setting a workspace's execution mode to **Local** stores state remotely but runs
 
 Resource values use `{project_slug}-{environment}[-role]`, lowercase `^[a-z0-9-]+$`. `project_slug` must match the worker name prefix in `apps/*/wrangler.jsonc`.
 
-Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.cached`); module names describe the architectural role (`module.edge`).
+Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.database`); module names describe the architectural role (`module.edge`).
 
 ## CI
 

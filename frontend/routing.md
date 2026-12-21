@@ -211,7 +211,7 @@ function Projects() {
 
 2. The route tree regenerates automatically during `bun app:dev`. The new page is available at `/projects` and protected by the `(app)` layout guard.
 
-3. Add `projects` to `APP_PATHS` in `apps/web/worker.ts`. The web worker forwards only the paths listed there, so an unlisted route reaches the app on client-side navigation but 404s on direct load. The path must not collide with a marketing page in `apps/web/pages/` – `apps/app/lib/edge-routing.test.ts` fails on either mistake.
+3. Add `projects` to `APP_PATHS` in `apps/site/worker.ts`. The site worker forwards only the paths listed there, so an unlisted route reaches the app on client-side navigation but 404s on direct load. The path must not collide with a marketing page in `apps/site/pages/` – `apps/app/lib/edge-routing.test.ts` fails on either mistake.
 
 4. Add navigation in the sidebar or header as needed. See [State & Data Fetching](./state.md) for loading data in your new route.
 

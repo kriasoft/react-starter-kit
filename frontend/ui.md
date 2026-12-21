@@ -20,12 +20,12 @@ A component belongs in `packages/ui` only if it would still make sense in a diff
 
 ## Adding Components
 
-```bash
-bun ui:add button              # Add a single component
-bun ui:add dialog card select  # Add several at once
-bun ui:update                  # Re-fetch installed components from the registry
-bun ui:update button card      # Re-fetch selected components
-```
+| Command | Purpose |
+| --- | --- |
+| `bun ui:add button` | Add a single component |
+| `bun ui:add dialog card select` | Add several at once |
+| `bun ui:update` | Re-fetch installed components from the registry |
+| `bun ui:update button card` | Re-fetch selected components |
 
 Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the CLI directly, pointing it at the workspace so it picks up the right `components.json`:
 
@@ -142,7 +142,7 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
 
 ### CSS Variables
 
-Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set — `apps/app/styles/globals.css` is shown here, and `apps/web` keeps a matching copy for the marketing site:
+Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set – `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
 
 ```css
 :root {
@@ -195,7 +195,7 @@ The preference and the resolved theme are backed by Jotai atoms rather than a be
 
 The preference is persisted to `localStorage` and synced across tabs by [`atomWithStorage`](https://jotai.org/docs/utilities/storage). `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto `<html>`: the `dark` class, the `color-scheme` property (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
-An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` in `public/site.manifest`.
+An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
 
 The switcher itself is a `ToggleGroup` – single-select toggle groups already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
 
@@ -227,13 +227,10 @@ Scanning is textual, so Tailwind only sees complete class names. `bg-red-500` is
 
 **Nothing is styled at all.** `apps/app/index.tsx` must import `./styles/globals.css`.
 
-**TypeScript can't resolve `@repo/ui`.** The consuming app needs both the path alias and the project reference in its `tsconfig.json`:
+**TypeScript can't resolve `@repo/ui`.** The consuming app needs `"@repo/ui": "workspace:*"` in its `package.json`, followed by `bun install`, and a project reference in its `tsconfig.json`:
 
 ```json
 {
-  "compilerOptions": {
-    "paths": { "@repo/ui": ["../../packages/ui"] }
-  },
   "references": [{ "path": "../../packages/ui" }]
 }
 ```

@@ -35,7 +35,7 @@ This means passkeys are bound to the domain – a passkey registered on `example
 
 ### Database Table
 
-Passkey credentials are stored in `db/schema/passkey.ts`:
+Passkey credentials are stored in `packages/db/schema/passkey.ts`:
 
 | Column         | Description                                             |
 | -------------- | ------------------------------------------------------- |

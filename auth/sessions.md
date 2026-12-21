@@ -227,17 +227,17 @@ Auth errors (401) get the auth-specific fallback. Other errors (500, network) ge
 
 The API worker manages a lightweight routing cookie alongside the session. On sign-in, it sets `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev). On sign-out or invalid session, it clears it.
 
-The web edge worker reads this cookie to decide how to route `/`:
+The site worker reads this cookie to decide how to route `/`:
 
 ```ts
-// apps/web/worker.ts
+// apps/site/worker.ts
 const hasAuthHint =
   getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
 
 const upstream = hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS;
 ```
 
-This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The app worker is always the authority for session validation.
+This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The API worker is always the authority for session validation.
 
 The cookie lifecycle is managed by Better Auth hooks:
 
@@ -247,4 +247,4 @@ The cookie lifecycle is managed by Better Auth hooks:
 | Sign-out                              | Clear cookie       |
 | Session check with no valid session   | Clear stale cookie |
 
-See [ADR-001](/adr/001-auth-hint-cookie) for the design rationale.
+See [ADR-0001](/adr/0001-auth-hint-cookie) for the design rationale.

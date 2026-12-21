@@ -5,13 +5,13 @@ url: /recipes/websockets.md
 
 This recipe adds real-time WebSocket communication using the `@repo/ws-protocol` package and [WS-Kit](https://github.com/kriasoft/ws-kit).
 
-## 1. Define a message
+## 1. Define the messages
 
-Add a new message schema in `packages/ws-protocol/messages.ts`:
+Add two messages to `packages/ws-protocol/messages.ts`, one to join a channel and one to post in it:
 
 ```ts
 // packages/ws-protocol/messages.ts
-import { message, z } from "@ws-kit/zod";
+export const JoinChannel = message("JOIN_CHANNEL", { channelId: z.string() });
 
 export const ChatMessage = message("CHAT_MESSAGE", {
   channelId: z.string(),
@@ -20,69 +20,83 @@ export const ChatMessage = message("CHAT_MESSAGE", {
 });
 ```
 
-Messages follow the envelope structure `{ type, meta, payload }` and are validated with Zod at runtime. For request/response patterns, use `rpc()` instead:
+On the wire each message is `{ type, meta, payload }`, validated with Zod at runtime. For request/response patterns use `rpc()`, as `GetUser` in the same file does.
 
-```ts
-import { rpc, z } from "@ws-kit/zod";
+## 2. Create the server
 
-export const GetMessages = rpc(
-  "GET_MESSAGES",
-  { channelId: z.string(), limit: z.number().default(50) },
-  "MESSAGES",
-  { messages: z.array(z.object({ id: z.string(), text: z.string() })) },
-);
-```
+A server you deploy is its own app, since `packages/` holds only what is [imported](/adr/0008-workspace-layout). Create `apps/ws` with three files.
 
-## 2. Add a handler
+`apps/ws/package.json`:
 
-Register the message handler in `packages/ws-protocol/router.ts`:
-
-```ts
-// packages/ws-protocol/router.ts
-import { ChatMessage } from "./messages";
-
-export function createAppRouter(): Router<AppData> {
-  const router = createRouter<AppData>()
-    .plugin(withZod())
-    // ... existing handlers
-    .on(ChatMessage, (ctx) => {
-      // Broadcast to all clients subscribed to this channel
-      ctx.publish(`channel:${ctx.payload.channelId}`, ChatMessage, {
-        channelId: ctx.payload.channelId,
-        text: ctx.payload.text,
-        sentAt: ctx.payload.sentAt,
-      });
-    });
-
-  return router;
+```json
+{
+  "name": "@repo/ws",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch index.ts",
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "@repo/ws-protocol": "workspace:*",
+    "@ws-kit/bun": "^0.10.1",
+    "@ws-kit/memory": "^0.10.1",
+    "@ws-kit/pubsub": "^0.10.2"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/bun": "^1.5.0",
+    "typescript": "~7.1.2"
+  }
 }
 ```
 
-Publishing requires the pub/sub plugin – see step 3.
+`apps/ws/tsconfig.json`:
 
-## 3. Start the server
+```json
+{
+  "extends": "@repo/typescript-config/bun.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "tsBuildInfoFile": "../../.cache/tsconfig/ws.tsbuildinfo"
+  },
+  "include": ["**/*.ts"],
+  "references": [{ "path": "../../packages/ws-protocol" }]
+}
+```
 
-Create a WebSocket server entry point using Bun's native WebSocket support:
+`apps/ws/index.ts`:
 
 ```ts
+import { ChatMessage, JoinChannel } from "@repo/ws-protocol/messages";
+import { createWsRouter } from "@repo/ws-protocol/router";
 import { createBunHandler } from "@ws-kit/bun";
 import { memoryPubSub } from "@ws-kit/memory";
 import { withPubSub } from "@ws-kit/pubsub";
-import { createAppRouter } from "@repo/ws-protocol/router";
 
-const router = createAppRouter().plugin(
-  withPubSub({ adapter: memoryPubSub() }),
-);
+// Handlers added after withPubSub() get `ctx.topics` and `ctx.publish`.
+const router = createWsRouter()
+  .plugin(withPubSub({ adapter: memoryPubSub() }))
+  .on(JoinChannel, async (ctx) => {
+    // Check here that this user may read the channel.
+    await ctx.topics.subscribe(`channel:${ctx.payload.channelId}`);
+  })
+  .on(ChatMessage, async (ctx) => {
+    // Check here that this user may post in the channel.
+    await ctx.publish(
+      `channel:${ctx.payload.channelId}`,
+      ChatMessage,
+      ctx.payload,
+    );
+  });
 
-const { fetch: handleWebSocket, websocket } = createBunHandler(router, {
-  authenticate(req) {
-    // Validate auth token, return initial connection data
-    return { connectedAt: Date.now() };
-  },
-});
+// Accepts every connection. To require sign-in, pass `authenticate(req)`:
+// return `{ userId }` for a valid session, or undefined to reject with 401.
+const { fetch: handleWebSocket, websocket } = createBunHandler(router);
 
 Bun.serve({
-  port: 3001,
+  port: 3000,
   fetch(req, server) {
     if (new URL(req.url).pathname === "/ws") {
       return handleWebSocket(req, server);
@@ -93,53 +107,42 @@ Bun.serve({
 });
 ```
 
-For Cloudflare Workers, use `@ws-kit/cloudflare` with Durable Objects instead of `@ws-kit/bun`.
+Add `{ "path": "./apps/ws" }` to `references` in the root `tsconfig.json`, then install and start it:
 
-## 4. Connect from the frontend
-
-```ts
-import { Ping, Pong, ChatMessage } from "@repo/ws-protocol";
-
-const ws = new WebSocket("ws://localhost:3001/ws");
-
-// Listen for messages
-ws.addEventListener("message", (event) => {
-  const msg = JSON.parse(event.data);
-  if (msg.type === ChatMessage.type) {
-    console.log("Chat:", msg.payload.text);
-  }
-});
-
-// Send a message
-ws.send(
-  JSON.stringify({
-    type: "CHAT_MESSAGE",
-    meta: {},
-    payload: {
-      channelId: "general",
-      text: "Hello!",
-      sentAt: Date.now(),
-    },
-  }),
-);
+```bash
+bun install
+bun --filter @repo/ws dev
 ```
 
-For a type-safe client with automatic reconnection, use `@ws-kit/client`:
+`memoryPubSub()` reaches only clients connected to the same process. For Cloudflare Workers, use `@ws-kit/cloudflare` with Durable Objects instead of `@ws-kit/bun`.
+
+## 3. Connect from the frontend
+
+Add `"@repo/ws-protocol": "workspace:*"` to `dependencies` in `apps/app/package.json` and `{ "path": "../../packages/ws-protocol" }` to `references` in `apps/app/tsconfig.json`, then install the client:
+
+```bash
+bun add --filter @repo/app @ws-kit/client
+```
 
 ```ts
+// apps/app/lib/chat.ts
+import { ChatMessage, JoinChannel } from "@repo/ws-protocol/messages";
 import { wsClient } from "@ws-kit/client/zod";
-import { ChatMessage, Pong } from "@repo/ws-protocol";
 
-const client = wsClient({
-  url: "ws://localhost:3001/ws",
-  reconnect: { enabled: true },
-});
+const client = wsClient({ url: "ws://localhost:3000/ws" });
 
 client.on(ChatMessage, (msg) => {
   console.log("Chat:", msg.payload.text);
 });
 
+// The client reconnects on its own, but a subscription ends with its
+// connection, so join again each time it opens.
+client.onState((state) => {
+  if (state === "open") client.send(JoinChannel, { channelId: "general" });
+});
+
 await client.connect();
+
 client.send(ChatMessage, {
   channelId: "general",
   text: "Hello!",
@@ -147,19 +150,13 @@ client.send(ChatMessage, {
 });
 ```
 
-## 5. Run the example
+To try it, add `void import("#lib/chat");` to `apps/app/index.tsx` and open the browser console; a dynamic import keeps the top-level `await` from delaying the app. Everyone in the channel receives the message, the sender included. To leave the sender out, pass `{ excludeSelf: true }` as the last argument of `ctx.publish()`.
 
-The `packages/ws-protocol/` workspace includes a working example server:
+An `rpc()` message takes its response schema and resolves with the typed reply. In the same file, with `GetUser` added to the first import:
 
-```bash
-bun --filter @repo/ws-protocol example
-```
-
-Connect with any WebSocket client (e.g., `wscat -c ws://localhost:3000/ws`) and send:
-
-```json
-{"type": "PING", "meta": {}, "payload": {}}
-{"type": "ECHO", "meta": {}, "payload": {"text": "Hello"}}
+```ts
+const user = await client.request(GetUser, { id: "123" }, GetUser.response);
+console.log(user.payload.name);
 ```
 
 ## Reference

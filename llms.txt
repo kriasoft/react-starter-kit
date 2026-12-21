@@ -12,11 +12,23 @@ Skip months of setup and ship your AI-powered SaaS fast. Authentication, databas
 - [Quick Start](/getting-started/quick-start.md)
 - [Project Structure](/getting-started/project-structure.md)
 - [Environment Variables](/getting-started/environment-variables.md)
+- [Worktrees](/getting-started/worktrees.md)
 
 ### Architecture
 
 - [Architecture Overview](/architecture.md)
 - [Edge](/architecture/edge.md)
+
+### Architecture Decisions
+
+- [ADR-0001 A hint cookie routes `/`](/adr/0001-auth-hint-cookie.md)
+- [ADR-0002 Terraform provisions dependencies, Wrangler owns Workers](/adr/0002-terraform-wrangler-boundary.md)
+- [ADR-0003 Terraform state and runs live in HCP Terraform](/adr/0003-hcp-terraform-state.md)
+- [ADR-0004 One TypeScript 7 build checks everything, `.astro` included](/adr/0004-typescript-7-native-compiler.md)
+- [ADR-0005 Oxlint checks correctness, Oxfmt owns formatting and import order](/adr/0005-oxlint-oxfmt.md)
+- [ADR-0006 Internal imports use `#` subpaths](/adr/0006-subpath-imports.md)
+- [ADR-0008 `apps/` is deployed, `packages/` is imported](/adr/0008-workspace-layout.md)
+- [ADR-0009 Worktrees isolate themselves through `.env.local`](/adr/0009-worktrees.md)
 
 ### Frontend
 
@@ -61,6 +73,7 @@ Skip months of setup and ship your AI-powered SaaS fast. Authentication, databas
 - [Deployment](/deployment.md)
 - [Cloudflare Workers](/deployment/cloudflare.md)
 - [Production Database](/deployment/production-database.md)
+- [Container Image](/deployment/container.md)
 - [CI/CD](/deployment/ci-cd.md)
 - [Monitoring](/deployment/monitoring.md)
 
@@ -81,14 +94,6 @@ Skip months of setup and ship your AI-powered SaaS fast. Authentication, databas
 
 ### Other
 
-- [ADR-001 Auth Hint Cookie For Edge Routing](/adr/001-auth-hint-cookie.md)
-- [ADR-002 Terraform provisions dependencies, Wrangler owns Workers](/adr/002-terraform-wrangler-boundary.md)
-- [ADR-003 HCP Terraform for state](/adr/003-hcp-terraform-state.md)
-- [ADR-004 TypeScript 7 everywhere, except `astro check`](/adr/004-typescript-7-native-compiler.md)
-- [ADR-005 Oxlint and Oxfmt replace ESLint and Prettier](/adr/005-oxlint-oxfmt.md)
-- [ADR-006 Internal imports use the `#` subpath convention](/adr/006-subpath-imports.md)
-- [ADR-007 Oxfmt owns import order](/adr/007-oxfmt-sorts-imports.md)
-- [ADR-NNN Title](/adr/000-template.md)
 - [Auth Form Specification](/specs/auth-form.md)
 - [Email](/email.md)
 - [Infrastructure Terraform Specification](/specs/infra-terraform.md)

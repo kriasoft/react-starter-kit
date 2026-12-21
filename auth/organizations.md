@@ -28,7 +28,7 @@ organization({
 
 ### `organization`
 
-Defined in `db/schema/organization.ts`:
+Defined in `packages/db/schema/organization.ts`:
 
 | Column             | Type   | Description                           |
 | ------------------ | ------ | ------------------------------------- |
@@ -54,7 +54,7 @@ A unique constraint on `(userId, organizationId)` prevents duplicate memberships
 
 ### `invitation`
 
-Manages pending invitations, defined in `db/schema/invitation.ts`:
+Manages pending invitations, defined in `packages/db/schema/invitation.ts`:
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ The oldest membership wins, with `id` breaking `createdAt` ties so the choice ca
 
 `apps/app/routes/(app)/members.tsx` is the worked example. It reads `activeOrganizationId` from the session, lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`, and falls back to a create-organization form when no organization is active – sign-up deliberately does not create one, and the active organization can also be cleared.
 
-Inviting others is not wired up: `inviteMember` needs `sendInvitationEmail` on the organization plugin and an invitation template in `apps/email/`. See [Email](/email) for adding one.
+Inviting others is not wired up: `inviteMember` needs `sendInvitationEmail` on the organization plugin and an invitation template in `packages/email/`. See [Email](/email) for adding one.
 
 ## Billing Integration
 
@@ -135,7 +135,7 @@ Subscriptions scope to the active organization, and two different owners enforce
 
 **Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/auth.ts` allows personal billing for the caller and organization billing only for an `owner` or `admin`.
 
-**Application reads** are not covered by that hook. `ctx.session.activeOrganizationId` selects the billing scope; it does not prove the caller still belongs to that organization, because a session outlives a membership removal. `apps/api/routers/billing.ts` is the shipped example: it revalidates the membership on `ctx.db` – never `dbCached` – before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
+**Application reads** are not covered by that hook. `ctx.session.activeOrganizationId` selects the billing scope; it does not prove the caller still belongs to that organization, because a session outlives a membership removal. `apps/api/routers/billing.ts` is the shipped example: it revalidates the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
 
 Better Auth also supports switching and clearing the active organization. The starter UI does not expose either yet: it seeds one on session create and leaves it alone, so add a switcher when your app needs more than one active scope.
 

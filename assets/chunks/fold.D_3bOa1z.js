@@ -1,0 +1,1 @@
+import{ao as t,k as o}from"./index.Bix1zo-5.js";function f(e,s){if(!e.startsWith("@{")||!e.endsWith("}"))return;const{value:i,diagnostics:r}=t(e.slice(1));if(!(r.some(n=>n.severity==="error")||!o(i)||Object.keys(i).length!==1))return s.find(n=>n===i.view)}function d(e){return f(e,["collapsed"])!==void 0}export{f,d as i};

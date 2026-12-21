@@ -81,8 +81,7 @@ Add the binding type in `apps/api/worker.ts`:
 
 ```ts
 type CloudflareEnv = {
-  HYPERDRIVE_CACHED: Hyperdrive;
-  HYPERDRIVE_UNCACHED: Hyperdrive;
+  HYPERDRIVE: Hyperdrive;
   // Optional: the binding only exists where uploads are enabled, and the
   // handlers below check for it. Declaring it required would type-check a
   // deployment that cannot work.
@@ -139,6 +138,16 @@ Re-export it from the package entrypoint:
 // packages/core/index.ts
 export * from "./uploads.js"; // [!code ++]
 ```
+
+Declare the dependency in both `apps/api/package.json` and `apps/app/package.json`, then run `bun install`:
+
+```json
+"dependencies": {
+  "@repo/core": "workspace:*" // [!code ++]
+}
+```
+
+Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` files, so `bun typecheck` builds it first.
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
@@ -373,9 +382,10 @@ Add a Hono route that reads from R2 via the binding. Uploads are **private by de
 ```ts
 // apps/api/routes/uploads.ts
 import { Hono } from "hono";
-import type { AppContext } from "../lib/context.js";
+import type { AuthSession } from "../lib/auth.js";
+import type { HonoEnv } from "../lib/context.js";
 
-const uploads = new Hono<AppContext>();
+const uploads = new Hono<HonoEnv>();
 
 uploads.get("/api/uploads/:key{.+}", async (c) => {
   const bucket = (c.env as { UPLOADS_BUCKET?: R2Bucket }).UPLOADS_BUCKET;
@@ -387,7 +397,8 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
 
   // Scope the read to the caller. 404 rather than 403 – a 403 would confirm
   // the key exists to someone who only guessed it.
-  const ownerId = session.session.activeOrganizationId ?? session.user.id;
+  const { activeOrganizationId }: AuthSession = session.session;
+  const ownerId = activeOrganizationId ?? session.user.id;
   const key = c.req.param("key");
   if (!key.startsWith(`${ownerId}/`)) {
     return c.notFound();
@@ -426,7 +437,7 @@ Mount it in `apps/api/lib/app.ts`:
 ```ts
 import { uploads } from "../routes/uploads.js";
 
-app.route("/", uploads); // [!code ++]
+routes.route("/", uploads); // [!code ++]
 ```
 
 Files are served at `/api/uploads/<key>`.
