@@ -4,6 +4,7 @@
 - Auth hint cookie: set on a new session and cleared on sign-out or when `/get-session` finds none, in Better Auth's `after` hook. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
 - `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would silently drop org-scoped views and billing back to personal after each sign-in.
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
+- `hooks.before` (`limitAuthEmails()`) caps auth email requests per address (`lib/auth-email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
 
 ## Database
 

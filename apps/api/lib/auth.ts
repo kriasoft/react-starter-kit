@@ -8,12 +8,18 @@ import {
 } from "@repo/db";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
+import { z } from "zod";
 
+import {
+  AUTH_EMAIL_PATHS,
+  admitAuthEmail,
+  pruneAuthEmailLimits,
+} from "./auth-email-limit";
 import {
   sendOTPEmail,
   sendPasswordResetEmail,
@@ -182,12 +188,66 @@ export async function findInitialOrganization(
 }
 
 /**
+ * Per-address cap on auth emails (`./auth-email-limit`), as a `hooks.before`
+ * middleware. It must run before the endpoint: issuing an OTP rotates the code
+ * and resets its attempt counter even if the email is never sent.
+ */
+function limitAuthEmails(db: Database) {
+  return createAuthMiddleware(async (ctx) => {
+    if (!AUTH_EMAIL_PATHS.has(ctx.path)) return;
+
+    // Every listed endpoint requires `body.email` and mails only that address
+    // (`/send-verification-email` rejects one that differs from the session's).
+    // Invalid input is left to the endpoint, so it adds no row.
+    const rawEmail: unknown = ctx.body?.email;
+    if (typeof rawEmail !== "string") return;
+    // Lowercased like Better Auth's lookups, so case cannot multiply the limit.
+    const email = rawEmail.toLowerCase();
+    if (!z.email().safeParse(email).success) return;
+    // Neither Zod nor Better Auth bounds the length. Refuse oversized addresses
+    // before storing them or issuing a code, rather than skip the cap.
+    if (email.length > 254) {
+      throw new APIError("BAD_REQUEST", { message: "Invalid email" });
+    }
+
+    const admission = await admitAuthEmail(db, email);
+    if (!admission.admitted) {
+      // Same for registered and unknown addresses. The SPA shows the message
+      // as is, so it carries the wait.
+      const minutes = Math.ceil(admission.retryAfterSeconds / 60);
+      throw new APIError(
+        "TOO_MANY_REQUESTS",
+        {
+          message: `Too many email requests. Try again in ${minutes} ${
+            minutes === 1 ? "minute" : "minutes"
+          }.`,
+        },
+        { "Retry-After": String(admission.retryAfterSeconds) },
+      );
+    }
+
+    // Best effort: a failed cleanup must not cost an admitted request its
+    // email. The batch bounds rows, not latency: this is awaited and can wait
+    // on locks, unless `advanced.backgroundTasks.handler` is set.
+    if (admission.windowOpened) {
+      await ctx.context.runInBackgroundOrAwait(
+        pruneAuthEmailLimits(db).catch((error: unknown) => {
+          ctx.context.logger.error("Failed to prune auth_email_limit", error);
+        }),
+      );
+    }
+  });
+}
+
+/**
  * Better Auth for multi-tenant SaaS – the plugin list below is the feature set.
  * `db` must carry the project's auth schema: a missing table surfaces as a
  * runtime error on the first auth request, not here.
  */
 export function createAuth(db: Database, env: AuthEnv): Auth {
   const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
+  // Off in development, where one developer signs in with one address all day.
+  const enforceLimits = env.ENVIRONMENT !== "development";
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
@@ -263,7 +323,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     // Explicit because the default depends on NODE_ENV, which Workers don't set.
     // Counters are per isolate, so this slows an attacker but is no substitute
     // for a Cloudflare rule.
-    rateLimit: { enabled: env.ENVIRONMENT !== "development" },
+    rateLimit: { enabled: enforceLimits },
 
     advanced: {
       // Not the default X-Forwarded-For, which Workers don't receive. Cloudflare
@@ -296,8 +356,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       },
     },
 
-    // Set/clear auth hint cookie for edge routing
     hooks: {
+      before: enforceLimits ? limitAuthEmails(db) : undefined,
+
+      // Set/clear auth hint cookie for edge routing
       after: createAuthMiddleware(async (ctx) => {
         const isSecure = new URL(env.APP_ORIGIN).protocol === "https:";
         // __Host- prefix requires Secure; browsers reject it over HTTP
