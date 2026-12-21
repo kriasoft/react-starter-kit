@@ -56,13 +56,13 @@ In local development, the API dev server points that binding at `DATABASE_URL`, 
 
 In development, the app, marketing site and API listen on the ports in `APP_ORIGIN`, `SITE_ORIGIN` and `API_ORIGIN`. To change a port, edit its URL in `.env.local` and restart. A server whose port is taken fails to start instead of moving to the next one.
 
-The API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and should say `127.0.0.1`: on macOS, `localhost` can reach another server that listens on all interfaces on the same port.
+The development API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and should say `127.0.0.1`: on macOS, `localhost` can reach another server that listens on all interfaces on the same port.
 
 ### Database
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Local API, container and `db:*` | PostgreSQL connection string; the container takes the app role's |
+| `DATABASE_URL` | Local API, container and `db:*` | PostgreSQL connection string. The container uses the [app role](/database/#database-roles)'s |
 
 Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
 
