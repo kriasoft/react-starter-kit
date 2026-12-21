@@ -266,7 +266,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     rateLimit: { enabled: env.ENVIRONMENT !== "development" },
 
     advanced: {
-      // Set by Cloudflare, so clients can't forge it. Workers don't receive the
+      // Cloudflare overwrites it, so clients can't forge it there; anywhere else
+      // a proxy must (docs/deployment/container.md). Workers don't receive the
       // default, X-Forwarded-For; without an address all clients share a limit.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Browsers share cookies across ports, so under the default name two local

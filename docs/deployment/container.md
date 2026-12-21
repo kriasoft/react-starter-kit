@@ -30,19 +30,21 @@ The variables are the worker's (`envSchema` in `apps/api/lib/env.ts`), plus:
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | – | Required. The app role's credential, not the owner's that migrations use; see [Database Roles](/database/#database-roles) |
+| `DATABASE_URL` | – | Required. The [app role](/database/#database-roles)'s credential, not the owner's that migrations use. Names a host and a database; a socket goes in `host`, as in `postgres:///app?host=/cloudsql/project:region:instance` |
 | `PORT` | `8080` |  |
 | `DATABASE_POOL_MAX` | `5` | Connections per process. Replicas times this must stay under the database's limit |
 
-`ENVIRONMENT` must be `staging` or `production`: `development` logs OTP codes and turns off rate limiting. `APP_ORIGIN` is an origin, with no trailing slash. The server checks these variables, and rejects a half-configured Stripe or Google integration, before it starts listening. It does not check that the database or the external credentials work.
+`ENVIRONMENT` must be `staging` or `production`: `development` logs OTP codes and turns off rate limiting. `APP_ORIGIN` must be a canonical origin such as `https://example.com`: no trailing slash, path or default port. The server checks these variables, and rejects a half-configured Stripe or Google integration, before it starts listening. It does not check that the database or the external credentials work.
 
 The image does not run migrations. Apply them first, as for the workers: see [Production Database](/deployment/production-database).
+
+`GET /api/health` shows only that the server answers. It does not query Postgres or any external service.
 
 ## Differences from the Worker
 
 - **Connection pool.** One pool for the process, instead of one connection per request. Inside a `db.transaction()` callback, a query through `db` instead of `tx` [runs outside the transaction](/database/queries#transactions) whenever another connection is free, rather than failing.
 - **Timeouts.** Bun's idle timeout is off, so a slow request is not cut off. Set request and idle-connection limits on the proxy or platform in front.
-- **Shutdown.** On `SIGTERM` or `SIGINT` the server refuses new connections, lets requests in flight finish, then closes the pool; a second signal exits at once. The host's grace period is the deadline: 10 seconds on Docker and Cloud Run, but some hosts default to none, so check yours.
+- **Shutdown.** On `SIGTERM` or `SIGINT` the server refuses new connections, lets requests in flight finish, then closes the pool; a second signal exits at once. The host's grace period is the deadline: 10 seconds by default on Docker and Cloud Run, but some hosts default to none, so check yours.
 - **Rate limiting.** Counters live in each process's memory, so each replica limits separately.
 
 ## Client IP

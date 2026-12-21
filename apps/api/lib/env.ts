@@ -9,7 +9,7 @@ export const envSchema = z.object({
   APP_NAME: z.string(),
   // An origin, not a URL: auth appends `/api/auth`, so a trailing slash 404s.
   APP_ORIGIN: z
-    .url({ protocol: /^https?$/ })
+    .url({ protocol: /^https?$/, abort: true })
     .refine((url) => URL.parse(url)?.origin === url, {
       error: "Expected an origin such as https://example.com, with no path",
     }),
@@ -33,12 +33,15 @@ export const envSchema = z.object({
 export const serverEnvSchema = envSchema.extend({
   // Not development: it prints OTP codes to the log and disables rate limiting.
   ENVIRONMENT: z.enum(["production", "staging"]),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).refine(
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, abort: true }).refine(
     (value) => {
       const url = URL.parse(value);
       if (!url) return false;
       // A socket path may stand in for the host: postgres:///db?host=/cloudsql/x
-      const host = url.hostname || url.searchParams.get("host");
+      // pg would read a repeated `host` differently from this check.
+      const hosts = url.searchParams.getAll("host");
+      if (hosts.length > 1) return false;
+      const host = url.hostname || hosts[0];
       return !!host && url.pathname.startsWith("/") && url.pathname.length > 1;
     },
     { error: "Expected a PostgreSQL URL with a host and a database name" },
@@ -48,8 +51,4 @@ export const serverEnvSchema = envSchema.extend({
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(5),
 });
 
-/**
- * Type-safe environment variables interface.
- * Inferred from the Zod schema to ensure type safety.
- */
 export type Env = z.infer<typeof envSchema>;

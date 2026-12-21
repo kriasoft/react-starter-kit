@@ -1,8 +1,3 @@
-/**
- * @file Bun server entry point, bundled into the container image. Reads its
- * configuration from the environment once, at startup.
- */
-
 import { z } from "zod";
 
 import { createAuth } from "./lib/auth.js";
@@ -32,7 +27,6 @@ const server = Bun.serve({
   // Bun closes a connection after 10 silent seconds, cutting off a slow
   // handler. Request limits belong to the platform in front.
   idleTimeout: 0,
-  // tRPC copies `c.env` into its context.
   fetch: (request) => app.fetch(request, env),
 });
 console.log(`Listening on ${server.url.origin}`);
@@ -43,7 +37,7 @@ async function shutdown() {
   if (stopping) process.exit(1); // A second signal forces the exit.
   stopping = true;
   console.log("Shutting down; draining requests in flight");
-  await server.stop(); // Refuses new connections.
+  await server.stop(); // Before `end()`: requests in flight still need the pool.
   await db.$client.end();
 }
 process.on("SIGTERM", shutdown);

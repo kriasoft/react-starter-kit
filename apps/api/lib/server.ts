@@ -1,5 +1,4 @@
 import { Hono, type Context } from "hono";
-import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 
@@ -7,6 +6,7 @@ import app from "./app.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
 import {
+  accessLog,
   errorHandler,
   notFoundHandler,
   requestIdGenerator,
@@ -27,7 +27,7 @@ export function createServer<Bindings extends Env = Env>(
 
   server.use(secureHeaders());
   server.use(requestId({ generator: requestIdGenerator }));
-  server.use(logger());
+  server.use(accessLog);
   server.use(async (c, next) => {
     const { db, auth } = init(c);
     c.set("db", db);

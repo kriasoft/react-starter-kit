@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Authentication Overview
 
-Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API worker. The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
+Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API, whether a Worker or the [container image](/deployment/container). The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
 
 ## What's Included
 
@@ -168,7 +168,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 
 ## Auth Hint Cookie
 
-The API worker sets a lightweight cookie (`__Host-auth` in HTTPS, `auth` in HTTP dev) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](/adr/0001-auth-hint-cookie) for the full rationale.
+The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](/adr/0001-auth-hint-cookie) for the full rationale.
 
 ## Environment Variables
 

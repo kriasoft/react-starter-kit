@@ -3,7 +3,7 @@ import { requestId } from "hono/request-id";
 import { afterEach, expect, it, vi } from "vitest";
 
 import api from "./app";
-import { errorHandler } from "./middleware";
+import { accessLog, errorHandler } from "./middleware";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,4 +32,29 @@ it.each([
 
   expect(response.status).toBe(500);
   expect(log).toHaveBeenCalledWith(message, expect.any(Error));
+});
+
+it.each([
+  // Better Auth puts reset tokens in the path, verification tokens in the query.
+  ["/api/auth/reset-password/SECRET?callbackURL=/", "GET /api/auth/* 200"],
+  ["/api/auth/verify-email?token=SECRET", "GET /api/auth/* 200"],
+  // Procedure names stay; input never does, and `%0A` stays encoded.
+  ["/api/trpc/a.b,c.d?batch=1&input=SECRET", "GET /api/trpc/a.b,c.d 200"],
+  ["/api/trpc/x%0Ay", "GET /api/trpc/x%0Ay 200"],
+])("logs %s without credentials", async (path, line) => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const routes = new Hono();
+  routes.get("/api/auth/*", (c) => c.text("ok"));
+  routes.get("/api/trpc/*", (c) => c.text("ok"));
+  const app = new Hono();
+  app.use(requestId());
+  app.use(accessLog);
+  app.route("/", routes);
+
+  await app.request(path, { headers: { "X-Request-Id": "test-request" } });
+
+  expect(log).toHaveBeenCalledOnce();
+  expect(log.mock.calls[0][0]).toMatch(
+    new RegExp(`^\\[test-request\\] ${RegExp.escape(line)} \\d+ms$`),
+  );
 });

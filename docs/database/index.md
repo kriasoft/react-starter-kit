@@ -47,8 +47,8 @@ The starter connects with one role, which is fine locally and worth splitting be
 
 | Role | Used by | Privileges |
 | --- | --- | --- |
-| the database owner | Drizzle Kit (`DATABASE_URL`) | Owns every table; applies migrations |
-| `app_{environment}` | Hyperdrive, so every Worker query | `SELECT`/`INSERT`/`UPDATE`/`DELETE` only |
+| the database owner | Drizzle Kit and the `db:*` commands | Owns every table; applies migrations |
+| `app_{environment}` | Hyperdrive, or the [container image](/deployment/container) | `SELECT`/`INSERT`/`UPDATE`/`DELETE` only |
 
 The app role holds no DDL privileges – it cannot create, alter or drop anything, temporary tables included – so the schema only ever changes through a migration run with the owner credential. A SQL-injection bug that reaches the database can still read and write rows, but it cannot drop a table or add one to hide in.
 
@@ -63,7 +63,7 @@ psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
 
 Run it as the owner: `ALTER DEFAULT PRIVILEGES` binds to whoever runs it, so any other runner leaves the next migration's tables unreachable by the app. The script checks that rather than trusting it, because Postgres answers a `REVOKE` the caller is not entitled to make with a warning and a successful exit – the wrong runner would otherwise report a role that looks provisioned with none of the boundary around it. It also refuses a role name that already exists with privileges of its own, since it only ever grants.
 
-The app connection string is what Hyperdrive gets – see [Production Database](/deployment/production-database) – while `DATABASE_URL` keeps the owner credential for migrations.
+The app connection string goes to Hyperdrive – see [Production Database](/deployment/production-database) – or to the container as its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
 
 ## Commands
 

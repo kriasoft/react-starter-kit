@@ -28,8 +28,7 @@ describe("serverEnvSchema", () => {
     expect(accepts({ ENVIRONMENT: "development" })).toBe(false);
   });
 
-  // Auth appends `/api/auth` to it, so anything but a bare origin breaks
-  // every auth route.
+  // Auth appends `/api/auth`, so a trailing slash yields `//api/auth`.
   it.each(["https://example.com/", "https://example.com/app", "ftp://x.io"])(
     "refuses APP_ORIGIN %s",
     (APP_ORIGIN) => expect(accepts({ APP_ORIGIN })).toBe(false),
@@ -43,13 +42,13 @@ describe("serverEnvSchema", () => {
     expect(accepts({ DATABASE_URL })).toBe(true);
   });
 
-  // Each would pass a bare URL check, then connect to localhost or to the
-  // wrong database.
+  // Each passes a bare URL check, but is no usable PostgreSQL URL.
   it.each([
     "postgres:app",
     "postgres:app?host=db",
     "postgres://",
     "postgres://db",
+    "postgres:///app?host=db&host=",
     "mysql://db/app",
   ])("refuses DATABASE_URL %s", (DATABASE_URL) =>
     expect(accepts({ DATABASE_URL })).toBe(false),

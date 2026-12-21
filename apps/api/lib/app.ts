@@ -55,7 +55,6 @@ app.use("/api/trpc/*", (c) => {
     router: appRouter,
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
-      const db = c.get("db");
       const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
       });
@@ -66,7 +65,7 @@ app.use("/api/trpc/*", (c) => {
         resHeaders,
         info,
         env: c.env,
-        db,
+        db: c.get("db"),
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };

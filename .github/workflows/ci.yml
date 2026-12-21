@@ -159,12 +159,10 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      # Creates the database, then migrates it.
       - run: bun db:migrate
       - run: bun api:build:docker
 
-      # Staging, because development prints OTP codes to the log. An HTTP
-      # origin keeps the cookies free of `Secure`, so curl sends them back.
+      # Staging, because the server refuses development, which logs OTP codes.
       - name: Start the image
         run: |
           docker run --detach --name api --network host \
@@ -179,6 +177,7 @@ jobs:
           timeout 30 bash -c 'until curl -sf localhost:8080/api/health; do sleep 1; done'
 
       - name: Sign in and call a protected procedure
+        shell: bash # Adds pipefail, so a failed curl fails the step.
         run: |
           curl -sSf --cookie-jar jar --output /dev/null -X POST \
             -H "Origin: http://localhost:8080" --json '{}' \

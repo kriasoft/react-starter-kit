@@ -11,7 +11,7 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 | `pull_request` | Any PR to `main` | Nothing |
 | `merge_group` | Queued merge, if you enable a merge queue | Nothing |
 | `push` | Any push to `main` | Staging |
-| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – build only |
+| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – checks only |
 | `workflow_dispatch` | Manual from `main`, `deploy_production` on | Production |
 
 Deployment is **off until you turn it on**. Both deploy jobs require the `DEPLOY_ENABLED` repository variable to be `true`, so a fresh clone runs pure CI – no runner time spent on a release that cannot succeed, and no deployment records implying one happened. See [Enabling Deployments](#enabling-deployments).
