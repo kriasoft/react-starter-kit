@@ -1,7 +1,7 @@
 import { Client } from "pg";
 
 /**
- * Whether a connection string looks local to the PostgreSQL driver.
+ * Whether a connection string's host is this machine.
  *
  * Every ordinary local form has to pass: refusing one teaches the
  * developer to set `ALLOW_REMOTE_DB_PUSH` by habit, and then it protects

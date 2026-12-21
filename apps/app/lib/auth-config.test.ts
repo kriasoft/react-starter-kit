@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 
-import { getSafeRedirectUrl, isValidRedirectUrl } from "./auth-config";
+import { getSafeRedirectUrl } from "./auth-config";
 
 it.each(["/", "/settings", "/settings?tab=profile#account", "/a%20b"])(
   "allows %j",
   (url) => {
-    expect(isValidRedirectUrl(url)).toBe(true);
+    expect(getSafeRedirectUrl(url)).toBe(url);
   },
 );
 
@@ -18,10 +18,8 @@ it.each([
   "https://example.invalid",
   "example.invalid",
   "/path\0",
-])("refuses %j", (url) => {
-  expect(isValidRedirectUrl(url)).toBe(false);
-});
-
-it("falls back to / for an invalid redirect", () => {
-  expect(getSafeRedirectUrl("/\\example.invalid")).toBe("/");
+  "",
+  undefined,
+])("falls back to / for %j", (url) => {
+  expect(getSafeRedirectUrl(url)).toBe("/");
 });

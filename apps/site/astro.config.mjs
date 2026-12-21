@@ -7,8 +7,9 @@ import { loadEnv } from "vite";
 const env = loadEnv(process.env.NODE_ENV || "development", "../..", "");
 
 export default defineConfig({
-  // Social tags name production on every build, staging included: builds take
-  // no per-target origin, and .env holds the development one.
+  // Social tags name production on every build, staging included, so a shared
+  // link never points at staging; `APP_ORIGIN` would give the dev server's.
+  // `edge-routing.test.ts` holds it to a custom domain in `wrangler.jsonc`.
   site: "https://example.com",
   srcDir: ".",
   integrations: [react()],

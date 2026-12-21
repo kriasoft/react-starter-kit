@@ -12,19 +12,14 @@ export const authConfig = {
   },
 } as const;
 
-// A root-relative path only. Browsers read `\` as `/` and drop tabs and
-// newlines, so either could turn the path into another host.
-export function isValidRedirectUrl(url: string): boolean {
-  return (
-    url.startsWith("/") && !url.startsWith("//") && !/[\\\p{Cc}]/u.test(url)
-  );
-}
-
-// Returns "/" for invalid or missing URLs
+// Returns `url` if it is a root-relative path, "/" otherwise. Backslashes and
+// control characters are refused too: browsers read `\` as `/` and drop tabs
+// and newlines, so either could turn a path into another host.
 export function getSafeRedirectUrl(url: unknown): string {
-  if (typeof url !== "string" || !url) {
-    return "/";
-  }
-
-  return isValidRedirectUrl(url) ? url : "/";
+  return typeof url === "string" &&
+    url.startsWith("/") &&
+    !url.startsWith("//") &&
+    !/[\\\p{Cc}]/u.test(url)
+    ? url
+    : "/";
 }

@@ -30,7 +30,7 @@ describe("isLocalDatabase", () => {
     ["postgresql:///db?host=/cloudsql/p:r:i", "a Cloud SQL socket"],
     [
       "postgresql:///db?host=%2Ftmp%2Fp%3Ar%3Ai",
-      "a Cloud SQL socket elsewhere",
+      "a Cloud SQL socket in another folder",
     ],
   ])("refuses %s – %s", (url) => {
     expect(isLocalDatabase(url)).toBe(false);

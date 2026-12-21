@@ -86,7 +86,7 @@ The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another laye
 
 ## Request ID
 
-Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only without one. The Worker's generator (`worker.ts`) uses the Cloudflare Ray ID, falling back to a UUID; the development server (`dev.ts`) uses Hono's default UUID:
+Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only when there is none. The Worker's generator (`worker.ts`) uses the Cloudflare Ray ID, falling back to a UUID; the development server (`dev.ts`) uses Hono's default UUID:
 
 ```ts
 export function requestIdGenerator(c: Context): string {

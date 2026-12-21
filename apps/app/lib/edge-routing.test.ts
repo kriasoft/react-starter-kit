@@ -255,17 +255,19 @@ describe("edge routing", () => {
     expect(shared, "names and domains used more than once").toEqual([]);
   });
 
-  it("uses a production custom domain for marketing metadata", () => {
+  it("sets Astro's site to a production custom domain", () => {
     const origins = (readConfig("site").routes ?? []).flatMap((route) =>
       typeof route !== "string" && route.custom_domain
         ? [`https://${route.pattern}`]
         : [],
     );
-    const config = readFileSync(
+    const astroConfigSource = readFileSync(
       join(repoRoot, "apps/site/astro.config.mjs"),
       "utf8",
     );
-    const origin = config.match(/^[ \t]*site:\s*["']([^"']+)["']/m)?.[1];
+    const origin = astroConfigSource.match(
+      /^[ \t]*site:\s*["']([^"']+)["']/m,
+    )?.[1];
     expect(origins).toContain(origin);
   });
 
