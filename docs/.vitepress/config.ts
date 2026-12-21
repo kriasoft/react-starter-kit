@@ -219,6 +219,7 @@ export default defineConfig({
             text: "Production Database",
             link: "/deployment/production-database",
           },
+          { text: "Container Image", link: "/deployment/container" },
           { text: "CI/CD", link: "/deployment/ci-cd" },
           { text: "Monitoring", link: "/deployment/monitoring" },
         ],

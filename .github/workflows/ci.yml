@@ -94,11 +94,9 @@ jobs:
 
       - run: bun run test -- --run
 
-      # The API build targets the container image (apps/api/Dockerfile) –
-      # Wrangler bundles `worker.ts` from source – so it runs here as a compile
-      # check and contributes nothing to the deploy artifact.
+      # Not the API: Wrangler bundles `worker.ts` from source, and the container
+      # job builds `server.ts`.
       - run: bun --filter @repo/site build
-      - run: bun --filter @repo/api build
       - run: bun --filter @repo/app build
 
       # Catches dead relative links and unhandled SSR render errors; see the
@@ -135,6 +133,66 @@ jobs:
           # and GitHub allows 30 days before failing the job – an artifact that
           # expired first would turn a legitimate approval into a download error.
           retention-days: ${{ inputs.deploy_production && 31 || 1 }}
+
+  # Proves the image serves the API: anonymous sign-in writes a user and a
+  # session, and a protected procedure reads them back. `/api/health` would pass
+  # with the database unreachable.
+  container:
+    name: "Container"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/example
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun db:migrate
+      - run: bun api:build:docker
+
+      # Staging, because the server refuses development, which logs OTP codes.
+      - name: Start the container
+        run: |
+          docker run --detach --name api --network host \
+            --env ENVIRONMENT=staging \
+            --env APP_NAME=Example \
+            --env APP_ORIGIN=http://localhost:8080 \
+            --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" \
+            --env RESEND_API_KEY=unused \
+            --env RESEND_EMAIL_FROM=test@example.com \
+            --env DATABASE_URL \
+            api:latest
+          timeout 30 bash -c 'until curl -sf localhost:8080/api/health; do sleep 1; done'
+
+      - name: Sign in and call a protected procedure
+        shell: bash # Adds pipefail, so a failed curl fails the step.
+        run: |
+          curl -sSf --cookie-jar jar --output /dev/null -X POST \
+            -H "Origin: http://localhost:8080" --json '{}' \
+            localhost:8080/api/auth/sign-in/anonymous
+          curl -sSf --cookie jar localhost:8080/api/trpc/billing.subscription |
+            jq -e '.result.data.plan == "free"'
+
+      - name: Exit with status 0 on SIGTERM
+        run: |
+          docker stop api
+          test "$(docker inspect api --format '{{.State.ExitCode}}')" = 0
+
+      - name: Server log
+        if: ${{ always() }}
+        run: docker logs api
 
   # Both deploy jobs are opt-in: set the `DEPLOY_ENABLED` repository variable
   # once Cloudflare is provisioned and each environment holds its credentials.

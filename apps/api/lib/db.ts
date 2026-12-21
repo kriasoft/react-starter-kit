@@ -4,13 +4,16 @@ import { schema } from "@repo/db";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-export function createDb(connectionString: string) {
+/**
+ * `max` defaults to 1, which runs a request's queries one at a time, batched
+ * tRPC calls included, and makes using `db` inside `db.transaction()` fail
+ * after the timeout below. With a spare connection that mistake no longer
+ * fails: the query silently runs outside the transaction.
+ */
+export function createDb(connectionString: string, { max = 1 } = {}) {
   const pool = new Pool({
     connectionString,
-    // Runs a request's queries one at a time, batched tRPC calls included. Also
-    // makes using `db` inside `db.transaction()` fail after the timeout below;
-    // with more connections it would silently run outside the transaction.
-    max: 1,
+    max,
     connectionTimeoutMillis: 10_000,
   });
 

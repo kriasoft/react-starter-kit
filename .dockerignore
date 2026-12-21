@@ -1,0 +1,20 @@
+# The frozen install wants every workspace manifest; the build reads only the
+# API and the packages it imports. Those two trees come in whole, so local
+# state and credentials inside them are excluded below.
+*
+!package.json
+!bun.lock
+!apps/*/package.json
+!scripts/package.json
+!apps/api
+!packages
+
+**/node_modules
+**/dist
+**/.wrangler
+**/backups
+**/.env*
+**/.dev.vars*
+**/*.pem
+**/*.key
+**/*.local.*

@@ -1,15 +1,23 @@
 /**
- * @file Hono app construction and tRPC router initialization.
- *
- * Combines authentication, tRPC, and health check endpoints into a single HTTP router.
+ * @file The API: its routes, the tRPC router, and `createApp`, which wraps them
+ * in the middleware every entry point shares.
  */
 
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
 
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
 import type { HonoEnv } from "./context.js";
+import type { Env } from "./env.js";
+import {
+  accessLog,
+  errorHandler,
+  notFoundHandler,
+  requestIdGenerator,
+} from "./middleware.js";
 import { router } from "./trpc.js";
 
 // tRPC API router
@@ -18,13 +26,13 @@ const appRouter = router({
   config: configRouter,
 });
 
-// HTTP router
-const app = new Hono<HonoEnv>();
+// HTTP routes
+const routes = new Hono<HonoEnv>();
 
-app.get("/", (c) => c.redirect("/api"));
+routes.get("/", (c) => c.redirect("/api"));
 
 // Root endpoint with API information
-app.get("/api", (c) => {
+routes.get("/api", (c) => {
   return c.json({
     name: "@repo/api",
     version: "0.0.0",
@@ -41,38 +49,23 @@ app.get("/api", (c) => {
 });
 
 // Health check endpoint
-app.get("/api/health", (c) => {
+routes.get("/api/health", (c) => {
   return c.json({ status: "healthy", timestamp: new Date().toISOString() });
 });
 
 // Authentication routes
-app.on(["GET", "POST"], "/api/auth/*", (c) => {
-  const auth = c.get("auth");
-  if (!auth) {
-    return c.json({ error: "Authentication service not initialized" }, 503);
-  }
-  return auth.handler(c.req.raw);
-});
+routes.on(["GET", "POST"], "/api/auth/*", (c) =>
+  c.get("auth").handler(c.req.raw),
+);
 
 // tRPC API routes
-app.use("/api/trpc/*", (c) => {
+routes.use("/api/trpc/*", (c) => {
   return fetchRequestHandler({
     req: c.req.raw,
     router: appRouter,
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
-      const db = c.get("db");
-      const auth = c.get("auth");
-
-      if (!db) {
-        throw new Error("Database not available in context");
-      }
-
-      if (!auth) {
-        throw new Error("Authentication service not available in context");
-      }
-
-      const sessionData = await auth.api.getSession({
+      const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
       });
 
@@ -82,7 +75,7 @@ app.use("/api/trpc/*", (c) => {
         resHeaders,
         info,
         env: c.env,
-        db,
+        db: c.get("db"),
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };
@@ -96,6 +89,32 @@ app.use("/api/trpc/*", (c) => {
   });
 });
 
-export { appRouter };
 export type AppRouter = typeof appRouter;
-export default app;
+
+/**
+ * `init` runs before each route and returns `db` and `auth`; each entry point
+ * decides their lifetime.
+ */
+export function createApp<Bindings extends Env = Env>(
+  init: (c: Context<HonoEnv<Bindings>>) => HonoEnv["Variables"],
+) {
+  const app = new Hono<HonoEnv<Bindings>>();
+
+  // Only the top-level app's `notFound` runs; a mounted app's is ignored.
+  app.onError(errorHandler);
+  app.notFound(notFoundHandler);
+
+  app.use(secureHeaders());
+  app.use(requestId({ generator: requestIdGenerator }));
+  app.use(accessLog);
+  app.use(async (c, next) => {
+    const { db, auth } = init(c);
+    c.set("db", db);
+    c.set("auth", auth);
+    await next();
+  });
+
+  app.route("/", routes);
+
+  return app;
+}

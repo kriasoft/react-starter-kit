@@ -1,9 +1,34 @@
-/**
- * @file Shared Hono middleware for both production and development entrypoints.
- */
+/** @file Middleware and handlers that `createApp` installs. */
 
-import type { Context, ErrorHandler, NotFoundHandler } from "hono";
+import type {
+  Context,
+  ErrorHandler,
+  MiddlewareHandler,
+  NotFoundHandler,
+} from "hono";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
+
+/**
+ * Better Auth puts tokens in paths and query strings, so log route patterns.
+ * Keep the tRPC path for its procedure names; input travels in the query or
+ * body. Clients choose that path, so it stays percent-encoded: a `%0A` must
+ * not forge a log line.
+ */
+function logPath(c: Context): string {
+  const route = routePath(c, -1);
+  return route === "/api/trpc/*" ? new URL(c.req.url).pathname : route;
+}
+
+/** One line per request, once it is answered: `[id] GET /api/health 200 3ms`. */
+export const accessLog: MiddlewareHandler = async (c, next) => {
+  const start = performance.now();
+  await next();
+  const ms = Math.round(performance.now() - start);
+  console.log(
+    `[${c.get("requestId")}] ${c.req.method} ${logPath(c)} ${c.res.status} ${ms}ms`,
+  );
+};
 
 /**
  * Global error handler for top-level Hono apps.
@@ -23,7 +48,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       headers,
     });
   }
-  console.error(`[${c.get("requestId")}] ${c.req.method} ${c.req.path}:`, err);
+  console.error(`[${c.get("requestId")}] ${c.req.method} ${logPath(c)}:`, err);
   return c.json({ error: "Internal Server Error" }, 500);
 };
 

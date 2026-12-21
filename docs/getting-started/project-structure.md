@@ -37,7 +37,7 @@ React 19 single-page application built with Vite. Uses TanStack Router for file-
 
 ### `apps/api` – API Server
 
-Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](https://trpc.io) for type-safe RPC. Handles authentication (Better Auth), database queries (Drizzle ORM via Hyperdrive), and Stripe webhooks. Has `nodejs_compat` enabled – the other workers do not.
+Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](https://trpc.io) for type-safe RPC. Handles authentication (Better Auth), database queries (Drizzle ORM via Hyperdrive), and Stripe webhooks. Has `nodejs_compat` enabled – the other workers do not. The same API also runs as a Bun server in a [container image](/deployment/container).
 
 ## Packages
 

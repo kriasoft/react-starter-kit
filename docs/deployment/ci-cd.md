@@ -4,14 +4,14 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 ## Pipeline Overview
 
-`ci.yml` runs one **build** job, followed by the applicable deploy job. Pull requests are verified but never deployed:
+`ci.yml` runs a **build** job, followed by the applicable deploy job, and beside it a **container** job that checks the [container image](/deployment/container). Deploys wait only for the build. Pull requests are verified but never deployed:
 
 | Trigger | Condition | Deploys to |
 | --- | --- | --- |
 | `pull_request` | Any PR to `main` | Nothing |
 | `merge_group` | Queued merge, if you enable a merge queue | Nothing |
 | `push` | Any push to `main` | Staging |
-| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – build only |
+| `workflow_dispatch` | Manual, `deploy_production` off | Nothing – checks only |
 | `workflow_dispatch` | Manual from `main`, `deploy_production` on | Production |
 
 Deployment is **off until you turn it on**. Both deploy jobs require the `DEPLOY_ENABLED` repository variable to be `true`, so a fresh clone runs pure CI – no runner time spent on a release that cannot succeed, and no deployment records implying one happened. See [Enabling Deployments](#enabling-deployments).
@@ -41,7 +41,6 @@ steps:
   - run: bun typecheck # tsc --build, .astro included
   - run: bun run test -- --run # Vitest
   - run: bun --filter @repo/site build
-  - run: bun --filter @repo/api build
   - run: bun --filter @repo/app build
   - run: bun docs:build # dead links, and errors VitePress only logs
 
@@ -51,7 +50,7 @@ steps:
   - uses: actions/upload-artifact@...
 ```
 
-The artifact carries only what the deploy job needs: `apps/site/dist` and `apps/app/dist`. Wrangler bundles `apps/api` from source. `bun api:build` targets the container image, so CI runs it only as a compile check.
+The artifact carries only what the deploy job needs: `apps/site/dist` and `apps/app/dist`. Wrangler bundles `apps/api` from source.
 
 Verifying and uploading are separate on purpose. When deployment is enabled, the upload runs only on deploy-capable runs – a push to `main` or a production dispatch – while the artifact contract itself is checked on every run, so a pull request that breaks it fails there rather than at the next release.
 
