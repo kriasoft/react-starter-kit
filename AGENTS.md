@@ -53,7 +53,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 ## Worktrees
 
 - Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as tests, can go on.
-- You may migrate the database named in this worktree's `.env.local` block. Any other database needs explicit permission.
+- You may run `bun db:migrate` in this worktree: its check allows only this worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
 - Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
 - If a port is taken, do not stop processes that belong to another checkout.
 - Do not read or copy another checkout's `.env*.local` files yourself.

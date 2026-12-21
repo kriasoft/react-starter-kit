@@ -43,7 +43,8 @@ function ok(cwd: string, ...command: string[]) {
   expect(status, stderr).toBe(0);
 }
 
-const setup = (cwd: string) => ok(cwd, "bun", "scripts/worktree.ts");
+const install = ["bun", "scripts/worktree.ts"];
+const setup = (cwd: string) => ok(cwd, ...install);
 const strict = ["bun", "--no-env-file", "scripts/worktree.ts", "--strict"];
 const file = (cwd: string) => readFileSync(join(cwd, ".env.local"), "utf8");
 const env = (cwd: string) => parseEnv(file(cwd));
@@ -96,7 +97,10 @@ test("gives each worktree its own ports and database, once", () => {
   expect(env(a).APP_ORIGIN).not.toBe(env(b).APP_ORIGIN);
   expect(env(a).DATABASE_URL).not.toBe(env(b).DATABASE_URL);
 
-  const edited = file(a).replace(/^DATABASE_URL=.*/m, 'DATABASE_URL="mine"');
+  const edited = file(a).replace(
+    /^APP_ORIGIN=.*/m,
+    "APP_ORIGIN=http://localhost:32000",
+  );
   writeFileSync(join(a, ".env.local"), edited);
   ok(a, ...strict);
   expect(file(a)).toBe(edited);
@@ -154,12 +158,50 @@ test("replaces a copied block and keeps the other settings", () => {
   writeFileSync(join(b, ".env.local"), copied.replaceAll("\n", "\r\n"));
   setup(b);
   expect(file(b).match(/>>> worktree/g)).toHaveLength(1);
-  expect(env(b).KEY).toBe("1");
+  expect(file(b)).toContain(
+    `KEY=1\r\nDATABASE_URL=${LOCAL}\n\n# >>> worktree `,
+  );
   expect(env(b).DATABASE_URL).not.toBe(env(a).DATABASE_URL);
 
   // The block comes last, so it beats the line above it.
   const print = ["bun", "-e", "console.log(process.env.DATABASE_URL)"];
   expect(run(b, print).stdout.trim()).toBe(env(b).DATABASE_URL);
+});
+
+function rejectsBlock(cwd: string, contents: string) {
+  writeFileSync(join(cwd, ".env.local"), contents);
+  for (const command of [install, strict]) {
+    const { status, stderr } = run(cwd, command);
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      ".env.local must hold at most one complete worktree block; remove the extra markers.",
+    );
+    expect(file(cwd)).toBe(contents);
+  }
+}
+
+test("refuses an owned block followed by a copied block", () => {
+  const [a, b] = [addWorktree("a"), addWorktree("b")];
+  setup(a);
+  setup(b);
+  rejectsBlock(a, file(a) + file(b));
+});
+
+test("refuses a dangling opening marker before provisioning", () => {
+  const a = addWorktree("a");
+  rejectsBlock(a, "# >>> worktree previous\n");
+  expect(() =>
+    readFileSync(join(main, ".git/worktrees/a/local-env-id")),
+  ).toThrow("ENOENT");
+});
+
+test("refuses a closing marker with trailing text", () => {
+  const a = addWorktree("a");
+  setup(a);
+  rejectsBlock(
+    a,
+    file(a).replace("# <<< worktree\n", "# <<< worktree extra\n"),
+  );
 });
 
 test("detaches a symlinked file without changing its target", () => {
@@ -247,6 +289,55 @@ test("--strict refuses a missing DATABASE_URL in the block", () => {
   expect(stderr.trim()).toBe(
     "DATABASE_URL is missing from the worktree block in .env.local.",
   );
+});
+
+test.each([
+  {
+    target: "the main database",
+    edit: (url: URL) => {
+      url.pathname = "/example";
+    },
+  },
+  {
+    target: "a hosted database with the right suffix",
+    edit: (url: URL) => {
+      url.hostname = "db.example.com";
+    },
+  },
+])("--strict refuses $target", ({ edit }) => {
+  const a = addWorktree("a");
+  setup(a);
+  const database = new URL(env(a).DATABASE_URL!);
+  const suffix = database.pathname.slice("/example".length);
+  edit(database);
+  writeFileSync(
+    join(a, ".env.local"),
+    file(a).replace(/^DATABASE_URL=.*/m, `DATABASE_URL=${database}`),
+  );
+  const { status, stderr } = run(a, strict);
+  expect(status).not.toBe(0);
+  expect(stderr.trim()).toBe(
+    `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
+  );
+});
+
+test("--strict accepts edited connection settings with the same suffix", () => {
+  const a = addWorktree("a");
+  setup(a);
+  writeFileSync(join(main, ".env.local"), `DATABASE_URL=${LOCAL}_renamed\n`);
+  const database = new URL(env(a).DATABASE_URL!);
+  database.hostname = "127.0.0.1";
+  database.port = "5433";
+  database.username = "dev";
+  database.password = "password";
+  database.pathname = database.pathname.replace(/^\/example/, "/custom");
+  const edited = file(a).replace(
+    /^DATABASE_URL=.*/m,
+    `DATABASE_URL=${database}`,
+  );
+  writeFileSync(join(a, ".env.local"), edited);
+  ok(a, ...strict);
+  expect(file(a)).toBe(edited);
 });
 
 test("--strict refuses a value set again after the block", () => {

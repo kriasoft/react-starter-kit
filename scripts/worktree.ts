@@ -5,9 +5,8 @@
  * the main checkout intact.
  */
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
-  existsSync,
   linkSync,
   readFileSync,
   renameSync,
@@ -20,7 +19,8 @@ import { parseEnv } from "node:util";
 
 import { isLocalDatabase } from "@repo/db/local-database";
 
-const BLOCK = /\s*^# >>> worktree (.+?)\r?\n[\s\S]*?^# <<< worktree\s*/m;
+const BLOCK =
+  /\s*^# >>> worktree (.+?)\r?\n[\s\S]*?^# <<< worktree[ \t]*\r?$\s*/m;
 const ORIGINS = ["APP_ORIGIN", "SITE_ORIGIN", "API_ORIGIN"];
 
 // Git hooks export these for their own repository, which would make another
@@ -47,7 +47,13 @@ function slug(name: string, max: number) {
 
 function read(...path: string[]) {
   const file = join(...path);
-  return existsSync(file) ? readFileSync(file, "utf8") : "";
+  try {
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return "";
+    throw error;
+  }
 }
 
 process.chdir(join(import.meta.dir, ".."));
@@ -62,13 +68,21 @@ const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
 
+const current = read(".env.local");
+const match = current.match(BLOCK);
+const markers = current.match(/^# (?:>>>|<<<) worktree\b/gm)?.length ?? 0;
+if (markers !== (match ? 2 : 0))
+  throw new Error(
+    ".env.local must hold at most one complete worktree block; remove the extra markers.",
+  );
+
 // The worktree's identity. Its Git directory keeps it through moves, which
 // change the path, and deletes it with the worktree, whose name can be reused;
 // creation times are unreported on some filesystems. Linking publishes the ID
 // whole, so concurrent setups agree.
 const idFile = join(gitDir, "local-env-id");
-if (!existsSync(idFile)) {
-  const temp = `${idFile}.${process.pid}`;
+if (!read(idFile)) {
+  const temp = `${idFile}.${randomUUID()}`;
   writeFileSync(temp, randomBytes(16).toString("hex"), { flag: "wx" });
   try {
     linkSync(temp, idFile);
@@ -79,13 +93,13 @@ if (!existsSync(idFile)) {
     unlinkSync(temp);
   }
 }
-const id = readFileSync(idFile, "utf8");
+const id = read(idFile);
 if (!/^[0-9a-f]{32}$/.test(id))
   throw new Error(`Invalid worktree ID in ${idFile}.`);
 
-const current = read(".env.local");
-const match = current.match(BLOCK);
 const owned = match?.[1] === id;
+const name = slug(basename(gitDir), 20);
+const suffix = `_wt_${name ? `${name}_` : ""}${id.slice(0, 8)}`;
 
 // Exported values beat every env file, so the tools would ignore the block and
 // could migrate someone else's database. Only later commands check:
@@ -110,6 +124,19 @@ if (process.argv.includes("--strict")) {
         );
       }
     }
+  }
+  // Agents may migrate this worktree's database unattended, so an edited block
+  // must still name it, not another checkout's.
+  const databaseUrl = own.DATABASE_URL;
+  if (
+    owned &&
+    databaseUrl !== undefined &&
+    (!URL.parse(databaseUrl)?.pathname.endsWith(suffix) ||
+      !isLocalDatabase(databaseUrl))
+  ) {
+    errors.push(
+      `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
+    );
   }
   // Vite and Astro load mode files after .env.local.
   for (const path of [".env.development", ".env.development.local"]) {
@@ -175,8 +202,7 @@ if (!server)
 // Postgres cuts names at 63 bytes; this is at most 30 + 4 + 20 + 1 + 8.
 const database = new URL(server);
 const prefix = slug(database.pathname.slice(1), 30);
-const name = slug(basename(gitDir), 20);
-database.pathname = `${prefix}_wt_${name ? `${name}_` : ""}${id.slice(0, 8)}`;
+database.pathname = prefix + suffix;
 
 const appOrigin = `http://localhost:${slot}0`;
 const block = `# >>> worktree ${id}
@@ -190,7 +216,7 @@ DATABASE_URL=${database}
 // Last, because the final assignment of a key wins in Bun, Vite and dotenv.
 // Renaming replaces a symlinked `.env.local` instead of writing through it.
 const rest = current.replace(BLOCK, "\n").trim();
-const temp = `.env.${process.pid}.local`;
+const temp = `.env.${randomUUID()}.local`;
 writeFileSync(temp, rest ? `${rest}\n\n${block}` : block, {
   mode: 0o600,
   flag: "wx",

@@ -7,7 +7,7 @@
     "#*": "./*"
   },
   "scripts": {
-    "dev": "vite serve",
+    "dev": "bun --no-env-file ../../scripts/worktree.ts --strict && vite serve",
     "build": "vite build",
     "preview": "vite preview",
     "test": "bun --bun vitest",

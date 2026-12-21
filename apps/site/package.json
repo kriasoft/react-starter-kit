@@ -7,7 +7,7 @@
     "#*": "./*"
   },
   "scripts": {
-    "dev": "ASTRO_DEV_BACKGROUND=0 astro dev",
+    "dev": "bun --no-env-file ../../scripts/worktree.ts --strict && ASTRO_DEV_BACKGROUND=0 astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "tsc --build --runExternalCode"

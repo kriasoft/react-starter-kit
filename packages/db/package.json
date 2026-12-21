@@ -19,10 +19,10 @@
     "studio:production": "DATABASE_ENV=production bun --bun drizzle-kit studio",
     "seed": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/seed.ts",
     "seed:staging": "DATABASE_ENV=staging bun scripts/seed.ts",
-    "dump": "DATABASE_ENV=development bun scripts/dump.ts",
+    "dump": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/dump.ts",
     "dump:staging": "DATABASE_ENV=staging bun scripts/dump.ts",
     "dump:production": "DATABASE_ENV=production bun scripts/dump.ts",
-    "introspect": "DATABASE_ENV=development bun --bun drizzle-kit introspect",
+    "introspect": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun --bun drizzle-kit introspect",
     "check": "bun --bun drizzle-kit check",
     "test": "bun --bun vitest",
     "typecheck": "tsc --build"

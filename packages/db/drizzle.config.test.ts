@@ -79,7 +79,7 @@ it.each(
   const target = name.split(":")[1] ?? "development";
   const commands = script.split(" && ");
   // A linked worktree's own database must be in place before anything connects.
-  if (["migrate", "push", "seed", "studio"].includes(name))
+  if (!name.includes(":"))
     expect(commands.shift()).toBe(
       "bun --no-env-file ../../scripts/worktree.ts --strict",
     );
