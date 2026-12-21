@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -76,13 +77,18 @@ afterEach(() => rmSync(dir, { recursive: true }));
 
 test("leaves the main checkout alone", () => {
   setup(main);
-  // As from a Git hook in a linked worktree.
-  const a = addWorktree("a");
-  const gitDir = join(main, ".git/worktrees/a");
-  const hook = run(main, ["bun", "scripts/worktree.ts"], { GIT_DIR: gitDir });
-  expect(hook.status, hook.stderr).toBe(0);
   expect(() => file(main)).toThrow("ENOENT");
-  expect(() => file(a)).toThrow("ENOENT");
+});
+
+test("sets up a linked worktree despite Git variables from the main checkout", () => {
+  const a = addWorktree("a");
+  const hook = run(a, install, {
+    GIT_DIR: join(main, ".git"),
+    GIT_WORK_TREE: main,
+  });
+  expect(hook.status, hook.stderr).toBe(0);
+  expect(env(a).DATABASE_URL).toContain(`${LOCAL}_wt_a_`);
+  expect(() => file(main)).toThrow("ENOENT");
 });
 
 test("skips a source archive", () => {
@@ -431,14 +437,18 @@ test.each([".env.development", ".env.development.local"])(
   },
 );
 
+function writeDatabaseEnv(cwd: string, name: string) {
+  mkdirSync(join(cwd, "packages/db"), { recursive: true });
+  writeFileSync(join(cwd, "packages/db", name), `DATABASE_URL=${LOCAL}\n`);
+}
+
 test.each([".env.local", ".env.production.local"])(
   "--strict refuses DATABASE_URL in packages/db/%s",
   (name) => {
     const a = addWorktree("a");
     setup(a);
-    mkdirSync(join(a, "packages/db"), { recursive: true });
     const path = `packages/db/${name}`;
-    writeFileSync(join(a, path), `DATABASE_URL=${LOCAL}\n`);
+    writeDatabaseEnv(a, name);
     const { status, stderr } = run(a, strict);
     expect(status).not.toBe(0);
     expect(stderr.trim()).toBe(
@@ -446,3 +456,25 @@ test.each([".env.local", ".env.production.local"])(
     );
   },
 );
+
+test("--strict ignores DATABASE_URL in packages/db/.env.example", () => {
+  const a = addWorktree("a");
+  setup(a);
+  writeDatabaseEnv(a, ".env.example");
+  ok(a, ...strict);
+});
+
+test("--strict follows filesystem case sensitivity for packages/db/.ENV.local", () => {
+  const a = addWorktree("a");
+  setup(a);
+  writeDatabaseEnv(a, ".ENV.local");
+  const { status, stderr } = run(a, strict);
+  if (existsSync(join(a, "packages/db/.env.local"))) {
+    expect(status).not.toBe(0);
+    expect(stderr.trim()).toBe(
+      "Remove DATABASE_URL from packages/db/.env.local: it overrides the worktree block.",
+    );
+  } else {
+    expect(status, stderr).toBe(0);
+  }
+});

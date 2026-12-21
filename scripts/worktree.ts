@@ -8,7 +8,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import {
   linkSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -157,14 +156,19 @@ if (process.argv.includes("--strict")) {
       `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
     );
   }
-  // Vite and Astro load mode files after .env.local. Bun loads workspace
-  // env files before drizzle.config.ts can load the root files.
+  // Vite and Astro load mode files after .env.local.
   const overrides = [
     ".env.development",
     ".env.development.local",
-    ...ifExists(() => readdirSync("packages/db"), [] as string[])
-      .filter((name) => name.startsWith(".env"))
-      .map((name) => join("packages/db", name)),
+    // Bun loads these for the database scripts, ahead of drizzle.config.ts's
+    // root files; BUN_ENV or NODE_ENV picks the mode. Opening them by name
+    // lets the filesystem decide case.
+    "packages/db/.env",
+    "packages/db/.env.local",
+    ...["development", "production", "test"].flatMap((mode) => [
+      `packages/db/.env.${mode}`,
+      `packages/db/.env.${mode}.local`,
+    ]),
   ];
   for (const path of overrides) {
     const env = parseEnv(read(path));
