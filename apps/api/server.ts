@@ -20,13 +20,11 @@ const { DATABASE_URL, DATABASE_POOL_MAX, PORT, ...env } = parsed.data;
 
 // One pool and one auth instance for the process, unlike `worker.ts`.
 const db = createDb(DATABASE_URL, { max: DATABASE_POOL_MAX });
-const auth = createAuth(db, env); // Throws on a half-configured integration.
+const auth = createAuth(db, env);
+// Better Auth finishes configuring asynchronously; fail before listening.
+await auth.$context;
 
-const app = createServer(async (c, next) => {
-  c.set("db", db);
-  c.set("auth", auth);
-  await next();
-});
+const app = createServer(() => ({ db, auth }));
 
 const server = Bun.serve({
   hostname: "0.0.0.0",
@@ -39,13 +37,13 @@ const server = Bun.serve({
 });
 console.log(`Listening on ${server.url.origin}`);
 
-// No deadline of our own: Docker and Cloud Run kill the process 10 seconds
-// after the signal.
+// No deadline of our own: the host's grace period is the deadline.
 let stopping = false;
 async function shutdown() {
   if (stopping) process.exit(1); // A second signal forces the exit.
   stopping = true;
-  await server.stop(); // Refuses new connections; requests in flight finish.
+  console.log("Shutting down; draining requests in flight");
+  await server.stop(); // Refuses new connections.
   await db.$client.end();
 }
 process.on("SIGTERM", shutdown);

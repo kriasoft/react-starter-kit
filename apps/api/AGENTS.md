@@ -11,7 +11,7 @@
 - The driver is node-postgres (`pg`). Do not switch to postgres.js: Cloudflare does not support it with Drizzle over Hyperdrive.
 - `max: 1` connection per client by default, so a request's queries run one at a time, even under `Promise.all`. `server.ts` shares one pool of `DATABASE_POOL_MAX` across requests.
 - Locally, `dev.ts` points the Hyperdrive binding at `DATABASE_URL` and shares one client between all requests.
-- Inside a `db.transaction()` callback, query only through `tx`. With one connection, awaiting `db` there fails after `connectionTimeoutMillis`; with a pool, it silently runs outside the transaction.
+- Inside a `db.transaction()` callback, query only through `tx`. With one connection, awaiting `db` there fails after `connectionTimeoutMillis`; with a spare connection, it silently runs outside the transaction.
 - `TRPCContext["db"]` is `Database` from `@repo/db` – bound to the schema, not to a driver. Tests pass a PGlite client from `@repo/db/testing` into the same field with no cast.
 
 ## tRPC
@@ -37,5 +37,5 @@
 
 ## Entry Points
 
-- `worker.ts` (Cloudflare Workers), `server.ts` (Bun, bundled into the image by `Dockerfile`) and `dev.ts` (local) each pass `createServer()` (`lib/server.ts`) an `init` middleware that sets `db` and `auth`. Stack: error and 404 handlers, `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `logger` → `init` → `lib/app.ts`.
+- `worker.ts` (Cloudflare Workers), `server.ts` (Bun, bundled into the image by `Dockerfile`) and `dev.ts` (local) each pass `createServer()` (`lib/server.ts`) an `init` callback that returns `db` and `auth`, so neither can be missing. Stack: error and 404 handlers, `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `logger` → `init` → `lib/app.ts`.
 - `index.ts` exports only types; `apps/app` infers its tRPC client from them.

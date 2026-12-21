@@ -14,7 +14,7 @@ RUN bun --cwd apps/api build
 FROM oven/bun:1.5.0-slim
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=build /repo/apps/api/dist/server.js ./
+COPY --from=build /repo/apps/api/dist/server.js /repo/apps/api/dist/server.js.map ./
 USER bun
 EXPOSE 8080
 CMD ["bun", "server.js"]

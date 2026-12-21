@@ -1,6 +1,6 @@
-# An allow-list, so a new file stays out of the image until it is needed. The
-# frozen install wants every workspace manifest; the build reads only the API
-# and the packages it imports.
+# The frozen install wants every workspace manifest; the build reads only the
+# API and the packages it imports. Those two trees come in whole, so local
+# state and credentials inside them are excluded below.
 *
 !package.json
 !bun.lock
@@ -14,4 +14,7 @@
 **/.wrangler
 **/backups
 **/.env*
+**/.dev.vars*
+**/*.pem
+**/*.key
 **/*.local.*

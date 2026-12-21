@@ -7,10 +7,15 @@ export const envSchema = z.object({
   ENVIRONMENT: z.enum(["production", "staging", "development"]),
   // Required: the SPA build fails without it and every Wrangler env sets it.
   APP_NAME: z.string(),
-  APP_ORIGIN: z.url(),
+  // An origin, not a URL: auth appends `/api/auth`, so a trailing slash 404s.
+  APP_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .refine((url) => URL.parse(url)?.origin === url, {
+      error: "Expected an origin such as https://example.com, with no path",
+    }),
   BETTER_AUTH_SECRET: z.string().min(32),
   // Email OTP is the primary sign-in method, so mail delivery is not optional.
-  RESEND_API_KEY: z.string(),
+  RESEND_API_KEY: z.string().min(1),
   RESEND_EMAIL_FROM: z.email(),
   // Google OAuth (optional – both or neither; see `googleProvider` in auth.ts).
   // Without them sign-in still works through email OTP and passkeys.
@@ -24,15 +29,20 @@ export const envSchema = z.object({
   STRIPE_PRO_ANNUAL_PRICE_ID: z.string().startsWith("price_").optional(),
 });
 
-/**
- * The Bun server's contract (`server.ts`), parsed once at startup. Workers
- * bindings arrive on `c.env` per request and are not parsed, and `dev.ts`
- * combines Wrangler bindings with `process.env`.
- */
+/** Parsed once by the Bun server (`server.ts`). Workers bindings are not parsed. */
 export const serverEnvSchema = envSchema.extend({
   // Not development: it prints OTP codes to the log and disables rate limiting.
   ENVIRONMENT: z.enum(["production", "staging"]),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).refine(
+    (value) => {
+      const url = URL.parse(value);
+      if (!url) return false;
+      // A socket path may stand in for the host: postgres:///db?host=/cloudsql/x
+      const host = url.hostname || url.searchParams.get("host");
+      return !!host && url.pathname.startsWith("/") && url.pathname.length > 1;
+    },
+    { error: "Expected a PostgreSQL URL with a host and a database name" },
+  ),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   // Per process. Postgres caps connections across every replica.
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(5),

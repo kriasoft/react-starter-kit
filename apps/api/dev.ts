@@ -73,7 +73,7 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // across requests.
 const db = createDb(cf.env.HYPERDRIVE.connectionString);
 
-const app = createServer(async (c, next) => {
+const app = createServer((c) => {
   // Prefer local .env values for the remaining schema fields, falling back to
   // Cloudflare bindings. Deriving the keys keeps new fields in this merge.
   const env = {
@@ -87,14 +87,12 @@ const app = createServer(async (c, next) => {
     APP_ORIGIN:
       c.req.header("x-forwarded-origin") ||
       process.env.APP_ORIGIN ||
-      c.env.APP_ORIGIN ||
+      cf.env.APP_ORIGIN ||
       "http://localhost:5173",
   };
 
-  c.set("db", db);
-  c.set("auth", createAuth(db, env)); // Per request: env depends on a header
   c.env = env; // tRPC copies c.env into ctx.env; keep it in sync with auth
-  await next();
+  return { db, auth: createAuth(db, env) }; // Per request: env depends on a header
 });
 
 // Exit on failure: `bun --watch` would keep waiting for a file change, and the

@@ -4,7 +4,7 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 ## Pipeline Overview
 
-`ci.yml` runs one **build** job, followed by the applicable deploy job, and a **container** job that checks the [container image](/deployment/container). Pull requests are verified but never deployed:
+`ci.yml` runs a **build** job, followed by the applicable deploy job, and beside it a **container** job that checks the [container image](/deployment/container). Deploys wait only for the build. Pull requests are verified but never deployed:
 
 | Trigger | Condition | Deploys to |
 | --- | --- | --- |

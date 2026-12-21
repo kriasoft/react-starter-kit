@@ -7,8 +7,8 @@ import { Pool } from "pg";
 /**
  * `max` defaults to 1, which runs a request's queries one at a time, batched
  * tRPC calls included, and makes using `db` inside `db.transaction()` fail
- * after the timeout below. With more connections that mistake no longer fails:
- * the query silently runs outside the transaction.
+ * after the timeout below. With a spare connection that mistake no longer
+ * fails: the query silently runs outside the transaction.
  */
 export function createDb(connectionString: string, { max = 1 } = {}) {
   const pool = new Pool({

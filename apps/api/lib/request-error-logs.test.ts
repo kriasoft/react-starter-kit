@@ -22,7 +22,8 @@ it.each([
   app.get("/throws", () => {
     throw new Error("Test error");
   });
-  // Missing database context makes the tRPC adapter fail before any query.
+  // Without `createServer`, nothing sets `auth`, so tRPC's context fails
+  // before any query.
   app.route("/", api);
 
   const response = await app.request(path, {

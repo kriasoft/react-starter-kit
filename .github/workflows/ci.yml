@@ -141,6 +141,8 @@ jobs:
     name: "Container"
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/example
     services:
       postgres:
         image: postgres:18
@@ -157,7 +159,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      # Creates and migrates the database in `.env`'s DATABASE_URL.
+      # Creates the database, then migrates it.
       - run: bun db:migrate
       - run: bun api:build:docker
 
@@ -172,7 +174,7 @@ jobs:
             --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" \
             --env RESEND_API_KEY=unused \
             --env RESEND_EMAIL_FROM=test@example.com \
-            --env DATABASE_URL=postgres://postgres:postgres@localhost:5432/example \
+            --env DATABASE_URL \
             api:latest
           timeout 30 bash -c 'until curl -sf localhost:8080/api/health; do sleep 1; done'
 
@@ -184,7 +186,7 @@ jobs:
           curl -sSf --cookie jar localhost:8080/api/trpc/billing.subscription |
             jq -e '.result.data.plan == "free"'
 
-      - name: Stop cleanly
+      - name: Exit with status 0 on SIGTERM
         run: |
           docker stop api
           test "$(docker inspect api --format '{{.State.ExitCode}}')" = 0

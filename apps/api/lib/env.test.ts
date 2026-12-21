@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import { serverEnvSchema } from "./env";
+
+const valid = {
+  ENVIRONMENT: "production",
+  APP_NAME: "Example",
+  APP_ORIGIN: "https://example.com",
+  BETTER_AUTH_SECRET: "x".repeat(32),
+  RESEND_API_KEY: "re_test",
+  RESEND_EMAIL_FROM: "noreply@example.com",
+  DATABASE_URL: "postgres://user:password@db.example.com:5432/app",
+};
+
+function accepts(overrides: Record<string, string | undefined>) {
+  return serverEnvSchema.safeParse({ ...valid, ...overrides }).success;
+}
+
+describe("serverEnvSchema", () => {
+  it("applies the server defaults", () => {
+    expect(serverEnvSchema.parse(valid)).toMatchObject({
+      PORT: 8080,
+      DATABASE_POOL_MAX: 5,
+    });
+  });
+
+  it("refuses development, which logs OTP codes", () => {
+    expect(accepts({ ENVIRONMENT: "development" })).toBe(false);
+  });
+
+  // Auth appends `/api/auth` to it, so anything but a bare origin breaks
+  // every auth route.
+  it.each(["https://example.com/", "https://example.com/app", "ftp://x.io"])(
+    "refuses APP_ORIGIN %s",
+    (APP_ORIGIN) => expect(accepts({ APP_ORIGIN })).toBe(false),
+  );
+
+  it.each([
+    "postgresql://db/app",
+    "postgres:///app?host=/cloudsql/project:region:instance",
+    "postgres://%2Fvar%2Frun%2Fpostgresql/app",
+  ])("accepts DATABASE_URL %s", (DATABASE_URL) => {
+    expect(accepts({ DATABASE_URL })).toBe(true);
+  });
+
+  // Each would pass a bare URL check, then connect to localhost or to the
+  // wrong database.
+  it.each([
+    "postgres:app",
+    "postgres:app?host=db",
+    "postgres://",
+    "postgres://db",
+    "mysql://db/app",
+  ])("refuses DATABASE_URL %s", (DATABASE_URL) =>
+    expect(accepts({ DATABASE_URL })).toBe(false),
+  );
+
+  it("refuses an empty RESEND_API_KEY", () => {
+    expect(accepts({ RESEND_API_KEY: "" })).toBe(false);
+  });
+});

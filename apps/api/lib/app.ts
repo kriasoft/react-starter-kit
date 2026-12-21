@@ -46,13 +46,7 @@ app.get("/api/health", (c) => {
 });
 
 // Authentication routes
-app.on(["GET", "POST"], "/api/auth/*", (c) => {
-  const auth = c.get("auth");
-  if (!auth) {
-    return c.json({ error: "Authentication service not initialized" }, 503);
-  }
-  return auth.handler(c.req.raw);
-});
+app.on(["GET", "POST"], "/api/auth/*", (c) => c.get("auth").handler(c.req.raw));
 
 // tRPC API routes
 app.use("/api/trpc/*", (c) => {
@@ -62,17 +56,7 @@ app.use("/api/trpc/*", (c) => {
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
       const db = c.get("db");
-      const auth = c.get("auth");
-
-      if (!db) {
-        throw new Error("Database not available in context");
-      }
-
-      if (!auth) {
-        throw new Error("Authentication service not available in context");
-      }
-
-      const sessionData = await auth.api.getSession({
+      const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
       });
 

@@ -1,6 +1,6 @@
 # API Server
 
-Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs on Cloudflare Workers.
+Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs on Cloudflare Workers, or as a [container](https://reactstarter.com/deployment/container).
 
 [Documentation](https://reactstarter.com/api/) | [Auth](https://reactstarter.com/auth/) | [Database](https://reactstarter.com/database/) | [Deployment](https://reactstarter.com/deployment/)
 
@@ -8,7 +8,7 @@ Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs o
 
 | Command | Purpose |
 | --- | --- |
-| `bun api:dev` | Start dev server (<http://127.0.0.1:8787>) |
+| `bun api:dev` | Start the dev server at `API_ORIGIN` |
 | `bun api:build` | Bundle `server.ts` for the image; Wrangler bundles the worker |
 | `bun api:test` | Run the tests |
 

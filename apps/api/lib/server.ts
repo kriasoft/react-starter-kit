@@ -1,9 +1,4 @@
-/**
- * @file The Hono stack every entry point shares: `worker.ts`, `server.ts` and
- * `dev.ts` differ only in how they provide `db` and `auth`.
- */
-
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono, type Context } from "hono";
 import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
@@ -18,23 +13,27 @@ import {
 } from "./middleware.js";
 
 /**
- * Wraps the API in the error handlers and middleware, with `init` running
- * before any route. `init` must set `db` and `auth`; each entry point builds
- * them with its own lifetime.
+ * The stack every entry point shares. `init` runs before each route and
+ * returns `db` and `auth`; each entry point decides their lifetime.
  */
 export function createServer<Bindings extends Env = Env>(
-  init: MiddlewareHandler<HonoEnv<Bindings>>,
+  init: (c: Context<HonoEnv<Bindings>>) => HonoEnv["Variables"],
 ) {
   const server = new Hono<HonoEnv<Bindings>>();
 
-  // Only the top-level app's handlers run; a mounted app's are ignored.
+  // Only the top-level app's `notFound` runs; a mounted app's is ignored.
   server.onError(errorHandler);
   server.notFound(notFoundHandler);
 
   server.use(secureHeaders());
   server.use(requestId({ generator: requestIdGenerator }));
   server.use(logger());
-  server.use(init);
+  server.use(async (c, next) => {
+    const { db, auth } = init(c);
+    c.set("db", db);
+    c.set("auth", auth);
+    await next();
+  });
 
   server.route("/", app);
 
