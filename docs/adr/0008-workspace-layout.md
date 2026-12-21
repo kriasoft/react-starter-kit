@@ -9,7 +9,7 @@ A workspace's directory should say whether it is deployed or imported. Two commo
 - `apps/*` are deployed on their own and `packages/*` are imported. An app may import only types from another app, as `apps/app` does `AppRouter` from `@repo/api`; shared runtime code goes in a package.
 - Code packages export TypeScript source. Wrangler, Vite and Bun each compile what they import, so no package has a build step; project references emit declarations for type checking only.
 - A workspace declares every `@repo/*` it imports, and `exports` is the public surface. No `tsconfig` aliases one workspace from another.
-- A script belongs to the workspace whose code it imports, so that it is type-checked there: `print-auth-schema.ts` reads the API's auth config and lives in `apps/api/scripts/`.
+- A script belongs to the workspace whose code it imports, so that it is type-checked there: `print-auth-schema.ts` reads the API's auth config and lives in `apps/api/scripts/`. A script for the whole repository lives in `scripts/` and imports only what packages export.
 
 ## Alternatives
 

@@ -7,7 +7,7 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "dev": "bun run --watch --env-file ../../.env --env-file ../../.env.local ./dev.ts",
+    "dev": "bun --no-env-file ../../scripts/worktree.ts --strict && bun run --watch --env-file ../../.env --env-file ../../.env.local ./dev.ts",
     "build": "bun build index.ts --outdir dist --target bun",
     "test": "bun --bun vitest",
     "typecheck": "tsc --build"

@@ -48,7 +48,15 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 ## Verification
 
 - Run the narrowest checks covering what you changed, then report what you ran. Never imply verification you did not perform.
-- Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments.
+- Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
+
+## Worktrees
+
+- Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as tests, can go on.
+- In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
+- Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
+- If a port is taken, never stop another checkout's processes: stop this worktree's `bun dev`, change the port in its `.env.local` block and restart.
+- Do not read or copy another checkout's `.env*.local` files yourself.
 
 ## Architecture
 

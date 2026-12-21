@@ -5,30 +5,32 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./local-database": "./scripts/local-database.ts",
     "./testing": "./testing.ts"
   },
   "scripts": {
     "generate": "bun --bun drizzle-kit generate",
-    "migrate": "DATABASE_ENV=development bun scripts/ensure-database.ts && DATABASE_ENV=development bun --bun drizzle-kit migrate",
+    "migrate": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/ensure-database.ts && DATABASE_ENV=development bun --bun drizzle-kit migrate",
     "migrate:staging": "DATABASE_ENV=staging bun --bun drizzle-kit migrate",
     "migrate:production": "DATABASE_ENV=production bun --bun drizzle-kit migrate",
-    "push": "DATABASE_ENV=development bun scripts/guard-push.ts && DATABASE_ENV=development bun --bun drizzle-kit push",
-    "studio": "DATABASE_ENV=development bun --bun drizzle-kit studio",
+    "push": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/guard-push.ts && DATABASE_ENV=development bun --bun drizzle-kit push",
+    "studio": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun --bun drizzle-kit studio",
     "studio:staging": "DATABASE_ENV=staging bun --bun drizzle-kit studio",
     "studio:production": "DATABASE_ENV=production bun --bun drizzle-kit studio",
-    "seed": "DATABASE_ENV=development bun scripts/seed.ts",
+    "seed": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/seed.ts",
     "seed:staging": "DATABASE_ENV=staging bun scripts/seed.ts",
-    "dump": "DATABASE_ENV=development bun scripts/dump.ts",
+    "dump": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/dump.ts",
     "dump:staging": "DATABASE_ENV=staging bun scripts/dump.ts",
     "dump:production": "DATABASE_ENV=production bun scripts/dump.ts",
-    "introspect": "DATABASE_ENV=development bun --bun drizzle-kit introspect",
+    "introspect": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun --bun drizzle-kit introspect",
     "check": "bun --bun drizzle-kit check",
     "test": "bun --bun vitest",
     "typecheck": "tsc --build"
   },
   "dependencies": {
     "@paralleldrive/cuid2": "^3.3.0",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
@@ -37,7 +39,6 @@
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "pg": "^8.23.1",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2"
   }

@@ -109,7 +109,7 @@ This starts three services concurrently:
 | API     | `http://127.0.0.1:8787` | Hono + tRPC server        |
 | Site    | `http://localhost:4321` | Astro marketing site      |
 
-If a port is taken, `bun dev` stops with an error. [Change the port](./environment-variables.md#application) in `.env.local`.
+If a port is taken, `bun dev` stops with an error. [Change the port](./environment-variables.md#application) in `.env.local`. A linked Git worktree gets its own ports and database; see [Worktrees](./worktrees.md).
 
 You can also start services individually:
 

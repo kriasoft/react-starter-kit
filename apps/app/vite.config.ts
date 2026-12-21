@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { TLSSocket } from "node:tls";
 import { URL, fileURLToPath } from "node:url";
 
@@ -15,8 +16,16 @@ const publicEnvVars = ["APP_NAME"];
  * Vite configuration.
  * https://vitejs.dev/config/
  */
-export default defineProject(({ mode }) => {
+export default defineProject(({ mode, command, isPreview }) => {
   const envDir = fileURLToPath(new URL("../..", import.meta.url));
+  // Checked here, not in the package script, because Vite re-evaluates the
+  // config, and rereads the env files, on every restart. Vite runs under Node.
+  if (command === "serve" && !isPreview && !process.env.VITEST) {
+    execFileSync("bun", ["--no-env-file", "scripts/worktree.ts", "--strict"], {
+      cwd: envDir,
+      stdio: "inherit",
+    });
+  }
   const env = loadEnv(mode, envDir, "");
 
   publicEnvVars.forEach((key) => {

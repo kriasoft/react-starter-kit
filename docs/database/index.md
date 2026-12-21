@@ -96,6 +96,8 @@ bun db:migrate
 
 `bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
 
+In a linked worktree, every development database command that connects checks that the block names a local database with the worktree's suffix and refuses an exported `DATABASE_URL` that differs from the block. See [Worktrees](/getting-started/worktrees).
+
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
 
 Not every command has `:staging` and `:production` variants, by design:
