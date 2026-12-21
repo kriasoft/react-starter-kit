@@ -73,8 +73,8 @@ const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
   process.exit(0);
 
-// Loaded only now: the main checkout and archives must install without dev
-// dependencies, as `bun install --production` does.
+// Loaded only now, so outside a linked worktree the script needs no
+// dependencies, even from a partial install.
 const { isLocalDatabase } = await import("@repo/db/local-database");
 
 // A copied or restored checkout's .git file can name a live sibling's Git

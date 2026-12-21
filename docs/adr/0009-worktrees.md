@@ -20,4 +20,4 @@ Agents and orchestrators run several checkouts of the repository at once as link
 
 ## Consequences
 
-A worktree needs a local Postgres whose role can create databases, also when the main checkout uses a hosted one, and its database outlives it. Anything that reads the four URLs must keep reading `.env.local`, and no env file loaded after it may set them.
+Full-stack development in a worktree needs a local Postgres, also when the main checkout uses a hosted one; creating its database needs `CREATEDB`, and the database outlives the worktree. Anything that reads the four URLs must keep reading `.env.local`, and no env file loaded after it may set them.

@@ -98,7 +98,6 @@ test("skips a source archive", () => {
 });
 
 test("needs no dependencies outside a linked worktree", () => {
-  // As after `bun install --production`, which skips dev dependencies.
   rmSync(join(main, "scripts/node_modules"));
   setup(main);
   rmSync(join(main, ".git"), { recursive: true });
