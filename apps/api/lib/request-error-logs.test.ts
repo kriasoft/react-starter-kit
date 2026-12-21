@@ -7,9 +7,10 @@ import { accessLog, errorHandler } from "./middleware";
 
 afterEach(() => vi.restoreAllMocks());
 
-// The exact prefix shows which handler logged: both answer 500.
+// The exact prefix shows which handler logged: both answer 500. The first
+// logs the route pattern, not the token in the path.
 it.each([
-  ["/throws", "[test-request] GET /throws:"],
+  ["/throws/SECRET", "[test-request] GET /throws/:token:"],
   [
     "/api/trpc/config.socialProviders",
     "[test-request] tRPC error on config.socialProviders:",
@@ -19,7 +20,7 @@ it.each([
   const app = new Hono();
   app.onError(errorHandler);
   app.use(requestId());
-  app.get("/throws", () => {
+  app.get("/throws/:token", () => {
     throw new Error("Test error");
   });
   // Without `createServer`, nothing sets `auth`, so tRPC's context fails

@@ -10,12 +10,12 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
 /**
- * The path to log: the matched route pattern, not the URL, because Better Auth
- * puts tokens in both (`/reset-password/:token`, `?token=`). A tRPC path is
- * kept for its procedure names: input travels in the query or body. It stays
- * percent-encoded, because clients choose it and a `%0A` must not forge a line.
+ * Better Auth puts tokens in paths and query strings, so log route patterns.
+ * Keep the tRPC path for its procedure names; input travels in the query or
+ * body. Clients choose that path, so it stays percent-encoded: a `%0A` must
+ * not forge a log line.
  */
-export function logPath(c: Context): string {
+function logPath(c: Context): string {
   const route = routePath(c, -1);
   return route === "/api/trpc/*" ? new URL(c.req.url).pathname : route;
 }

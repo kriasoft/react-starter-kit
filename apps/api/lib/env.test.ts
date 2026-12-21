@@ -29,9 +29,13 @@ describe("serverEnvSchema", () => {
   });
 
   // Auth appends `/api/auth`, so a trailing slash yields `//api/auth`.
-  it.each(["https://example.com/", "https://example.com/app", "ftp://x.io"])(
-    "refuses APP_ORIGIN %s",
-    (APP_ORIGIN) => expect(accepts({ APP_ORIGIN })).toBe(false),
+  it.each([
+    "invalid",
+    "https://example.com/",
+    "https://example.com/app",
+    "ftp://x.io",
+  ])("refuses APP_ORIGIN %s", (APP_ORIGIN) =>
+    expect(accepts({ APP_ORIGIN })).toBe(false),
   );
 
   it.each([
@@ -44,6 +48,7 @@ describe("serverEnvSchema", () => {
 
   // Each passes a bare URL check, but is no usable PostgreSQL URL.
   it.each([
+    "invalid",
     "postgres:app",
     "postgres:app?host=db",
     "postgres://",
