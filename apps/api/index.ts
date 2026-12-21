@@ -1,8 +1,8 @@
 /**
- * @file Public surface of the API: the app, and the types a client infers from.
+ * @file Types a client infers from. Runtime entry points are `worker.ts` and
+ * `server.ts`.
  */
 
-export { default } from "./lib/app.js";
 export type { AppRouter } from "./lib/app.js";
 // Declaration emit needs both nameable from this entry point, since the app's
 // tRPC client infers through them.

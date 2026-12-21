@@ -1,45 +1,14 @@
-/**
- * @file Cloudflare Workers entrypoint.
- *
- * Initializes database and auth context, then mounts the core Hono app.
- */
+/** @file Cloudflare Workers entry point. */
 
-import { Hono } from "hono";
-import { logger } from "hono/logger";
-import { requestId } from "hono/request-id";
-import { secureHeaders } from "hono/secure-headers";
-
-import app from "./lib/app.js";
 import { createAuth } from "./lib/auth.js";
-import type { HonoEnv } from "./lib/context.js";
 import { createDb } from "./lib/db.js";
 import type { Env } from "./lib/env.js";
-import {
-  errorHandler,
-  notFoundHandler,
-  requestIdGenerator,
-} from "./lib/middleware.js";
+import { createServer } from "./lib/server.js";
 
-type CloudflareEnv = {
-  HYPERDRIVE: Hyperdrive;
-} & Env;
+type CloudflareEnv = Env & { HYPERDRIVE: Hyperdrive };
 
-const worker = new Hono<{
-  Bindings: CloudflareEnv;
-  Variables: HonoEnv["Variables"];
-}>();
-
-// Error and 404 handlers (must be on top-level app)
-worker.onError(errorHandler);
-worker.notFound(notFoundHandler);
-
-// Standard middleware
-worker.use(secureHeaders());
-worker.use(requestId({ generator: requestIdGenerator }));
-worker.use(logger());
-
-// Initialize shared context for all requests
-worker.use(async (c, next) => {
+// Per request: Workers forbids sharing I/O objects across requests.
+export default createServer<CloudflareEnv>(async (c, next) => {
   const db = createDb(c.env.HYPERDRIVE.connectionString);
 
   c.set("db", db);
@@ -47,8 +16,3 @@ worker.use(async (c, next) => {
 
   await next();
 });
-
-// Mount the core API app
-worker.route("/", app);
-
-export default worker;

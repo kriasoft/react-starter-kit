@@ -30,8 +30,8 @@ export type TRPCContext = {
  * because only `createContext` resolves them, and declaring them here would
  * promise Hono handlers a value nothing assigns.
  */
-export type HonoEnv = {
-  Bindings: Env;
+export type HonoEnv<Bindings extends Env = Env> = {
+  Bindings: Bindings;
   Variables: {
     db: Database;
     auth: Auth;

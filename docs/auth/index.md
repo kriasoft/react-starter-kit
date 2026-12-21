@@ -34,7 +34,7 @@ The Stripe plugin is conditionally loaded – it activates only when all four re
 
 ## Server Configuration
 
-The auth instance is created per-request in `apps/api/lib/auth.ts`:
+The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per request on Workers and in development, once per process in the [container image](/deployment/container).
 
 ```ts
 // apps/api/lib/auth.ts
@@ -105,7 +105,7 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
 
-Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
+Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](/deployment/container#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
 
 ## Client Configuration
 

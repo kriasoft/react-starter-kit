@@ -1,0 +1,17 @@
+# An allow-list, so a new file stays out of the image until it is needed. The
+# frozen install wants every workspace manifest; the build reads only the API
+# and the packages it imports.
+*
+!package.json
+!bun.lock
+!apps/*/package.json
+!scripts/package.json
+!apps/api
+!packages
+
+**/node_modules
+**/dist
+**/.wrangler
+**/backups
+**/.env*
+**/*.local.*

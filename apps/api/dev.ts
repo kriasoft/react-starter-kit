@@ -6,18 +6,12 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { Hono } from "hono";
-import { logger } from "hono/logger";
-import { requestId } from "hono/request-id";
-import { secureHeaders } from "hono/secure-headers";
 import { getPlatformProxy } from "wrangler";
 
-import api from "./index.js";
 import { createAuth } from "./lib/auth.js";
-import type { HonoEnv } from "./lib/context.js";
 import { createDb } from "./lib/db.js";
 import { envSchema, type Env } from "./lib/env.js";
-import { errorHandler, notFoundHandler } from "./lib/middleware.js";
+import { createServer } from "./lib/server.js";
 
 // A `--watch` restart reloads the env files without rerunning the package
 // script, so check again here. The script still checks first: Bun has loaded
@@ -79,18 +73,7 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // across requests.
 const db = createDb(cf.env.HYPERDRIVE.connectionString);
 
-const app = new Hono<HonoEnv>();
-
-// Error and 404 handlers (must be on top-level app)
-app.onError(errorHandler);
-app.notFound(notFoundHandler);
-
-// Standard middleware
-app.use(secureHeaders());
-app.use(requestId());
-app.use(logger());
-
-app.use(async (c, next) => {
+const app = createServer(async (c, next) => {
   // Prefer local .env values for the remaining schema fields, falling back to
   // Cloudflare bindings. Deriving the keys keeps new fields in this merge.
   const env = {
@@ -113,8 +96,6 @@ app.use(async (c, next) => {
   c.env = env; // tRPC copies c.env into ctx.env; keep it in sync with auth
   await next();
 });
-
-app.route("/", api);
 
 // Exit on failure: `bun --watch` would keep waiting for a file change, and the
 // app would proxy to whichever server holds the port.

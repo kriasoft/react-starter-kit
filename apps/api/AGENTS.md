@@ -9,9 +9,9 @@
 
 - `db` is the only client, and Hyperdrive's query cache is off. Do not add a cached client: the cache is not invalidated on write, so an auth, permission or billing check could read a stale row.
 - The driver is node-postgres (`pg`). Do not switch to postgres.js: Cloudflare does not support it with Drizzle over Hyperdrive.
-- `max: 1` connection per client, so a request's queries run one at a time, even under `Promise.all`.
+- `max: 1` connection per client by default, so a request's queries run one at a time, even under `Promise.all`. `server.ts` shares one pool of `DATABASE_POOL_MAX` across requests.
 - Locally, `dev.ts` points the Hyperdrive binding at `DATABASE_URL` and shares one client between all requests.
-- Inside a `db.transaction()` callback, query only through `tx`. The transaction holds the only connection, so awaiting `db` there fails after `connectionTimeoutMillis`.
+- Inside a `db.transaction()` callback, query only through `tx`. With one connection, awaiting `db` there fails after `connectionTimeoutMillis`; with a pool, it silently runs outside the transaction.
 - `TRPCContext["db"]` is `Database` from `@repo/db` – bound to the schema, not to a driver. Tests pass a PGlite client from `@repo/db/testing` into the same field with no cast.
 
 ## tRPC
@@ -30,11 +30,12 @@
 
 ## Environment
 
-- `lib/env.ts` exports the environment contract and inferred `Env` type. The current entrypoints do not call `parse`; do not claim runtime Zod validation unless that changes. `worker.ts` receives Cloudflare bindings through `c.env`, while `dev.ts` combines the Wrangler proxy with `process.env`.
+- `lib/env.ts` exports the environment contract and inferred `Env` type. Only `server.ts` parses it, as `serverEnvSchema`, once at startup. `worker.ts` receives unparsed Cloudflare bindings through `c.env`, while `dev.ts` combines the Wrangler proxy with `process.env`.
 - `dev.ts` derives its generic local-env overlay from `envSchema`, excluding fields with special precedence. New schema fields therefore join the local merge automatically.
 - Do not add generated Wrangler types. They create a competing global `Env`, omit secrets not visible in `wrangler.jsonc`, and narrow placeholder vars to literals such as `APP_NAME: "Example"`. The local `CloudflareEnv` types combine the schema-derived `Env` with the Hyperdrive binding.
 - `nodejs_compat` compatibility flag required – site and app workers do NOT have it.
 
-## Worker Entry
+## Entry Points
 
-- `worker.ts` is the Cloudflare Workers entrypoint (`export default`). Hono middleware stack: `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `logger` → context init (Drizzle + auth instances).
+- `worker.ts` (Cloudflare Workers), `server.ts` (Bun, bundled into the image by `Dockerfile`) and `dev.ts` (local) each pass `createServer()` (`lib/server.ts`) an `init` middleware that sets `db` and `auth`. Stack: error and 404 handlers, `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `logger` → `init` → `lib/app.ts`.
+- `index.ts` exports only types; `apps/app` infers its tRPC client from them.

@@ -67,5 +67,6 @@ The order matters for the same reason it does in CI: migrations run against work
 
 - [Cloudflare Workers](/deployment/cloudflare) – Wrangler config, secrets, build and deploy
 - [Production Database](/deployment/production-database) – Neon setup, Hyperdrive, running migrations
+- [Container Image](/deployment/container) – the API as a Bun server, for hosts other than Workers
 - [CI/CD](/deployment/ci-cd) – GitHub Actions pipelines, verifying pull requests
 - [Monitoring](/deployment/monitoring) – Logs, analytics, rollbacks, troubleshooting

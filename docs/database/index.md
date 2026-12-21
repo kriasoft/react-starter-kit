@@ -31,7 +31,7 @@ export function createDb(connectionString: string) {
 }
 ```
 
-With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls.
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls. The [container image](/deployment/container) shares one larger pool across requests instead.
 
 The driver is [node-postgres](https://node-postgres.com/) (`pg`). Don't replace it with postgres.js: Cloudflare [doesn't support](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/) that driver with Drizzle over Hyperdrive.
 

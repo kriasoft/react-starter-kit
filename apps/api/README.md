@@ -6,11 +6,11 @@ Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs o
 
 ## Development
 
-| Command         | Purpose                                                  |
-| --------------- | -------------------------------------------------------- |
-| `bun api:dev`   | Start dev server (<http://127.0.0.1:8787>)               |
-| `bun api:build` | Bundle for the Docker image; Wrangler bundles the worker |
-| `bun api:test`  | Run the tests                                            |
+| Command | Purpose |
+| --- | --- |
+| `bun api:dev` | Start dev server (<http://127.0.0.1:8787>) |
+| `bun api:build` | Bundle `server.ts` for the image; Wrangler bundles the worker |
+| `bun api:test` | Run the tests |
 
 ## Structure
 
@@ -18,6 +18,7 @@ Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs o
 routers/          # tRPC routers organized by domain
 lib/              # Context, middleware, auth config
 worker.ts         # Cloudflare Worker entry point
+server.ts         # Bun server entry point, for the container image
 dev.ts            # Local server, run by Bun
-index.ts          # The app, and the types its clients import
+index.ts          # The types its clients import
 ```
