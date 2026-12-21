@@ -163,7 +163,7 @@ jobs:
       - run: bun api:build:docker
 
       # Staging, because the server refuses development, which logs OTP codes.
-      - name: Start the image
+      - name: Start the container
         run: |
           docker run --detach --name api --network host \
             --env ENVIRONMENT=staging \

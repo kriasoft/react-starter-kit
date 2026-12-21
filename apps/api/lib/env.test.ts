@@ -46,7 +46,6 @@ describe("serverEnvSchema", () => {
     expect(accepts({ DATABASE_URL })).toBe(true);
   });
 
-  // Each passes a bare URL check, but is no usable PostgreSQL URL.
   it.each([
     "invalid",
     "postgres:app",

@@ -1,4 +1,4 @@
-/** @file Middleware and handlers for the top-level app (`lib/server.ts`). */
+/** @file Middleware and handlers that `createApp` installs. */
 
 import type {
   Context,

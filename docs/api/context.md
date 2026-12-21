@@ -22,20 +22,13 @@ Defined in `apps/api/lib/context.ts`, the context provides:
 Context is created per-request in the tRPC fetch adapter (`apps/api/lib/app.ts`):
 
 ```ts
-app.use("/api/trpc/*", (c) => {
+routes.use("/api/trpc/*", (c) => {
   return fetchRequestHandler({
     req: c.req.raw,
     router: appRouter,
     endpoint: "/api/trpc",
     async createContext({ req, resHeaders, info }) {
-      const db = c.get("db");
-      const auth = c.get("auth");
-
-      if (!db) throw new Error("Database not available in context");
-      if (!auth)
-        throw new Error("Authentication service not available in context");
-
-      const sessionData = await auth.api.getSession({
+      const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
       });
 
@@ -45,7 +38,7 @@ app.use("/api/trpc/*", (c) => {
         resHeaders,
         info,
         env: c.env,
-        db,
+        db: c.get("db"),
         session: sessionData?.session ?? null,
         user: sessionData?.user ?? null,
       };
@@ -55,11 +48,11 @@ app.use("/api/trpc/*", (c) => {
 });
 ```
 
-The `db` and `auth` values come from the Hono middleware layer (set in `worker.ts`). The tRPC context adds session resolution on top.
+The `db` and `auth` values come from the `init` callback each entry point passes to `createApp()`, so both are always set. The tRPC context adds session resolution on top.
 
 ## Middleware Chain
 
-The Worker entrypoint (`worker.ts`) applies middleware in order:
+`createApp()` in `lib/app.ts` applies the same middleware for every entry point, in order:
 
 ```txt
 Request
@@ -69,11 +62,11 @@ Request
   │
   ├── secureHeaders()       ← standard API security headers (no CSP by default)
   ├── requestId()           ← sets X-Request-Id (incoming, CF-Ray or UUID)
-  ├── logger()              ← logs request method, path, status, duration
+  ├── accessLog             ← one line per request; route patterns, never tokens
   │
-  ├── context init          ← creates db and auth; sets on Hono context
+  ├── init                  ← the entry point's db and auth, set on Hono context
   │
-  └── app.ts routes
+  └── routes
         ├── /api/auth/*     ← Better Auth (session resolved internally)
         └── /api/trpc/*     ← tRPC (session resolved in createContext)
 ```
@@ -86,7 +79,7 @@ The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another laye
 
 ## Request ID
 
-Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only when there is none. The Worker's generator (`worker.ts`) uses the Cloudflare Ray ID, falling back to a UUID; the development server (`dev.ts`) uses Hono's default UUID:
+Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only when there is none. The generator, in `lib/middleware.ts`, uses the Cloudflare Ray ID, falling back to a UUID:
 
 ```ts
 export function requestIdGenerator(c: Context): string {

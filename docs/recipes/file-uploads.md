@@ -434,7 +434,7 @@ Mount it in `apps/api/lib/app.ts`:
 ```ts
 import { uploads } from "../routes/uploads.js";
 
-app.route("/", uploads); // [!code ++]
+routes.route("/", uploads); // [!code ++]
 ```
 
 Files are served at `/api/uploads/<key>`.

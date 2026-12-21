@@ -8,10 +8,10 @@ import { parseArgs } from "node:util";
 
 import { getPlatformProxy } from "wrangler";
 
+import { createApp } from "./lib/app.js";
 import { createAuth } from "./lib/auth.js";
 import { createDb } from "./lib/db.js";
 import { envSchema, type Env } from "./lib/env.js";
-import { createServer } from "./lib/server.js";
 
 // A `--watch` restart reloads the env files without rerunning the package
 // script, so check again here. The script still checks first: Bun has loaded
@@ -73,7 +73,7 @@ const cf = await getPlatformProxy<CloudflareEnv>({
 // across requests.
 const db = createDb(cf.env.HYPERDRIVE.connectionString);
 
-const app = createServer((c) => {
+const app = createApp((c) => {
   // Prefer local .env values for the remaining schema fields, falling back to
   // Cloudflare bindings. Deriving the keys keeps new fields in this merge.
   const env = {

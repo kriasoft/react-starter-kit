@@ -1,9 +1,9 @@
 import { z } from "zod";
 
+import { createApp } from "./lib/app.js";
 import { createAuth } from "./lib/auth.js";
 import { createDb } from "./lib/db.js";
 import { serverEnvSchema } from "./lib/env.js";
-import { createServer } from "./lib/server.js";
 
 const parsed = serverEnvSchema.safeParse(process.env);
 if (!parsed.success) {
@@ -19,7 +19,7 @@ const auth = createAuth(db, env);
 // Better Auth finishes configuring asynchronously; fail before listening.
 await auth.$context;
 
-const app = createServer(() => ({ db, auth }));
+const app = createApp(() => ({ db, auth }));
 
 const server = Bun.serve({
   hostname: "0.0.0.0",

@@ -25,8 +25,8 @@ The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Au
 
 ```ts
 // apps/api/lib/db.ts (simplified)
-export function createDb(connectionString: string) {
-  const pool = new Pool({ connectionString, max: 1 });
+export function createDb(connectionString: string, { max = 1 } = {}) {
+  const pool = new Pool({ connectionString, max });
   return drizzle(pool, { schema, casing: "snake_case" });
 }
 ```

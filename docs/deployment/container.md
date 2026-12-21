@@ -8,7 +8,9 @@ The API also runs as a Bun server in a container, for hosts other than Cloudflar
 bun api:build:docker # tags api:latest
 ```
 
-The build runs inside Docker, so it needs no install or build on the host. The image holds Bun, the bundled `server.js` and its source map, so stack traces name source files, and runs as the unprivileged `bun` user. The build context is every workspace manifest plus `apps/api` and `packages`, subject to the exclusions in `.dockerignore`. Those cover common local state and credential files, not every possible name, so keep secrets out of those trees. A file the build needs from elsewhere must be added there.
+The build runs inside Docker, so nothing needs installing or building on the host. The image holds Bun, the bundled `server.js` and its source map (for readable stack traces), and runs as the unprivileged `bun` user.
+
+The build context is every workspace manifest, `apps/api` and `packages`. `.dockerignore` excludes common local state and credential files, but not every possible name, so keep secrets out of those trees. To use a file from elsewhere, re-include it in `.dockerignore`.
 
 ## Run
 

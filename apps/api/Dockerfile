@@ -5,8 +5,8 @@
 FROM oven/bun:1.5.0-slim AS build
 WORKDIR /repo
 COPY . .
-# The root `postinstall` script gives Git worktrees their own ports; there is
-# no Git checkout here.
+# Skips the root `postinstall`, which sets up Git worktrees: there is no Git
+# checkout here.
 RUN bun install --frozen-lockfile --ignore-scripts --filter @repo/api
 RUN bun --cwd apps/api build
 
