@@ -5,8 +5,7 @@
 FROM oven/bun:1.5.0-slim AS build
 WORKDIR /repo
 COPY . .
-# Skips the root `postinstall`, which sets up Git worktrees: there is no Git
-# checkout here.
+# --ignore-scripts skips the root `postinstall`, which needs a Git checkout.
 RUN bun install --frozen-lockfile --ignore-scripts --filter @repo/api
 RUN bun --cwd apps/api build
 

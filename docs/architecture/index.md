@@ -79,7 +79,7 @@ The app worker has no custom worker script. It is accessed only through service 
 
 ### API Worker
 
-Runs the Hono HTTP server. Each request gets its own database client and Better Auth instance. See [How the Worker is Wired](/api/#how-the-worker-is-wired) for the middleware chain.
+Runs the Hono HTTP server. Each request gets its own database client and Better Auth instance. See [API entry points](/api/#entry-points) for the middleware chain.
 
 Primary endpoints:
 

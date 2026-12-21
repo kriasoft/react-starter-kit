@@ -4,22 +4,20 @@ outline: [2, 3]
 
 # API Overview
 
-The API server (`apps/api/`) runs as a Cloudflare Worker and handles all backend logic: authentication, data access, and billing webhooks. It combines two frameworks:
+The API (`apps/api/`) handles all backend logic: authentication, data access, and billing webhooks. It runs as a Cloudflare Worker, or as a Bun server in a [container image](/deployment/container). It combines two frameworks:
 
 - **[Hono](https://hono.dev/)** – lightweight HTTP router for auth endpoints, webhooks, and health checks
 - **[tRPC](https://trpc.io/)** – typed procedures for application-owned operations
 
-Hono composes the HTTP routes and middleware. tRPC provides the typed contract for application-owned procedures. They share the same Worker and middleware stack.
+Hono composes the HTTP routes and middleware. tRPC provides the typed contract for application-owned procedures. They share one middleware stack.
 
 Better Auth owns its own endpoints under `/api/auth/*` – sessions, organizations and the Stripe plugin. Those are called through its client, not wrapped in procedures, so tRPC covers what this application owns rather than everything the browser calls.
 
-## How the Worker is Wired
-
-The API has two entrypoints – one for production (Cloudflare Workers) and one for local development (Bun):
+## Entry Points
 
 | File | Runtime | Description |
 | --- | --- | --- |
-| `worker.ts` | Cloudflare Workers | Production entrypoint |
+| `worker.ts` | Cloudflare Workers | Default deployment |
 | `server.ts` | Bun | [Container image](/deployment/container) entrypoint |
 | `dev.ts` | Bun | Local dev server via `wrangler` platform proxy |
 
@@ -33,13 +31,13 @@ createApp(init)
   ├── accessLog
   ├── init → db, auth
   └── routes
-        ├── GET  /api          → API info (JSON)
-        ├── GET  /api/health   → health check
-        ├── *    /api/auth/*   → Better Auth handler
-        └── *    /api/trpc/*   → tRPC fetch adapter
+        ├── GET       /api         → API info (JSON)
+        ├── GET       /api/health  → health check
+        ├── GET, POST /api/auth/*  → Better Auth handler
+        └── *         /api/trpc/*  → tRPC fetch adapter
 ```
 
-`createApp()` in `lib/app.ts` builds this stack. Each entry point supplies only `db` and `auth`, and owns their lifetime:
+`createApp()` in `lib/app.ts` builds this stack. Each entry point passes an `init` that returns `db` and `auth`, and owns their lifetime:
 
 ```ts
 // apps/api/worker.ts

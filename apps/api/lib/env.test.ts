@@ -41,6 +41,7 @@ describe("serverEnvSchema", () => {
   it.each([
     "postgresql://db/app",
     "postgres:///app?host=/cloudsql/project:region:instance",
+    "postgres://user:pw@localhost/app?host=/cloudsql/project:region:instance",
     "postgres://%2Fvar%2Frun%2Fpostgresql/app",
   ])("accepts DATABASE_URL %s", (DATABASE_URL) => {
     expect(accepts({ DATABASE_URL })).toBe(true);

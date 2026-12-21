@@ -37,11 +37,12 @@ export const serverEnvSchema = envSchema.extend({
     (value) => {
       const url = URL.parse(value);
       if (!url) return false;
-      // A socket path may stand in for the host: postgres:///db?host=/cloudsql/x
-      // pg would read a repeated `host` differently from this check.
-      const hosts = url.searchParams.getAll("host");
-      if (hosts.length > 1) return false;
-      const host = url.hostname || hosts[0];
+      // Check the host pg connects to: a nonempty `host` parameter overrides the
+      // authority, as in postgres://user:pw@localhost/db?host=/cloudsql/x. pg
+      // reads a repeated one differently from this check.
+      const params = url.searchParams.getAll("host");
+      if (params.length > 1) return false;
+      const host = params[0] || url.hostname;
       return !!host && url.pathname.startsWith("/") && url.pathname.length > 1;
     },
     { error: "Expected a PostgreSQL URL with a host and a database name" },

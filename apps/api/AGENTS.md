@@ -37,5 +37,5 @@
 
 ## Entry Points
 
-- `worker.ts` (Cloudflare Workers), `server.ts` (Bun, bundled into the image by `Dockerfile`) and `dev.ts` (local) each pass `createApp()` (`lib/app.ts`) an `init` callback that returns `db` and `auth`, so neither can be missing. Stack: error and 404 handlers, `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `accessLog` (route patterns, never raw auth URLs, which carry tokens) → `init` → the routes.
+- `worker.ts` (Cloudflare Workers), `server.ts` (Bun, bundled into the image by `Dockerfile`) and `dev.ts` (local) each pass `createApp()` (`lib/app.ts`) an `init` callback that returns `db` and `auth`, so neither can be missing. Stack: error and 404 handlers, `secureHeaders` → `requestId` (a valid incoming `X-Request-Id`, else CF-Ray, else UUID) → `accessLog` (route patterns, or encoded tRPC paths; never query strings) → `init` → the routes.
 - `index.ts` exports only types; `apps/app` infers its tRPC client from them.

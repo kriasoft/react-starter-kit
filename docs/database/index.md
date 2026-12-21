@@ -1,6 +1,6 @@
 # Database
 
-The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). In production, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections.
+The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). On Workers, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections; the [container image](/deployment/container) keeps its own pool.
 
 ## Workspace Structure
 
@@ -143,4 +143,4 @@ async function findMembership(db: Database, userId: string, orgId: string) {
 }
 ```
 
-It names the schema, not the driver – node-postgres over Hyperdrive in production, PGlite in tests – so a helper written against it works in both without a cast.
+It names the schema, not the driver – node-postgres in the API, PGlite in tests – so a helper written against it works in both without a cast.

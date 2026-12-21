@@ -38,7 +38,7 @@ In production, environment variables are set as Worker secrets or bindings – n
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 ```
 
-The deployed API connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](/deployment/) for production setup.
+The API worker connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](/deployment/) for production setup. The [container image](/deployment/container#run) reads `DATABASE_URL` and its own server variables instead.
 
 In local development, the API dev server points that binding at `DATABASE_URL`, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value.
 
@@ -60,9 +60,9 @@ The API listens on `127.0.0.1` only. `API_ORIGIN` must include a port, and shoul
 
 ### Database
 
-| Variable       | Required             | Description                  |
-| -------------- | -------------------- | ---------------------------- |
-| `DATABASE_URL` | Local API and `db:*` | PostgreSQL connection string |
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Local API, container and `db:*` | PostgreSQL connection string; the container takes the app role's |
 
 Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
 

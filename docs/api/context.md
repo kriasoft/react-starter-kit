@@ -10,7 +10,7 @@ Defined in `apps/api/lib/context.ts`, the context provides:
 | --- | --- | --- |
 | `req` | `Request` | The incoming HTTP request |
 | `info` | `CreateHTTPContextOptions["info"]` | tRPC request metadata (headers, connection info) |
-| `db` | [`Database`](/database/#importing-schemas) | Drizzle client, connected through Hyperdrive |
+| `db` | [`Database`](/database/#importing-schemas) | Drizzle client from the [entry point](/api/#entry-points) |
 | `session` | `AuthSession \| null` | Authenticated session from Better Auth |
 | `user` | `AuthUser \| null` | Authenticated user data |
 | `res?` | `Response` | Optional HTTP response from Hono context |
@@ -62,7 +62,7 @@ Request
   │
   ├── secureHeaders()       ← standard API security headers (no CSP by default)
   ├── requestId()           ← sets X-Request-Id (incoming, CF-Ray or UUID)
-  ├── accessLog             ← one line per request; route patterns, never tokens
+  ├── accessLog             ← route pattern or encoded tRPC path, no query
   │
   ├── init                  ← the entry point's db and auth, set on Hono context
   │
@@ -79,7 +79,7 @@ The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another laye
 
 ## Request ID
 
-Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator only when there is none. The generator, in `lib/middleware.ts`, uses the Cloudflare Ray ID, falling back to a UUID:
+Hono's `requestId()` keeps a valid incoming `X-Request-Id` and calls the generator when it is missing or invalid. The generator, in `lib/middleware.ts`, uses the Cloudflare Ray ID, falling back to a UUID:
 
 ```ts
 export function requestIdGenerator(c: Context): string {

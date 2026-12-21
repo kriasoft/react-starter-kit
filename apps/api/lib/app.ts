@@ -89,7 +89,6 @@ routes.use("/api/trpc/*", (c) => {
   });
 });
 
-export { appRouter };
 export type AppRouter = typeof appRouter;
 
 /**
