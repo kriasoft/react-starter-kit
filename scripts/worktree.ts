@@ -46,8 +46,8 @@ function slug(name: string, max: number) {
     .replace(/^_|_$/g, "");
 }
 
-// A sibling can be removed mid-scan, so a missing file counts as empty; any
-// other error surfaces.
+// Missing counts as empty: a sibling can be removed mid-scan, and the ID or a
+// backlink's target may not exist. Any other error surfaces.
 function ifExists<T>(get: () => T, otherwise: T): T {
   try {
     return get();

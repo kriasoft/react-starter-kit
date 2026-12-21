@@ -19,8 +19,9 @@ import { createDb } from "./lib/db.js";
 import { envSchema, type Env } from "./lib/env.js";
 import { errorHandler, notFoundHandler } from "./lib/middleware.js";
 
-// --watch restarts reload env files without rerunning the package script.
-// Its preflight is still needed because Bun loads env files before dev.ts runs.
+// A `--watch` restart reloads the env files without rerunning the package
+// script, so check again here. The script still checks first: Bun has loaded
+// the env files before this line, too late for a first setup's block.
 const check = Bun.spawnSync(
   [
     process.execPath,

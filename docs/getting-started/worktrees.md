@@ -30,9 +30,15 @@ Each worktree has a random ID in its private Git directory, which keeps it throu
 - **The database** is on the same server as the main checkout's local `DATABASE_URL`, or the default in `.env`, named after the main database, the worktree and its ID, such as `example_wt_fix_login_9ea01c36`. `bun db:migrate` creates it.
 - **Sessions** stay apart because auth cookies are named after the port.
 
-Stop `bun dev` before editing or deleting the block, since each server restarts on its own. Setup preserves its own block, so you can edit the ports, database server and credentials. The database must stay local and its name must keep the worktree's `_wt_…` suffix. Delete the block, or the file, and the next `bun dev` regenerates the values from the same ID: the same generated database while the main server and database name are unchanged, and ports from the first free slot starting at the ID's slot, usually the same ones. Nothing else is copied from the main checkout: copy or symlink `.env.local` yourself to bring other settings, such as API keys, before setup. Its other lines stay; a symlinked file is replaced by a copy, so its target is not changed.
+Setup writes the block once and keeps it, so you can edit the ports, database server and credentials; the database must stay local and keep its `_wt_…` suffix. Stop `bun dev` first, since each server restarts on its own. Delete the block, or the file, and the next `bun dev` writes it again from the same ID: the same database while the main server and database name are unchanged, and usually the same ports. Nothing else is copied from the main checkout: to bring other settings, such as API keys, copy or symlink `.env.local` before setup. Its other lines stay, and a symlink is replaced by a copy, so its target is not changed.
 
-The root `bun dev`, each app's `dev` (`bun app:dev`, `bun api:dev`, `bun site:dev` or `bun dev` inside `apps/*`), and every development database command that connects repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. The app checks at every Vite start and restart, and the API checks at every start and watch restart. A failed check stops the API or prevents a Vite configuration reload from falling back to `.env`. The check refuses a block missing a key or naming a database that is not local or lacks the worktree's suffix, later or exported overrides, and any of its keys in `.env.development`, `.env.development.local` or the env files Bun loads in `packages/db`. Setup also refuses broken or duplicate block markers and copied checkouts whose private Git directory points elsewhere.
+The root `bun dev`, each app's `dev` (`bun app:dev`, `bun api:dev`, `bun site:dev`, or `bun dev` in `apps/*`) and every development database command that connects repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. The API checks again on every watch restart and the app on every Vite restart, so neither falls back to `.env` if the block disappears while they run. The check stops on:
+
+- a block missing a key, or naming a database that is not local or lacks the worktree's suffix
+- a later line or an exported variable that overrides the block
+- one of its keys in `.env.development` or `.env.development.local`, which Vite and Astro load over `.env.local`, or in the env files Bun loads in `packages/db`
+
+Setup also refuses a file with broken or duplicate markers, and a copied checkout whose Git directory belongs to another worktree.
 
 ## Tools
 
@@ -40,7 +46,7 @@ The root `bun dev`, each app's `dev` (`bun app:dev`, `bun api:dev`, `bun site:de
 | --- | --- |
 | Paradev (local workspaces) | Nothing: `.paradev/config.toml` runs setup and offers `bun dev` as a terminal. Have agents wait for setup before they start |
 | Codex app | Create a local environment with `bun run setup` as its setup script and `bun dev` as an action, then commit the file it generates |
-| Claude Code, Gemini CLI | The agent runs setup, as `AGENTS.md` tells it. Gemini CLI needs its experimental worktrees enabled |
+| Claude Code, Gemini CLI | The agent runs setup, as `AGENTS.md` tells it. Gemini CLI needs worktrees enabled in its settings |
 | Other tools, plain Git | Set the tool's setup command to `bun run setup`, or run it yourself |
 
 Gemini CLI loads a trusted project's `.env` into every command it runs, which would beat the worktree's block; `.gemini/settings.json` turns that off with `ignoreLocalEnv`.
