@@ -16,7 +16,7 @@ Authentication is handled by [Better Auth](https://www.better-auth.com/) – a T
 | [Passkeys](./passkeys) | WebAuthn biometric / security key |
 | Anonymous | Server/client capability for guest sessions; no guest-session control ships in the starter UI |
 
-All methods produce the same session format. Users can link multiple methods to one account.
+All methods produce the same session format, and one user can have several.
 
 ## Plugins
 
@@ -154,7 +154,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | --- | --- | --- |
 | `user` | `user.ts` | Users with profile info |
 | `session` | `user.ts` | Active sessions with `activeOrganizationId` |
-| `account` | `user.ts` | Sign-in methods: OAuth and password credentials |
+| `account` | `user.ts` | Linked OAuth provider accounts and password credentials |
 | `verification` | `user.ts` | Email verification and OTP tokens |
 | `organization` | `organization.ts` | Tenant organizations |
 | `member` | `organization.ts` | Organization memberships with roles |

@@ -2,7 +2,7 @@ import type { Database } from "../index";
 import { type NewUser, user } from "../schema";
 
 /**
- * Seeds the database with test user accounts.
+ * Seeds the database with test users.
  */
 export async function seedUsers(db: Database) {
   console.log("Seeding users...");

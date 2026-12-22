@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Email & OTP
 
-The primary sign-in method is passwordless email OTP. Users enter their email, receive a 6-digit code, and enter it to authenticate. The same flow handles both login and signup – if the email doesn't exist, Better Auth creates the account automatically.
+The primary sign-in method is passwordless email OTP. Users enter their email, receive a 6-digit code, and enter it to authenticate. The same flow handles both login and signup – if the email doesn't exist, Better Auth creates the user automatically.
 
 ## Server Configuration
 
@@ -104,7 +104,7 @@ const result = await auth.emailOtp.sendVerificationOtp({
 });
 ```
 
-The `sign-in` type is used for both login and signup flows. Better Auth creates the user account if the email is new.
+The `sign-in` type is used for both login and signup flows. Better Auth creates the user if the email is new.
 
 ### Verifying the Code
 

@@ -1,14 +1,5 @@
 /**
- * Database schema for Better Auth authentication system.
- *
- * This schema is designed to be fully compatible with Better Auth's database
- * requirements as documented at https://www.better-auth.com/docs/concepts/database
- *
- * Tables defined:
- * - `user`: Users with profile information
- * - `session`: Active user sessions for authentication state
- * - `account`: OAuth and password credentials
- * - `verification`: Tokens for email verification and password resets
+ * Better Auth's core tables: user, session, account and verification.
  *
  * @see https://www.better-auth.com/docs/concepts/database
  * @see https://www.better-auth.com/docs/adapters/drizzle
@@ -86,8 +77,7 @@ export type Session = typeof session.$inferSelect;
 export type NewSession = typeof session.$inferInsert;
 
 /**
- * Sign-in methods linked to a user: OAuth provider accounts and password
- * credentials.
+ * OAuth provider accounts and password credentials linked to a user.
  *
  * Better Auth keys an account on `(providerId, accountId)` and throws when a
  * lookup matches two rows, so the pair is unique here.
@@ -136,7 +126,7 @@ export type Account = typeof account.$inferSelect;
 export type NewAccount = typeof account.$inferInsert;
 
 /**
- * Stores verification tokens (email verification, password reset, etc.)
+ * Short-lived OTP codes and email verification and password reset tokens.
  */
 export const verification = pgTable(
   "verification",
@@ -170,7 +160,7 @@ export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
 
 // —————————————————————————————————————————————————————————————————————————————
-// Relations for better query experience
+// Relations for Drizzle relational queries
 // —————————————————————————————————————————————————————————————————————————————
 
 export const userRelations = relations(user, ({ many }) => ({

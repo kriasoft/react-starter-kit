@@ -206,9 +206,9 @@ describe("uniqueness", () => {
     });
   });
 
-  // The key is the pair, not the account ID: one person can hold the same
+  // The key is the pair, not `accountId` alone: one person can hold the same
   // subject identifier at two providers.
-  it("allows the same account id under a different provider", async () => {
+  it("allows the same accountId under a different provider", async () => {
     const owner = await insertUser("owner@example.com");
 
     await db.insert(account).values({
