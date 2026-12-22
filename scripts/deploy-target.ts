@@ -47,7 +47,7 @@ const OVERRIDES = [
 ] as const;
 type Override = (typeof OVERRIDES)[number];
 
-export type CheckResult = {
+type CheckResult = {
   origin: string;
   errors: string[];
   warnings: string[];
@@ -118,9 +118,8 @@ function isHostname(value: unknown): value is string {
 /** The API's own rule, plus a domain check: Zod accepts `a@foo-.dev`. */
 function isEmailAddress(value: unknown): value is string {
   const email = z.email().safeParse(value);
-  return (
-    email.success && isHostname(email.data.split("@").at(-1)?.toLowerCase())
-  );
+  const domain = email.data?.split("@").at(-1)?.toLowerCase();
+  return isHostname(domain) && !isPlaceholder(domain);
 }
 
 /** Returns changed copies; nothing is written until `checkTarget` passes. */
@@ -202,6 +201,14 @@ export function checkTarget(
       );
     }
 
+    // Wrangler does not inherit it, and without it neither CI nor Wrangler
+    // notices a missing secret.
+    if (!Array.isArray(api.secrets?.required)) {
+      errors.push(
+        `${at(API_CONFIG, "secrets.required")} is missing. List the secrets the API needs, or set it to [] for none.`,
+      );
+    }
+
     const value = api.vars?.APP_ORIGIN;
     if (typeof value === "string") origin = value;
     const originSource = source(
@@ -247,7 +254,7 @@ export function checkTarget(
         );
       } else if (otherIds.includes(id.toLowerCase())) {
         errors.push(
-          `${idSource} is also the ID in ${other}. Two environments must not share a database.`,
+          `${idSource} is also the ID in ${other}. Use a separate Hyperdrive configuration for each environment.`,
         );
       }
     }
@@ -390,7 +397,7 @@ if (import.meta.main) {
     const required = selectBlock(configs.api, environment)?.secrets?.required;
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `url=${result.origin}\nrequired-secrets=${JSON.stringify(required ?? [])}\n`,
+      `url=${result.origin}\nrequired-secrets=${JSON.stringify(required)}\n`,
     );
   }
 }

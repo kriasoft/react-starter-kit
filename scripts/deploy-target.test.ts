@@ -270,6 +270,18 @@ describe("checkTarget", () => {
     ]);
   });
 
+  test("requires declared secrets, but accepts an empty list", () => {
+    const { configs, api } = validStaging();
+    api.secrets.required = [];
+    expect(errorsOf(configs)).toEqual([]);
+
+    const { secrets: _, ...undeclared } = api;
+    const env = { staging: undeclared };
+    expect(errorsOf({ ...configs, api: { ...configs.api, env } })).toEqual([
+      expect.stringContaining("secrets.required"),
+    ]);
+  });
+
   test("rejects a block copied from another environment", () => {
     const { configs, api } = validStaging();
     api.vars.ENVIRONMENT = "development";
@@ -287,6 +299,7 @@ describe("checkTarget", () => {
     "a@b@acme.dev",
     "a..b@acme.dev",
     "a@foo-.dev",
+    "noreply@example.com",
   ])("rejects the sender %j", (sender) => {
     const { configs, api } = validStaging();
     api.vars.RESEND_EMAIL_FROM = sender;

@@ -62,7 +62,7 @@ The next command is the point of no return:
 bun db:migrate:production && bun deploy:production --skip-build
 ```
 
-`bun deploy:{staging,production}` is the same command CI runs, so both deploy in the same order and to the same environments. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.
+`bun deploy:{staging,production}` is the same command CI runs, so both deploy in the same order. CI first applies any [deployment overrides](./ci-cd.md#deployment-overrides); a local deploy uses the Wrangler configs on disk. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.
 
 The order matters for the same reason it does in CI: migrations run against workers that are still the old ones, so a schema change has to be [additive](/deployment/ci-cd#release-order) until the new workers are live. Deploying one worker at a time is not atomic – a failure partway leaves some workers new and some old, which the same additive rule is what makes survivable.
 

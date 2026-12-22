@@ -130,15 +130,17 @@ jobs:
         run: |
           # An empty `--env` selects the top-level config, production. Wrangler
           # rejects `--env production`.
+          worker=(--config apps/api/wrangler.jsonc "--env=${DEPLOY_ENV/#production/}")
+          put="\`bun wrangler secret put <NAME> ${worker[*]}\`"
           if ! missing=$(
-            bun wrangler secret list --config apps/api/wrangler.jsonc --env "${DEPLOY_ENV/#production/}" |
+            bun wrangler secret list "${worker[@]}" |
               jq --exit-status --raw-output --argjson required "$REQUIRED_SECRETS" '$required - map(.name) | join(", ")'
           ); then
-            echo "::error::Cannot list the API worker's secrets. If it does not exist yet, \`wrangler secret put\` creates it."
+            echo "::error::Cannot list the API worker's secrets. If it does not exist yet, set its secrets with $put, which creates it."
             exit 1
           fi
           if [[ -n "$missing" ]]; then
-            echo "::error::The ${DEPLOY_ENV} API worker is missing ${missing}. Set each with \`wrangler secret put\`."
+            echo "::error::The ${DEPLOY_ENV} API worker is missing ${missing}. Set each with $put."
             exit 1
           fi
 

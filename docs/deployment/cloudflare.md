@@ -62,7 +62,7 @@ Only the API worker has variables. `apps/api/wrangler.jsonc` declares them per e
 
 ::: danger
 
-Change `RESEND_EMAIL_FROM` before your first real users. Every environment ships with `onboarding@resend.dev`, Resend's shared testing sender. It only delivers to the address that owns your API key – any other recipient gets a `403`. Because sign-in is email OTP, a deploy that leaves it in place looks completely healthy while nobody but you can actually sign in. [Verify a domain](https://resend.com/domains), then set the sender to an address on it.
+Change `RESEND_EMAIL_FROM` before your first real users. Every environment ships with `onboarding@resend.dev`, Resend's shared testing sender. It only delivers to the address that owns your API key – any other recipient gets a `403`. A deploy that leaves it in place looks completely healthy while only you can receive a sign-in code. [Verify a domain](https://resend.com/domains), then set the sender to an address on it.
 
 :::
 
@@ -111,7 +111,7 @@ Set all four Stripe values or none. A partial configuration throws when authenti
 
 Every command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
 
-Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required`, and both CI's preflight and Wrangler enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
+Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required`, which every environment must declare, and both CI's preflight and Wrangler enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
 
 ## Build and Deploy
 

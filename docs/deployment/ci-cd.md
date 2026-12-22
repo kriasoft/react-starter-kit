@@ -68,7 +68,7 @@ Keying on the event keeps a manual production run and ordinary CI on `main` in s
 
 Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows. The suffix matters here too: without it, a build-only dispatch would evict a production release still waiting its turn.
 
-Re-running an old run is a rollback: it keeps its original commit, so it deploys the older workers over newer ones, without reverting the schema.
+Re-running an old run can roll back a newer release: it keeps its original commit, so it deploys the older workers without reverting the schema.
 
 ## Release Workflow
 
@@ -83,13 +83,9 @@ deploy-staging:
   uses: ./.github/workflows/deploy.yml
   with:
     environment: staging
-  permissions:
-    contents: read
 ```
 
-`environment` is the only input, and `contents: read` has to be repeated: naming any permission drops every unnamed one to `none`, and a called workflow never holds more than its caller grants – omit it and `deploy.yml`'s checkout cannot read a private repository.
-
-Three things are deliberately absent. A display-name input would be a second spelling of `environment` that nothing keeps in agreement – `name: Staging` alongside `environment: production` would read as staging while holding production's credentials. `deployments: write` is unnecessary, because naming `environment:` is what records the deployment and GitHub creates that object itself. And `secrets: inherit` would hand the called workflow every secret the caller can see, where naming an environment gives it exactly that environment's secrets.
+`environment` is the only input. Three things are deliberately absent. A display-name input would be a second spelling of `environment` that nothing keeps in agreement – `name: Staging` alongside `environment: production` would read as staging while holding production's credentials. `deployments: write` is unnecessary, because naming `environment:` is what records the deployment and GitHub creates that object itself. And `secrets: inherit` would hand the called workflow every secret the caller can see, where naming an environment gives it exactly that environment's secrets.
 
 ### Release Order
 
@@ -107,11 +103,11 @@ The migration is the point of no return, so a placeholder origin, a missing cred
 | Run database migrations        |            | ✓        | the schema        |
 | Deploy workers                 | ✓          |          | the three workers |
 
-The target check first applies any [deployment overrides](#deployment-overrides) to the temporary checkout. It then checks `ENVIRONMENT`, the origin and its matching site domain, the Hyperdrive ID and the sender address. A shipped placeholder blocks the release, and so does a domain or Hyperdrive ID that the other environment's config also has; Resend's test sender only warns. GitHub links the deployment to the checked origin. Local deploy commands run the same check, without the overrides.
+The target check first applies any [deployment overrides](#deployment-overrides) to the temporary checkout. It then checks `ENVIRONMENT`, the origin and its matching site domain, the Hyperdrive ID and the sender address. A placeholder domain or Hyperdrive ID blocks the release, and so does a site domain or `HYPERDRIVE` ID that the other environment's config also has; Resend's test sender only warns. GitHub links the deployment to the checked origin. Local deploy commands run the same check, without the overrides.
 
 The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token. The secrets check compares the names in the API's `secrets.required` with `wrangler secret list`, because Wrangler itself enforces them only at upload, after the migration.
 
-`whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
+`whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs.
 
 Production is the top level of each Wrangler config, so the preflight selects it with an empty `--env`; Wrangler rejects `--env production`.
 
@@ -151,6 +147,8 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
 4. Create the GitHub environments below and add their secrets.
 5. Set the `DEPLOY_ENABLED` repository variable to `true`.
+
+To keep the origin, Hyperdrive ID and sender out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
 
 ### Environments
 
