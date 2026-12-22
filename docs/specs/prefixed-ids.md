@@ -25,13 +25,13 @@ IDs identify records; they are not secrets. Session tokens, verification codes a
 
 ## Prefix Map
 
-Defined in `packages/db/schema/id.ts`. Keys are Better Auth model names (not table names).
+Defined in `packages/db/schema/id.ts`. Keys are Better Auth model names.
 
 | Model | Prefix | Notes |
 | --- | --- | --- |
 | `user` | `usr` |  |
 | `session` | `ses` |  |
-| `account` | `idn` | Maps to `identity` table via `account.modelName` config |
+| `account` | `acc` |  |
 | `verification` | `vfy` |  |
 | `organization` | `org` |  |
 | `member` | `mem` |  |

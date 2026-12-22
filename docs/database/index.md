@@ -15,7 +15,7 @@ packages/db/
 └── index.ts            # Re-exports schema, DatabaseSchema and Database types
 ```
 
-Schema files are organized by domain – one file per entity group (e.g., `user.ts` contains the user, session, identity, and verification tables). All tables are re-exported from `schema/index.ts`, and that barrel is the only file Drizzle Kit reads: a table missing from it is invisible to `bun db:generate`, which then reports no changes rather than an error.
+Schema files are organized by domain – one file per entity group (e.g., `user.ts` contains the user, session, account, and verification tables). All tables are re-exported from `schema/index.ts`, and that barrel is the only file Drizzle Kit reads: a table missing from it is invisible to `bun db:generate`, which then reports no changes rather than an error.
 
 ## Connection Architecture
 
@@ -105,7 +105,7 @@ Not every command has `:staging` and `:production` variants, by design:
 | Command | Remote variants | Why |
 | --- | --- | --- |
 | `db:migrate`, `db:studio`, `db:dump` | Yes | Applying migrations, inspecting and backing up are real remote operations |
-| `db:seed` | `:staging` only | Seeds create test accounts – they have no business in production |
+| `db:seed` | `:staging` only | Seeds create test users – they have no business in production |
 | `db:generate`, `db:check` | No | They work on the schema and migration files, and never connect to a database |
 | `db:push` | No | Syncs schema without a migration file – prototyping only, never deployed |
 

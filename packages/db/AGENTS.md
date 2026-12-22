@@ -4,7 +4,6 @@
 - Drizzle `casing: "snake_case"` – use camelCase in TypeScript, columns map to snake_case in DB.
 - Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `auth_email_limit`, keyed by the email it counts.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
-- `identity` table = Better Auth's `account` table, renamed via `account.modelName: "identity"` in auth config.
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.
 - `organization.metadata` is `text`, not JSONB – Better Auth handles serialization.
 - Migrations differ by role. A project generated from this kit keeps ordinary migration history – see `docs/database/migrations.md`. The starter kit itself squashes into a single `0000_init.sql`; contributors changing its schema should read `.github/CONTRIBUTING.md` first.
@@ -17,8 +16,8 @@
 ## Indexes and Constraints
 
 - Every foreign key column gets an index: `{table}_{column}_idx`. All foreign keys use `onDelete: "cascade"`.
-- Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)`, `identity(providerId, accountId)`.
-- Better Auth keys an identity on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `identity` in `schema/user.ts`.
+- Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)`, `account(providerId, accountId)`.
+- Better Auth keys an account on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `account` in `schema/user.ts`.
 - The `invitation` unique is a starter limitation: Better Auth creates a new row for a later invitation, so remove the constraint before supporting re-invites after acceptance, rejection, or cancellation.
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design).
 

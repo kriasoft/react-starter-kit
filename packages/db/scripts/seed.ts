@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Usage: bun db:seed, or bun db:seed:staging
 //
-// Development and staging only. These seeds create test accounts, so there is
+// Development and staging only. These seeds create test users, so there is
 // no production variant – put real reference data in a migration instead.
 
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -12,9 +12,7 @@ import { seedUsers } from "../seeds/users";
 import "../drizzle.config";
 
 if (process.env.DATABASE_ENV === "production") {
-  throw new Error(
-    "Refusing to seed production: the seeds create test accounts.",
-  );
+  throw new Error("Refusing to seed production: the seeds create test users.");
 }
 
 const db = drizzle(process.env.DATABASE_URL!, { schema, casing: "snake_case" });

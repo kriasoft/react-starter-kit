@@ -6,14 +6,14 @@ Seed scripts populate your database with test data for development. They live in
 
 `bun db:seed` seeds the development database, and `bun db:seed:staging` seeds staging. They are safe to rerun: an existing email is skipped.
 
-There is deliberately no `db:seed:production`, and the script refuses to seed production. These scripts create test accounts, and a command that inserts `alice@example.com` into a live database is a mistake waiting to happen. If you need real reference data in production – plan tiers, feature flags, a first admin account – write it as a migration, where it is reviewed and applied once.
+There is deliberately no `db:seed:production`, and the script refuses to seed production. These scripts create test users, and a command that inserts `alice@example.com` into a live database is a mistake waiting to happen. If you need real reference data in production – plan tiers, feature flags, a first admin account – write it as a migration, where it is reviewed and applied once.
 
 ## Project Structure
 
 ```
 packages/db/
 ├── seeds/
-│   └── users.ts          # Creates 10 test user accounts
+│   └── users.ts          # Creates 10 test users
 └── scripts/
     └── seed.ts           # Entry point – connects to DB, calls seed functions
 ```

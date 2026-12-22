@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  identity,
+  account,
   invitation,
   member,
   organization,
@@ -77,7 +77,7 @@ describe("cascading deletes", () => {
     await db
       .insert(member)
       .values({ userId: owner.id, organizationId: org.id, role: "owner" });
-    await db.insert(identity).values({
+    await db.insert(account).values({
       userId: owner.id,
       providerId: "google",
       accountId: "google-1",
@@ -104,7 +104,7 @@ describe("cascading deletes", () => {
 
     expect(await db.select().from(session)).toEqual([]);
     expect(await db.select().from(member)).toEqual([]);
-    expect(await db.select().from(identity)).toEqual([]);
+    expect(await db.select().from(account)).toEqual([]);
     expect(await db.select().from(passkey)).toEqual([]);
     expect(await db.select().from(invitation)).toEqual([]);
   });
@@ -189,40 +189,40 @@ describe("uniqueness", () => {
     });
   });
 
-  // Better Auth keys an identity on (providerId, accountId) and refuses a
+  // Better Auth keys an account on (providerId, accountId) and refuses a
   // lookup that matches more than one row, so the same provider account cannot
   // end up on two users.
-  it("rejects a second identity for the same provider account", async () => {
+  it("rejects a provider account linked to a second user", async () => {
     const first = await insertUser("first@example.com");
     const second = await insertUser("second@example.com");
     const values = { providerId: "google", accountId: "google-1" };
 
-    await db.insert(identity).values({ ...values, userId: first.id });
+    await db.insert(account).values({ ...values, userId: first.id });
 
     await expect(
-      db.insert(identity).values({ ...values, userId: second.id }),
+      db.insert(account).values({ ...values, userId: second.id }),
     ).rejects.toMatchObject({
-      cause: { constraint: "identity_provider_account_unique" },
+      cause: { constraint: "account_provider_account_unique" },
     });
   });
 
-  // The key is the pair, not the account ID: one person can hold the same
+  // The key is the pair, not `accountId` alone: one person can hold the same
   // subject identifier at two providers.
-  it("allows the same account id under a different provider", async () => {
+  it("allows the same accountId under a different provider", async () => {
     const owner = await insertUser("owner@example.com");
 
-    await db.insert(identity).values({
+    await db.insert(account).values({
       providerId: "google",
       accountId: "shared-1",
       userId: owner.id,
     });
-    await db.insert(identity).values({
+    await db.insert(account).values({
       providerId: "github",
       accountId: "shared-1",
       userId: owner.id,
     });
 
-    expect(await db.select().from(identity)).toHaveLength(2);
+    expect(await db.select().from(account)).toHaveLength(2);
   });
 
   it("rejects a duplicate organization slug", async () => {

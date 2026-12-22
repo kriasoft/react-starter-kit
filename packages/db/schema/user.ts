@@ -1,14 +1,5 @@
 /**
- * Database schema for Better Auth authentication system.
- *
- * This schema is designed to be fully compatible with Better Auth's database
- * requirements as documented at https://www.better-auth.com/docs/concepts/database
- *
- * Tables defined:
- * - `user`: Core user accounts with profile information
- * - `session`: Active user sessions for authentication state
- * - `identity`: OAuth and password credentials (renamed from Better Auth's `account`)
- * - `verification`: Tokens for email verification and password resets
+ * Better Auth's core tables: user, session, account and verification.
  *
  * @see https://www.better-auth.com/docs/concepts/database
  * @see https://www.better-auth.com/docs/adapters/drizzle
@@ -27,8 +18,7 @@ import {
 import { newAuthId } from "./id";
 
 /**
- * User accounts table.
- * Matches to the `user` table in Better Auth.
+ * Users with profile information.
  */
 export const user = pgTable("user", {
   id: text()
@@ -54,7 +44,6 @@ export type NewUser = typeof user.$inferInsert;
 
 /**
  * Stores user session data for authentication.
- * Matches to the `session` table in Better Auth.
  */
 export const session = pgTable(
   "session",
@@ -88,10 +77,9 @@ export type Session = typeof session.$inferSelect;
 export type NewSession = typeof session.$inferInsert;
 
 /**
- * Authentication identities: OAuth provider accounts and password credentials.
- * Matches to the `account` table in Better Auth.
+ * OAuth provider accounts and password credentials linked to a user.
  *
- * Better Auth keys an identity on `(providerId, accountId)` and throws when a
+ * Better Auth keys an account on `(providerId, accountId)` and throws when a
  * lookup matches two rows, so the pair is unique here.
  *
  * Never add an `issuer` column: 1.7.0 through 1.7.2 required one, 1.7.3
@@ -99,8 +87,8 @@ export type NewSession = typeof session.$inferInsert;
  *
  * @see https://www.better-auth.com/docs/guides/1-7-upgrade-guide
  */
-export const identity = pgTable(
-  "identity",
+export const account = pgTable(
+  "account",
   {
     id: text()
       .primaryKey()
@@ -126,20 +114,19 @@ export const identity = pgTable(
       .notNull(),
   },
   (table) => [
-    unique("identity_provider_account_unique").on(
+    unique("account_provider_account_unique").on(
       table.providerId,
       table.accountId,
     ),
-    index("identity_user_id_idx").on(table.userId),
+    index("account_user_id_idx").on(table.userId),
   ],
 );
 
-export type Identity = typeof identity.$inferSelect;
-export type NewIdentity = typeof identity.$inferInsert;
+export type Account = typeof account.$inferSelect;
+export type NewAccount = typeof account.$inferInsert;
 
 /**
- * Stores verification tokens (email verification, password reset, etc.)
- * Matches to the `verification` table in Better Auth.
+ * Short-lived OTP codes and email verification and password reset tokens.
  */
 export const verification = pgTable(
   "verification",
@@ -173,12 +160,12 @@ export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
 
 // —————————————————————————————————————————————————————————————————————————————
-// Relations for better query experience
+// Relations for Drizzle relational queries
 // —————————————————————————————————————————————————————————————————————————————
 
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
-  identities: many(identity),
+  accounts: many(account),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -188,9 +175,9 @@ export const sessionRelations = relations(session, ({ one }) => ({
   }),
 }));
 
-export const identityRelations = relations(identity, ({ one }) => ({
+export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
-    fields: [identity.userId],
+    fields: [account.userId],
     references: [user.id],
   }),
 }));
