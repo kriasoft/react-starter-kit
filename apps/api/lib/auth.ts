@@ -2,7 +2,7 @@ import { passkey } from "@better-auth/passkey";
 import { stripe } from "@better-auth/stripe";
 import {
   schema as Db,
-  generateAuthId,
+  newAuthId,
   type AuthModel,
   type Database,
 } from "@repo/db";
@@ -300,6 +300,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         allowUserToCreateOrganization: true,
         organizationLimit: 5,
         creatorRole: "owner",
+        // Explicit because the default depends on the ID generator. Email and
+        // password sign-up leaves emails unverified, so accepting an
+        // invitation must prove the invited address.
+        requireEmailVerificationOnInvitation: true,
       }),
       passkey({
         // rpID: Relying Party ID - domain name in production, 'localhost' for dev
@@ -334,7 +338,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       // checkouts would sign each other out. Deployed origins have no port.
       cookiePrefix: port ? `better-auth-${port}` : undefined,
       database: {
-        generateId: ({ model }) => generateAuthId(model as AuthModel),
+        generateId: ({ model }) => newAuthId(model as AuthModel),
       },
     },
 

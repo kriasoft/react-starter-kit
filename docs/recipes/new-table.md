@@ -10,7 +10,7 @@ Create a file in `packages/db/schema/` with your table definition:
 // packages/db/schema/project.ts
 import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import { generateId } from "./id";
+import { newId } from "./id";
 import { organization } from "./organization";
 
 export const project = pgTable(
@@ -18,7 +18,7 @@ export const project = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateId("prj")),
+      .$defaultFn(() => newId("prj")),
     name: text().notNull(),
     description: text(),
     organizationId: text()
@@ -48,7 +48,7 @@ export type NewProject = typeof project.$inferInsert;
 
 Key conventions:
 
-- **IDs** – use `generateId("xxx")` with a unique 3-letter prefix (see [Schema](/database/schema) for existing prefixes)
+- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix (see [Schema](/database/schema) for existing prefixes)
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
 - **Foreign keys** – use `onDelete: "cascade"` for owned resources
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses

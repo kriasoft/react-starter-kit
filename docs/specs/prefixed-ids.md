@@ -1,18 +1,27 @@
-# Prefixed CUID2 Database IDs
+# Prefixed Database IDs
 
-All database primary keys use application-generated, prefixed [CUID2](https://github.com/paralleldrive/cuid2) identifiers: `usr_ght4k2jxm7pqbv01`. The prefix encodes entity type, improving debuggability across logs, URLs, and support conversations. Same pattern as Stripe (`cus_`, `sub_`), Clerk (`user_`, `org_`).
-
-IDs are opaque strings – clients must not parse or decode them.
+Entity tables use application-generated, prefixed random identifiers: `usr_ght4k2jxm7pqbv01`. The prefix encodes entity type, improving debuggability across logs, URLs, and support conversations. Same pattern as Stripe (`cus_`, `pi_`), Clerk (`user_`, `org_`). The one exception, `auth_email_limit`, is keyed by the email address it counts. For the rationale and rejected alternatives, see [ADR-0011](/adr/0011-prefixed-random-ids).
 
 ## Format
 
 ```text
 {prefix}_{body}        Example: usr_ght4k2jxm7pqbv01
- └──3──┘ └─16─┘        20 chars total
+ └──3──┘ └─16─┘        20 chars total, lowercase a-z0-9
 ```
 
-- **Prefix:** 3-char lowercase entity type
-- **Body:** 16-char CUID2 (alphanumeric, starts with letter)
+- **Prefix:** 3 lowercase letters, unique across entity types. Uniqueness matters where a column references more than one type: `subscription.referenceId` holds a user or an organization ID.
+- **Body:** 16 characters from `0-9a-z`, drawn by Nano ID's `customAlphabet` from the platform CSPRNG (Web Crypto).
+- **Storage:** Entity tables use application-generated `text` primary keys by default. Inserts that bypass Drizzle must supply IDs explicitly, because `$defaultFn()` runs in Drizzle, not PostgreSQL.
+
+IDs are opaque: nothing may depend on the body, and a prefix proves neither type nor access, so ownership checks still apply. The body never contains `_`, so diagnostic tooling that needs the entity type reads the part before the `_`.
+
+IDs identify records; they are not secrets. Session tokens, verification codes and credentials use their own generators.
+
+**Collisions:** 16 base36 characters carry about 82.7 bits, so a billion IDs under one prefix collide with a chance of about 1 in 16 million; the primary key's uniqueness still rejects a collision.
+
+**Human-friendly URLs** use a separate, mutable slug column, such as `organization.slug`, never a shorter ID.
+
+**High-volume, append-only tables** (events, audit logs) may use native PostgreSQL `uuidv7()` (PostgreSQL 18+) or a `bigint` identity column instead.
 
 ## Prefix Map
 
@@ -28,21 +37,21 @@ Defined in `packages/db/schema/id.ts`. Keys are Better Auth model names (not tab
 | `member` | `mem` |  |
 | `invitation` | `inv` |  |
 | `passkey` | `pky` |  |
-| `subscription` | `sub` |  |
+| `subscription` | `sub` | Both the local `id` and `stripeSubscriptionId` use `sub_` |
 
 ## API
 
 ```ts
-import { generateAuthId, generateId } from "@repo/db";
+import { newAuthId, newId } from "@repo/db";
 
 // Auth tables – type-checked against the prefix map
-generateAuthId("user"); // "usr_ght4k2jxm7pqbv01"
+newAuthId("user"); // "usr_ght4k2jxm7pqbv01"
 
-// Non-auth tables – any 3-letter prefix
-generateId("upl"); // "upl_m8xk3jvqp2wnba09"
+// Non-auth tables – an unused 3-letter lowercase prefix
+newId("upl"); // "upl_m8xk3jvqp2wnba09"
 ```
 
-Throws on unknown auth models or invalid prefixes. The CUID2 generator is lazy-initialized (no module-level side effects – safe for Workers isolates).
+Throws on unknown auth models or invalid prefixes.
 
 ## Integration Points
 
@@ -51,7 +60,7 @@ Throws on unknown auth models or invalid prefixes. The CUID2 generator is lazy-i
 ```ts
 advanced: {
   database: {
-    generateId: ({ model }) => generateAuthId(model as AuthModel),
+    generateId: ({ model }) => newAuthId(model as AuthModel),
   },
 },
 ```
@@ -59,11 +68,13 @@ advanced: {
 **Drizzle schema** – `packages/db/schema/*.ts` use `.$defaultFn()` instead of `gen_random_uuid()`:
 
 ```ts
-id: text().primaryKey().$defaultFn(() => generateAuthId("user")),
+id: text().primaryKey().$defaultFn(() => newAuthId("user")),
 ```
 
-## Adding a New Model
+## Adding a New Better Auth Model
 
 1. Add the prefix to `AUTH_PREFIX` in `packages/db/schema/id.ts`
-2. Use `.$defaultFn(() => generateAuthId("modelName"))` in the schema
+2. Use `.$defaultFn(() => newAuthId("modelName"))` in the schema
 3. Re-generate migrations: `bun db:generate`
+
+Domain tables need no registration: use `.$defaultFn(() => newId("xxx"))` with a 3-letter lowercase prefix unused by any other entity type, including those in `AUTH_PREFIX`.

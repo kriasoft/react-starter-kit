@@ -72,4 +72,4 @@ See [Testing](https://reactstarter.com/testing) for the full guide.
 
 ## ID Generation
 
-Primary keys use application-generated prefixed CUID2 IDs (e.g. `usr_ght4k2jxm7pqbv01`) via `$defaultFn()`: `generateAuthId(model)` for Better Auth models and `generateId("xxx")` for domain tables. See `packages/db/schema/id.ts` for the prefix map.
+Primary keys use application-generated prefixed IDs (e.g. `usr_ght4k2jxm7pqbv01`) via `$defaultFn()`: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `packages/db/schema/id.ts` for the prefix map.
