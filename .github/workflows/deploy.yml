@@ -1,7 +1,7 @@
 name: Deploy
 
-# Called by ci.yml once the build succeeds. One job, in one order: preflight,
-# migrations, then the three workers.
+# Called by ci.yml once the build succeeds. One job, in one order: target
+# check, preflight, migrations, then the three workers.
 #
 # Nothing here is atomic. The order narrows each window, but a failure, timeout
 # or lost runner can still stop the release midway, so every step has to be
@@ -10,10 +10,6 @@ on:
   workflow_call:
     inputs:
       environment:
-        required: true
-        type: string
-      url:
-        description: "URL of the deployment"
         required: true
         type: string
 
@@ -41,7 +37,7 @@ jobs:
     # edited workflow from reaching them.
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ inputs.url }}
+      url: ${{ steps.target.outputs.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,13 +64,23 @@ jobs:
           test -s apps/site/dist/index.html
           test -s apps/app/dist/index.html
 
-      # The migration below is the point of no return, so a missing credential,
-      # the wrong account or a worker that does not bundle has to surface here,
-      # not after the schema moved.
+      # Before the preflight, so that it checks the final configs: overrides set as
+      # GitHub environment variables are written to this checkout.
+      - name: Resolve deployment target
+        id: target
+        env:
+          DEPLOY_ENV: ${{ inputs.environment }}
+          DEPLOY_APP_ORIGIN: ${{ vars.DEPLOY_APP_ORIGIN }}
+          DEPLOY_HYPERDRIVE_ID: ${{ vars.DEPLOY_HYPERDRIVE_ID }}
+          DEPLOY_RESEND_EMAIL_FROM: ${{ vars.DEPLOY_RESEND_EMAIL_FROM }}
+        run: bun --no-env-file scripts/deploy-target.ts "$DEPLOY_ENV" --apply-overrides
+
+      # The migration below is the point of no return, so a missing credential
+      # or secret, the wrong account or a worker that does not bundle has to
+      # surface here, not after the schema moved.
       #
-      # Three steps rather than one because each needs strictly less than the
-      # last, and `env:` is what enforces it. As one step, every Wrangler
-      # process would inherit the database URL for no reason.
+      # Separate steps, so that `env:` gives each only the credentials it needs.
+      # As one step, every Wrangler process would inherit the database URL.
       - name: Preflight – credentials
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -113,21 +119,40 @@ jobs:
             exit 1
           fi
 
+      # Wrangler enforces `secrets.required` only at upload, after the migration.
+      - name: Preflight – API secrets
+        shell: bash # Sets pipefail, which the default shell does not.
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DEPLOY_ENV: ${{ inputs.environment }}
+          REQUIRED_SECRETS: ${{ steps.target.outputs.required-secrets }}
+        run: |
+          # An empty `--env` selects the top-level config, production. Wrangler
+          # rejects `--env production`.
+          worker=(--config apps/api/wrangler.jsonc "--env=${DEPLOY_ENV/#production/}")
+          put="\`bun wrangler secret put <NAME> ${worker[*]}\`"
+          if ! missing=$(
+            bun wrangler secret list "${worker[@]}" |
+              jq --exit-status --raw-output --argjson required "$REQUIRED_SECRETS" '$required - map(.name) | join(", ")'
+          ); then
+            echo "::error::Cannot list the API worker's secrets. If it does not exist yet, set its secrets with $put, which creates it."
+            exit 1
+          fi
+          if [[ -n "$missing" ]]; then
+            echo "::error::The ${DEPLOY_ENV} API worker is missing ${missing}. Set each with $put."
+            exit 1
+          fi
+
       # `--dry-run` compiles each worker against its target environment without
       # uploading or authenticating – hence no credentials in this step.
       - name: Preflight – worker bundles
         env:
           DEPLOY_ENV: ${{ inputs.environment }}
         run: |
-          # Production is the top-level config, selected with an empty
-          # environment; staging is named. Wrangler rejects `--env production`.
-          if [[ "$DEPLOY_ENV" == "production" ]]; then
-            env_args=(--env "")
-          else
-            env_args=(--env "$DEPLOY_ENV")
-          fi
+          # Production is an empty `--env`, as above.
           for app in api app site; do
-            bun wrangler deploy --config "apps/${app}/wrangler.jsonc" "${env_args[@]}" --dry-run
+            bun wrangler deploy --config "apps/${app}/wrangler.jsonc" --env "${DEPLOY_ENV/#production/}" --dry-run
           done
 
       # Migrations run before the workers, so new code never meets an old

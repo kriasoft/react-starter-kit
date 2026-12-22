@@ -72,7 +72,7 @@ bun wrangler secret put R2_SECRET_ACCESS_KEY \
   --config apps/api/wrangler.jsonc --env staging
 ```
 
-Add both names to `secrets.required` in `apps/api/wrangler.jsonc` so a deploy that forgets them fails immediately instead of returning errors at runtime – but only in the environments where you actually enabled uploads. `secrets.required` is not inherited, so each environment block lists its own; adding them to production while uploads are staging-only would make production undeployable until you provisioned credentials for a bucket that does not exist. Leave `dev` alone either way, since a populated `secrets.required` limits local `.env` loading to exactly the keys it lists.
+Add both names to `secrets.required` in `apps/api/wrangler.jsonc` so a deploy that forgets them fails instead of returning errors at runtime – but only in the environments where you actually enabled uploads. `secrets.required` is not inherited, so each environment block lists its own; adding them to production while uploads are staging-only would make production undeployable until you provisioned credentials for a bucket that does not exist. Leave `dev` alone either way, since a populated `secrets.required` limits local `.env` loading to exactly the keys it lists.
 
 Add the binding type in `apps/api/worker.ts`:
 

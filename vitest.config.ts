@@ -19,7 +19,7 @@ export default defineConfig({
 
       // Without `include`, a module no test imported is absent from the report
       // rather than 0%. Limited to the workspaces that have tests, except
-      // `scripts/`, whose tests run each script in a subprocess it cannot see.
+      // `scripts/`, where most code runs in a subprocess it cannot see.
       include: [
         "apps/api/**/*.ts",
         "apps/app/**/*.{ts,tsx}",

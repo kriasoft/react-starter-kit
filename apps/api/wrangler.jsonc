@@ -16,8 +16,8 @@
   //
   // Replace RESEND_EMAIL_FROM before going live. `onboarding@resend.dev` is
   // Resend's shared testing sender: it can only deliver to the address that
-  // owns the API key, and every other recipient gets a 403. Sign-in is email
-  // OTP, so leaving it here means nobody but you can sign in.
+  // owns the API key, and every other recipient gets a 403. Until then,
+  // only that address can receive a sign-in code.
   "vars": {
     "ENVIRONMENT": "production",
     "APP_NAME": "Example",
@@ -25,8 +25,8 @@
     "RESEND_EMAIL_FROM": "onboarding@resend.dev"
   },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }],
-  // Deploy fails fast when one of these is unset. Values live in Cloudflare
-  // (`wrangler secret put`); only the required-name contract is versioned.
+  // Values live in Cloudflare (`wrangler secret put`); only the required names
+  // are versioned. Set them before the first deploy; CI checks before migrating.
   //
   // Only genuinely mandatory secrets belong here: listing an optional
   // integration would block deploys for anyone not using it. Google and Stripe
