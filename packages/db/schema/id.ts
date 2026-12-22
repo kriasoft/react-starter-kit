@@ -7,12 +7,11 @@ import { customAlphabet } from "nanoid";
 // Draws no randomness until called: Workers forbid crypto.getRandomValues in global scope.
 const randomBody = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 16);
 
-// Keys are Better Auth's internal model names (not table names).
-// "account" maps to the "identity" table via account.modelName config.
+// Keys are the Better Auth model names that generateId receives.
 const AUTH_PREFIX = {
   user: "usr",
   session: "ses",
-  account: "idn", // "identity" table — avoids confusion with user/billing account
+  account: "acc",
   verification: "vfy",
   organization: "org",
   member: "mem",

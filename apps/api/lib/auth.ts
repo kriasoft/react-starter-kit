@@ -260,7 +260,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       provider: "pg",
 
       schema: {
-        identity: Db.identity,
+        account: Db.account,
         invitation: Db.invitation,
         member: Db.member,
         organization: Db.organization,
@@ -271,10 +271,6 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         verification: Db.verification,
       },
     }),
-
-    account: {
-      modelName: "identity",
-    },
 
     // Email and password authentication
     emailAndPassword: {

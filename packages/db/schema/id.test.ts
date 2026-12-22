@@ -18,7 +18,7 @@ describe("newId", () => {
 describe("newAuthId", () => {
   it("maps a model to its prefix", () => {
     expect(newAuthId("user")).toMatch(/^usr_[a-z0-9]{16}$/);
-    expect(newAuthId("account")).toMatch(/^idn_[a-z0-9]{16}$/);
+    expect(newAuthId("account")).toMatch(/^acc_[a-z0-9]{16}$/);
   });
 
   it.each(["unknown", "toString", "constructor"])(

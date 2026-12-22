@@ -79,12 +79,6 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
 `Database` comes from `@repo/db` and names the schema rather than the driver. Better Auth's own `DB` type is `{ [key: string]: any }`, which would leave every query in this file unchecked, so the typed Drizzle client is passed instead.
 
-The `account` model is renamed to `identity` to better describe its purpose – it holds every authentication identity, OAuth and password alike:
-
-```ts
-account: { modelName: "identity" },
-```
-
 When `APP_ORIGIN` has a port, as in local development, Better Auth's cookie names start with `better-auth-<port>` instead of `better-auth`. Browsers share cookies across ports, so two local projects would otherwise sign each other out.
 
 ### ID Generation
@@ -158,9 +152,9 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 
 | Table | File | Description |
 | --- | --- | --- |
-| `user` | `user.ts` | User accounts with profile info |
+| `user` | `user.ts` | Users with profile info |
 | `session` | `user.ts` | Active sessions with `activeOrganizationId` |
-| `identity` | `user.ts` | Authentication identities: OAuth and password credentials (Better Auth's `account` model) |
+| `account` | `user.ts` | Sign-in methods: OAuth and password credentials |
 | `verification` | `user.ts` | Email verification and OTP tokens |
 | `organization` | `organization.ts` | Tenant organizations |
 | `member` | `organization.ts` | Organization memberships with roles |

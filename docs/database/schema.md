@@ -14,7 +14,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 | ------------ | ------ | -------------- |
 | user         | `usr`  | `user`         |
 | session      | `ses`  | `session`      |
-| account      | `idn`  | `identity`     |
+| account      | `acc`  | `account`      |
 | verification | `vfy`  | `verification` |
 | organization | `org`  | `organization` |
 | member       | `mem`  | `member`       |
@@ -35,7 +35,7 @@ IDs are generated in the application via `$defaultFn()`, so inserts that bypass 
 ```mermaid
 erDiagram
     user ||--o{ session : "has"
-    user ||--o{ identity : "authenticates with"
+    user ||--o{ account : "authenticates with"
     user ||--o{ passkey : "registers"
     user ||--o{ member : "belongs to"
     user ||--o{ invitation : "invited by"
@@ -64,8 +64,8 @@ erDiagram
         text active_organization_id
     }
 
-    identity {
-        text id PK "idn_..."
+    account {
+        text id PK "acc_..."
         text account_id
         text provider_id
         text user_id FK
@@ -158,15 +158,15 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 
 | Table | File | Purpose |
 | --- | --- | --- |
-| `user` | `schema/user.ts` | User accounts – name, email, verification status, Stripe customer ID |
+| `user` | `schema/user.ts` | Users – name, email, verification status, Stripe customer ID |
 | `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](/auth/sessions) |
-| `identity` | `schema/user.ts` | OAuth credentials and email/password (Better Auth's `account` table, [renamed](/auth/#server-configuration)) |
+| `account` | `schema/user.ts` | Sign-in methods: OAuth provider accounts and password credentials |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
 
 `auth_email_limit` (`schema/auth-email-limit.ts`) is not a Better Auth table: it counts auth email requests per address – see [Rate Limiting](/auth/#rate-limiting).
 
-An identity is keyed on `(providerId, accountId)`, enforced by the `identity_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. The account ID alone is not the key: one person can hold the same subject identifier at two providers.
+An account is keyed on `(providerId, accountId)`, enforced by the `account_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. `accountId` alone is not the key: one person can hold the same subject identifier at two providers.
 
 ::: warning
 
