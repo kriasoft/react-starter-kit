@@ -68,9 +68,11 @@ Keying on the event keeps a manual production run and ordinary CI on `main` in s
 
 Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows. The suffix matters here too: without it, a build-only dispatch would evict a production release still waiting its turn.
 
+Re-running an old run is a rollback: it keeps its original commit, so it deploys the older workers over newer ones, without reverting the schema.
+
 ## Release Workflow
 
-`deploy.yml` is called by each deploy job with environment-specific inputs:
+`deploy.yml` is called by each deploy job with the environment to release to:
 
 ```yaml
 # .github/workflows/ci.yml – deploy job example
@@ -81,44 +83,37 @@ deploy-staging:
   uses: ./.github/workflows/deploy.yml
   with:
     environment: staging
-    url: https://staging.example.com
   permissions:
     contents: read
 ```
 
-`environment` and `url` are the only inputs, and `contents: read` has to be repeated: naming any permission drops every unnamed one to `none`, and a called workflow never holds more than its caller grants – omit it and `deploy.yml`'s checkout cannot read a private repository.
+`environment` is the only input, and `contents: read` has to be repeated: naming any permission drops every unnamed one to `none`, and a called workflow never holds more than its caller grants – omit it and `deploy.yml`'s checkout cannot read a private repository.
 
 Three things are deliberately absent. A display-name input would be a second spelling of `environment` that nothing keeps in agreement – `name: Staging` alongside `environment: production` would read as staging while holding production's credentials. `deployments: write` is unnecessary, because naming `environment:` is what records the deployment and GitHub creates that object itself. And `secrets: inherit` would hand the called workflow every secret the caller can see, where naming an environment gives it exactly that environment's secrets.
 
 ### Release Order
 
-One job, one order: preflight, migrations, then the three workers.
+One job, one order: target check, preflight, migrations, then the three workers.
 
-The migration is the point of no return, so a missing credential, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step also gets only the credentials it needs through `env:`, so no Wrangler process inherits the database URL:
+The migration is the point of no return, so a placeholder origin, a missing credential or secret, a token for another Cloudflare account or a worker that does not bundle should be found before it, not after. Each step also gets only the credentials it needs through `env:`, so no Wrangler process inherits the database URL:
 
-| Step in `deploy.yml`           | Cloudflare | Database | Changes           |
+| Step in `deploy.yml`           | Cloudflare | Database | Remote changes    |
 | ------------------------------ | ---------- | -------- | ----------------- |
+| Resolve deployment target      |            |          | nothing           |
 | Preflight – credentials        | ✓          | ✓        | nothing           |
 | Preflight – Cloudflare account | ✓          |          | nothing           |
+| Preflight – API secrets        | ✓          |          | nothing           |
 | Preflight – worker bundles     |            |          | nothing           |
 | Run database migrations        |            | ✓        | the schema        |
 | Deploy workers                 | ✓          |          | the three workers |
 
-The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token.
+The target check first applies any [deployment overrides](#deployment-overrides) to the temporary checkout. It then checks `ENVIRONMENT`, the origin and its matching site domain, the Hyperdrive ID and the sender address. A shipped placeholder blocks the release, and so does a domain or Hyperdrive ID that the other environment's config also has; Resend's test sender only warns. GitHub links the deployment to the checked origin. Local deploy commands run the same check, without the overrides.
+
+The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token. The secrets check compares the names in the API's `secrets.required` with `wrangler secret list`, because Wrangler itself enforces them only at upload, after the migration.
 
 `whoami` cannot show whether the token carries `Workers Scripts Write`, so a valid token with too few permissions still fails at the deploy. Cloudflare's **Edit Cloudflare Workers** template grants what the deploy needs. The preflight never promises the deploys will succeed, only that they will not fail for a reason it could have found.
 
-The preflight derives its `--env` argument itself rather than taking one from the deploy step, because the two environments are not spelled alike and the failure is silent:
-
-```bash
-# Production is the top-level config, selected with an empty environment;
-# staging is named. Wrangler rejects `--env production`.
-if [[ "$DEPLOY_ENV" == "production" ]]; then
-  env_args=(--env "")
-else
-  env_args=(--env "$DEPLOY_ENV")
-fi
-```
+Production is the top level of each Wrangler config, so the preflight selects it with an empty `--env`; Wrangler rejects `--env production`.
 
 The deploy step runs `bun run "deploy:${DEPLOY_ENV}" --skip-build`, the same command as a local release. Only `deploy:staging` and `deploy:production` exist, so a lost value fails the run rather than reaching Wrangler as an empty `--env`, which would deploy production. `--skip-build` because the artifact restored above is the build CI already verified.
 
@@ -152,9 +147,10 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 ## Enabling Deployments
 
 1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](/deployment/cloudflare).
-2. Replace the two `example.com` deployment URLs in `.github/workflows/ci.yml` – they are what each environment links to from the Deployments view. Set the production site origin as described in [Custom Domain](./cloudflare.md#custom-domain).
-3. Create the GitHub environments below and add their secrets.
-4. Set the `DEPLOY_ENABLED` repository variable to `true`.
+2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
+3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
+4. Create the GitHub environments below and add their secrets.
+5. Set the `DEPLOY_ENABLED` repository variable to `true`.
 
 ### Environments
 
@@ -220,7 +216,7 @@ If you do use two accounts, move `CLOUDFLARE_ACCOUNT_ID` from a repository varia
 
 ::: warning
 
-Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: run `bun db:migrate:production` and `bun deploy:production` from a trusted machine instead. That is the same script this workflow calls, so a hand-run release still deploys in the same order.
+Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: follow the manual release procedure in the [Deployment Checklist](./index.md#deployment-checklist) from a trusted machine instead. It ends with the same deploy script this workflow calls, so a hand-run release still deploys in the same order.
 
 :::
 
@@ -253,6 +249,24 @@ Where reviewers are available, also enable **Prevent self-review**. GitHub offer
 An approval can wait up to 30 days before GitHub fails the job. The production build artifact is retained for 31 days to cover that; a staging artifact expires the next day, since nothing gates it, and a saved Terraform plan after three.
 
 Those retentions are requests, not guarantees – a workflow cannot ask for longer than the applicable repository, organization or enterprise policy allows, and a repository cannot always override a stricter parent. The default cap is 90 days; check yours under **Settings → Actions → General → Artifact and log retention**, or a late approval finds nothing to download.
+
+### Deployment Overrides
+
+Commit your deployment targets to `wrangler.jsonc`, so that they are the same locally and in CI. To keep deployment targets in GitHub environment settings instead of the repository, set these variables on the `staging` or `production` environment:
+
+| Variable | Replaces |
+| --- | --- |
+| `DEPLOY_APP_ORIGIN` | `APP_ORIGIN` of the API, and the hostname of the site's only enabled custom domain |
+| `DEPLOY_HYPERDRIVE_ID` | The ID of the API's `HYPERDRIVE` binding |
+| `DEPLOY_RESEND_EMAIL_FROM` | `RESEND_EMAIL_FROM` of the API |
+
+Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
+
+::: warning
+
+Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.
+
+:::
 
 ## Infrastructure Workflow
 

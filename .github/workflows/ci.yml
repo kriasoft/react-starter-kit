@@ -207,7 +207,6 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: staging
-      url: https://staging.example.com
     # No `secrets: inherit` – it would hand the called workflow every secret
     # this one can see, where deploy.yml names an environment and gets its
     # credentials from there alone. `contents: read` must still be repeated: a
@@ -230,6 +229,5 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: production
-      url: https://example.com
     permissions:
       contents: read

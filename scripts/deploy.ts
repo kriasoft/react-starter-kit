@@ -5,6 +5,9 @@
  * `deploy.yml`, so both deploy in the same order with the same environment
  * mapping. CI passes `--skip-build` to deploy the build it already verified.
  *
+ * It deploys what the `wrangler.jsonc` files say, after the same target check
+ * CI runs. CI applies its `DEPLOY_*` overrides to those files beforehand.
+ *
  * Migrations are a separate step that runs first: `bun db:migrate:staging`.
  *
  * Those commands pass `--no-env-file`, because Wrangler loads the env files
@@ -14,13 +17,20 @@
 
 import { resolve } from "node:path";
 
+import {
+  checkTarget,
+  isEnvironment,
+  readConfigs,
+  reportProblems,
+} from "./deploy-target";
+
 const USAGE = "Usage: bun deploy:<staging|production> [--skip-build]";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const [environment, ...options] = Bun.argv.slice(2);
 
 if (
-  (environment !== "staging" && environment !== "production") ||
+  !isEnvironment(environment) ||
   options.some((option) => option !== "--skip-build")
 ) {
   console.error(USAGE);
@@ -42,6 +52,8 @@ async function run(command: string[]): Promise<void> {
   const exitCode = await child.exited;
   if (exitCode !== 0) process.exit(exitCode);
 }
+
+reportProblems(checkTarget(environment, await readConfigs()));
 
 if (!skipBuild) {
   await run(["bun", "run", "build"]);

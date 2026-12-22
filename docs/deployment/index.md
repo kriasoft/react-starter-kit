@@ -35,13 +35,15 @@ Staging and production each have their own Wrangler configuration, Hyperdrive bi
 
 1. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations. Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-0002](/adr/0002-terraform-wrangler-boundary))
 2. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](/deployment/cloudflare) for the full list
-3. **Build and verify** – build the apps, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
+3. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
 4. **Run migrations** – apply the schema to your production database. See [Production Database](/deployment/production-database)
 5. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
 
 Steps 3 to 5 are what an automated release does; push to `main` or dispatch a production run and [CI/CD](/deployment/ci-cd) handles them. To do it by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
 
 ```bash
+bun --no-env-file scripts/deploy-target.ts production
+
 bun run build
 
 bun wrangler deploy --config apps/api/wrangler.jsonc --env="" --dry-run
@@ -49,9 +51,10 @@ bun wrangler deploy --config apps/app/wrangler.jsonc --env="" --dry-run
 bun wrangler deploy --config apps/site/wrangler.jsonc --env="" --dry-run
 
 bun wrangler whoami
+bun wrangler secret list --config apps/api/wrangler.jsonc --env=""
 ```
 
-Stop unless every command succeeded and `whoami` lists the production account. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; set it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
+Stop unless every command succeeded, `whoami` lists the production account, and `secret list` names every secret in the API's `secrets.required`. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; set it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
 
 The next command is the point of no return:
 
