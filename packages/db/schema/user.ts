@@ -24,7 +24,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
-import { generateAuthId } from "./id";
+import { newAuthId } from "./id";
 
 /**
  * User accounts table.
@@ -33,7 +33,7 @@ import { generateAuthId } from "./id";
 export const user = pgTable("user", {
   id: text()
     .primaryKey()
-    .$defaultFn(() => generateAuthId("user")),
+    .$defaultFn(() => newAuthId("user")),
   name: text().notNull(),
   email: text().notNull().unique(),
   emailVerified: boolean().default(false).notNull(),
@@ -61,7 +61,7 @@ export const session = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("session")),
+      .$defaultFn(() => newAuthId("session")),
     expiresAt: timestamp({ withTimezone: true, mode: "date" }).notNull(),
     token: text().notNull().unique(),
     createdAt: timestamp({ withTimezone: true, mode: "date" })
@@ -104,7 +104,7 @@ export const identity = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("account")),
+      .$defaultFn(() => newAuthId("account")),
     accountId: text().notNull(),
     providerId: text().notNull(),
     userId: text()
@@ -146,7 +146,7 @@ export const verification = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("verification")),
+      .$defaultFn(() => newAuthId("verification")),
     identifier: text().notNull(),
     value: text().notNull(),
     expiresAt: timestamp({ withTimezone: true, mode: "date" }).notNull(),

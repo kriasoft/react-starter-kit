@@ -3,7 +3,7 @@
 import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
-import { generateAuthId } from "./id";
+import { newAuthId } from "./id";
 import { user } from "./user";
 
 /**
@@ -13,7 +13,7 @@ import { user } from "./user";
 export const organization = pgTable("organization", {
   id: text()
     .primaryKey()
-    .$defaultFn(() => generateAuthId("organization")),
+    .$defaultFn(() => newAuthId("organization")),
   name: text().notNull(),
   slug: text().notNull().unique(),
   logo: text(),
@@ -47,7 +47,7 @@ export const member = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("member")),
+      .$defaultFn(() => newAuthId("member")),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),

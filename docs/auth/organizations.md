@@ -32,7 +32,7 @@ Defined in `packages/db/schema/organization.ts`:
 
 | Column             | Type   | Description                           |
 | ------------------ | ------ | ------------------------------------- |
-| `id`               | `text` | Prefixed CUID2 (`org_cm...`)          |
+| `id`               | `text` | Prefixed ID (`org_...`)               |
 | `name`             | `text` | Display name                          |
 | `slug`             | `text` | URL-safe unique identifier            |
 | `logo`             | `text` | Logo URL (optional)                   |
@@ -45,7 +45,7 @@ Links users to organizations with a role:
 
 | Column           | Type   | Description                         |
 | ---------------- | ------ | ----------------------------------- |
-| `id`             | `text` | Prefixed CUID2 (`mem_cm...`)        |
+| `id`             | `text` | Prefixed ID (`mem_...`)             |
 | `userId`         | `text` | References `user.id`                |
 | `organizationId` | `text` | References `organization.id`        |
 | `role`           | `text` | `"owner"`, `"admin"`, or `"member"` |
@@ -58,7 +58,7 @@ Manages pending invitations, defined in `packages/db/schema/invitation.ts`:
 
 | Column | Type | Description |
 | --- | --- | --- |
-| `id` | `text` | Prefixed CUID2 (`inv_cm...`) |
+| `id` | `text` | Prefixed ID (`inv_...`) |
 | `email` | `text` | Invitee's email address |
 | `inviterId` | `text` | References `user.id` |
 | `organizationId` | `text` | References `organization.id` |
@@ -143,7 +143,7 @@ Better Auth also supports switching and clearing the active organization. The st
 
 1. **Owner/admin invites** – sends invitation to email with assigned role
 2. **Invitation pending** – stored in `invitation` table with `status: "pending"` and an expiration
-3. **Invitee accepts** – Better Auth creates a `member` record and updates invitation status
+3. **Invitee accepts** – signed in with a verified email that matches the invitation (`requireEmailVerificationOnInvitation`), Better Auth creates a `member` record and updates invitation status
 4. **Or invitee rejects or the inviter cancels** – status is updated, no member is created. An expired pending invitation is refused when used; expiry alone does not rewrite its status.
 
 The plugin does not populate the optional `acceptedAt` or `rejectedAt` columns. Add organization hooks if the application needs those audit timestamps.
@@ -160,13 +160,13 @@ await auth.organization.create({ name: "Acme Inc", slug: "acme" });
 const { data } = await auth.organization.list();
 
 // Set active organization
-await auth.organization.setActive({ organizationId: "org_cm..." });
+await auth.organization.setActive({ organizationId: "org_..." });
 
 // Invite a member
 await auth.organization.inviteMember({
   email: "jane@example.com",
   role: "member",
-  organizationId: "org_cm...",
+  organizationId: "org_...",
 });
 ```
 

@@ -11,14 +11,14 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-import { generateAuthId } from "./id";
+import { newAuthId } from "./id";
 
 export const subscription = pgTable(
   "subscription",
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("subscription")),
+      .$defaultFn(() => newAuthId("subscription")),
     plan: text().notNull(),
     referenceId: text().notNull(),
     stripeCustomerId: text(),

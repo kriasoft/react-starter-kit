@@ -3,7 +3,7 @@
 import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
-import { generateAuthId } from "./id";
+import { newAuthId } from "./id";
 import { organization } from "./organization";
 import { user } from "./user";
 
@@ -19,7 +19,7 @@ export const invitation = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("invitation")),
+      .$defaultFn(() => newAuthId("invitation")),
     email: text().notNull(),
     inviterId: text()
       .notNull()

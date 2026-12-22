@@ -115,7 +115,7 @@ Every domain table should reference an organization with cascade delete:
 export const yourTable = pgTable("your_table", {
   id: text()
     .primaryKey()
-    .$defaultFn(() => generateId("xxx")),
+    .$defaultFn(() => newId("xxx")),
   organizationId: text()
     .notNull()
     .references(() => organization.id, { onDelete: "cascade" }),

@@ -28,8 +28,8 @@
     "typecheck": "tsc --build"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "^3.3.0",
     "drizzle-orm": "^0.45.4",
+    "nanoid": "^6.0.2",
     "pg": "^8.23.1"
   },
   "devDependencies": {

@@ -10,7 +10,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 
-import { generateAuthId } from "./id";
+import { newAuthId } from "./id";
 import { user } from "./user";
 
 /**
@@ -26,7 +26,7 @@ export const passkey = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateAuthId("passkey")),
+      .$defaultFn(() => newAuthId("passkey")),
     name: text(),
     publicKey: text().notNull(),
     userId: text()

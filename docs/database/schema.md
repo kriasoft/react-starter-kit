@@ -8,7 +8,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 
 ## Conventions
 
-**Primary keys** – Entity tables use application-generated prefixed CUID2 IDs (e.g., `usr_ght4k2jxm7pqbv01`). The 3-character prefix encodes the entity type for recognition in logs, URLs, and support tickets. The one exception, `auth_email_limit`, is keyed by the email address it counts: nothing references its rows.
+**Primary keys** – Entity tables use application-generated prefixed IDs (e.g., `usr_ght4k2jxm7pqbv01`). The 3-character prefix encodes the entity type for recognition in logs, URLs, and support tickets. The one exception, `auth_email_limit`, is keyed by the email address it counts: nothing references its rows.
 
 | Model        | Prefix | Table          |
 | ------------ | ------ | -------------- |
@@ -22,7 +22,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 | passkey      | `pky`  | `passkey`      |
 | subscription | `sub`  | `subscription` |
 
-IDs are generated at the application level via `$defaultFn()` – no database sequences or UUID functions. See `packages/db/schema/id.ts` for the implementation and [Prefixed CUID2 IDs](/specs/prefixed-ids) for design rationale.
+IDs are generated in the application via `$defaultFn()`, so inserts that bypass Drizzle must supply them. See `packages/db/schema/id.ts` for the implementation and [Prefixed Database IDs](/specs/prefixed-ids) for design rationale.
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
@@ -181,7 +181,7 @@ Authentication tables follow [Better Auth's schema requirements](https://www.bet
 export const user = pgTable("user", {
   id: text()
     .primaryKey()
-    .$defaultFn(() => generateAuthId("user")),
+    .$defaultFn(() => newAuthId("user")),
   name: text().notNull(),
   email: text().notNull().unique(),
   emailVerified: boolean().default(false).notNull(),
@@ -242,7 +242,7 @@ Several tables include columns beyond Better Auth's defaults:
 // packages/db/schema/product.ts
 import { relations } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import { generateId } from "./id";
+import { newId } from "./id";
 import { organization } from "./organization";
 import { user } from "./user";
 
@@ -251,7 +251,7 @@ export const product = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => generateId("prd")),
+      .$defaultFn(() => newId("prd")),
     name: text().notNull(),
     description: text(),
     price: integer().notNull(),

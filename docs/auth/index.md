@@ -89,12 +89,12 @@ When `APP_ORIGIN` has a port, as in local development, Better Auth's cookie name
 
 ### ID Generation
 
-All auth tables use prefixed CUID2 IDs generated at the application level:
+All auth tables use prefixed IDs generated at the application level:
 
 ```ts
 advanced: {
   database: {
-    generateId: ({ model }) => generateAuthId(model as AuthModel),
+    generateId: ({ model }) => newAuthId(model as AuthModel),
   },
 },
 ```
