@@ -40,6 +40,29 @@ updates:
       prefix: "chore"
       include: "scope"
 
+  # Both roots in one pull request, so staging and production stay on the same
+  # provider release.
+  - package-ecosystem: "terraform"
+    directories:
+      - "/infra/envs/staging"
+      - "/infra/envs/production"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "UTC"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      terraform:
+        patterns:
+          - "*"
+        applies-to: version-updates
+        group-by: "dependency-name"
+
   # Workflows pin actions to commit SHAs. Pins do not expire on their own, so
   # this is what stops them ageing into unpatched versions: Dependabot rewrites
   # the SHA and the trailing `# vX.Y.Z` comment together.

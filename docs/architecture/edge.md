@@ -129,20 +129,7 @@ infra/
     └── production/
 ```
 
-Each root calls the module with its own values:
-
-```hcl
-module "edge" {
-  source = "../../modules/cloudflare"
-
-  account_id   = var.cloudflare_account_id
-  project_slug = var.project_slug
-  environment  = "staging"       # hard-coded: the directory already decided
-  database_url = var.database_url
-}
-```
-
-Applying it outputs `hyperdrive_id`, which you paste into the matching environment block of `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
+Applying a root outputs `hyperdrive_id`, which you paste into that environment's `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
 
 ## Local Development
 

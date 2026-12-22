@@ -1,10 +1,8 @@
 # Production environment: the live target for app deploys.
 #
-# One directory = one Terraform root = one HCP Terraform workspace = one state.
-# `environment` and the workspace name are hard-coded rather than variables:
-# making either configurable would let this root target another environment, and
-# Terraform refuses to run when TF_WORKSPACE disagrees with the name below.
-# See docs/adr/0003-hcp-terraform-state.md.
+# This file fixes the environment and the workspace that holds its state. The
+# Cloudflare account and database come from that workspace's variables. See
+# docs/adr/0003-hcp-terraform.md.
 
 terraform {
   required_version = ">= 1.12, < 2.0"
@@ -16,9 +14,7 @@ terraform {
     }
   }
 
-  # State, locking and versioned history live in HCP Terraform. All three
-  # coordinates are committed, so no environment variable can retarget this
-  # root – rename the `example` placeholders alongside the others.
+  # Replace the organization and the workspace name's `example` prefix.
   cloud {
     hostname     = "app.terraform.io"
     organization = "example"
@@ -29,9 +25,8 @@ terraform {
   }
 }
 
-# Runs execute in HCP Terraform under the Remote execution mode the setup
-# configures, so this token comes from the workspace's environment variables.
-# Terraform does not forward a local one.
+# Reads CLOUDFLARE_API_TOKEN from the workspace's environment variables. Runs
+# execute in HCP Terraform, which never receives a local one.
 provider "cloudflare" {}
 
 variable "cloudflare_account_id" {
@@ -44,8 +39,23 @@ variable "project_slug" {
   type        = string
 }
 
-variable "database_url" {
-  description = "Unpooled PostgreSQL connection URL. Mark this sensitive in the workspace."
+variable "database_host" {
+  description = "Unpooled PostgreSQL hostname."
+  type        = string
+}
+
+variable "database_name" {
+  description = "PostgreSQL database name."
+  type        = string
+}
+
+variable "database_user" {
+  description = "PostgreSQL role the API worker connects as."
+  type        = string
+}
+
+variable "database_password" {
+  description = "Password of database_user, not percent-encoded. Mark this sensitive in the workspace."
   type        = string
   sensitive   = true
 }
@@ -53,7 +63,7 @@ variable "database_url" {
 variable "origin_connection_limit" {
   description = "Soft maximum connections Hyperdrive opens to the origin; Cloudflare may briefly exceed it, so leave headroom in the database's max_connections."
   type        = number
-  default     = 20
+  default     = 20 # Workers Free maximum
 }
 
 module "edge" {
@@ -62,12 +72,15 @@ module "edge" {
   account_id              = var.cloudflare_account_id
   project_slug            = var.project_slug
   environment             = "production"
-  database_url            = var.database_url
+  database_host           = var.database_host
+  database_name           = var.database_name
+  database_user           = var.database_user
+  database_password       = var.database_password
   origin_connection_limit = var.origin_connection_limit
 }
 
 output "hyperdrive_id" {
-  description = "Hyperdrive ID for the matching environment block of apps/api/wrangler.jsonc."
+  description = "ID for the HYPERDRIVE binding at the top level of apps/api/wrangler.jsonc."
   value       = module.edge.hyperdrive_id
 }
 

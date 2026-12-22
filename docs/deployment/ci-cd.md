@@ -1,6 +1,6 @@
 # CI/CD
 
-GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure runs separately through `infra.yml`.
+GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure is not part of it: [Terraform runs from your terminal](./cloudflare.md#infrastructure-with-terraform), and CI only validates it.
 
 ## Pipeline Overview
 
@@ -152,42 +152,14 @@ To keep the origin, Hyperdrive ID and sender out of the repository, set [deploym
 
 ### Environments
 
-Configure these under **Settings → Environments**. Application deployment and infrastructure use separate environments so a Cloudflare token and an HCP Terraform token are never reachable from the same job.
+Configure these under **Settings → Environments**:
 
 | Environment | Used by | Secrets | Protection |
 | --- | --- | --- | --- |
 | `staging` | `deploy.yml` | `CLOUDFLARE_API_TOKEN`, `DATABASE_URL` | Branch rule: `main` |
 | `production` | `deploy.yml` | `CLOUDFLARE_API_TOKEN`, `DATABASE_URL` | Branch rule: `main`, required reviewers[^1] |
-| `infra-staging-plan` | `infra.yml` plan job | `TF_API_TOKEN` (plan) | Branch rule: `main` |
-| `infra-staging-apply` | `infra.yml` apply job | `TF_API_TOKEN` (write: staging) | Branch rule: `main` |
-| `infra-production-plan` | `infra.yml` plan job | `TF_API_TOKEN` (plan) | Branch rule: `main` |
-| `infra-production-apply` | `infra.yml` apply job | `TF_API_TOKEN` (write: production) | Branch rule: `main`, required reviewers[^1] |
 
 [^1]: Required reviewers are not available everywhere – see [Required Reviewers](#required-reviewers).
-
-#### Terraform Tokens
-
-`TF_API_TOKEN` is one secret name holding **three different tokens**, from three HCP teams:
-
-| HCP team | Workspace access | Used by |
-| --- | --- | --- |
-| `ci-plan` | Plan on staging **and** production | both `-plan` environments |
-| `ci-staging-apply` | Write on staging only | `infra-staging-apply` |
-| `ci-production-apply` | Write on production only | `infra-production-apply` |
-
-The apply tokens must be split per workspace, or the production gate is decorative: a single apply token needs Write on both workspaces, so `infra-staging-apply` – which deliberately has no reviewer – would hold a credential that can apply production. A workflow edit naming the staging environment while pointing at the production root would then skip `infra-production-apply` entirely.
-
-The plan token can be shared because it bypasses nothing: planning either environment is already a legitimate dispatch, so there is no gate in front of it. What the split does buy is that the credential reachable _before_ an approval cannot perform the apply. It is not a sandbox – HashiCorp is explicit that plan permission is equivalent to write from a malicious-code standpoint, because planning executes the configuration.
-
-::: warning HCP Terraform Free has no team management
-
-Team management requires Essentials or above; on Free you have only the owners team, and an owners token carries owner permissions. Putting one in the `-plan` environments would collapse all three identities into one and defeat the split.
-
-Free is still fine for remote state and workspaces – just leave `TF_API_TOKEN` unset and run `bun infra:<environment> plan` and `apply` from a trusted machine instead. HCP Terraform Europe uses groups rather than teams; the topology is the same.
-
-:::
-
-Do not attach custom GitHub App deployment protection rules to the `-plan` environments: GitHub documents them as incompatible with the `deployment: false` those jobs set.
 
 Store these as **environment** secrets, not repository secrets, and do not add repository-level fallbacks under the same names. That is what gives the branch rule any force: a protection rule only gates jobs that name the environment, and a manual dispatch runs the workflow definition from the ref it was given, so a branch can delete both the `main` check and the `environment:` line. A repository secret survives that edit; an environment secret does not, because removing `environment:` is what removes the access.
 
@@ -202,9 +174,8 @@ Repository scope is safe for both: an account identifier grants nothing on its o
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare's **Edit Cloudflare Workers** API token template |
 | `DATABASE_URL` | Unpooled Neon connection string for that environment's database |
-| `TF_API_TOKEN` | HCP Terraform team token (group token on HCP Europe) |
 
-Two kinds of credential deliberately never appear here. Terraform's own Cloudflare and database credentials are workspace variables in HCP Terraform, so they never reach GitHub – see [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](/deployment/cloudflare#secrets).
+Two kinds of credential deliberately never appear here. Terraform's own Cloudflare and database credentials are workspace variables in HCP Terraform – see [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](/deployment/cloudflare#secrets).
 
 One limit worth stating plainly: with staging and production in the same Cloudflare account, the two `CLOUDFLARE_API_TOKEN` values are not a provider-level boundary. Worker uploads need account-scoped `Workers Scripts Write`, so the staging token is not intrinsically incapable of writing a production worker – a job naming the `staging` environment could target one without ever naming `production`.
 
@@ -235,16 +206,13 @@ Environments and reviewers have different availability:
 
 Private repositories without reviewers fail in one of two ways:
 
-**Private on Pro or Team.** Everything here works except the pause. The gate silently does not exist rather than failing loudly – a production deploy runs immediately, and an infrastructure dispatch with **apply** on plans and then applies without stopping. Verify under **Settings → Environments → production** before treating it as real, then get the effect by hand:
-
-- **Infrastructure** – dispatch with **apply** off, read the plan, and apply from a trusted machine with `bun infra:production apply`, which shows you the plan and prompts before touching anything.
-- **Production deploys** – no automated gate is a reason to keep the manual dispatch, not to add one. The dispatch is the deliberate step.
+**Private on Pro or Team.** Everything here works except the pause. The gate silently does not exist rather than failing loudly – a production deploy runs immediately. Verify under **Settings → Environments → production** before treating it as real. No automated gate is a reason to keep the manual dispatch, not to add one: the dispatch is the deliberate step.
 
 **Private on Free.** This is not an ungated version of the same setup – without environments there is nowhere to put the credentials, so the workflows here cannot run a deploy at all. Leave `DEPLOY_ENABLED` unset and release from a trusted machine.
 
-Where reviewers are available, also enable **Prevent self-review**. GitHub offers it precisely so the person who started a deployment cannot approve their own job, which is the difference between a review and a formality. If the approval is meant to be mandatory, deselect **Allow administrators to bypass configured protection rules** on `production` and `infra-production-apply` too – it is on by default, and while it is, the gate binds everyone except the people most able to route around it.
+Where reviewers are available, also enable **Prevent self-review**. GitHub offers it precisely so the person who started a deployment cannot approve their own job, which is the difference between a review and a formality. If the approval is meant to be mandatory, deselect **Allow administrators to bypass configured protection rules** on `production` too – it is on by default, and while it is, the gate binds everyone except the people most able to route around it.
 
-An approval can wait up to 30 days before GitHub fails the job. The production build artifact is retained for 31 days to cover that; a staging artifact expires the next day, since nothing gates it, and a saved Terraform plan after three.
+An approval can wait up to 30 days before GitHub fails the job. The production build artifact is retained for 31 days to cover that; a staging artifact expires the next day, since nothing gates it.
 
 Those retentions are requests, not guarantees – a workflow cannot ask for longer than the applicable repository, organization or enterprise policy allows, and a repository cannot always override a stricter parent. The default cap is 90 days; check yours under **Settings → Actions → General → Artifact and log retention**, or a late approval finds nothing to download.
 
@@ -265,29 +233,6 @@ Each is optional. An unset variable, or a misspelled name, keeps the committed v
 Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.
 
 :::
-
-## Infrastructure Workflow
-
-`infra.yml` runs Terraform on manual dispatch only – application deploys never touch it. One dispatch produces a plan; with **apply** checked it then applies that same saved plan, pausing first where required reviewers are configured and supported:
-
-```
-plan (infra-<env>-plan)  →  approval (infra-<env>-apply)  →  apply
-   terraform plan -out=tfplan         required reviewers        terraform apply tfplan
-```
-
-The approval step is only as real as your plan allows. On a private Pro or Team repository there is no reviewer pause and the apply follows the plan immediately; on a private Free repository this environment-secret workflow cannot run at all. See [Required Reviewers](#required-reviewers) before relying on it.
-
-The plan job prints the plan to the run summary, so a reviewer approves output they have read rather than authorising a second run to compute a plan nobody has seen. Plans over 900 KB are truncated to fit GitHub's summary limit; when that happens the summary says so and the complete run in HCP Terraform is the thing to read, since the tail of a plan is where destroys tend to appear.
-
-The saved plan travels between jobs as an artifact; with an HCP `cloud` block it is a reference to the run HCP is holding open, not the plan contents, so no state or variable values pass through GitHub. HCP discards the run if the workspace moves on, so a stale approval fails instead of applying something unexpected.
-
-That artifact is kept for three days, which bounds how long the plan stays usable – long enough to survive a weekend or a time zone, short enough that nobody applies a plan they read last month. It is not an approval deadline: GitHub still offers the approval afterwards, and the job then fails when it cannot download the plan. Cancel that run and dispatch a fresh one. As with the build artifact, your Actions retention policy has to permit those three days.
-
-The two environments exist for ordering. Protection rules gate _any_ job naming an environment, so a single environment would put the approval before the plan. The `-plan` environment therefore carries the branch rule but no reviewers, and sets `deployment: false` so planning does not record a deployment. It also holds the plan-only token, so the credential available before the approval cannot apply.
-
-Leaving **apply** off gives a plan-only run. The apply job is also skipped when the plan reports no changes, so an unchanged environment never asks anyone to approve a no-op.
-
-Both jobs are restricted to `main` – by a first-step check in the workflow and by each environment's deployment-branch rule, which is the half a branch cannot edit away. Plan included, for the reason [above](#terraform-tokens): HCP executes the configuration in the workspace's privileged run environment, so planning an unmerged branch runs it against that environment's real credentials and state. Branch-level feedback is `bun infra:check` in `ci.yml`, which needs no credentials.
 
 ## Pinned Actions
 

@@ -18,7 +18,7 @@ See [Architecture Overview](/architecture/) for how these components connect.
 
 - **Cloudflare account** with Workers enabled
 - **Neon account** for PostgreSQL hosting ([sign up](https://get.neon.com/HD157BR))
-- **Terraform** installed (`brew install terraform` or [download](https://developer.hashicorp.com/terraform/install))
+- **Terraform** 1.12 or later (`brew install hashicorp/tap/terraform` or [download](https://developer.hashicorp.com/terraform/install)), and a free [HCP Terraform](https://app.terraform.io) account
 - **Domain** added to Cloudflare DNS (optional for initial setup)
 
 ## Environments
@@ -33,13 +33,17 @@ Staging and production each have their own Wrangler configuration, Hyperdrive bi
 
 ## Deployment Checklist
 
-1. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations. Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-0002](/adr/0002-terraform-wrangler-boundary))
-2. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](/deployment/cloudflare) for the full list
-3. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and production account, all before anything changes
-4. **Run migrations** – apply the schema to your production database. See [Production Database](/deployment/production-database)
-5. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
+1. **Create the databases** – one per environment, each with an app role for the API to connect as. See [Production Database](/deployment/production-database#neon-setup)
+2. **Name the workers and set the origins** – replace the `example` names and domains in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](/deployment/cloudflare#custom-domain)
+3. **Provision infrastructure** – run Terraform to create the Hyperdrive configurations, with the worker name prefix as `project_slug`, and copy their IDs into `apps/api/wrangler.jsonc`. See [Infrastructure](/deployment/cloudflare#infrastructure-with-terraform). Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-0002](/adr/0002-terraform-wrangler-boundary))
+4. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](/deployment/cloudflare) for the full list
+5. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and account, all before anything changes
+6. **Run migrations** – apply the schema to the environment's database. See [Production Database](/deployment/production-database)
+7. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
 
-Steps 3 to 5 are what an automated release does; push to `main` or dispatch a production run and [CI/CD](/deployment/ci-cd) handles them. To do it by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
+CI can run steps 5 to 7 for you: once you [enable deployments](/deployment/ci-cd#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
+
+To release by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
 
 ```bash
 bun --no-env-file scripts/deploy-target.ts production
