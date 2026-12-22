@@ -1,8 +1,8 @@
-# Outputs are the handoff to Wrangler: IDs are stable and non-secret, so they
-# are safe to print, commit into wrangler.jsonc, and read from CI.
+# The handoff to Wrangler: stable, non-secret identifiers, safe to commit to
+# wrangler.jsonc.
 
 output "hyperdrive_id" {
-  description = "Hyperdrive ID for the matching environment block of apps/api/wrangler.jsonc."
+  description = "ID for the environment's HYPERDRIVE binding in apps/api/wrangler.jsonc."
   value       = cloudflare_hyperdrive_config.database.id
 }
 

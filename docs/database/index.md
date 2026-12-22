@@ -63,7 +63,7 @@ psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
 
 Run it as the owner: `ALTER DEFAULT PRIVILEGES` binds to whoever runs it, so any other runner leaves the next migration's tables unreachable by the app. The script checks that rather than trusting it, because Postgres answers a `REVOKE` the caller is not entitled to make with a warning and a successful exit – the wrong runner would otherwise report a role that looks provisioned with none of the boundary around it. It also refuses a role name that already exists with privileges of its own, since it only ever grants.
 
-The app connection string goes to Hyperdrive – see [Production Database](/deployment/production-database) – or to the container as its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
+The app role's name and password go to Hyperdrive as Terraform variables – see [Production Database](/deployment/production-database) – or to the container inside its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
 
 ## Commands
 

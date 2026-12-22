@@ -22,57 +22,48 @@ variable "project_slug" {
 }
 
 variable "environment" {
-  description = "Environment name. Set by each env root, never by a tfvars file."
+  description = "Environment name, hard-coded by each root."
   type        = string
 }
 
-variable "database_url" {
-  description = "PostgreSQL connection URL for the origin database."
+variable "database_host" {
+  description = "Unpooled PostgreSQL hostname."
   type        = string
-  sensitive   = true
 
   validation {
-    condition     = can(regex("^postgres(ql)?://[^:@/]+:[^@/]*@[^:@/?#]+(:[0-9]+)?/[^?/#]+(\\?[^#]*)?$", var.database_url))
-    error_message = <<-EOT
-      database_url must be a PostgreSQL connection URL:
-        postgres://USER:PASSWORD@HOST[:PORT]/DATABASE[?params]
-      The port is optional and defaults to 5432. Query parameters are ignored.
-      Trailing path segments and URL fragments are rejected rather than dropped.
-    EOT
-  }
-
-  # Terraform has no urldecode function, so percent-encoded credentials would be
-  # stored verbatim and authentication would fail. Reject them with a clear cause.
-  validation {
-    condition     = !can(regex("^postgres(ql)?://[^@/]*%", var.database_url))
-    error_message = <<-EOT
-      Percent-encoded credentials are not supported: Terraform cannot decode them,
-      so the escape sequence would be stored verbatim.
-      Rotate to a password with no @ / or % characters, or connect Hyperdrive
-      to a dedicated database role created for it.
-    EOT
+    condition     = can(regex("^[a-z0-9.-]+$", var.database_host))
+    error_message = "database_host must be a lowercase hostname only, without a scheme, credentials, port or path."
   }
 
   # Hyperdrive is itself the connection pool. Neon's pooled endpoint would stack
   # a second one competing for the same connection budget.
   validation {
-    condition     = !can(regex("-pooler\\.", var.database_url))
-    error_message = "Use Neon's unpooled connection string with Hyperdrive: remove \"-pooler\" from the hostname."
+    condition     = !strcontains(var.database_host, "-pooler.")
+    error_message = "Use Neon's unpooled host with Hyperdrive: remove \"-pooler\" from the hostname."
   }
 }
 
+variable "database_name" {
+  description = "PostgreSQL database name."
+  type        = string
+}
+
+variable "database_user" {
+  description = "PostgreSQL role the API worker connects as."
+  type        = string
+}
+
+variable "database_password" {
+  description = "Password of database_user, not percent-encoded."
+  type        = string
+  sensitive   = true
+}
+
+# Not validated here: the provider enforces the minimum of 5, and the maximum
+# depends on the Cloudflare plan.
 variable "origin_connection_limit" {
   description = "Soft maximum connections Hyperdrive opens to the origin; Cloudflare may briefly exceed it, so leave headroom in the database's max_connections."
   type        = number
-  default     = 20
-
-  # Cloudflare's own ceiling is ~20 per configuration on the Workers Free plan
-  # and ~100 on Paid, with a floor of 5. The default stays inside the free
-  # ceiling so the starter works on every plan.
-  validation {
-    condition     = var.origin_connection_limit >= 5 && var.origin_connection_limit <= 100
-    error_message = "origin_connection_limit must be between 5 and 100."
-  }
 }
 
 variable "uploads_enabled" {
@@ -86,9 +77,7 @@ variable "uploads_location_hint" {
   type        = string
   default     = null
 
-  # A hint says where the data will mostly be read, not where it must live.
-  # Defaulting to a region would quietly bias every clone toward it, so the
-  # default is no hint at all.
+  # No default region, because it would quietly apply to every clone.
   validation {
     condition     = var.uploads_location_hint == null || contains(["wnam", "enam", "weur", "eeur", "apac", "oc"], var.uploads_location_hint)
     error_message = "uploads_location_hint must be one of wnam, enam, weur, eeur, apac, oc - or null to let Cloudflare choose."
@@ -107,8 +96,10 @@ variable "uploads_cors_origins" {
     error_message = "Set uploads_cors_origins to your application origin(s) when uploads_enabled is true, or browsers cannot upload to the bucket."
   }
 
+  # R2 compares origins as exact strings, so a trailing slash or path would never
+  # match. A wildcard would let any site upload with a presigned URL.
   validation {
-    condition     = !contains(var.uploads_cors_origins, "*")
-    error_message = "Refusing \"*\": a wildcard origin lets any site upload to your bucket with a presigned URL. List the exact origins."
+    condition     = alltrue([for origin in var.uploads_cors_origins : can(regex("^https?://[a-z0-9.-]+(:[0-9]+)?$", origin))])
+    error_message = "List exact origins such as \"https://example.com\", without a wildcard, path or trailing slash."
   }
 }

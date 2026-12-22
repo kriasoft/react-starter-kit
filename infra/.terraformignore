@@ -1,0 +1,11 @@
+# A remote run uploads all of `infra/`, both environments included, and does not
+# read `.gitignore`. Keep files that can hold credentials out of the upload.
+.env*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+tfplan
+*.tfplan
+crash.log
+crash.*.log

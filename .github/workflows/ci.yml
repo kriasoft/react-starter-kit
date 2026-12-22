@@ -81,10 +81,7 @@ jobs:
 
       # Validates both roots without remote state or provider credentials.
       #
-      # The same range the roots and the HCP workspaces declare, each resolved
-      # independently – they may differ for a day after a release, which is
-      # harmless while none can leave the range. Raising the floor means editing
-      # every copy: both roots, the HCP workspaces, here, and infra.yml.
+      # The range both roots declare as `required_version`; change them together.
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: ">=1.12.0 <2.0.0"

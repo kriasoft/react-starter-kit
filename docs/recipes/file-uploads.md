@@ -4,17 +4,14 @@ This recipe adds file uploads using [Cloudflare R2](https://developers.cloudflar
 
 ## 1. Create the R2 bucket
 
-The edge module already has the bucket – it is just switched off. Turn it on for the environment you are working in, and list the origins allowed to upload:
+The edge module already has the bucket – it is just switched off. First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account, and give the HCP workspace's `CLOUDFLARE_API_TOKEN` the **Account → Workers R2 Storage → Edit** permission. Then turn the bucket on for the environment you are working in, and list the origins allowed to upload:
 
 ```hcl
 // infra/envs/staging/main.tf
 module "edge" {
   source = "../../modules/cloudflare"
 
-  account_id           = var.cloudflare_account_id
-  project_slug         = var.project_slug
-  environment          = "staging"
-  database_url         = var.database_url
+  // …existing arguments
   uploads_enabled      = true // [!code ++]
   uploads_cors_origins = ["https://staging.example.com"] // [!code ++]
 }
@@ -29,7 +26,7 @@ bun infra:staging apply
 bun infra:staging output uploads_bucket_name
 ```
 
-The Terraform API token needs **Account → Workers R2 Storage → Edit** for this.
+Once the bucket exists, Terraform refuses to delete it, and setting `uploads_enabled` back to `false` fails the plan. See [Retire the bucket](#retire-the-bucket).
 
 ## 2. Configure bindings and secrets
 
@@ -231,7 +228,8 @@ export const uploadRouter = router({
           method: "PUT",
           headers: { "Content-Type": input.contentType },
         }),
-        { aws: { signQuery: true } },
+        // aws4fetch signs `Content-Type` only with `allHeaders`.
+        { aws: { signQuery: true, allHeaders: true } },
       );
 
       return { key, uploadUrl: signed.url };
@@ -279,7 +277,7 @@ export const uploadRouter = router({
 
 ::: danger Never build the key from the filename
 
-An earlier version of this recipe used `` `${ownerId}/${uuid}/${input.filename}` ``. That is exploitable: `filename` is client input, and the `URL` constructor resolves `..` segments before the request is signed.
+A key such as `` `${ownerId}/${uuid}/${input.filename}` `` is exploitable: `filename` is client input, and the `URL` constructor resolves `..` segments before the request is signed.
 
 ```txt
 filename = "../../org_victim/steal.png"
@@ -452,6 +450,15 @@ To skip the worker entirely, an [R2 custom domain](https://developers.cloudflare
 Serving a public prefix out of a mixed bucket means keeping the worker and dropping only the session check for that prefix. Either way, do not treat an unguessable key as the authorization mechanism – that works until a URL is pasted into a support ticket or leaks through a `Referer` header.
 
 :::
+
+## Retire the bucket
+
+1. Hide the upload UI in that environment, remove its bucket binding and the R2 names in its `vars` and `secrets.required`, and deploy. If this is the last bucket, remove the upload code from the app and the API instead of hiding it.
+2. Revoke the bucket's R2 API token. Wait for upload URLs already issued to expire and uploads in progress to finish.
+3. Copy out any files you need and verify the copy, then empty the bucket. Cloudflare does not delete one that has objects in it.
+4. Set `uploads_enabled = false` in the root, and remove the bucket's `prevent_destroy` in `infra/modules/cloudflare/main.tf`.
+5. Apply once the plan destroys only that bucket and its CORS policy.
+6. Restore `prevent_destroy` before any other apply: both environments share the module.
 
 ## Reference
 

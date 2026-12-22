@@ -151,13 +151,6 @@ To serve a second worker from a path on the same hostname, give that worker a ro
 
 Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-0002](/adr/0002-terraform-wrangler-boundary)).
 
-```bash
-# One-time, per environment
-bun infra:staging init
+Each environment is its own Terraform root and HCP Terraform workspace, in `infra/envs/{staging,production}/`. There is no `dev` root – local development provisions nothing. Runs execute in HCP Terraform, so Terraform's Cloudflare token and the database password stay in the workspace, off your machine and out of GitHub.
 
-# Plan, then apply
-bun infra:staging plan
-bun infra:staging apply
-```
-
-Each environment is its own Terraform root and HCP Terraform workspace, in `infra/envs/{staging,production}/`. There is no `dev` root – local development provisions nothing. See [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) for workspace setup and API token scopes.
+Follow [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) to create the workspaces, apply, and copy each Hyperdrive ID into `apps/api/wrangler.jsonc`.

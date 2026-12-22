@@ -60,7 +60,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 ### Repository and operations
 
 - [ ] Enable branch protection, dependency alerts, and secret scanning on the hosting repository.
-- [ ] Give GitHub and HCP Terraform tokens only the scopes documented in [CI/CD](/deployment/ci-cd) and [Infrastructure](/specs/infra-terraform).
+- [ ] Give the deploy and Terraform tokens only the scopes documented in [CI/CD](/deployment/ci-cd#environments) and [Infrastructure](/specs/infra-terraform#credentials).
 - [ ] Configure log retention and alerts without recording secrets or sensitive request bodies.
 - [ ] Test database restoration and Worker rollback. A Worker rollback does not reverse a database migration.
 - [ ] Assign an incident contact and rehearse the [incident playbook](./incident-playbook) with application-specific details.
