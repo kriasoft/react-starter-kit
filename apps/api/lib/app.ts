@@ -108,6 +108,12 @@ export function createApp<Bindings extends Env = Env>(
 
   app.use(secureHeaders());
   app.use(requestId({ generator: requestIdGenerator }));
+  // Hono can drop the header `requestId` set if a handler returns a raw Response,
+  // as Better Auth and tRPC do. Clients need it to find a failure in the log.
+  app.use(async (c, next) => {
+    await next();
+    c.header("X-Request-Id", c.get("requestId"));
+  });
   app.use(accessLog);
   // Shows the API's share of a response time in browser DevTools. Not on auth
   // routes, where durations could help tell registered emails from unknown ones.
