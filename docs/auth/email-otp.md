@@ -89,7 +89,7 @@ The `OtpVerification` component handles code entry and verification:
 const result = await auth.signIn.emailOtp({ email, otp });
 ```
 
-The input field restricts to 6 numeric digits with `inputMode="numeric"` and `autoComplete="one-time-code"` for mobile OTP autofill.
+The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode="numeric"` and `autoComplete="one-time-code"` bring up the mobile number pad and code autofill.
 
 ## Error Handling
 
