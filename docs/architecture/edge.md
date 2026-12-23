@@ -54,7 +54,7 @@ Worker naming convention: `<project>-<worker>-<env>`. Production omits the envir
 "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }]
 ```
 
-Each ID points to that environment's database. See [Production Database](/deployment/production-database#hyperdrive-configuration) to create one, and [Connection Architecture](/database/#connection-architecture) for the client built on it.
+Each ID points to that environment's database. See [Production Database](/deployment/production-database#hyperdrive-configuration) to create one, [API Placement](/deployment/production-database#api-placement) to optionally run the worker near it, and [Connection Architecture](/database/#connection-architecture) for the client built on it.
 
 ## Static Assets
 

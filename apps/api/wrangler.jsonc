@@ -25,6 +25,10 @@
     "RESEND_EMAIL_FROM": "onboarding@resend.dev"
   },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }],
+  // Optional: runs the API near the database, which can also slow requests down,
+  // so measure. Environments inherit it, unlike `hyperdrive`. See
+  // docs/deployment/production-database.md#api-placement.
+  // "placement": { "region": "aws:your-region-here" },
   // Values live in Cloudflare (`wrangler secret put`); only the required names
   // are versioned. Set them before the first deploy; CI checks before migrating.
   //

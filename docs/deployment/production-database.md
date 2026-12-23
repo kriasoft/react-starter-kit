@@ -15,6 +15,29 @@ Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare
 
 See [Database: Connection Architecture](/database/#connection-architecture) for how application code uses the binding.
 
+## API Placement
+
+By default, the API worker runs near the visitor. A request runs its queries one at a time, so the round trips to the database add up. An optional [placement hint](https://developers.cloudflare.com/workers/configuration/placement/) runs the API near the database instead, which shortens them but adds a forwarding hop for distant visitors.
+
+Whether it pays off depends on your requests: those with several queries can get much faster, while the rest gain little or get slower.
+
+To turn it on, uncomment `placement` next to the production Hyperdrive ID in `apps/api/wrangler.jsonc` and set your region. A Neon host names it: `ep-example.us-east-2.aws.neon.tech` is `aws:us-east-2`.
+
+- Unlike `hyperdrive`, `placement` is inherited by `env.staging`. If staging's database is in another region, set its own there, or `{ "mode": "off" }` for none.
+- Set it only on the API worker, the only one that queries the database. On `site`, it would move the home page away from the visitor.
+- Prefer a region to `"mode": "smart"`, which needs steady traffic from several locations before it moves anything.
+- The region is a latency hint, not a data residency guarantee: Cloudflare picks the data center.
+
+After deploying, check where the API ran:
+
+```bash
+curl -s -o /dev/null -D - https://example.com/api/health | grep -i cf-placement
+```
+
+`remote-ORD` means the request was forwarded to Chicago (the suffix is an airport code), and `local-` that it was not. Without placement there is no header, though Cloudflare says it may drop it altogether.
+
+Then compare response times with and without placement, from where your users are, on the requests your app makes most. Keep it only if they improve. The health check makes no queries, so it shows the cost for requests that gain nothing.
+
 ## Running Migrations
 
 Migrations run directly against Neon (not through Hyperdrive). Run `bun db:migrate:staging` or `bun db:migrate:production`. Each command reads only its own file – `.env.staging.local` or `.env.production.local` – and fails if that file is missing or does not define `DATABASE_URL`, rather than falling back to another environment's connection string. See [Database: Migrations](/database/migrations) for the full workflow.
