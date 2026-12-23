@@ -23,32 +23,9 @@ When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error att
 
 ## Error Formatter
 
-The tRPC initialization in `apps/api/lib/trpc.ts` includes a custom error formatter that attaches Zod validation details to the response and hides the details of internal errors:
+The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response: a [flattened Zod error](https://zod.dev/api?id=flattenerror) for field-level messages, or `null`. Stack traces are never sent.
 
-```ts
-const t = initTRPC.context<TRPCContext>().create({
-  isDev: false, // No stack traces in responses
-  errorFormatter({ shape, error }) {
-    // Any unexpected exception, whose message can hold SQL and its parameters.
-    const internal = error.code === "INTERNAL_SERVER_ERROR";
-    return {
-      ...shape,
-      message: internal ? "Internal Server Error" : shape.message,
-      data: {
-        ...shape.data,
-        zodError:
-          !internal && error.cause instanceof ZodError
-            ? flattenError(error.cause)
-            : null,
-      },
-    };
-  },
-});
-```
-
-This means every error response includes a `zodError` field – either a [flattened Zod error](https://zod.dev/api?id=flattenerror) object or `null`. Clients can use this for field-level error display.
-
-An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives any unexpected exception this code and keeps its message, which can contain SQL and its parameters. The original error is in the server logs. To show the user a message, throw a `TRPCError` with another code.
+An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives any unexpected exception this code and keeps its message, which can contain SQL and its parameters. The original error is in the server logs.
 
 Example error response for a failed validation:
 
@@ -72,7 +49,7 @@ Example error response for a failed validation:
 
 ## Throwing Errors in Procedures
 
-For business logic errors, throw `TRPCError` with an appropriate code:
+For business logic errors, throw `TRPCError` with the code that describes the failure and a message for the user. If you pass a `cause`, set `message` too: without one, tRPC sends the cause's message to the client.
 
 ```ts
 import { TRPCError } from "@trpc/server";

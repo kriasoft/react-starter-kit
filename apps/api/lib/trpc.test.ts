@@ -45,11 +45,12 @@ describe("error responses", () => {
 
       expect(error.message).toBe("Internal Server Error");
       expect(error.data.code).toBe("INTERNAL_SERVER_ERROR");
+      expect(error.data.zodError).toBeNull();
       expect(JSON.stringify(error)).not.toContain("SECRET");
     },
   );
 
-  it("keep the message of a deliberate error, without its stack", async () => {
+  it("keep the message of other errors, without the stack", async () => {
     const error = await requestError("forbidden");
 
     expect(error.message).toBe("Not a member");

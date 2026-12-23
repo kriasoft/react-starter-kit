@@ -8,7 +8,8 @@ const t = initTRPC.context<TRPCContext>().create({
   // NODE_ENV, which Workers don't set.
   isDev: false,
   errorFormatter({ shape, error }) {
-    // Any unexpected exception, whose message can hold SQL and its parameters.
+    // tRPC gives any unexpected exception this code and keeps its message, which
+    // can hold SQL and its parameters.
     const internal = error.code === "INTERNAL_SERVER_ERROR";
     return {
       ...shape,
