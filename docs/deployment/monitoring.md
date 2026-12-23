@@ -10,8 +10,8 @@ Stream live logs from any worker:
 # Tail production API logs
 bun wrangler tail --config apps/api/wrangler.jsonc
 
-# Filter to specific paths
-bun wrangler tail --config apps/api/wrangler.jsonc --search-str="/api/trpc"
+# Find tRPC requests
+bun wrangler tail --config apps/api/wrangler.jsonc --search="/api/trpc"
 
 # Tail staging
 bun wrangler tail --config apps/api/wrangler.jsonc --env staging

@@ -5,8 +5,8 @@ import type { HonoEnv } from "./context";
 
 afterEach(() => vi.restoreAllMocks());
 
-// Every auth and tRPC request fails, so both error handlers run. Only the
-// members these requests reach exist.
+// Auth requests fail in the handler, matched tRPC calls in the session lookup.
+// Only the members they reach exist.
 const fail = () => {
   const root = Object.assign(new Error("Test cause"), { code: "42P01" });
   const queryError = new Error("Failed query, params: SECRET", { cause: root });
