@@ -16,6 +16,7 @@ import type { Env } from "./env.js";
 import {
   accessLog,
   errorHandler,
+  logError,
   notFoundHandler,
   requestIdGenerator,
 } from "./middleware.js";
@@ -85,7 +86,7 @@ routes.use("/api/trpc/*", (c) => {
       enabled: true,
     },
     onError({ error, path }) {
-      console.error(`[${c.get("requestId")}] tRPC error on ${path}:`, error);
+      logError(c, `tRPC error on ${path}`, error);
     },
   });
 });

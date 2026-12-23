@@ -31,6 +31,24 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
 };
 
 /**
+ * Logs an error's stack and root cause, such as the Postgres error behind a
+ * failed query. As text, because Workers logs drop the causes of an error
+ * object. Causes in between are left out: Drizzle's holds the query parameters,
+ * which include the session token when a session lookup fails.
+ */
+export function logError(c: Context, source: string, error: Error) {
+  let root: Error & { code?: unknown } = error;
+  while (root.cause instanceof Error) root = root.cause;
+
+  let text = error.stack;
+  if (root !== error) {
+    text += `\nCaused by: ${root}`;
+    if (root.code) text += ` (${root.code})`;
+  }
+  console.error(`[${c.get("requestId")}] ${source}:`, text);
+}
+
+/**
  * Global error handler for top-level Hono apps.
  *
  * Handles HTTPException specially (returns its response),
@@ -48,7 +66,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       headers,
     });
   }
-  console.error(`[${c.get("requestId")}] ${c.req.method} ${logPath(c)}:`, err);
+  logError(c, `${c.req.method} ${logPath(c)}`, err);
   return c.json({ error: "Internal Server Error" }, 500);
 };
 
