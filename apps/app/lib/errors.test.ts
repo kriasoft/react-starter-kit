@@ -25,10 +25,6 @@ describe("getErrorStatus", () => {
     expect(getErrorStatus({ status: null })).toBeUndefined();
   });
 
-  it("extracts nested response.status", () => {
-    expect(getErrorStatus({ response: { status: 403 } })).toBe(403);
-  });
-
   it("extracts data.httpStatus from tRPC errors", () => {
     const error = TRPCClientError.from({
       error: {
@@ -65,10 +61,9 @@ describe("getErrorStatus", () => {
     expect(getErrorStatus(error)).toBe(401);
   });
 
-  it("follows error cause chain", () => {
-    const nested = { status: 401 };
-    const wrapper = { cause: nested };
-    expect(getErrorStatus(wrapper)).toBe(401);
+  it("returns the nearest status in the cause chain", () => {
+    const error = { cause: { status: 403, cause: { status: 401 } } };
+    expect(getErrorStatus(error)).toBe(403);
   });
 
   it("handles deep cause chains", () => {
@@ -80,12 +75,6 @@ describe("getErrorStatus", () => {
     const circular: Record<string, unknown> = { status: undefined };
     circular.cause = circular;
     expect(getErrorStatus(circular)).toBeUndefined();
-  });
-
-  it("prefers direct status over nested", () => {
-    expect(getErrorStatus({ status: 401, response: { status: 500 } })).toBe(
-      401,
-    );
   });
 });
 
@@ -110,6 +99,9 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage(null)).toBe("An unexpected error occurred");
     expect(getErrorMessage(undefined)).toBe("An unexpected error occurred");
     expect(getErrorMessage({})).toBe("An unexpected error occurred");
+    expect(getErrorMessage({ statusText: {} })).toBe(
+      "An unexpected error occurred",
+    );
     expect(getErrorMessage({ statusText: "" })).toBe(
       "An unexpected error occurred",
     );
@@ -140,13 +132,17 @@ describe("isUnauthenticatedError", () => {
     expect(isUnauthenticatedError({ cause: { status: 401 } })).toBe(true);
   });
 
-  it("returns true for tRPC UNAUTHORIZED code", () => {
-    expect(isUnauthenticatedError({ data: { code: "UNAUTHORIZED" } })).toBe(
-      true,
-    );
+  it("returns true for tRPC UNAUTHORIZED errors", () => {
+    expect(
+      isUnauthenticatedError({
+        data: { code: "UNAUTHORIZED", httpStatus: 401 },
+      }),
+    ).toBe(true);
   });
 
-  it("returns false for tRPC FORBIDDEN code", () => {
-    expect(isUnauthenticatedError({ data: { code: "FORBIDDEN" } })).toBe(false);
+  it("returns false for tRPC FORBIDDEN errors", () => {
+    expect(
+      isUnauthenticatedError({ data: { code: "FORBIDDEN", httpStatus: 403 } }),
+    ).toBe(false);
   });
 });

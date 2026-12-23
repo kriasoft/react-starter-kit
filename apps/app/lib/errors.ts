@@ -10,8 +10,6 @@ export function getErrorStatus(error: unknown): number | undefined {
     const err = current as Record<string, unknown>;
     // Better Auth
     if (typeof err.status === "number") return err.status;
-    const response = err.response as { status?: unknown } | undefined;
-    if (typeof response?.status === "number") return response.status;
     // tRPC
     const data = err.data as { httpStatus?: unknown } | undefined;
     if (typeof data?.httpStatus === "number") return data.httpStatus;
@@ -27,13 +25,8 @@ export function getErrorStatus(error: unknown): number | undefined {
 }
 
 // Whether the error means the user is not signed in (401).
-// Excludes 403: the user is signed in but lacks permission.
+// Excludes 403, which means the request is forbidden, not that sign-in is missing.
 export function isUnauthenticatedError(error: unknown): boolean {
-  // Also covers tRPC errors that carry a code but no HTTP status
-  if (error && typeof error === "object" && "data" in error) {
-    const data = (error as { data?: { code?: string } }).data;
-    if (data?.code === "UNAUTHORIZED") return true;
-  }
   return getErrorStatus(error) === 401;
 }
 
@@ -43,8 +36,8 @@ export function getErrorMessage(error: unknown): string {
   if (typeof error === "string") return error;
   // Response objects (fetch API)
   if (error && typeof error === "object" && "statusText" in error) {
-    const statusText = (error as { statusText?: string }).statusText;
-    if (statusText) return statusText;
+    const { statusText } = error;
+    if (typeof statusText === "string" && statusText) return statusText;
   }
   return "An unexpected error occurred";
 }

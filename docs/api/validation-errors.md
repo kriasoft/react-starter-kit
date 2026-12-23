@@ -116,7 +116,7 @@ try {
 
 ### `isUnauthenticatedError(error)`
 
-Checks for HTTP 401 or the tRPC `UNAUTHORIZED` code, for example to redirect to login. It does **not** match 403 (Forbidden), which means authenticated but lacking permission:
+Checks for HTTP 401, the status of tRPC's `UNAUTHORIZED`, for example to redirect to login. It does **not** match 403 (`FORBIDDEN`), which signing in may not fix:
 
 ```ts
 import { isUnauthenticatedError } from "#lib/errors";
