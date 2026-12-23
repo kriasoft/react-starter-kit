@@ -93,12 +93,21 @@ Billing state is fetched via a tRPC query wrapped in TanStack Query:
 
 ```ts
 // apps/app/lib/queries/billing.ts
-export function billingQueryOptions(activeOrgId?: string | null) {
+export function billingQueryOptions(scope: TenantScope) {
+  const { userId } = scope;
+  const organizationId = scope.organizationId ?? null;
+
   return queryOptions({
-    queryKey: [...billingQueryKey, activeOrgId ?? null],
-    queryFn: () => trpcClient.billing.subscription.query(),
+    queryKey: [...billingQueryKey, { userId, organizationId }] as const,
+    queryFn: userId
+      ? () => trpcClient.billing.subscription.query({ organizationId })
+      : skipToken,
+    // The user can lose access at any time, so ask again on every mount and each
+    // time the tab becomes visible.
+    staleTime: 0,
+    retry: retryUnlessDenied,
   });
 }
 ```
 
-The query key includes `activeOrgId` so switching organizations automatically triggers a refetch. Use the `billingQueryKey` prefix for bulk invalidation after subscription changes.
+The query key and the request carry the same `organizationId`, `null` for personal billing. The key also names the user, because the answer includes their `canManage` and the cache can outlive their session. Use the `billingQueryKey` prefix for bulk invalidation after subscription changes.

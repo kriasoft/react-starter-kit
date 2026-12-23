@@ -69,7 +69,14 @@ function BillingNotice({ children }: { children: string }) {
 function BillingCard() {
   const { data: session } = useSessionQuery();
   const activeOrgId = session?.session?.activeOrganizationId;
-  const { data: billing, isPending, error } = useBillingQuery(activeOrgId);
+  const {
+    data: billing,
+    isPending,
+    error,
+  } = useBillingQuery({
+    userId: session?.user.id,
+    organizationId: activeOrgId,
+  });
   const upgrade = useUpgradeSubscription(activeOrgId);
   const portal = useBillingPortal(activeOrgId);
 

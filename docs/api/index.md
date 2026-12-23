@@ -112,10 +112,19 @@ Components never call `trpcClient` directly. Each concern gets a module in `apps
 
 ```ts
 // apps/app/lib/queries/billing.ts
-export function billingQueryOptions(activeOrgId?: string | null) {
+export function billingQueryOptions(scope: TenantScope) {
+  const { userId } = scope;
+  const organizationId = scope.organizationId ?? null;
+
   return queryOptions({
-    queryKey: ["billing", "subscription", activeOrgId ?? null] as const,
-    queryFn: () => trpcClient.billing.subscription.query(),
+    queryKey: [...billingQueryKey, { userId, organizationId }] as const,
+    queryFn: userId
+      ? () => trpcClient.billing.subscription.query({ organizationId })
+      : skipToken,
+    // The user can lose access at any time, so ask again on every mount and each
+    // time the tab becomes visible.
+    staleTime: 0,
+    retry: retryUnlessDenied,
   });
 }
 ```

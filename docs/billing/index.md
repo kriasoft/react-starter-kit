@@ -47,7 +47,7 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 ## Billing Reference
 
-The settings page reads `session.activeOrganizationId`. With an active organization it passes that ID and `customerType: "organization"` to Stripe mutations; otherwise the plugin defaults to the current user. The tRPC read derives the same reference from the session. One active subscription is allowed per reference ID.
+The settings page reads `session.activeOrganizationId`. With an active organization it passes that ID and `customerType: "organization"` to Stripe mutations; otherwise the plugin defaults to the current user. The tRPC read takes the same ID as `organizationId`, with `null` for personal billing. One active subscription is allowed per reference ID.
 
 | Context                | `referenceId`          | Who can manage |
 | ---------------------- | ---------------------- | -------------- |
@@ -57,11 +57,11 @@ The settings page reads `session.activeOrganizationId`. With an active organizat
 Authorization is enforced twice, by two different owners:
 
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies every explicit organization reference against current owner/admin membership.
-- **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It verifies membership itself before reading the subscription and throws `FORBIDDEN` otherwise. Without that check a session outliving a membership removal would keep reporting the old organization's plan.
+- **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It verifies membership itself before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
 That same membership lookup returns the caller's role, which the response carries as `canManage`. Every member sees the plan; only an owner or admin sees the upgrade and portal buttons, because those are exactly the callers `authorizeReference` would accept.
 
-The billing query key includes `activeOrgId`, so switching organizations refetches automatically.
+The billing query key holds the user ID and the same `organizationId` the request sends, so another user or organization selects another cache entry. The API does not fall back to the session: another tab can switch it between the client choosing a key and the request arriving.
 
 ## Plans
 

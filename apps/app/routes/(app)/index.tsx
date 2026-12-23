@@ -10,7 +10,7 @@ import { CreditCard, type LucideIcon, Users } from "lucide-react";
 
 import { useBillingQuery } from "#lib/queries/billing";
 import { useMembersQuery } from "#lib/queries/organization";
-import { useSessionQuery } from "#lib/queries/session";
+import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 import type { FileRoutesByTo } from "#lib/routeTree.gen";
 
 export const Route = createFileRoute("/(app)/")({
@@ -36,7 +36,9 @@ function Dashboard() {
           card instead of the page. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MembersCard activeOrgId={activeOrgId} />
-        <PlanCard activeOrgId={activeOrgId} />
+        <PlanCard
+          scope={{ userId: session?.user.id, organizationId: activeOrgId }}
+        />
       </div>
     </div>
   );
@@ -74,8 +76,8 @@ function MembersCard({ activeOrgId }: { activeOrgId?: string | null }) {
   );
 }
 
-function PlanCard({ activeOrgId }: { activeOrgId?: string | null }) {
-  const { data: billing, error } = useBillingQuery(activeOrgId);
+function PlanCard({ scope }: { scope: TenantScope }) {
+  const { data: billing, error } = useBillingQuery(scope);
 
   if (error) {
     return (

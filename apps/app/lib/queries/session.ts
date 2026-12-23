@@ -12,13 +12,24 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { getErrorStatus } from "#lib/errors";
+import { retryUnlessDenied } from "#lib/errors";
 
 import { auth, type Session, type User } from "../auth";
 
 export interface SessionData {
   user: User;
   session: Session;
+}
+
+/**
+ * What a tenant read depends on. The API takes the user from the session, so the
+ * user ID only separates cache entries: an expired session, or another tab
+ * signing in as someone else, changes the user without clearing the cache.
+ */
+export interface TenantScope {
+  userId?: string;
+  /** Absent or `null` for the personal account. */
+  organizationId?: string | null;
 }
 
 export const sessionQueryKey = ["auth", "session"] as const;
@@ -37,12 +48,7 @@ export function sessionQueryOptions() {
     },
     // Shorter freshness than global 2min – auth state should stay current
     staleTime: 30_000,
-    // Don't retry 401/403 – retrying won't help for auth/permission errors
-    retry(failureCount, error) {
-      const status = getErrorStatus(error);
-      if (status === 401 || status === 403) return false;
-      return failureCount < 3;
-    },
+    retry: retryUnlessDenied,
   });
 }
 

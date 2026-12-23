@@ -190,7 +190,7 @@ describe("billing.subscription", () => {
     const userId = await insertUser();
 
     await expect(
-      createCaller(testCtx(userId)).subscription(),
+      createCaller(testCtx(userId)).subscription({ organizationId: null }),
     ).resolves.toMatchObject({ plan: "free", status: null });
   });
 });

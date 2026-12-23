@@ -42,11 +42,7 @@ export function sessionQueryOptions() {
     // Auth state should stay fresher than general data
     staleTime: 30_000,
     // Don't retry 401/403 – retrying won't help
-    retry(failureCount, error) {
-      const status = getErrorStatus(error);
-      if (status === 401 || status === 403) return false;
-      return failureCount < 3;
-    },
+    retry: retryUnlessDenied,
   });
 }
 ```
@@ -69,19 +65,28 @@ A query module owns the cache key and the freshness rules for one slice of serve
 // apps/app/lib/queries/billing.ts
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-export function billingQueryOptions(activeOrgId?: string | null) {
+export function billingQueryOptions(scope: TenantScope) {
+  const { userId } = scope;
+  const organizationId = scope.organizationId ?? null;
+
   return queryOptions({
-    queryKey: [...billingQueryKey, activeOrgId ?? null] as const,
-    queryFn: () => trpcClient.billing.subscription.query(),
+    queryKey: [...billingQueryKey, { userId, organizationId }] as const,
+    queryFn: userId
+      ? () => trpcClient.billing.subscription.query({ organizationId })
+      : skipToken,
+    // The user can lose access at any time, so ask again on every mount and each
+    // time the tab becomes visible.
+    staleTime: 0,
+    retry: retryUnlessDenied,
   });
 }
 
-export function useBillingQuery(activeOrgId?: string | null) {
-  return useQuery(billingQueryOptions(activeOrgId));
+export function useBillingQuery(scope: TenantScope) {
+  return useQuery(billingQueryOptions(scope));
 }
 ```
 
-`billingQueryKey` is the prefix for bulk invalidation; putting `activeOrgId` in the full key makes switching organizations refetch instead of showing another tenant's data. The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
+`billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. `userId` is in the key only, because the API takes the user from the session. The cache can outlive that session, and the next user needs an entry of their own. The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
 
 Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Better Auth client, because the organization plugin already enforces membership and roles server-side.
 
@@ -93,7 +98,14 @@ Handle `error` and `isPending` before reading `data`, so a failed request never 
 function BillingCard() {
   const { data: session } = useSessionQuery();
   const activeOrgId = session?.session?.activeOrganizationId;
-  const { data: billing, isPending, error } = useBillingQuery(activeOrgId);
+  const {
+    data: billing,
+    isPending,
+    error,
+  } = useBillingQuery({
+    userId: session?.user.id,
+    organizationId: activeOrgId,
+  });
 
   if (error) return <BillingNotice>Could not load billing.</BillingNotice>;
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;

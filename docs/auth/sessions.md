@@ -20,11 +20,7 @@ export function sessionQueryOptions() {
       return response.data;
     },
     staleTime: 30_000, // 30 seconds
-    retry(failureCount, error) {
-      const status = getErrorStatus(error);
-      if (status === 401 || status === 403) return false;
-      return failureCount < 3;
-    },
+    retry: retryUnlessDenied,
   });
 }
 ```
@@ -33,7 +29,7 @@ Key behaviors:
 
 - Returns `null` when unauthenticated (not an error)
 - 30-second stale time keeps auth state current without excessive requests
-- 401/403 errors are not retried – retrying won't help for auth failures
+- 401/403 errors are not retried – retrying won't help for auth failures. The billing query shares the rule, `retryUnlessDenied` in `apps/app/lib/errors.ts`
 - Everything else follows the shared `QueryClient` – see [State & Data Fetching](/frontend/state)
 
 ### Session Data Shape
