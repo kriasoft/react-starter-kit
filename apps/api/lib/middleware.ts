@@ -31,19 +31,22 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
 };
 
 /**
- * Logs an error's stack and root cause, such as the Postgres error behind a
- * failed query. As text, because Workers logs drop the causes of an error
- * object. Causes in between are left out: Drizzle's holds the query parameters,
- * which include the session token when a session lookup fails.
+ * Logs an error's stack and root cause, as text because Workers logs drop the
+ * causes of an error object. Skips causes in between: Drizzle's holds the query
+ * parameters, which can include a session token.
  */
 export function logError(c: Context, source: string, error: Error) {
-  let root: Error & { code?: unknown } = error;
-  while (root.cause instanceof Error) root = root.cause;
+  let root = error;
+  const seen = new Set<Error>(); // A cycle would hang the server
+  while (root.cause instanceof Error && !seen.has(root)) {
+    seen.add(root);
+    root = root.cause;
+  }
 
-  let text = error.stack;
+  let text = error.stack ?? String(error); // Better Auth's errors can lack one
   if (root !== error) {
     text += `\nCaused by: ${root}`;
-    if (root.code) text += ` (${root.code})`;
+    if ("code" in root && root.code) text += ` (${root.code})`;
   }
   console.error(`[${c.get("requestId")}] ${source}:`, text);
 }

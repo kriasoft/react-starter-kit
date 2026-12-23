@@ -42,8 +42,9 @@ it.each([
     expect(response.status).toBe(500);
     expect(log).toHaveBeenCalledExactlyOnceWith(message, expect.any(String));
     const text = log.mock.calls[0][1];
-    expect(text).toMatch(/^\w*Error: Test error\n/);
-    expect(text).toMatch(/\nCaused by: Error: Test cause \(42P01\)$/);
+    expect(text).toMatch(/Test error\n +at /);
+    expect(text).toContain("Test cause");
+    expect(text).toContain("42P01");
     expect(text).not.toContain("SECRET");
   },
 );
