@@ -137,6 +137,44 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
+  // Better Auth joins both through Drizzle relations, looked up by name, so a
+  // missing or renamed one fails here.
+  it("loads an organization with its members and invitations", async () => {
+    const auth = createAuth(db, env);
+    let cookie = "";
+    const request = async (path: string, body?: object) => {
+      const response = await auth.handler(
+        new Request(`${env.APP_ORIGIN}/api/auth${path}`, {
+          method: body ? "POST" : "GET",
+          headers: {
+            "content-type": "application/json",
+            origin: env.APP_ORIGIN,
+            cookie,
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(response.status).toBe(200);
+      cookie ||= response.headers.getSetCookie()[0].split(";")[0];
+      return response.json();
+    };
+
+    await request("/sign-up/email", {
+      email: "owner@example.com",
+      password: "test-password",
+      name: "Owner",
+    });
+    await request("/organization/create", { name: "Acme", slug: "acme" });
+
+    await expect(
+      request("/organization/get-full-organization"),
+    ).resolves.toMatchObject({
+      slug: "acme",
+      members: [{ role: "owner", user: { email: "owner@example.com" } }],
+      invitations: [],
+    });
+  });
+
   // Rate limit counters outlive a test, so every run needs new addresses.
   let lastHost = 0;
   const newClientIp = () => `192.0.2.${++lastHost}`;

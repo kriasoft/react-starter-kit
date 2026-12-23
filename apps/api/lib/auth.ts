@@ -335,6 +335,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       cookiePrefix: port ? `better-auth-${port}` : undefined,
       database: {
         generateId: ({ model }) => newAuthId(model as AuthModel),
+        // Loads related rows in one query, such as a session with its user.
+        // A missing or misnamed Drizzle relation fails the request, see
+        // docs/auth/index.md.
+        joins: true,
       },
     },
 

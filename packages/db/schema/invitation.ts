@@ -55,7 +55,7 @@ export type Invitation = typeof invitation.$inferSelect;
 export type NewInvitation = typeof invitation.$inferInsert;
 
 // —————————————————————————————————————————————————————————————————————————————
-// Relations for better query experience
+// Relations – Better Auth joins through these by name, see docs/auth/index.md
 // —————————————————————————————————————————————————————————————————————————————
 
 export const invitationRelations = relations(invitation, ({ one }) => ({

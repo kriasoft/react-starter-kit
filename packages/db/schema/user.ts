@@ -160,7 +160,7 @@ export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
 
 // —————————————————————————————————————————————————————————————————————————————
-// Relations for Drizzle relational queries
+// Relations – Better Auth joins through these by name, see docs/auth/index.md
 // —————————————————————————————————————————————————————————————————————————————
 
 export const userRelations = relations(user, ({ many }) => ({
