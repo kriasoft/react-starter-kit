@@ -19,9 +19,9 @@ create: protectedProcedure
   }),
 ```
 
-When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error attached (see [Error Formatter](#error-formatter) below).
+When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error attached (see [Error Responses](#error-responses) below).
 
-## Error Formatter
+## Error Responses
 
 The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response: a [flattened Zod error](https://zod.dev/api?id=flattenerror) for field-level messages, or `null`. Stack traces are never sent.
 

@@ -16,12 +16,12 @@ const testRouter = router({
   forbidden: publicProcedure.query(() => {
     throw new TRPCError({ code: "FORBIDDEN", message: "Not a member" });
   }),
-  validated: publicProcedure
+  invalidInput: publicProcedure
     .input(z.object({ title: z.string() }))
     .query(() => "ok"),
 });
 
-async function requestError(procedure: keyof typeof testRouter) {
+async function errorFrom(procedure: keyof typeof testRouter) {
   const response = await fetchRequestHandler({
     req: new Request(`https://example.com/${procedure}?input={}`),
     router: testRouter,
@@ -41,7 +41,7 @@ describe("error responses", () => {
   it.each(["crash", "invalidOutput"] as const)(
     "hide the details of an internal error (%s)",
     async (procedure) => {
-      const error = await requestError(procedure);
+      const error = await errorFrom(procedure);
 
       expect(error.message).toBe("Internal Server Error");
       expect(error.data.code).toBe("INTERNAL_SERVER_ERROR");
@@ -51,14 +51,14 @@ describe("error responses", () => {
   );
 
   it("keep the message of other errors, without the stack", async () => {
-    const error = await requestError("forbidden");
+    const error = await errorFrom("forbidden");
 
     expect(error.message).toBe("Not a member");
     expect(error.data).not.toHaveProperty("stack");
   });
 
-  it("keep validation details", async () => {
-    const error = await requestError("validated");
+  it("keep input validation details", async () => {
+    const error = await errorFrom("invalidInput");
 
     expect(error.data.zodError?.fieldErrors).toHaveProperty("title");
   });
