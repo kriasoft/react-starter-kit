@@ -26,7 +26,7 @@ import {
   sendVerificationEmail,
 } from "./email";
 import type { Env } from "./env";
-import { formatError, omitQueryParams } from "./format-error";
+import { formatError, redactSqlParams } from "./format-error";
 import { canManageOrgBilling, planLimits } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
@@ -254,7 +254,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
   // AuthSession below restores the organization field omitted by widening.
   const options: BetterAuthOptions = {
-    // Better Auth would print an unexpected error with its query parameters.
+    // Better Auth would print an unexpected error with its SQL parameters.
     // Throwing hands it to the app's error handler; expected ones still become
     // responses.
     onAPIError: { throw: true },
@@ -265,7 +265,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           "[Better Auth]",
           ...args.map((arg) => {
             if (arg instanceof Error) return formatError(arg);
-            return typeof arg === "string" ? omitQueryParams(arg) : arg;
+            return typeof arg === "string" ? redactSqlParams(arg) : arg;
           }),
         );
       },

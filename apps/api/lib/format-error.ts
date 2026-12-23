@@ -1,6 +1,6 @@
 /**
  * An error's stack and root cause as text, because Workers logs drop the causes
- * of an error object. Leaves out query parameters.
+ * of an error object. Leaves out SQL parameters.
  */
 export function formatError(error: Error): string {
   let root = error;
@@ -11,9 +11,9 @@ export function formatError(error: Error): string {
   }
 
   // Better Auth's errors can have an empty stack.
-  let text = omitQueryParams(error.stack || String(error));
+  let text = redactSqlParams(error.stack || String(error));
   if (root !== error) {
-    text += `\nCaused by: ${omitQueryParams(String(root))}`;
+    text += `\nCaused by: ${redactSqlParams(String(root))}`;
     if ("code" in root && root.code) text += ` (${root.code})`;
   }
   return text;
@@ -24,7 +24,7 @@ export function formatError(error: Error): string {
  * hold session tokens and email addresses. Works on text, because tRPC and
  * Better Auth's plugins copy that message.
  */
-export function omitQueryParams(text: string): string {
+export function redactSqlParams(text: string): string {
   // They end where the stack or the text does.
   return text.replace(/\nparams: [\s\S]*?(?=\n {4}at |$)/g, "");
 }

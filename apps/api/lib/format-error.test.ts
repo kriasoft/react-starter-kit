@@ -5,14 +5,14 @@ import { expect, it } from "vitest";
 import { formatError } from "./format-error";
 
 // tRPC copies the stack of the error it wraps, parameters included.
-it("leaves out query parameters from an error wrapped by tRPC", () => {
-  const query = new DrizzleQueryError(
+it("leaves out SQL parameters from an error wrapped by tRPC", () => {
+  const queryError = new DrizzleQueryError(
     "select $1, $2",
     ["two\nlines", "private@example.com"],
     new Error("Database unavailable"),
   );
 
-  const text = formatError(getTRPCErrorFromUnknown(query));
+  const text = formatError(getTRPCErrorFromUnknown(queryError));
 
   expect(text).toMatch(/Failed query: select \$1, \$2\n +at /);
   expect(text).toContain("Database unavailable");

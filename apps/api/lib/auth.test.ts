@@ -197,7 +197,7 @@ describe("createAuth", () => {
   });
 
   // The Stripe plugin does this when a webhook fails.
-  it("logs an error's text without query parameters", async () => {
+  it("leaves out SQL parameters from errors logged as text", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { logger } = await createAuth(db, env).$context;
     const error = new DrizzleQueryError("select $1", ["SECRET"]);
