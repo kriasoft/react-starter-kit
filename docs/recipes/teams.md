@@ -149,7 +149,7 @@ export const invitation = pgTable(
 
 It has no foreign key, because Better Auth stores several comma-separated IDs when an invitation covers more than one team.
 
-## 3. Enable the teams plugin
+## 3. Enable teams
 
 In `apps/api/lib/auth.ts`, add the new tables to the Drizzle adapter schema and enable teams in the organization plugin:
 

@@ -137,9 +137,9 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
-  // It joins members and invitations, and fails if either relation is missing
-  // or renamed in the Drizzle schema.
-  it("loads an organization through database joins", async () => {
+  // Better Auth joins both through Drizzle relations, looked up by name, so a
+  // missing or renamed one fails here.
+  it("loads an organization with its members and invitations", async () => {
     const auth = createAuth(db, env);
     let cookie = "";
     const request = async (path: string, body?: object) => {

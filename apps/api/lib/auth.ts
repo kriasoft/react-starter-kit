@@ -336,7 +336,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       database: {
         generateId: ({ model }) => newAuthId(model as AuthModel),
         // Loads related rows in one query, such as a session with its user.
-        // Needs the Drizzle relations described in packages/db/AGENTS.md.
+        // A missing or misnamed Drizzle relation fails the request, see
+        // docs/auth/index.md.
         joins: true,
       },
     },

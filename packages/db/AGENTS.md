@@ -5,7 +5,7 @@
 - Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `auth_email_limit`, keyed by the email it counts.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.
-- Better Auth reads related rows through Drizzle relations (`advanced.database.joins`). Name a `many` relation after its model plus `s`, such as `invitations` or `teamMembers`; a missing one fails the request with a 500.
+- Better Auth reads related rows through Drizzle relations (`advanced.database.joins`). Name a `one` relation after its model, such as `user`, and a `many` relation after its model plus `s`, such as `invitations`; a missing or misnamed one fails the request.
 - `organization.metadata` is `text`, not JSONB – Better Auth handles serialization.
 - Migrations differ by role. A project generated from this kit keeps ordinary migration history – see `docs/database/migrations.md`. The starter kit itself squashes into a single `0000_init.sql`; contributors changing its schema should read `.github/CONTRIBUTING.md` first.
 

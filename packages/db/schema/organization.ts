@@ -75,7 +75,7 @@ export type Member = typeof member.$inferSelect;
 export type NewMember = typeof member.$inferInsert;
 
 // —————————————————————————————————————————————————————————————————————————————
-// Relations for better query experience
+// Relations – Better Auth joins through these by name, see docs/auth/index.md
 // —————————————————————————————————————————————————————————————————————————————
 
 export const organizationRelations = relations(organization, ({ many }) => ({

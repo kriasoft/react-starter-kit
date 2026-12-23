@@ -97,7 +97,7 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 ### Database Joins
 
-`advanced.database.joins` is on, so Better Auth loads related rows in one query, such as a session with its user. It finds them through the [Drizzle relations](https://www.better-auth.com/docs/adapters/drizzle#joins) in `packages/db/schema/`. When you add a plugin with its own tables, define relations on both sides and name each `many` relation after its model plus `s`, such as `teamMembers`. A missing relation fails the request.
+`advanced.database.joins` is on, so Better Auth loads related rows in one query, such as a session with its user. It finds them through the [Drizzle relations](https://www.better-auth.com/docs/adapters/drizzle#joins) in `packages/db/schema/`. When you add a plugin with its own tables, define relations on both sides: name a `one` relation after its model, such as `team`, and a `many` relation after its model plus `s`, such as `teamMembers`. A missing or misnamed relation fails the request.
 
 ### Rate Limiting
 
