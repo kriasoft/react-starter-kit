@@ -19,6 +19,12 @@ bun wrangler tail --config apps/api/wrangler.jsonc --env staging
 
 Logs include request metadata, `console.log` output, and uncaught exceptions.
 
+## Server Timing
+
+tRPC responses carry a `Server-Timing` header with the time spent in the API, shown as `API` in the **Timing** tab of browser DevTools. If it is high, check the session lookup, queries and calls to other services. If it is low but the request is slow, check the network path to the API. [API Placement](./production-database.md#api-placement) can shorten the first at the cost of the second.
+
+On Workers, the clock [advances only after I/O](https://developers.cloudflare.com/workers/runtime-apis/performance/#performancenow), so the value can miss CPU time. Auth endpoints omit the header, because durations could help reveal which emails are registered.
+
 ## Cloudflare Analytics
 
 The Cloudflare dashboard provides per-worker metrics:
