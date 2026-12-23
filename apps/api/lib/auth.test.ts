@@ -150,9 +150,8 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
-  // Drizzle puts query parameters in its error message. Better Auth logs that
-  // error itself in the first case and lets the app's error handler in the
-  // second.
+  // Drizzle puts query parameters in its error message. Better Auth logs failed
+  // session lookups itself; failed user lookups reach the app's error handler.
   it.each([
     ["session", "/get-session", undefined],
     ["user", "/sign-in/email", { password: "wrong-password" }],
