@@ -18,3 +18,12 @@ it("leaves out SQL parameters from an error wrapped by tRPC", () => {
   expect(text).toContain("Database unavailable");
   expect(text).not.toContain("private@example.com");
 });
+
+it("redacts a stack that holds another error's message", () => {
+  const error = new Error("Session lookup failed");
+  error.stack = "Error: Failed query: select $1\nparams: SECRET";
+
+  expect(formatError(error)).toBe(
+    "Error: Failed query: select $1\n[SQL parameters redacted]",
+  );
+});

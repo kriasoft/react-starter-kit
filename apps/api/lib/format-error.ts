@@ -10,7 +10,8 @@ export function formatError(error: Error): string {
     root = root.cause;
   }
 
-  // Redacting the message on its own keeps the stack frames that follow it.
+  // Redacting the message first keeps the stack frames that follow it. The
+  // stack can hold another error's message, so redact the result too.
   const stack = error.stack || String(error); // Better Auth's can be empty
   let text = redactSqlParams(
     stack.replace(error.message, () => redactSqlParams(error.message)),
