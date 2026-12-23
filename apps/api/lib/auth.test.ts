@@ -2,8 +2,16 @@ import { inspect } from "node:util";
 
 import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { sql } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { DrizzleQueryError, sql } from "drizzle-orm";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
@@ -11,6 +19,7 @@ import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
 const { db, reset, close } = await createTestDatabase();
 
 afterAll(close);
+afterEach(() => vi.restoreAllMocks());
 beforeEach(reset);
 
 async function insertUser(email: string) {
@@ -160,27 +169,45 @@ describe("createAuth", () => {
         body: JSON.stringify(body),
       });
     const lines: string[] = [];
-    for (const method of ["log", "info", "warn", "error"] as const) {
+    for (const method of ["debug", "log", "info", "warn", "error"] as const) {
       vi.spyOn(console, method).mockImplementation((...args) => {
         lines.push(inspect(args, { depth: 9 }));
       });
     }
 
     const signIn = await request("/sign-in/anonymous", {});
+    expect(signIn.status).toBe(200);
     const cookie = signIn.headers.getSetCookie()[0].split(";")[0];
-    const token = cookie.split("=")[1].split(".")[0];
+    const { token } = (await signIn.json()) as { token: string };
     const email = "private@example.com";
 
     await db.execute(sql.raw(`alter table "${table}" rename to broken`));
-    const response = await request(path, body && { ...body, email }, cookie);
-    await db.execute(sql.raw(`alter table broken rename to "${table}"`));
-    vi.restoreAllMocks();
+    let response: Response;
+    try {
+      response = await request(path, body && { ...body, email }, cookie);
+    } finally {
+      await db.execute(sql.raw(`alter table broken rename to "${table}"`));
+    }
 
     const logs = lines.join("\n");
     expect(response.status).toBe(500);
     expect(logs).toContain(`relation "${table}" does not exist (42P01)`);
     expect(logs).not.toContain(token);
     expect(logs).not.toContain(email);
+  });
+
+  // The Stripe plugin does this when a webhook fails.
+  it("logs an error's text without query parameters", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { logger } = await createAuth(db, env).$context;
+    const error = new DrizzleQueryError("select $1", ["SECRET"]);
+
+    logger.error(`Stripe webhook failed. Error: ${error.message}`);
+
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "[Better Auth]",
+      "Stripe webhook failed. Error: Failed query: select $1",
+    );
   });
 
   // Better Auth joins both through Drizzle relations, looked up by name, so a

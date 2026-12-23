@@ -1,31 +1,30 @@
-import { DrizzleQueryError } from "drizzle-orm";
-
 /**
  * An error's stack and root cause as text, because Workers logs drop the causes
- * of an error object. Leaves out query parameters, which can hold session
- * tokens and email addresses.
+ * of an error object. Leaves out query parameters.
  */
 export function formatError(error: Error): string {
-  // A set, so that a circular cause ends the loop.
-  const chain = new Set<Error>();
-  let next: unknown = error;
-  while (next instanceof Error && !chain.has(next)) {
-    chain.add(next);
-    next = next.cause;
+  let root = error;
+  const seen = new Set<Error>(); // A cycle would hang the server
+  while (root.cause instanceof Error && !seen.has(root)) {
+    seen.add(root);
+    root = root.cause;
   }
 
-  let text = error.stack || String(error); // Better Auth's can be empty
-  const root = [...chain].at(-1);
-  if (root && root !== error) {
-    text += `\nCaused by: ${root}`;
+  // Better Auth's errors can have an empty stack.
+  let text = omitQueryParams(error.stack || String(error));
+  if (root !== error) {
+    text += `\nCaused by: ${omitQueryParams(String(root))}`;
     if ("code" in root && root.code) text += ` (${root.code})`;
   }
-
-  // Drizzle puts them in its message, and tRPC copies the stack that holds it.
-  for (const item of chain) {
-    if (item instanceof DrizzleQueryError) {
-      text = text.replaceAll(`\nparams: ${item.params}`, "");
-    }
-  }
   return text;
+}
+
+/**
+ * Removes the parameters Drizzle puts in a failed query's message, which can
+ * hold session tokens and email addresses. Works on text, because tRPC and
+ * Better Auth's plugins copy that message.
+ */
+export function omitQueryParams(text: string): string {
+  // They end where the stack or the text does.
+  return text.replace(/\nparams: [\s\S]*?(?=\n {4}at |$)/g, "");
 }

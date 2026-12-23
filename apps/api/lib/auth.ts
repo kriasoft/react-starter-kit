@@ -26,7 +26,7 @@ import {
   sendVerificationEmail,
 } from "./email";
 import type { Env } from "./env";
-import { formatError } from "./format-error";
+import { formatError, omitQueryParams } from "./format-error";
 import { canManageOrgBilling, planLimits } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
@@ -259,11 +259,14 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     // responses.
     onAPIError: { throw: true },
     logger: {
-      // Some callers pass an error as the message.
+      // Some callers pass an error as the message, others its text.
       log(level, ...args: unknown[]) {
         console[level](
           "[Better Auth]",
-          ...args.map((arg) => (arg instanceof Error ? formatError(arg) : arg)),
+          ...args.map((arg) => {
+            if (arg instanceof Error) return formatError(arg);
+            return typeof arg === "string" ? omitQueryParams(arg) : arg;
+          }),
         );
       },
     },
