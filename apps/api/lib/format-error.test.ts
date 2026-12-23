@@ -8,7 +8,7 @@ import { formatError } from "./format-error";
 it("leaves out SQL parameters from an error wrapped by tRPC", () => {
   const queryError = new DrizzleQueryError(
     "select $1, $2",
-    ["two\nlines", "private@example.com"],
+    ["looks like\n    at a stack frame", "private@example.com"],
     new Error("Database unavailable"),
   );
 

@@ -10,8 +10,11 @@ export function formatError(error: Error): string {
     root = root.cause;
   }
 
-  // Better Auth's errors can have an empty stack.
-  let text = redactSqlParams(error.stack || String(error));
+  // Redacting the message on its own keeps the stack frames that follow it.
+  const stack = error.stack || String(error); // Better Auth's can be empty
+  let text = redactSqlParams(
+    stack.replace(error.message, () => redactSqlParams(error.message)),
+  );
   if (root !== error) {
     text += `\nCaused by: ${redactSqlParams(String(root))}`;
     if ("code" in root && root.code) text += ` (${root.code})`;
@@ -22,9 +25,9 @@ export function formatError(error: Error): string {
 /**
  * Removes the parameters Drizzle puts in a failed query's message, which can
  * hold session tokens and email addresses. Works on text, because tRPC and
- * Better Auth's plugins copy that message.
+ * Better Auth's plugins copy that message. Removes everything after them too:
+ * a parameter can contain any text, so nothing marks where they end.
  */
 export function redactSqlParams(text: string): string {
-  // They end where the stack or the text does.
-  return text.replace(/\nparams: [\s\S]*?(?=\n {4}at |$)/g, "");
+  return text.replace(/\nparams: [\s\S]*/, "");
 }
