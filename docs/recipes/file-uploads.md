@@ -145,6 +145,31 @@ Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` 
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
+Every key starts with the ID of its owner, an organization or a user. Add the check that the router and the download route share:
+
+```ts
+// apps/api/lib/uploads.ts
+import type { Database } from "@repo/db";
+
+/** Whether the user may use the files of this owner: themselves, or an organization they belong to. */
+export async function canAccessUploads(
+  db: Database,
+  userId: string,
+  ownerId: string,
+): Promise<boolean> {
+  if (ownerId === userId) return true;
+
+  const membership = await db.query.member.findFirst({
+    columns: { id: true },
+    where: (m, { and, eq }) =>
+      and(eq(m.userId, userId), eq(m.organizationId, ownerId)),
+  });
+  return membership !== undefined;
+}
+```
+
+The owner comes from the request, not from `activeOrganizationId` in the session: another tab can switch the session before the request arrives, and it can still name an organization the user was removed from. The ID is therefore client input, and each handler checks the membership.
+
 Then add a router that generates presigned PUT URLs and confirms uploads:
 
 ```ts
@@ -158,6 +183,7 @@ import {
   type UploadContentType,
 } from "@repo/core";
 import { protectedProcedure, router } from "../lib/trpc.js";
+import { canAccessUploads } from "../lib/uploads.js";
 
 // The enum is the allowlist, so the extension lookup is total and the parsed
 // type narrows to these four keys. The extension never comes from the filename.
@@ -177,6 +203,9 @@ export const uploadRouter = router({
   createUrl: protectedProcedure
     .input(
       z.object({
+        // `null` is the personal account. Required, so that omitting it cannot
+        // mean "personal".
+        organizationId: z.string().min(1).nullable(),
         contentType: contentTypeSchema,
         // `File.size` is a byte count: reject fractions and negatives that
         // `z.number()` alone would accept.
@@ -184,6 +213,12 @@ export const uploadRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      // Prefixed IDs (`org_…`, `usr_…`) cannot collide.
+      const ownerId = input.organizationId ?? ctx.user.id;
+      if (!(await canAccessUploads(ctx.db, ctx.user.id, ownerId))) {
+        throw new TRPCError({ code: "FORBIDDEN" });
+      }
+
       const {
         R2_ACCESS_KEY_ID,
         R2_SECRET_ACCESS_KEY,
@@ -203,14 +238,8 @@ export const uploadRouter = router({
         });
       }
 
-      // Namespace by organization, falling back to the user when none is
-      // active – the same rule as `billing.ts`. Prefixed IDs (`org_…`, `usr_…`)
-      // cannot collide. Interpolating a nullable value here would put every
-      // org-less user under a shared `undefined/` prefix.
-      const ownerId = ctx.session.activeOrganizationId ?? ctx.user.id;
-
-      // Built entirely from values the server controls. Never interpolate a
-      // client-supplied filename here – see the warning below.
+      // Built entirely from values the server controls or has checked. Never
+      // interpolate a client-supplied filename here – see the warning below.
       const key = `${ownerId}/${crypto.randomUUID()}.${EXTENSION_BY_CONTENT_TYPE[input.contentType]}`;
 
       const r2 = new AwsClient({
@@ -247,10 +276,10 @@ export const uploadRouter = router({
         });
       }
 
-      // The key arrives from the client, so re-derive who may claim it.
-      // Without this, any signed-in user who learns a key can read its size.
-      const ownerId = ctx.session.activeOrganizationId ?? ctx.user.id;
-      if (!input.key.startsWith(`${ownerId}/`)) {
+      // The key arrives from the client, so check who may claim it. Without
+      // this, any signed-in user who learns a key can read its size.
+      const [ownerId] = input.key.split("/", 1);
+      if (!(await canAccessUploads(ctx.db, ctx.user.id, ownerId))) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
@@ -320,9 +349,14 @@ const appRouter = router({
 
 ```tsx
 import { isUploadContentType } from "@repo/core";
+import type { TenantScope } from "#lib/queries/session";
 import { trpcClient } from "#lib/trpc";
 
-async function uploadFile(file: File) {
+async function uploadFile(file: File, scope: TenantScope) {
+  const { userId, organizationId = null } = scope;
+  // The API refuses the upload if another account has since signed in
+  const options = { context: { userId } };
+
   // `File.type` is an unvalidated `string` – and empty when the browser cannot
   // guess the type. Narrow it here so the mutation typechecks and the user gets
   // a real message instead of a rejected round-trip.
@@ -331,10 +365,10 @@ async function uploadFile(file: File) {
   }
 
   // 1. Get a presigned URL from the API
-  const { key, uploadUrl } = await trpcClient.upload.createUrl.mutate({
-    contentType: file.type,
-    sizeBytes: file.size,
-  });
+  const { key, uploadUrl } = await trpcClient.upload.createUrl.mutate(
+    { organizationId, contentType: file.type, sizeBytes: file.size },
+    options,
+  );
 
   // 2. Upload directly to R2
   const res = await fetch(uploadUrl, {
@@ -346,25 +380,36 @@ async function uploadFile(file: File) {
   if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
 
   // 3. Verify the stored object and get its metadata
-  return trpcClient.upload.confirm.mutate({ key });
+  return trpcClient.upload.confirm.mutate({ key }, options);
 }
 ```
 
-Wire it to a file input:
+Wire it to a file input. Pass it the user and the organization on the page, and disable it while the user is switching to another one (`isSwitching`):
 
 ```tsx
 import { UPLOAD_ACCEPT } from "@repo/core";
+import { useOrganizationSwitcher } from "#components/organization";
+import type { TenantScope } from "#lib/queries/session";
 
-function FileUpload() {
+function FileUpload({ scope }: { scope: TenantScope }) {
+  const { isSwitching } = useOrganizationSwitcher();
+
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const result = await uploadFile(file);
+    const result = await uploadFile(file, scope);
     console.log("Uploaded:", result.key);
   }
 
-  return <input type="file" accept={UPLOAD_ACCEPT} onChange={handleChange} />;
+  return (
+    <input
+      type="file"
+      accept={UPLOAD_ACCEPT}
+      onChange={handleChange}
+      disabled={isSwitching}
+    />
+  );
 }
 ```
 
@@ -372,13 +417,13 @@ function FileUpload() {
 
 ## 5. Serve files
 
-Add a Hono route that reads from R2 via the binding. Uploads are **private by default** here: keys are organization-scoped, so serving them must be too.
+Add a Hono route that reads from R2 via the binding. Uploads are **private by default** here: keys are scoped to an organization or a user, so serving them must be too.
 
 ```ts
 // apps/api/routes/uploads.ts
 import { Hono } from "hono";
-import type { AuthSession } from "../lib/auth.js";
 import type { HonoEnv } from "../lib/context.js";
+import { canAccessUploads } from "../lib/uploads.js";
 
 const uploads = new Hono<HonoEnv>();
 
@@ -390,12 +435,12 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
   const session = await auth?.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Unauthorized" }, 401);
 
-  // Scope the read to the caller. 404 rather than 403 – a 403 would confirm
-  // the key exists to someone who only guessed it.
-  const { activeOrganizationId }: AuthSession = session.session;
-  const ownerId = activeOrganizationId ?? session.user.id;
+  // Scope the read to the caller. The key names the owner, so a link works
+  // whichever organization is active. Inaccessible and missing files both get
+  // a 404.
   const key = c.req.param("key");
-  if (!key.startsWith(`${ownerId}/`)) {
+  const [ownerId] = key.split("/", 1);
+  if (!(await canAccessUploads(c.get("db"), session.user.id, ownerId))) {
     return c.notFound();
   }
 

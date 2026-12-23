@@ -22,7 +22,7 @@ export const healthRouter = router({
 
 ### `protectedProcedure`
 
-Requires an authenticated session. Throws `UNAUTHORIZED` if the user is not logged in. Context narrows `session` and `user` to non-null types – no runtime null checks needed.
+Requires an authenticated session. Throws `UNAUTHORIZED` if the user is not logged in, and `CONFLICT` if the client made the request [for another user](/auth/sessions#several-accounts-in-one-browser). Context narrows `session` and `user` to non-null types – no runtime null checks needed.
 
 ```ts
 import { protectedProcedure } from "../lib/trpc.js";
@@ -124,15 +124,16 @@ const appRouter = router({
 
 ```ts
 // apps/app/lib/queries/post.ts
-export function postsQueryOptions(limit: number) {
+export function postsQueryOptions(userId: string, limit: number) {
   return queryOptions({
-    queryKey: ["post", "list", limit] as const,
-    queryFn: () => trpcClient.post.list.query({ limit }),
+    queryKey: ["post", "list", { userId, limit }] as const,
+    queryFn: () =>
+      trpcClient.post.list.query({ limit }, { context: { userId } }),
   });
 }
 ```
 
-See [State & Data Fetching](/frontend/state) for why the query module owns the cache key.
+`list` is a protected procedure, so the key and the request name the user. See [State & Data Fetching](/frontend/state) for that, and for why the query module owns the cache key.
 
 ## Naming Conventions
 

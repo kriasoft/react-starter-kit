@@ -15,6 +15,7 @@ import {
 
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
+import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
 import type { TenantScope } from "./session";
 
@@ -32,7 +33,11 @@ export function billingQueryOptions(scope: TenantScope) {
   return queryOptions({
     queryKey: [...billingQueryKey, { userId, organizationId }] as const,
     queryFn: userId
-      ? () => trpcClient.billing.subscription.query({ organizationId })
+      ? () =>
+          trpcClient.billing.subscription.query(
+            { organizationId },
+            { context: { userId } },
+          )
       : skipToken,
     // The user can lose access at any time, so ask again on every mount and each
     // time the tab becomes visible.
@@ -46,12 +51,12 @@ export function useBillingQuery(scope: TenantScope) {
 }
 
 /**
- * Bills the active organization when there is one, the user otherwise – the
- * same scope `billingQueryOptions()` reads.
+ * Bills the organization when there is one, the user otherwise – the same scope
+ * `billingQueryOptions()` reads.
  */
-function billingReference(activeOrgId?: string | null) {
-  return activeOrgId
-    ? ({ referenceId: activeOrgId, customerType: "organization" } as const)
+function billingReference(organizationId?: string | null) {
+  return organizationId
+    ? ({ referenceId: organizationId, customerType: "organization" } as const)
     : {};
 }
 
@@ -62,15 +67,19 @@ function billingReference(activeOrgId?: string | null) {
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  */
-export function useUpgradeSubscription(activeOrgId?: string | null) {
+export function useUpgradeSubscription({
+  userId,
+  organizationId,
+}: TenantScope) {
   return useMutation({
     mutationFn: async (plan: PaidPlan) => {
       const returnUrl = window.location.href;
       const { error } = await auth.subscription.upgrade({
-        ...billingReference(activeOrgId),
+        ...billingReference(organizationId),
         plan,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
+        fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
     },
@@ -78,12 +87,13 @@ export function useUpgradeSubscription(activeOrgId?: string | null) {
 }
 
 /** Sends the user to the Stripe customer portal to manage an existing subscription. */
-export function useBillingPortal(activeOrgId?: string | null) {
+export function useBillingPortal({ userId, organizationId }: TenantScope) {
   return useMutation({
     mutationFn: async () => {
       const { error } = await auth.subscription.billingPortal({
-        ...billingReference(activeOrgId),
+        ...billingReference(organizationId),
         returnUrl: window.location.href,
+        fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
     },

@@ -8,13 +8,10 @@ Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
-Every query that returns tenant data must be scoped to the current organization. The active ID selects the scope; it does not prove the user is still a member, because an older session can outlive a membership change. Resolve both before reading tenant data:
+Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so check that before reading tenant data:
 
 ```ts
-const organizationId = ctx.session.activeOrganizationId;
-if (!organizationId) {
-  throw new TRPCError({ code: "PRECONDITION_FAILED" });
-}
+const { organizationId } = input;
 
 const membership = await ctx.db.query.member.findFirst({
   where: (m, { and, eq }) =>

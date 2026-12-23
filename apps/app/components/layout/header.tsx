@@ -1,21 +1,30 @@
 import { Button } from "@repo/ui";
 import { Menu, X } from "lucide-react";
+import type { Ref } from "react";
+
+import { OrganizationSwitcher } from "#components/organization";
 
 import { SIDEBAR_ID } from "./constants";
 
 interface HeaderProps {
+  sidebarToggleRef: Ref<HTMLButtonElement>;
   isSidebarOpen: boolean;
-  onMenuToggle: () => void;
+  onSidebarToggle: () => void;
 }
 
-export function Header({ isSidebarOpen, onMenuToggle }: HeaderProps) {
+export function Header({
+  sidebarToggleRef,
+  isSidebarOpen,
+  onSidebarToggle,
+}: HeaderProps) {
   return (
-    <header className="h-14 border-b bg-background flex items-center px-4 gap-4">
+    <header className="h-14 border-b bg-background flex shrink-0 items-center gap-1 px-3 sm:gap-2 sm:px-4">
       <Button
+        ref={sidebarToggleRef}
         variant="ghost"
         size="icon"
-        onClick={onMenuToggle}
-        className="shrink-0"
+        onClick={onSidebarToggle}
+        className="size-11 sm:size-9"
         aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
         aria-expanded={isSidebarOpen}
         aria-controls={SIDEBAR_ID}
@@ -27,11 +36,7 @@ export function Header({ isSidebarOpen, onMenuToggle }: HeaderProps) {
         )}
       </Button>
 
-      <div className="flex-1 flex items-center gap-4">
-        <h1 className="text-lg font-semibold">
-          {import.meta.env.VITE_APP_NAME}
-        </h1>
-      </div>
+      <OrganizationSwitcher />
     </header>
   );
 }

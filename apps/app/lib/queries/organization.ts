@@ -7,6 +7,8 @@
  */
 
 import {
+  type QueryClient,
+  queryOptions,
   skipToken,
   useMutation,
   useQuery,
@@ -15,72 +17,255 @@ import {
 import { useRouter } from "@tanstack/react-router";
 
 import { auth } from "../auth";
-import { revalidateSession } from "./session";
+import { retryUnlessDenied } from "../errors";
+import { forUser } from "../for-user";
+import {
+  getOrganizationLabel,
+  type OrganizationSummary,
+} from "../organization-names";
+import {
+  getCachedSession,
+  revalidateSession,
+  type SessionData,
+  sessionQueryKey,
+  type TenantScope,
+  useSessionQuery,
+} from "./session";
 
+export const organizationsQueryKey = ["organization", "list"] as const;
 export const membersQueryKey = ["organization", "members"] as const;
 
 // Explicit so an upstream default cannot silently truncate this list.
 const MEMBERS_PAGE_SIZE = 100;
 
-const membersKey = (organizationId: string | null) =>
-  [...membersQueryKey, organizationId] as const;
-
-async function listMembers(organizationId: string) {
-  const response = await auth.organization.listMembers({
-    query: { organizationId, limit: MEMBERS_PAGE_SIZE },
+async function listOrganizations(userId: string | undefined) {
+  const response = await auth.organization.list({
+    fetchOptions: { headers: forUser(userId) },
   });
   if (response.error) throw response.error;
   return response.data;
 }
 
 /**
- * Members of the given organization, skipping the request until there is one.
- * Better Auth answers `NO_ACTIVE_ORGANIZATION` rather than an empty list, and a
- * user who has not joined an organization is a normal state, not an error.
+ * Organizations the user belongs to. Keyed by user, because an expired session
+ * leads to the login page without clearing the cache, and the next user to sign
+ * in must not see the previous one's list.
  */
-export function useMembersQuery(organizationId?: string | null) {
-  return useQuery({
-    queryKey: membersKey(organizationId ?? null),
-    queryFn: organizationId ? () => listMembers(organizationId) : skipToken,
+export function organizationsQueryOptions(userId?: string) {
+  return queryOptions({
+    queryKey: [...organizationsQueryKey, userId ?? null] as const,
+    queryFn: userId ? () => listOrganizations(userId) : skipToken,
+    // Same as the session, which another tab can point at an organization that
+    // this list does not have yet.
+    refetchOnWindowFocus: "always",
+    retry: retryUnlessDenied,
   });
 }
 
+export function useOrganizationsQuery(userId?: string) {
+  return useQuery(organizationsQueryOptions(userId));
+}
+
+/** Active organization in running text, as in "Members of …". */
+export function useActiveOrganizationLabel(): string {
+  const { data: session } = useSessionQuery();
+  const { data: organizations } = useOrganizationsQuery(session?.user.id);
+  const active = organizations?.find(
+    ({ id }) => id === session?.session.activeOrganizationId,
+  );
+
+  return organizations && active
+    ? getOrganizationLabel(active, organizations)
+    : "your active organization";
+}
+
+async function listMembers(userId: string, organizationId: string) {
+  const response = await auth.organization.listMembers({
+    query: { organizationId, limit: MEMBERS_PAGE_SIZE },
+    fetchOptions: { headers: forUser(userId) },
+  });
+  if (response.error) throw response.error;
+  return response.data;
+}
+
 /**
- * Creates an organization and makes it the active one. The active organization
- * lives on the session row, so the session cache must be revalidated before any
- * organization-scoped query can see it.
+ * Members of the organization in scope. Requests nothing in the personal account,
+ * which is a normal state, not an error.
  */
-export function useCreateOrganization() {
+export function useMembersQuery({ userId, organizationId }: TenantScope) {
+  return useQuery({
+    queryKey: [...membersQueryKey, { userId, organizationId }] as const,
+    queryFn:
+      userId && organizationId
+        ? () => listMembers(userId, organizationId)
+        : skipToken,
+    staleTime: 0, // The user can lose access at any time
+    retry: retryUnlessDenied,
+  });
+}
+
+// A mutation outlives an account change, and must not empty the next user's
+// session cache then, which would unmount their page. Refetching is harmless.
+function isCurrentUser(queryClient: QueryClient, userId: string | undefined) {
+  return (
+    userId !== undefined && getCachedSession(queryClient)?.user.id === userId
+  );
+}
+
+/**
+ * Makes an organization active, or none (`null`) for the personal account.
+ *
+ * A failure is reported only after refetching the session, which it can have
+ * changed: Better Auth clears the active organization when the user is no longer
+ * a member, and a lost response can hide a switch that worked.
+ *
+ * `userId` is the user on the page, here and in `useCreateOrganization()`. The
+ * cached session can already name the next one while the page still shows this one.
+ */
+export function useSwitchOrganization(userId: string | undefined) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (name: string) => {
-      // Better Auth activates a newly created organization unless asked not to.
-      const created = await auth.organization.create({
-        name,
-        slug: newOrganizationSlug(name),
-      });
-      if (created.error) throw created.error;
-      return created.data;
+    mutationFn: async (target: OrganizationSummary | null) => {
+      const organizationId = target?.id ?? null;
+      try {
+        const { error } = await auth.organization.setActive({
+          organizationId,
+          fetchOptions: { headers: forUser(userId) },
+        });
+        if (error?.code === "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION") {
+          // The refetch below can fail, and must not leave it on offer. Before
+          // that refetch, because writing the list also marks it as fresh.
+          queryClient.setQueryData(
+            organizationsQueryOptions(userId).queryKey,
+            (organizations) =>
+              organizations?.filter(({ id }) => id !== organizationId),
+          );
+        }
+        if (error) throw error;
+      } catch (error) {
+        // Not `revalidateSession()`: if this refetch fails too, the cached
+        // session must stay, or the failure takes the page down.
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+          queryClient.invalidateQueries({ queryKey: organizationsQueryKey }),
+        ]);
+        // A failed or paused refetch leaves the old session, which proves nothing.
+        const state = queryClient.getQueryState<SessionData | null>(
+          sessionQueryKey,
+        );
+        if (
+          state?.status !== "success" ||
+          state.fetchStatus !== "idle" ||
+          !state.data ||
+          state.data.user.id !== userId ||
+          (state.data.session.activeOrganizationId ?? null) !== organizationId
+        ) {
+          throw error;
+        }
+        // The session was just refetched. Emptying it for another refetch could
+        // only undo the recovery.
+        return;
+      }
+      if (isCurrentUser(queryClient, userId)) {
+        await revalidateSession(queryClient, router);
+      }
     },
-    // Returned rather than fired and forgotten, so the mutation stays pending
-    // until the session carries the new organization. Otherwise the form would
-    // finish while the page still reads "no active organization".
-    onSuccess: () => revalidateSession(queryClient, router),
   });
+}
+
+/** Creates an organization, which Better Auth also makes the active one. */
+export function useCreateOrganization(userId: string | undefined) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: (input: CreateOrganizationInput) =>
+      createOrganization(userId, input),
+    // Awaited, or the dialog would close while the page still shows the old
+    // organization.
+    onSuccess: async (created) => {
+      const { queryKey } = organizationsQueryOptions(userId);
+      // A read already on its way may predate the creation, and would undo this.
+      await queryClient.cancelQueries({ queryKey });
+      // Written rather than refetched: a failed refetch would leave the session
+      // naming an organization that the list lacks.
+      queryClient.setQueryData(
+        queryKey,
+        (organizations) =>
+          // Without a loaded list, one entry would pass for all of them.
+          organizations && [
+            ...organizations.filter((other) => other.id !== created.id),
+            created,
+          ],
+      );
+      if (isCurrentUser(queryClient, userId)) {
+        await revalidateSession(queryClient, router);
+      }
+    },
+    // The organization may exist all the same, and even be the active one.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    },
+  });
+}
+
+export interface CreateOrganizationInput {
+  name: string;
+  /** From `generateOrganizationSlug()`. A retry of the same creation reuses it. */
+  slug: string;
+}
+
+/**
+ * A creation that reports a failure can have worked: Better Auth activates the
+ * organization in a separate write, and a response can get lost. So look for the
+ * slug, and activate what is there instead of leaving a retry to duplicate it.
+ *
+ * The lookup bypasses the query, which could join a request sent earlier. If the
+ * activation fails, its error is the one to show: the original can be the limit,
+ * which rules out a retry.
+ */
+async function createOrganization(
+  userId: string | undefined,
+  { name, slug }: CreateOrganizationInput,
+) {
+  const headers = forUser(userId);
+  try {
+    const { data, error } = await auth.organization.create({
+      name,
+      slug,
+      fetchOptions: { headers },
+    });
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    const organizations = await listOrganizations(userId).catch(() => {
+      throw error;
+    });
+    const created = organizations.find((o) => o.slug === slug);
+    if (!created) throw error;
+
+    const activated = await auth.organization.setActive({
+      organizationId: created.id,
+      fetchOptions: { headers },
+    });
+    if (activated.error) throw activated.error;
+    return created;
+  }
 }
 
 /**
  * Better Auth requires a slug and does not derive one. Slugs are unique across
- * every organization, names are not, and the form never asks for a slug – so
- * the readable part is a hint and the random suffix carries uniqueness. Without
- * it the second customer to type "Acme" hits a collision they have no field to
- * resolve, and a name with no ASCII characters produces no slug at all.
+ * every organization, names are not, and the create dialog never asks for a slug
+ * – so the readable part is a hint and the random suffix carries uniqueness.
+ * Without it the second customer to type "Acme" hits a collision they have no
+ * field to resolve, and a name with no ASCII characters produces no slug at all.
  *
- * Slugs are internal today. Add an editable field here if one reaches a URL.
+ * Before showing a slug, in a URL for example, let the user edit it.
  */
-function newOrganizationSlug(name: string): string {
+export function generateOrganizationSlug(name: string): string {
   const readable = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

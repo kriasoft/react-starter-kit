@@ -49,7 +49,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 - **No active organization:** `referenceId = user.id` – user manages their own subscription
 - The plugin authorizes explicit organization references against membership role, but only for its own mutation endpoints
 - `billing.subscription` is application-owned, so it re-checks membership against `member` before reading, and throws `FORBIDDEN` for a non-member. The ID comes from the client, and an active organization can outlive the membership
-- The same lookup returns the role, so the response carries `canManage`; settings shows the plan to every member but the management buttons only to those the plugin would accept
+- The same lookup returns the role, so the response carries `canManage`; settings shows the plan to every member but the management buttons only to those the plugin would accept. The card also says whether the subscription is personal or names the organization
 - The billing query key includes the user ID and the same `organizationId`, so another user or organization selects another cache entry
 
 ## Database Schema
@@ -115,8 +115,9 @@ Stripe webhook verification requires the raw request body. The plugin handles th
 
 The plugin tests its own internals (webhooks, checkout, subscription lifecycle, authorization). App tests cover the seams we own:
 
-- **Router** (`apps/api/routers/billing.test.ts`) – billing scope (personal, member, non-member, and a session with another organization active), `canManage` per role, disabled integration, free plan fallback, plan limits mapping, unknown plan rejection, response shape
-- **Query** (`apps/app/lib/queries/billing.test.ts`) – no cached billing shared between users or organizations, the request sends the ID in its key, no request without a user, lost access replaces the displayed data on tab return and on mount, bulk invalidation
+- **Router** (`apps/api/routers/billing.test.ts`) – billing scope and membership, `canManage` per role, disabled integration, free plan fallback, plan limits mapping, unknown plan rejection, response shape
+- **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
+- **UI** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card across switches: account, plan, permissions, locked actions, lost access
 
 Checkout and webhook flows are not retested at app level – verified via `stripe listen` during development.
 

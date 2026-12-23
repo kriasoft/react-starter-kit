@@ -8,8 +8,12 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CreditCard, type LucideIcon, Users } from "lucide-react";
 
+import { useOrganizationSwitcher } from "#components/organization";
 import { useBillingQuery } from "#lib/queries/billing";
-import { useMembersQuery } from "#lib/queries/organization";
+import {
+  useActiveOrganizationLabel,
+  useMembersQuery,
+} from "#lib/queries/organization";
 import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 import type { FileRoutesByTo } from "#lib/routeTree.gen";
 
@@ -19,44 +23,53 @@ export const Route = createFileRoute("/(app)/")({
 
 function Dashboard() {
   const { data: session } = useSessionQuery();
-  const activeOrgId = session?.session?.activeOrganizationId;
+  const scope = {
+    userId: session?.user.id,
+    organizationId: session?.session.activeOrganizationId,
+  };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="@container p-6 space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">
+        <h1 className="text-2xl font-bold wrap-anywhere">
           Welcome back{session?.user.name ? `, ${session.user.name}` : ""}
-        </h2>
-        <p className="text-muted-foreground">
+        </h1>
+        <p className="wrap-anywhere text-muted-foreground">
           Signed in as {session?.user.email}.
         </p>
       </div>
 
       {/* Each card owns its query so one failing request degrades a single
           card instead of the page. */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <MembersCard activeOrgId={activeOrgId} />
-        <PlanCard
-          scope={{ userId: session?.user.id, organizationId: activeOrgId }}
-        />
+      <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
+        <MembersCard scope={scope} />
+        <PlanCard scope={scope} />
       </div>
     </div>
   );
 }
 
-function MembersCard({ activeOrgId }: { activeOrgId?: string | null }) {
-  const { data: members, error } = useMembersQuery(activeOrgId);
+function MembersCard({ scope }: { scope: TenantScope }) {
+  const { data: members, error } = useMembersQuery(scope);
+  const organizationLabel = useActiveOrganizationLabel();
+  const { organizationsQuery } = useOrganizationSwitcher();
 
   // "—", not "0": no active organization means no scope to count within, which
   // is not the same as an organization with no members.
-  if (!activeOrgId) {
+  if (!scope.organizationId) {
     return (
       <SummaryCard
         to="/members"
         icon={Users}
         title="Members"
         value="—"
-        description="No active organization"
+        description={
+          !organizationsQuery.data
+            ? "No active organization"
+            : organizationsQuery.data.length === 0
+              ? "Create an organization"
+              : "Switch to an organization"
+        }
       />
     );
   }
@@ -70,7 +83,7 @@ function MembersCard({ activeOrgId }: { activeOrgId?: string | null }) {
       // rather than reusing the pending placeholder.
       value={error ? "Unavailable" : (members?.total ?? "—")}
       description={
-        error ? "Could not load members" : "People in your active organization"
+        error ? "Could not load members" : `People in ${organizationLabel}`
       }
     />
   );
@@ -131,7 +144,9 @@ function SummaryCard({
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold capitalize">{value}</div>
-          <CardDescription>{description}</CardDescription>
+          <CardDescription className="wrap-anywhere">
+            {description}
+          </CardDescription>
         </CardContent>
       </Card>
     </Link>

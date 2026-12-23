@@ -75,6 +75,31 @@ async function stripUseClient(files: string[]): Promise<void> {
   }
 }
 
+/**
+ * Registry items import `cn` from the `cn` package, and the CLI installs it. Use our
+ * own, built on tailwind-merge: in `cn` 0.5.2 a later `sr-only`, `truncate` or
+ * `place-content-*` does not override the classes before it.
+ */
+async function replaceCnPackage(files: string[]): Promise<void> {
+  for (const file of files) {
+    const source = await Bun.file(file).text();
+    const rewritten = source.replace(
+      /import \{ cn \} from ["']cn["']/,
+      'import { cn } from "#lib/utils"',
+    );
+
+    if (rewritten !== source) {
+      await Bun.write(file, rewritten);
+    }
+  }
+
+  const { dependencies, devDependencies, optionalDependencies } =
+    await Bun.file(join(packageDir, "package.json")).json();
+  if (dependencies?.cn || devDependencies?.cn || optionalDependencies?.cn) {
+    await execCommand("bun", ["remove", "cn"]);
+  }
+}
+
 /** Rebuild the barrel – the CLI writes component files but never exports them. */
 async function syncBarrelExports(): Promise<void> {
   const names = await installedComponents();
@@ -113,6 +138,7 @@ export async function postprocessComponents(): Promise<void> {
   }
 
   await stripUseClient(files);
+  await replaceCnPackage(files);
   await syncBarrelExports();
   await execCommand("bunx", ["oxfmt", ...files, indexFile]);
 }

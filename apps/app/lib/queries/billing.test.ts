@@ -39,6 +39,7 @@ function setup(
 }
 
 const forbidden = { data: { httpStatus: 403 } };
+const anotherUser = { data: { httpStatus: 409 } };
 
 describe("useBillingQuery", () => {
   it.each(["org-1", null])(
@@ -55,8 +56,10 @@ describe("useBillingQuery", () => {
 
       response.resolve({ canManage: false });
       await waitFor(() => expect(result.current.data?.canManage).toBe(false));
-      // The API takes the user from the session
-      expect(query).toHaveBeenLastCalledWith({ organizationId });
+      expect(query).toHaveBeenLastCalledWith(
+        { organizationId },
+        { context: { userId: "user-2" } },
+      );
     },
   );
 
@@ -81,12 +84,15 @@ describe("useBillingQuery", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
-  it("replaces fresh data when access turns out to be lost, without retrying", async () => {
+  it.each([
+    ["lost access", forbidden],
+    ["another user", anotherUser],
+  ])("reports %s on return to the tab, without retrying", async (_, error) => {
     query.mockResolvedValueOnce({ plan: "pro" });
     const { result } = setup({ userId: "user-1", organizationId: "org-1" });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    query.mockRejectedValue(forbidden);
+    query.mockRejectedValue(error);
     // The user comes back to this browser tab
     act(() => {
       focusManager.setFocused(false);

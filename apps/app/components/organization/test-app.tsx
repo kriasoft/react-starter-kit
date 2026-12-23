@@ -1,0 +1,315 @@
+/** @file Test setup: the whole app over a fake API, which starts afresh for each test. */
+
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, onTestFinished, vi } from "vitest";
+
+import { queryClient as appQueryClient } from "#lib/query";
+import { routeTree } from "#lib/routeTree.gen";
+
+// Hoisted, because the auth client captures `fetch` when it is imported
+const fetchMock = vi.hoisted(() => {
+  const mock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", mock);
+  return mock;
+});
+
+// Vitest does not allow `export const` on a hoisted variable
+export { fetchMock };
+
+// Needs a real browser
+vi.mock(import("#components/devtools"), () => ({ Devtools: () => null }));
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  /** Someone else in it, so that each organization has its own roster. */
+  colleague?: string;
+  plan?: string;
+}
+
+export const acme: Organization = {
+  id: "org_8f3k2m9xq4tz7a1c",
+  name: "Acme Inc",
+  slug: "acme",
+  role: "owner",
+  colleague: "Priya Shah",
+  plan: "starter",
+};
+export const northwind: Organization = {
+  id: "org_n4b6v8x1z3l5k7j9",
+  name: "Northwind Labs",
+  slug: "northwind",
+  role: "member",
+  colleague: "Dana Ortiz",
+  plan: "pro",
+};
+export const alex = {
+  id: "usr_1",
+  name: "Alex Kim",
+  email: "alex@example.com",
+};
+export const sam = { id: "usr_2", name: "Sam Lee", email: "sam@example.com" };
+
+/** What the API keeps, with Better Auth's rules for the active organization. */
+export const server = {
+  user: alex as typeof alex | null,
+  activeId: null as string | null,
+  organizations: [] as Organization[],
+  /** Where a creation breaks off, after the writes that come before it */
+  createFailsAt: undefined as "activation" | "response" | undefined,
+  /** Answers instead of the server, by path; `undefined` falls through. */
+  override: undefined as
+    | ((path: string) => Response | undefined | Promise<Response | undefined>)
+    | undefined,
+};
+
+export const failure = (
+  status: number,
+  code?: string,
+  message = "Server error",
+) => Response.json({ code, message }, { status });
+
+async function respond(
+  url: URL,
+  headers: Headers,
+  body: unknown,
+): Promise<Response> {
+  const path = url.pathname.replace("/api/auth", "");
+  // Like the API. Before anything else, because the request has its cookie as
+  // soon as it is sent.
+  const expectedUser = headers.get("X-User-Id");
+  if (server.user && expectedUser !== null && expectedUser !== server.user.id) {
+    const message = "Another account is now signed in";
+    const data = { code: "CONFLICT", httpStatus: 409 };
+    return path.startsWith("/api/trpc")
+      ? Response.json([{ error: { code: -32009, message, data } }], {
+          status: 409,
+        })
+      : failure(409, undefined, message);
+  }
+  const overridden = await server.override?.(path);
+  if (overridden) return overridden;
+
+  switch (path) {
+    case "/get-session":
+      return Response.json(
+        server.user
+          ? {
+              user: server.user,
+              session: { id: "ses_1", activeOrganizationId: server.activeId },
+            }
+          : null,
+      );
+    case "/organization/list":
+      return Response.json(server.organizations);
+    case "/organization/set-active": {
+      const { organizationId } = body as { organizationId: string | null };
+      const found = server.organizations.find((o) => o.id === organizationId);
+      // Like Better Auth: cleared first, refused second
+      server.activeId = found?.id ?? null;
+      return organizationId && !found
+        ? failure(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION")
+        : Response.json(found ?? null);
+    }
+    case "/organization/create": {
+      if (server.organizations.length >= 5) {
+        return failure(
+          403,
+          "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS",
+        );
+      }
+      const { name, slug } = body as { name: string; slug: string };
+      if (server.organizations.some((o) => o.slug === slug)) {
+        return failure(400, "ORGANIZATION_ALREADY_EXISTS", "Already exists");
+      }
+      const id = `org_${server.organizations.length}`;
+      const created = { id, name, slug, role: "owner" };
+      server.organizations = [...server.organizations, created];
+      if (server.createFailsAt === "activation") return failure(500);
+      server.activeId = id;
+      if (server.createFailsAt === "response") {
+        throw new TypeError("Failed to fetch");
+      }
+      return Response.json(created);
+    }
+    case "/organization/list-members": {
+      const id = url.searchParams.get("organizationId");
+      const found = server.organizations.find((o) => o.id === id);
+      if (!found) {
+        return failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION", "No");
+      }
+      const members = [
+        { id: "mem_1", role: found.role, user: server.user },
+        ...(found.colleague
+          ? [
+              {
+                id: "mem_2",
+                role: "member",
+                user: { name: found.colleague, email: "colleague@example.com" },
+              },
+            ]
+          : []),
+      ];
+      return Response.json({ members, total: members.length });
+    }
+    case "/api/trpc/billing.subscription": {
+      const input = JSON.parse(url.searchParams.get("input") ?? "{}");
+      const { organizationId } = input[0];
+      const found = server.organizations.find((o) => o.id === organizationId);
+      if (organizationId !== null && !found) {
+        const data = { code: "FORBIDDEN", httpStatus: 403 };
+        return Response.json(
+          [{ error: { code: -32003, message: "No", data } }],
+          {
+            status: 403,
+          },
+        );
+      }
+      const data = {
+        enabled: true,
+        canManage: !found || found.role === "owner",
+        plan: found?.plan ?? "free",
+        status: found?.plan ? "active" : null,
+        periodEnd: null,
+        cancelAtPeriodEnd: false,
+        limits: { members: 1 },
+      };
+      return Response.json([{ result: { data } }]);
+    }
+  }
+  throw new Error(`Unexpected request: ${url}`);
+}
+
+const consoleError = console.error;
+
+beforeEach(() => {
+  Object.assign(server, {
+    user: alex,
+    activeId: acme.id,
+    organizations: [northwind, acme],
+    createFailsAt: undefined,
+    override: undefined,
+  });
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(
+      input instanceof Request ? input.url : input,
+      window.location.origin,
+    );
+    return respond(
+      url,
+      new Headers(init?.headers),
+      init?.body ? JSON.parse(String(init.body)) : undefined,
+    );
+  });
+  // Many tests make a mutation fail. Anything else logged is worth seeing.
+  vi.spyOn(console, "error").mockImplementation((...args) => {
+    if (args[0] !== "Mutation failed:") consoleError(...args);
+  });
+});
+
+export async function renderApp(path = "/members") {
+  const defaults = appQueryClient.getDefaultOptions();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      ...defaults,
+      // Without the backoff
+      queries: { ...defaults.queries, retryDelay: 0 },
+    },
+  });
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("heading", { level: 1 });
+  return { queryClient, router, user: userEvent.setup() };
+}
+
+export const findTrigger = (current: string) =>
+  screen.findByRole("button", {
+    name: `Switch organization, current: ${current}`,
+  });
+
+export const expectAnnouncement = (text: string) =>
+  waitFor(() =>
+    expect(
+      screen.getAllByRole("status").map((element) => element.textContent),
+    ).toContain(text),
+  );
+
+export function goOffline() {
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  server.override = () => {
+    throw new TypeError("Failed to fetch");
+  };
+}
+
+export function goOnline() {
+  server.override = undefined;
+  act(() => onlineManager.setOnline(true));
+}
+
+/** Everything the switcher's live region says from now on. */
+export function recordAnnouncements() {
+  const texts: string[] = [];
+  const observer = new MutationObserver(() => {
+    const region = document.querySelector("header output");
+    if (region?.textContent) texts.push(region.textContent);
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+  onTestFinished(() => observer.disconnect());
+  return () => texts;
+}
+
+/** Holds back requests to a path until the returned function is called. */
+export function hold(path: string) {
+  const gate = Promise.withResolvers<undefined>();
+  server.override = (requested) =>
+    requested === path ? gate.promise : undefined;
+  return () => gate.resolve(undefined);
+}
+
+export async function pick(
+  user: ReturnType<typeof userEvent.setup>,
+  current: string,
+  item: string,
+) {
+  await user.click(await findTrigger(current));
+  await user.click(await screen.findByRole("menuitemradio", { name: item }));
+}
+
+/** As when the user comes back to this browser tab. */
+export function returnToTab() {
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+}
+
+/** Gives late answers time to arrive, before checking that they changed nothing. */
+export const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));

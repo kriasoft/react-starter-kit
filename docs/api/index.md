@@ -108,25 +108,6 @@ export const trpcClient = createTRPCClient({
 });
 ```
 
-Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components:
+Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components.
 
-```ts
-// apps/app/lib/queries/billing.ts
-export function billingQueryOptions(scope: TenantScope) {
-  const { userId } = scope;
-  const organizationId = scope.organizationId ?? null;
-
-  return queryOptions({
-    queryKey: [...billingQueryKey, { userId, organizationId }] as const,
-    queryFn: userId
-      ? () => trpcClient.billing.subscription.query({ organizationId })
-      : skipToken,
-    // The user can lose access at any time, so ask again on every mount and each
-    // time the tab becomes visible.
-    staleTime: 0,
-    retry: retryUnlessDenied,
-  });
-}
-```
-
-See [State & Data Fetching](/frontend/state) for the component side.
+See [Query Modules](/frontend/state#query-modules) for an example, and the rest of that page for the component side.

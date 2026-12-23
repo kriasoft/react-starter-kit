@@ -12,9 +12,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { retryUnlessDenied } from "#lib/errors";
-
 import { auth, type Session, type User } from "../auth";
+import { retryUnlessDenied } from "../errors";
 
 export interface SessionData {
   user: User;
@@ -22,9 +21,10 @@ export interface SessionData {
 }
 
 /**
- * What a tenant read depends on. The API takes the user from the session, so the
- * user ID only separates cache entries: an expired session, or another tab
- * signing in as someone else, changes the user without clearing the cache.
+ * What a tenant read depends on. The user ID separates cache entries, because an
+ * expired session, or another tab signing in as someone else, changes the user
+ * without clearing the cache. Requests send it too, as the user they expect: see
+ * `forUser()`. The API still takes the actual user from the session.
  */
 export interface TenantScope {
   userId?: string;
@@ -34,8 +34,7 @@ export interface TenantScope {
 
 export const sessionQueryKey = ["auth", "session"] as const;
 
-// Returns null when unauthenticated (not an error condition). Overrides
-// staleTime and retry policy; everything else follows the shared QueryClient.
+// Returns null when unauthenticated (not an error condition).
 export function sessionQueryOptions() {
   return queryOptions<SessionData | null>({
     queryKey: sessionQueryKey,
@@ -48,6 +47,11 @@ export function sessionQueryOptions() {
     },
     // Shorter freshness than global 2min – auth state should stay current
     staleTime: 30_000,
+    // "always", not the default `true`, which honours staleTime: another tab can
+    // switch the organization or sign out, however fresh this copy is. Despite the
+    // name, TanStack Query refetches when the tab becomes visible again, not when
+    // a window that was visible all along gets the focus.
+    refetchOnWindowFocus: "always",
     retry: retryUnlessDenied,
   });
 }
@@ -100,14 +104,16 @@ export function useSignOut() {
 }
 
 /**
- * Clears the session cache and re-runs the router guards after an auth change.
- * `removeQueries`, not `invalidateQueries`, so `beforeLoad` sees `undefined`
- * and fetches rather than reusing the old session.
+ * Empties the session cache and re-runs the router guards after an auth change.
+ * Not `invalidateQueries`, so `beforeLoad` sees `undefined` and fetches rather
+ * than reusing the old session. Not `removeQueries` either: it does not notify
+ * mounted components, which would go on showing the old session.
  */
 export async function revalidateSession(
   queryClient: QueryClient,
   router: { invalidate: () => Promise<void> },
 ) {
-  queryClient.removeQueries({ queryKey: sessionQueryKey });
+  // Not awaited: `beforeLoad` joins the request this starts, and handles it.
+  void queryClient.resetQueries({ queryKey: sessionQueryKey });
   await router.invalidate();
 }

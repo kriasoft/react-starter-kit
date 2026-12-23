@@ -7,18 +7,21 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2 } from "lucide-react";
-import { useId, useState } from "react";
 
+import { useOrganizationSwitcher } from "#components/organization";
+import { getErrorStatus } from "#lib/errors";
 import {
-  useCreateOrganization,
+  useActiveOrganizationLabel,
   useMembersQuery,
 } from "#lib/queries/organization";
-import { useSessionQuery } from "#lib/queries/session";
+import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(app)/members")({
   component: Members,
@@ -26,28 +29,31 @@ export const Route = createFileRoute("/(app)/members")({
 
 function Members() {
   const { data: session } = useSessionQuery();
-  const activeOrgId = session?.session?.activeOrganizationId;
+  const organizationId = session?.session?.activeOrganizationId;
+  const organizationLabel = useActiveOrganizationLabel();
 
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Members</h2>
-        <p className="text-muted-foreground">
-          People with access to your active organization.
-        </p>
+        <h1 className="text-2xl font-bold">Members</h1>
+        {organizationId && (
+          <p className="wrap-anywhere text-muted-foreground">
+            People with access to {organizationLabel}.
+          </p>
+        )}
       </div>
 
-      {activeOrgId ? (
-        <MemberList organizationId={activeOrgId} />
+      {organizationId ? (
+        <MemberList scope={{ userId: session?.user.id, organizationId }} />
       ) : (
-        <CreateOrganizationCard />
+        <PersonalAccount />
       )}
     </div>
   );
 }
 
-function MemberList({ organizationId }: { organizationId: string }) {
-  const { data, isPending, error } = useMembersQuery(organizationId);
+function MemberList({ scope }: { scope: TenantScope }) {
+  const { data, isPending, error } = useMembersQuery(scope);
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Loading members...</p>;
@@ -55,8 +61,10 @@ function MemberList({ organizationId }: { organizationId: string }) {
 
   if (error) {
     return (
-      <p className="text-sm text-destructive">
-        Could not load members: {error.message}
+      <p role="alert" className="text-sm text-destructive">
+        {getErrorStatus(error) === 403
+          ? "You don’t have access to this organization. Switch to another account in the header."
+          : `Could not load members: ${error.message}`}
       </p>
     );
   }
@@ -72,20 +80,23 @@ function MemberList({ organizationId }: { organizationId: string }) {
       <CardContent>
         <ul className="divide-y">
           {data.members.map(({ id, role, user }) => {
-            const displayName = user.name || user.email;
+            const name = user.name?.trim();
+            const displayName = name || user.email;
 
             return (
               <li key={id} className="flex items-center gap-4 py-3">
-                <Avatar>
+                <Avatar aria-hidden>
                   <AvatarFallback>
-                    {displayName[0]?.toUpperCase()}
+                    {Array.from(displayName)[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{displayName}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {user.email}
-                  </p>
+                  {name && (
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  )}
                 </div>
                 <span className="text-xs capitalize text-muted-foreground">
                   {role}
@@ -100,66 +111,68 @@ function MemberList({ organizationId }: { organizationId: string }) {
 }
 
 /**
- * Sign-up does not create an organization, so this is the entry point into the
- * multi-tenant layer. Inviting others needs `sendInvitationEmail` wired up on
- * the organization plugin – see the Organizations & Roles guide.
+ * Sign-up does not create an organization, so for a new user this is the entry
+ * point into the multi-tenant layer. Inviting others needs `sendInvitationEmail`
+ * wired up on the organization plugin – see the Organizations & Roles guide.
  */
-function CreateOrganizationCard() {
-  const [name, setName] = useState("");
-  const nameId = useId();
-  const errorId = useId();
-  const createOrganization = useCreateOrganization();
-  const error = createOrganization.error;
+function PersonalAccount() {
+  const {
+    organizationsQuery,
+    organizations,
+    isSwitching,
+    isMenuOpen,
+    openMenu,
+    openCreateDialog,
+  } = useOrganizationSwitcher();
+
+  // Which of the two states applies is unknown without the list. The header
+  // offers the retry.
+  if (organizationsQuery.isPending) {
+    return <p className="text-sm text-muted-foreground">Loading...</p>;
+  }
+  if (!organizationsQuery.data) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        You’re in your personal account.
+      </p>
+    );
+  }
+
+  const hasNoOrganizations = organizations.length === 0;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Building2 className="h-5 w-5" />
-          <CardTitle>No active organization</CardTitle>
-        </div>
-        <CardDescription>
-          Create one to group members and scope tenant data.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="flex flex-col gap-3 sm:max-w-sm"
-          onSubmit={(event) => {
-            event.preventDefault();
-            createOrganization.mutate(name.trim());
-          }}
+    <Empty className="rounded-xl border border-solid bg-card shadow-sm">
+      <EmptyHeader>
+        <EmptyTitle>
+          <h2>
+            {hasNoOrganizations
+              ? "No organization yet"
+              : "You’re in your personal account"}
+          </h2>
+        </EmptyTitle>
+        <EmptyDescription>
+          {hasNoOrganizations
+            ? "Create an organization to work with other people."
+            : "Switch to an organization to see its members."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button
+          size="lg"
+          className="max-sm:h-11"
+          disabled={isSwitching}
+          aria-haspopup={hasNoOrganizations ? "dialog" : "menu"}
+          aria-expanded={hasNoOrganizations ? undefined : isMenuOpen}
+          onClick={({ currentTarget }) =>
+            hasNoOrganizations
+              ? openCreateDialog(currentTarget)
+              : openMenu(currentTarget)
+          }
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={nameId}>Organization name</Label>
-            <Input
-              id={nameId}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Acme Inc"
-              required
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? errorId : undefined}
-            />
-          </div>
-          {/* The failure arrives after submit, so it needs announcing. */}
-          {error && (
-            <p id={errorId} role="alert" className="text-sm text-destructive">
-              {error.message}
-            </p>
-          )}
-          <Button
-            type="submit"
-            className="self-start"
-            disabled={createOrganization.isPending || name.trim() === ""}
-          >
-            {createOrganization.isPending
-              ? "Creating..."
-              : "Create organization"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+          {hasNoOrganizations ? "Create organization" : "Switch organization"}
+        </Button>
+      </EmptyContent>
+    </Empty>
   );
 }
 

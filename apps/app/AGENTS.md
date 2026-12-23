@@ -13,15 +13,23 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Auth guard in `beforeLoad`, not in components. Uses cache-first (`getCachedSession()`), then `fetchQuery()`.
 - `SessionGate` in `(app)/route.tsx` holds the outlet until the session query resolves, because `revalidateSession()` empties the cache while the app stays mounted. Pages below it read the session directly and never handle its pending or error state.
 - Validity is `isValidSession()` in `lib/queries/session.ts` – both `user` and `session` must be present. `beforeLoad`, `SessionGate`, and the login/signup guards all go through it.
-- After login: call `revalidateSession(queryClient, router)` – removes cache + invalidates router so `beforeLoad` fetches fresh data, then navigate.
+- A background refetch, which starts each time the tab becomes visible again, must not take the page down: `SessionGate` throws only without a valid cached session or on a 401.
+- After login: call `revalidateSession(queryClient, router)` – empties the cache + invalidates router so `beforeLoad` fetches fresh data, then navigate.
 - Safe redirects: use `getSafeRedirectUrl()` for `returnTo` search params (prevents open redirects).
 - `useSignOut()` ends the server session, then writes `null` to the cache and redirects to `/login`. Both happen in `onSuccess` – a failed sign-out must not look like a successful one.
+
+## Organizations
+
+- "Personal" means the session has no active organization. Show it only when a loaded session says so, never as a fallback for a missing session or an unknown organization.
+- Name an organization through `lib/organization-names.ts`, or `useActiveOrganizationLabel()` from `lib/queries/organization.ts` for the active one, which tells apart equal names. Never render `organization.name` alone.
+- The switch, its failure notice and the create dialog live in `components/organization/`, mounted by the layout, because pages unmount when `revalidateSession()` empties the session cache. Pages open them with `useOrganizationSwitcher()` and pass the button that focus should return to. Disable actions that belong to the active organization while its `isSwitching` is true.
 
 ## tRPC Client
 
 - `credentials: "include"` for cookie-based auth, batched via `httpBatchLink`.
 - API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the site worker in production.
 - `lib/trpc.ts` exports only `trpcClient`. Query modules in `lib/queries/` wrap it in `queryOptions()` factories so each concern has one cache-key definition.
+- Every call that reads or changes a user's data, except signing out and reading the session, names the user on the page, not the one in `getCachedSession()`: `{ context: { userId } }` for tRPC, `fetchOptions: { headers: forUser(userId) }` for Better Auth. Another tab can sign in as someone else, and the API then refuses the request instead of answering with their data.
 - Not every server call is tRPC. Auth, organization, and Stripe mutations go through the Better Auth client – wrapping them would duplicate a boundary the plugin already enforces. Reads that join plugin state with application data (`billing.subscription`) stay tRPC.
 
 ## Components

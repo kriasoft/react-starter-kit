@@ -18,6 +18,7 @@ import {
   errorHandler,
   logError,
   notFoundHandler,
+  refuseAnotherUser,
   requestIdGenerator,
 } from "./middleware.js";
 import { router } from "./trpc.js";
@@ -56,7 +57,7 @@ routes.get("/api/health", (c) => {
 });
 
 // Authentication routes
-routes.on(["GET", "POST"], "/api/auth/*", (c) =>
+routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, (c) =>
   c.get("auth").handler(c.req.raw),
 );
 
