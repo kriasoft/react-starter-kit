@@ -38,7 +38,8 @@ const APP_PATHS = [
 
 const app = new Hono<{ Bindings: Env }>();
 
-// API proxy
+// API proxy. Keep it a `fetch()` to the default entrypoint: Cloudflare ignores
+// the API's `placement` for RPC methods and named entrypoints.
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
 // Match each exact path and its slash-delimited children. A bare `/${path}*`
