@@ -137,6 +137,44 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
+  // It joins members and invitations, and fails if either relation is missing
+  // or renamed in the Drizzle schema.
+  it("loads an organization through database joins", async () => {
+    const auth = createAuth(db, env);
+    let cookie = "";
+    const request = async (path: string, body?: object) => {
+      const response = await auth.handler(
+        new Request(`${env.APP_ORIGIN}/api/auth${path}`, {
+          method: body ? "POST" : "GET",
+          headers: {
+            "content-type": "application/json",
+            origin: env.APP_ORIGIN,
+            cookie,
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(response.status).toBe(200);
+      cookie ||= response.headers.getSetCookie()[0].split(";")[0];
+      return response.json();
+    };
+
+    await request("/sign-up/email", {
+      email: "owner@example.com",
+      password: "test-password",
+      name: "Owner",
+    });
+    await request("/organization/create", { name: "Acme", slug: "acme" });
+
+    await expect(
+      request("/organization/get-full-organization"),
+    ).resolves.toMatchObject({
+      slug: "acme",
+      members: [{ role: "owner", user: { email: "owner@example.com" } }],
+      invitations: [],
+    });
+  });
+
   // Rate limit counters outlive a test, so every run needs new addresses.
   let lastHost = 0;
   const newClientIp = () => `192.0.2.${++lastHost}`;

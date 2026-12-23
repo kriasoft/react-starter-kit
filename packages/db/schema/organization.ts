@@ -4,6 +4,7 @@ import { relations } from "drizzle-orm";
 import { index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 import { newAuthId } from "./id";
+import { invitation } from "./invitation";
 import { user } from "./user";
 
 /**
@@ -79,6 +80,7 @@ export type NewMember = typeof member.$inferInsert;
 
 export const organizationRelations = relations(organization, ({ many }) => ({
   members: many(member),
+  invitations: many(invitation),
 }));
 
 export const memberRelations = relations(member, ({ one }) => ({

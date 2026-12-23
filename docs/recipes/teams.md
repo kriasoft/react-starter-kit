@@ -4,12 +4,29 @@ Teams let you create subgroups within organizations. This recipe enables Better 
 
 ## 1. Add the schema
 
+Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_PREFIX` in `packages/db/schema/id.ts`:
+
+```typescript
+const AUTH_PREFIX = {
+  // ...existing prefixes
+  team: "tea", // [!code ++]
+  teamMember: "tmb", // [!code ++]
+} as const;
+```
+
 Create `packages/db/schema/team.ts`:
 
 ```typescript
 import { relations } from "drizzle-orm";
-import { index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
-import { newId } from "./id";
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+import { newAuthId } from "./id";
 import { organization } from "./organization";
 import { user } from "./user";
 
@@ -18,8 +35,9 @@ export const team = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => newId("tea")),
+      .$defaultFn(() => newAuthId("team")),
     name: text().notNull(),
+    memberCount: integer().default(0).notNull(), // Maintained by Better Auth
     organizationId: text()
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
@@ -39,13 +57,14 @@ export const teamMember = pgTable(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => newId("tmb")),
+      .$defaultFn(() => newAuthId("teamMember")),
     teamId: text()
       .notNull()
       .references(() => team.id, { onDelete: "cascade" }),
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    membershipKey: text().unique(), // Maintained by Better Auth
     createdAt: timestamp({ withTimezone: true, mode: "date" })
       .defaultNow()
       .notNull(),
@@ -66,7 +85,7 @@ export const teamRelations = relations(team, ({ one, many }) => ({
     fields: [team.organizationId],
     references: [organization.id],
   }),
-  members: many(teamMember),
+  teamMembers: many(teamMember),
 }));
 
 export const teamMemberRelations = relations(teamMember, ({ one }) => ({
@@ -81,7 +100,19 @@ export const teamMemberRelations = relations(teamMember, ({ one }) => ({
 }));
 ```
 
-Export it from `packages/db/schema/index.ts`:
+Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](/auth/#database-joins). Add the other side in `packages/db/schema/organization.ts`:
+
+```typescript
+import { team } from "./team"; // [!code ++]
+
+export const organizationRelations = relations(organization, ({ many }) => ({
+  members: many(member),
+  invitations: many(invitation),
+  teams: many(team), // [!code ++]
+}));
+```
+
+Export the new file from `packages/db/schema/index.ts`:
 
 ```typescript
 export * from "./team"; // [!code ++]
@@ -120,16 +151,6 @@ It has no foreign key, because Better Auth stores several comma-separated IDs wh
 
 ## 3. Enable the teams plugin
 
-Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_PREFIX` in `packages/db/schema/id.ts`:
-
-```typescript
-const AUTH_PREFIX = {
-  // ...existing prefixes
-  team: "tea", // [!code ++]
-  teamMember: "tmb", // [!code ++]
-} as const;
-```
-
 In `apps/api/lib/auth.ts`, add the new tables to the Drizzle adapter schema and enable teams in the organization plugin:
 
 ```typescript
@@ -146,11 +167,10 @@ database: drizzleAdapter(db, {
 
 plugins: [
   organization({
-    allowUserToCreateOrganization: true,
-    organizationLimit: 5,
-    creatorRole: "owner",
+    // ...existing options
     teams: { enabled: true }, // [!code ++]
   }),
+  // ...other plugins
 ],
 ```
 

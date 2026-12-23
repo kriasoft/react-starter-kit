@@ -95,6 +95,10 @@ advanced: {
 
 This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to identify what kind of record an ID refers to.
 
+### Database Joins
+
+`advanced.database.joins` is on, so Better Auth loads related rows in one query, such as a session with its user. It finds them through the [Drizzle relations](https://www.better-auth.com/docs/adapters/drizzle#joins) in `packages/db/schema/`. When you add a plugin with its own tables, define relations on both sides and name each `many` relation after its model plus `s`, such as `teamMembers`. A missing relation fails the request.
+
 ### Rate Limiting
 
 Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
