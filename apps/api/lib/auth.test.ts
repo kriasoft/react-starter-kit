@@ -191,6 +191,7 @@ describe("createAuth", () => {
 
     const logs = lines.join("\n");
     expect(response.status).toBe(500);
+    expect(logs).toContain("Failed query: select");
     expect(logs).toContain(`relation "${table}" does not exist`);
     expect(logs).toContain("42P01");
     expect(logs).not.toContain(token);
