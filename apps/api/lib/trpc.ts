@@ -10,7 +10,7 @@ const t = initTRPC.context<TRPCContext>().create({
   errorFormatter({ shape, error }) {
     return {
       ...shape,
-      // tRPC gives any unexpected exception this code and keeps its message,
+      // tRPC gives unexpected exceptions this code and keeps their messages,
       // which can hold SQL and its parameters.
       message:
         error.code === "INTERNAL_SERVER_ERROR"
@@ -18,7 +18,7 @@ const t = initTRPC.context<TRPCContext>().create({
           : shape.message,
       data: {
         ...shape.data,
-        // The code of failed input validation. Other Zod errors can describe
+        // Failed input validation has this code. Other Zod errors can describe
         // internal data.
         zodError:
           error.code === "BAD_REQUEST" && error.cause instanceof ZodError
