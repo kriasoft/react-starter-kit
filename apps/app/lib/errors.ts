@@ -1,22 +1,28 @@
-// HTTP status of an error, or of the nearest cause that has one.
-// `seen` guards against circular causes.
-export function getErrorStatus(
-  error: unknown,
-  seen = new WeakSet<object>(),
-): number | undefined {
-  if (!error || typeof error !== "object") return undefined;
-  if (seen.has(error)) return undefined;
-  seen.add(error);
+// HTTP status of an error, or of the nearest cause that has one
+export function getErrorStatus(error: unknown): number | undefined {
+  // Causes can be circular
+  const seen = new Set<unknown>();
+  let current = error;
 
-  const err = error as Record<string, unknown>;
-  // Better Auth
-  if (typeof err.status === "number") return err.status;
-  const response = err.response as { status?: unknown } | undefined;
-  if (typeof response?.status === "number") return response.status;
-  // tRPC
-  const data = err.data as { httpStatus?: unknown } | undefined;
-  if (typeof data?.httpStatus === "number") return data.httpStatus;
-  if (err.cause) return getErrorStatus(err.cause, seen);
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+
+    const err = current as Record<string, unknown>;
+    // Better Auth
+    if (typeof err.status === "number") return err.status;
+    const response = err.response as { status?: unknown } | undefined;
+    if (typeof response?.status === "number") return response.status;
+    // tRPC
+    const data = err.data as { httpStatus?: unknown } | undefined;
+    if (typeof data?.httpStatus === "number") return data.httpStatus;
+    // tRPC, when the response is not a tRPC error. Read after `data`, because
+    // a batch with mixed results has the status 207.
+    const meta = err.meta as { response?: { status?: unknown } } | undefined;
+    if (typeof meta?.response?.status === "number") return meta.response.status;
+
+    current = err.cause;
+  }
+
   return undefined;
 }
 

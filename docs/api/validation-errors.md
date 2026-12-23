@@ -102,7 +102,7 @@ The utilities in `apps/app/lib/errors.ts` work with errors from both tRPC and Be
 
 ### `getErrorStatus(error)`
 
-Returns the HTTP status of the error, or of the nearest `cause` that has one. Returns `undefined` when there is none, as when the network fails:
+Returns the HTTP status of the error, or of the nearest `cause` that has one. Returns `undefined` when the error carries no status, as when the network fails or tRPC cannot parse the response as JSON:
 
 ```ts
 import { getErrorStatus } from "#lib/errors";

@@ -41,6 +41,30 @@ describe("getErrorStatus", () => {
     expect(getErrorStatus(error)).toBe(400);
   });
 
+  it("extracts meta.response.status when the response is not a tRPC error", () => {
+    const error = TRPCClientError.from(
+      new Error("Unable to transform response from server"),
+      { meta: { response: { status: 500 } } },
+    );
+
+    expect(getErrorStatus(error)).toBe(500);
+  });
+
+  it("prefers the procedure's status over the batch status", () => {
+    const error = TRPCClientError.from(
+      {
+        error: {
+          code: -32001,
+          message: "Unauthorized",
+          data: { code: "UNAUTHORIZED", httpStatus: 401 },
+        },
+      },
+      { meta: { response: { status: 207 } } },
+    );
+
+    expect(getErrorStatus(error)).toBe(401);
+  });
+
   it("follows error cause chain", () => {
     const nested = { status: 401 };
     const wrapper = { cause: nested };
