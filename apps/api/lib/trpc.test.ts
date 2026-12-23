@@ -14,7 +14,11 @@ const testRouter = router({
     .output(z.object({ SECRET: z.string() }))
     .query(() => ({}) as { SECRET: string }),
   forbidden: publicProcedure.query(() => {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Not a member" });
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Not a member",
+      cause: z.object({ SECRET: z.string() }).safeParse({}).error,
+    });
   }),
   invalidInput: publicProcedure
     .input(z.object({ title: z.string() }))
@@ -50,10 +54,11 @@ describe("error responses", () => {
     },
   );
 
-  it("keep the message of other errors, without the stack", async () => {
+  it("keep only the message of other errors", async () => {
     const error = await errorFrom("forbidden");
 
     expect(error.message).toBe("Not a member");
+    expect(error.data.zodError).toBeNull();
     expect(error.data).not.toHaveProperty("stack");
   });
 

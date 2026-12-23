@@ -21,9 +21,11 @@ create: protectedProcedure
 
 When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error attached (see [Error Responses](#error-responses) below).
 
+Keep database and API calls out of input schemas, such as in an async `.refine()`. If one throws there, tRPC treats it as invalid input and sends its message to the client. Make the call in the procedure body instead.
+
 ## Error Responses
 
-The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response: a [flattened Zod error](https://zod.dev/api?id=flattenerror) when input validation fails, otherwise `null`. Stack traces are never sent.
+The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response: a [flattened Zod error](https://zod.dev/api?id=flattenerror) for a `BAD_REQUEST` caused by one, as when input validation fails, otherwise `null`. Stack traces are never sent.
 
 An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives any unexpected exception this code and keeps its message, which can contain SQL and its parameters. The server log keeps the original error with its [request ID](./context.md#request-id).
 
