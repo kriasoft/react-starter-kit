@@ -23,17 +23,23 @@ When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error att
 
 ## Error Formatter
 
-The tRPC initialization in `apps/api/lib/trpc.ts` includes a custom error formatter that attaches Zod validation details to the response:
+The tRPC initialization in `apps/api/lib/trpc.ts` includes a custom error formatter that attaches Zod validation details to the response and hides the details of internal errors:
 
 ```ts
 const t = initTRPC.context<TRPCContext>().create({
+  isDev: false, // No stack traces in responses
   errorFormatter({ shape, error }) {
+    // Any unexpected exception, whose message can hold SQL and its parameters.
+    const internal = error.code === "INTERNAL_SERVER_ERROR";
     return {
       ...shape,
+      message: internal ? "Internal Server Error" : shape.message,
       data: {
         ...shape.data,
         zodError:
-          error.cause instanceof ZodError ? flattenError(error.cause) : null,
+          !internal && error.cause instanceof ZodError
+            ? flattenError(error.cause)
+            : null,
       },
     };
   },
@@ -41,6 +47,8 @@ const t = initTRPC.context<TRPCContext>().create({
 ```
 
 This means every error response includes a `zodError` field – either a [flattened Zod error](https://zod.dev/api?id=flattenerror) object or `null`. Clients can use this for field-level error display.
+
+An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives any unexpected exception this code and keeps its message, which can contain SQL and its parameters. The original error is in the server logs. To show the user a message, throw a `TRPCError` with another code.
 
 Example error response for a failed validation:
 

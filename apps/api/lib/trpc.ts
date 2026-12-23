@@ -4,13 +4,21 @@ import { flattenError, ZodError } from "zod";
 import type { TRPCContext } from "./context.js";
 
 const t = initTRPC.context<TRPCContext>().create({
+  // Keeps stack traces out of responses. Explicit because the default depends on
+  // NODE_ENV, which Workers don't set.
+  isDev: false,
   errorFormatter({ shape, error }) {
+    // Any unexpected exception, whose message can hold SQL and its parameters.
+    const internal = error.code === "INTERNAL_SERVER_ERROR";
     return {
       ...shape,
+      message: internal ? "Internal Server Error" : shape.message,
       data: {
         ...shape.data,
         zodError:
-          error.cause instanceof ZodError ? flattenError(error.cause) : null,
+          !internal && error.cause instanceof ZodError
+            ? flattenError(error.cause)
+            : null,
       },
     };
   },

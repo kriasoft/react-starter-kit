@@ -1,0 +1,64 @@
+import { TRPCError } from "@trpc/server";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import type { TRPCContext } from "./context";
+import { publicProcedure, router } from "./trpc";
+
+const testRouter = router({
+  crash: publicProcedure.query(() => {
+    throw new Error("Failed query: select SECRET");
+  }),
+  invalidOutput: publicProcedure
+    .output(z.object({ SECRET: z.string() }))
+    .query(() => ({}) as { SECRET: string }),
+  forbidden: publicProcedure.query(() => {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Not a member" });
+  }),
+  validated: publicProcedure
+    .input(z.object({ title: z.string() }))
+    .query(() => "ok"),
+});
+
+async function requestError(procedure: keyof typeof testRouter) {
+  const response = await fetchRequestHandler({
+    req: new Request(`https://example.com/${procedure}?input={}`),
+    router: testRouter,
+    endpoint: "/",
+    createContext: () => ({}) as TRPCContext,
+  });
+  const { error } = (await response.json()) as {
+    error: {
+      message: string;
+      data: { code: string; zodError: { fieldErrors: object } | null };
+    };
+  };
+  return error;
+}
+
+describe("error responses", () => {
+  it.each(["crash", "invalidOutput"] as const)(
+    "hide the details of an internal error (%s)",
+    async (procedure) => {
+      const error = await requestError(procedure);
+
+      expect(error.message).toBe("Internal Server Error");
+      expect(error.data.code).toBe("INTERNAL_SERVER_ERROR");
+      expect(JSON.stringify(error)).not.toContain("SECRET");
+    },
+  );
+
+  it("keep the message of a deliberate error, without its stack", async () => {
+    const error = await requestError("forbidden");
+
+    expect(error.message).toBe("Not a member");
+    expect(error.data).not.toHaveProperty("stack");
+  });
+
+  it("keep validation details", async () => {
+    const error = await requestError("validated");
+
+    expect(error.data.zodError?.fieldErrors).toHaveProperty("title");
+  });
+});
