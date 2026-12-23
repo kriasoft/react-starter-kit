@@ -133,6 +133,8 @@ export async function sendOTPEmail(
 ) {
   if (env.ENVIRONMENT === "development") {
     console.log(`OTP code for ${options.email}: ${options.otp}`);
+    // Skip only OTPs: verification and password reset links are not printed.
+    if (!env.RESEND_API_KEY) return;
   }
 
   const element = OTPEmail({

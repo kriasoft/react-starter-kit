@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { sendOTPEmail, sendPasswordResetEmail } from "./email";
+
+const send = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ data: { id: "email" }, error: null }),
+);
+
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = { send };
+  },
+}));
+
+const env = {
+  ENVIRONMENT: "development",
+  APP_NAME: "Example",
+  APP_ORIGIN: "http://localhost:5173",
+  RESEND_EMAIL_FROM: "noreply@example.com",
+} as const;
+
+const message = {
+  email: "user@example.com",
+  otp: "123456",
+  type: "sign-in",
+} as const;
+
+const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("sendOTPEmail", () => {
+  it("prints the code without sending email under the defaults in .env", async () => {
+    const { RESEND_API_KEY } = parseEnv(
+      readFileSync(join(import.meta.dirname, "../../../.env"), "utf8"),
+    );
+
+    await sendOTPEmail({ ...env, RESEND_API_KEY }, message);
+
+    expect(log).toHaveBeenCalledWith("OTP code for user@example.com: 123456");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("also sends the email in development with a key", async () => {
+    await sendOTPEmail({ ...env, RESEND_API_KEY: "re_test" }, message);
+
+    expect(log).toHaveBeenCalledWith("OTP code for user@example.com: 123456");
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it.each(["staging", "production"] as const)(
+    "fails in %s without a key, and does not print the code",
+    async (ENVIRONMENT) => {
+      await expect(
+        sendOTPEmail({ ...env, ENVIRONMENT }, message),
+      ).rejects.toThrow("RESEND_API_KEY");
+
+      expect(log).not.toHaveBeenCalled();
+    },
+  );
+});
+
+it("fails to send a password reset link in development without a key", async () => {
+  await expect(
+    sendPasswordResetEmail(env, {
+      user: { email: message.email },
+      url: "http://localhost:5173/reset",
+    }),
+  ).rejects.toThrow("RESEND_API_KEY");
+});

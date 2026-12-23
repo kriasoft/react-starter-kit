@@ -113,7 +113,7 @@ This starts all three apps. To start one, use `bun app:dev`, `bun api:dev` or `b
 
 If a port is taken, `bun dev` stops with an error. [Change the port](https://reactstarter.com/getting-started/environment-variables#application) in `.env.local`. A linked Git worktree gets its own ports and database; see [Worktrees](https://reactstarter.com/getting-started/worktrees).
 
-To sign in, open the React app, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal (`OTP code for …`). With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
+To sign in, open the React app, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal (`OTP code for …`).
 
 ## Keep Your Project Updated
 

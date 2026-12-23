@@ -59,7 +59,7 @@ describe("serverEnvSchema", () => {
     expect(accepts({ DATABASE_URL })).toBe(false),
   );
 
-  it("refuses an empty RESEND_API_KEY", () => {
-    expect(accepts({ RESEND_API_KEY: "" })).toBe(false);
+  it.each([undefined, ""])("refuses RESEND_API_KEY %j", (RESEND_API_KEY) => {
+    expect(accepts({ RESEND_API_KEY })).toBe(false);
   });
 });

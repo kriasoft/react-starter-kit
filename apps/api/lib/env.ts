@@ -14,8 +14,9 @@ export const envSchema = z.object({
       error: "Expected an origin such as https://example.com, with no path",
     }),
   BETTER_AUTH_SECRET: z.string().min(32),
-  // Email OTP is the primary sign-in method, so mail delivery is not optional.
-  RESEND_API_KEY: z.string().min(1),
+  // Optional for local sign-in, which prints its codes. Wrangler and
+  // `serverEnvSchema` require it in staging and production.
+  RESEND_API_KEY: z.string().min(1).optional(),
   RESEND_EMAIL_FROM: z.email(),
   // Google OAuth (optional – both or neither; see `googleProvider` in auth.ts).
   // Without them sign-in still works through email OTP and passkeys.
@@ -33,6 +34,7 @@ export const envSchema = z.object({
 export const serverEnvSchema = envSchema.extend({
   // Not development: it prints OTP codes to the log and disables rate limiting.
   ENVIRONMENT: z.enum(["production", "staging"]),
+  RESEND_API_KEY: z.string().min(1),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, abort: true }).refine(
     (value) => {
       const url = URL.parse(value);

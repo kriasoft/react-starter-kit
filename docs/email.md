@@ -81,15 +81,17 @@ Available sender functions:
 
 :::
 
-### Development Shortcut
+### Local Delivery
 
-In development, `sendOTPEmail()` also prints the code to the terminal:
+In development, `sendOTPEmail()` prints the code to the terminal:
 
 ```txt
 OTP code for user@example.com: 482901
 ```
 
-The email is still attempted. With the placeholder `RESEND_API_KEY`, delivery fails and the error is logged, but the printed code works. Set a real key to test delivery.
+Without `RESEND_API_KEY`, it skips the email. Verification and password reset emails always need a key, because their links are not printed.
+
+To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender delivers only to your Resend account's address; to reach others, set `RESEND_EMAIL_FROM` to an address on a domain verified in Resend.
 
 ## Adding a Template
 
@@ -149,12 +151,12 @@ export { InvitationEmail } from "./templates/invitation-email.js";
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Yes | Resend API key (`re_...`) |
+| `RESEND_API_KEY` | Staging and production | Resend API key (`re_...`) |
 | `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
 | `APP_NAME` | Yes | Used in email subject lines and branding |
 | `APP_ORIGIN` | Yes | Used for links in email footer |
 
-Set the two `RESEND_*` values in `.env.local` for development; `.env` has defaults for the rest. In deployed environments, store `RESEND_API_KEY` as a Worker secret and `RESEND_EMAIL_FROM` as a non-secret Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
+On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
 
 ## File Map
 

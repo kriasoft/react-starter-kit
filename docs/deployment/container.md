@@ -30,7 +30,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 
 `-e NAME` without a value passes the variable through from your shell, so secrets stay out of the command line and shell history. `BETTER_AUTH_SECRET` must be random, at least 32 characters, and the same across restarts and replicas, or every session is signed out; generate one with `openssl rand -base64 32`.
 
-The variables are the worker's (`envSchema` in `apps/api/lib/env.ts`), plus:
+The variables are the worker's, plus the ones below (`serverEnvSchema` in `apps/api/lib/env.ts`):
 
 | Variable | Default | Notes |
 | --- | --- | --- |
