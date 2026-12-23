@@ -44,7 +44,7 @@ export function logError(c: Context, label: string, error: Error) {
     root = root.cause;
   }
 
-  let text = error.stack ?? String(error); // Better Auth's can lack one on Bun
+  let text = error.stack || String(error); // Better Auth's can be empty
   if (root !== error) {
     text += `\nCaused by: ${root}`;
     if ("code" in root && root.code) text += ` (${root.code})`;

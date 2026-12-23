@@ -40,6 +40,7 @@ it.each([
     const response = await request(path);
 
     expect(response.status).toBe(500);
+    expect(response.headers.get("X-Request-Id")).toBe("test-request");
     expect(log).toHaveBeenCalledExactlyOnceWith(prefix, expect.any(String));
     const text = log.mock.calls[0][1];
     expect(text).toMatch(/Test error\n +at /);
@@ -48,6 +49,21 @@ it.each([
     expect(text).not.toContain("SECRET");
   },
 );
+
+// Better Auth's configuration errors have an empty stack.
+it("logs the message of an error with an empty stack", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = Object.assign(new Error("Test error"), { stack: "" });
+
+  await createApp(() => {
+    throw error;
+  }).request("/api/health");
+
+  expect(log).toHaveBeenCalledExactlyOnceWith(
+    expect.any(String),
+    "Error: Test error",
+  );
+});
 
 it.each([
   // Better Auth puts reset tokens in the path, verification tokens in the query.
