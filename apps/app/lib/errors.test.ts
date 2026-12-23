@@ -29,7 +29,7 @@ describe("getErrorStatus", () => {
     expect(getErrorStatus({ response: { status: 403 } })).toBe(403);
   });
 
-  it("extracts the HTTP status from a tRPC validation error", () => {
+  it("extracts data.httpStatus from tRPC errors", () => {
     const error = TRPCClientError.from({
       error: {
         code: -32600,

@@ -1,4 +1,5 @@
-// Extract HTTP status from various error shapes (with cycle guard)
+// HTTP status of an error, or of the nearest cause that has one.
+// `seen` guards against circular causes.
 export function getErrorStatus(
   error: unknown,
   seen = new WeakSet<object>(),
@@ -8,23 +9,21 @@ export function getErrorStatus(
   seen.add(error);
 
   const err = error as Record<string, unknown>;
-  // Direct status (Better Auth)
+  // Better Auth
   if (typeof err.status === "number") return err.status;
   const response = err.response as { status?: unknown } | undefined;
   if (typeof response?.status === "number") return response.status;
-  // tRPC stores the status in data.httpStatus
+  // tRPC
   const data = err.data as { httpStatus?: unknown } | undefined;
   if (typeof data?.httpStatus === "number") return data.httpStatus;
-  // Error cause chain
   if (err.cause) return getErrorStatus(err.cause, seen);
   return undefined;
 }
 
-// Check if error indicates unauthenticated state (401).
-// Maps tRPC UNAUTHORIZED code and HTTP 401 status to a semantic boolean.
-// Does not match 403 (forbidden) - that means authenticated but lacking permission.
+// Whether the error means the user is not signed in (401).
+// Excludes 403: the user is signed in but lacks permission.
 export function isUnauthenticatedError(error: unknown): boolean {
-  // tRPC errors expose typed code
+  // Also covers tRPC errors that carry a code but no HTTP status
   if (error && typeof error === "object" && "data" in error) {
     const data = (error as { data?: { code?: string } }).data;
     if (data?.code === "UNAUTHORIZED") return true;
