@@ -98,11 +98,11 @@ See the full list in the [tRPC error codes reference](https://trpc.io/docs/serve
 
 ## Client-Side Error Handling
 
-The frontend app provides three utilities in `apps/app/lib/errors.ts` for working with errors from both tRPC and Better Auth:
+The utilities in `apps/app/lib/errors.ts` work with errors from both tRPC and Better Auth:
 
 ### `getErrorStatus(error)`
 
-Extracts the HTTP status code from various error shapes:
+Returns the HTTP status of the error, or of the nearest `cause` that has one. Returns `undefined` when the error carries no status, as when the network fails or tRPC cannot parse the response as JSON:
 
 ```ts
 import { getErrorStatus } from "#lib/errors";
@@ -116,7 +116,7 @@ try {
 
 ### `isUnauthenticatedError(error)`
 
-Checks if the error indicates a 401 / `UNAUTHORIZED` state. Useful for triggering redirects to login:
+Checks for HTTP 401, the status of tRPC's `UNAUTHORIZED`, for example to redirect to login. It does **not** match 403 (`FORBIDDEN`), which signing in may not fix:
 
 ```ts
 import { isUnauthenticatedError } from "#lib/errors";
@@ -125,12 +125,6 @@ if (isUnauthenticatedError(error)) {
   navigate({ to: "/login" });
 }
 ```
-
-::: tip
-
-`isUnauthenticatedError` checks for HTTP 401 and tRPC `UNAUTHORIZED` code. It does **not** match 403 (Forbidden) – that means authenticated but lacking permission.
-
-:::
 
 ### `getErrorMessage(error)`
 
