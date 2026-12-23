@@ -1,4 +1,4 @@
-/** @file Middleware and handlers that `createApp` installs. */
+/** @file Request middleware, error handling and logging for `createApp`. */
 
 import type {
   Context,
@@ -31,6 +31,28 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
 };
 
 /**
+ * Logs an error's stack and root cause, as text because Workers logs drop the
+ * causes of an error object. Skips causes in between: Drizzle's message holds
+ * the query parameters, which can include a session token. They are still logged
+ * if `error` itself carries that message.
+ */
+export function logError(c: Context, label: string, error: Error) {
+  let root = error;
+  const seen = new Set<Error>(); // A cycle would hang the server
+  while (root.cause instanceof Error && !seen.has(root)) {
+    seen.add(root);
+    root = root.cause;
+  }
+
+  let text = error.stack || String(error); // Better Auth's can be empty
+  if (root !== error) {
+    text += `\nCaused by: ${root}`;
+    if ("code" in root && root.code) text += ` (${root.code})`;
+  }
+  console.error(`[${c.get("requestId")}] ${label}:`, text);
+}
+
+/**
  * Global error handler for top-level Hono apps.
  *
  * Handles HTTPException specially (returns its response),
@@ -48,7 +70,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
       headers,
     });
   }
-  console.error(`[${c.get("requestId")}] ${c.req.method} ${logPath(c)}:`, err);
+  logError(c, `${c.req.method} ${logPath(c)}`, err);
   return c.json({ error: "Internal Server Error" }, 500);
 };
 

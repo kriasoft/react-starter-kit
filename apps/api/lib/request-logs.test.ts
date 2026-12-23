@@ -5,10 +5,12 @@ import type { HonoEnv } from "./context";
 
 afterEach(() => vi.restoreAllMocks());
 
-// Every auth and tRPC request fails, so both error loggers run. Only the
-// members these requests reach exist.
+// Auth requests fail in the handler, matched tRPC calls in the session lookup.
+// Only the members they reach exist.
 const fail = () => {
-  throw new Error("Test error");
+  const root = Object.assign(new Error("Test cause"), { code: "42P01" });
+  const queryError = new Error("Failed query, params: SECRET", { cause: root });
+  throw new Error("Test error", { cause: queryError });
 };
 const app = createApp(
   () =>
@@ -30,13 +32,37 @@ it.each([
     "/api/trpc/config.socialProviders",
     "[test-request] tRPC error on config.socialProviders:",
   ],
-])("logs the request ID for errors on %s", async (path, message) => {
+])(
+  "logs the request ID and root cause of errors on %s",
+  async (path, prefix) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await request(path);
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("X-Request-Id")).toBe("test-request");
+    expect(log).toHaveBeenCalledExactlyOnceWith(prefix, expect.any(String));
+    const text = log.mock.calls[0][1];
+    expect(text).toMatch(/Test error\n +at /);
+    expect(text).toContain("Test cause");
+    expect(text).toContain("42P01");
+    expect(text).not.toContain("SECRET");
+  },
+);
+
+// Better Auth's configuration errors have an empty stack.
+it("logs the message of an error with an empty stack", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = Object.assign(new Error("Test error"), { stack: "" });
 
-  const response = await request(path);
+  await createApp(() => {
+    throw error;
+  }).request("/api/health");
 
-  expect(response.status).toBe(500);
-  expect(log).toHaveBeenCalledWith(message, expect.any(Error));
+  expect(log).toHaveBeenCalledExactlyOnceWith(
+    expect.any(String),
+    "Error: Test error",
+  );
 });
 
 it.each([

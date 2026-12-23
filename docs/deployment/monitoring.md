@@ -10,14 +10,14 @@ Stream live logs from any worker:
 # Tail production API logs
 bun wrangler tail --config apps/api/wrangler.jsonc
 
-# Filter to specific paths
-bun wrangler tail --config apps/api/wrangler.jsonc --search-str="/api/trpc"
+# Find tRPC requests
+bun wrangler tail --config apps/api/wrangler.jsonc --search="/api/trpc"
 
 # Tail staging
 bun wrangler tail --config apps/api/wrangler.jsonc --env staging
 ```
 
-Logs include request metadata, `console.log` output, and uncaught exceptions.
+Logs include request metadata, `console.log` output, and uncaught exceptions. The API logs tRPC errors, and exceptions that reach its global error handler, with their [request ID](../api/context.md#request-id) and root cause, such as the Postgres error behind a failed query.
 
 ## Server Timing
 
