@@ -33,34 +33,9 @@ Proving control of the mailbox outranks anything set on an account that never co
 
 ### Email Delivery
 
-OTP emails are sent via [React Email](https://react.email/) templates rendered to HTML + plain text, delivered through [Resend](https://resend.com/):
+`sendOTPEmail()` in `apps/api/lib/email.ts` renders the HTML and plain-text versions with [React Email](https://react.email/) and sends them through [Resend](https://resend.com/).
 
-```ts
-// apps/api/lib/email.ts
-export async function sendOTPEmail(env, { email, otp, type }) {
-  // In development, OTP is also printed to the console
-  if (env.ENVIRONMENT === "development") {
-    console.log(`OTP code for ${email}: ${otp}`);
-  }
-
-  const element = OTPEmail({ otp, type, appName: env.APP_NAME });
-  const html = await renderEmailToHtml(element);
-  const text = await renderEmailToText(element);
-
-  return sendEmail(env, {
-    to: email,
-    subject: `Your Sign In code`,
-    html,
-    text,
-  });
-}
-```
-
-::: tip
-
-During local development, OTP codes are also logged to the terminal, so you can sign in without a valid Resend API key. The email is still attempted; Better Auth logs the delivery error and the code stays valid.
-
-:::
+In development, enter the code printed in the terminal. To receive it by email too, see [Local Delivery](/email#local-delivery).
 
 ## Client Flow
 

@@ -128,7 +128,7 @@ Open `http://localhost:5173`, choose **Continue with email**, and enter any emai
 OTP code for you@example.com: 482901
 ```
 
-With the placeholder `RESEND_API_KEY`, a delivery error appears next to the code; the code still works.
+To receive the code by email too, see [Local Delivery](/email#local-delivery).
 
 ## Explore the Stack
 

@@ -21,7 +21,7 @@ In local development, `.env.local` overrides `.env`. The file is optional and ne
 
 ```bash
 # .env.local
-RESEND_API_KEY=re_xxxxx
+APP_NAME="My App"
 ```
 
 ::: warning
@@ -86,7 +86,7 @@ See [Authentication](/auth/) for provider setup details.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Yes | [Resend](https://resend.com) API key for sending emails |
+| `RESEND_API_KEY` | Staging and production | [Resend](https://resend.com) API key for sending emails; in development, sign-in codes are printed to the terminal |
 | `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
 
 ### Billing (Optional)

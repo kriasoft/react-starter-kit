@@ -111,7 +111,7 @@ Set all four Stripe values or none. A partial configuration throws when authenti
 
 Every command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
 
-Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required`, which every environment must declare, and both CI's preflight and Wrangler enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
+Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required` for staging and production, and both CI's preflight and Wrangler enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
 
 ## Build and Deploy
 

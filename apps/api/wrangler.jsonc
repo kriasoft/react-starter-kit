@@ -36,9 +36,10 @@
   // integration would block deploys for anyone not using it. Google and Stripe
   // are gated at their feature boundaries instead – see `lib/env.ts`.
   //
-  // Not inheritable, so every environment repeats it. In `dev` it also tells
-  // Wrangler which keys to read from `process.env`; optional integrations reach
-  // the local server through the env overlay in `dev.ts` instead.
+  // Not inheritable, so every environment declares its own. `dev` omits
+  // RESEND_API_KEY, which local sign-in works without. There the list also tells
+  // Wrangler which keys to read from `process.env`; other keys reach the local
+  // server through the env overlay in `dev.ts`.
   "secrets": {
     "required": ["BETTER_AUTH_SECRET", "RESEND_API_KEY"]
   },
@@ -60,7 +61,7 @@
         { "binding": "HYPERDRIVE", "id": "local-dev-placeholder" }
       ],
       "secrets": {
-        "required": ["BETTER_AUTH_SECRET", "RESEND_API_KEY"]
+        "required": ["BETTER_AUTH_SECRET"]
       }
     },
 
