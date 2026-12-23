@@ -17,9 +17,9 @@ The API exposes `config.socialProviders`, derived from the same helper that conf
 ## Steps
 
 ```text
-method selection ── email chosen ──> email input ── code sent ──> OTP
-       ^                                  ^                         │
-       └──────────── back ────────────────┘──────── back ──────────┘
+method selection ── email chosen ──> email input ── code requested ──> OTP
+       ^                                  ^                              │
+       └──────────── back ────────────────┘──────────── back ────────────┘
 ```
 
 The transition table in `use-auth-form.ts` permits only:
@@ -52,7 +52,8 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 - Codes are six numeric digits, expire after five minutes, and are invalidated after three failed attempts.
 - The field uses `autocomplete="one-time-code"`, `inputmode="numeric"`, and autofocus.
 - `TOO_MANY_ATTEMPTS` and `OTP_EXPIRED` return the form to the email step while preserving the explanation. Other failures stay on the OTP step.
-- The resend button has a 30-second client-side cooldown. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
+- The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
+- The resend button is disabled for 30 seconds after a successful resend, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
 
 ## Props and completion
 
@@ -64,11 +65,11 @@ interface AuthFormProps {
 }
 ```
 
-The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `onSuccess` before clearing its busy state. `returnTo` must already have passed `getSafeRedirectUrl()`; OAuth embeds it in the callback URL so it survives the redirect round trip.
+The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `onSuccess` before clearing its busy state. `returnTo` must already have passed `getSafeRedirectUrl()`; the account-switch link passes it on, and OAuth embeds it in the callback URL so it survives the redirect round trip.
 
 ## Accessibility
 
-- The active input receives focus on the email and OTP steps.
+- The active input receives focus on the email and OTP steps, and again after a resend or a rejected code, unless the user has moved it.
 - Native forms support Enter submission.
 - Busy states disable conflicting controls.
 - The logo link has an accessible name while its image remains decorative. It is an `<a href="/">`, not a `<Link>`: `/` inside the SPA is the protected dashboard, so only a request reaching the edge router can answer with the marketing page.

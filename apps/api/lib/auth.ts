@@ -213,8 +213,8 @@ function limitAuthEmails(db: Database) {
 
     const admission = await admitAuthEmail(db, email);
     if (!admission.admitted) {
-      // Same for registered and unknown addresses. The SPA shows the message
-      // as is, so it carries the wait.
+      // Same for registered and unknown addresses. The sign-in form's email
+      // step shows the message as is, so it carries the wait.
       const minutes = Math.ceil(admission.retryAfterSeconds / 60);
       throw new APIError(
         "TOO_MANY_REQUESTS",

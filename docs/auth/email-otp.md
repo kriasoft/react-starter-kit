@@ -23,7 +23,7 @@ emailOTP({
 
 OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
 
-In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message the form shows as is ("Try again in 12 minutes."), and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
 
 ::: warning Unverified accounts lose their password
 
@@ -50,7 +50,7 @@ Each step is a separate UI component orchestrated by `AuthForm`:
 | Step | Component | What Happens |
 | --- | --- | --- |
 | `method` | `MethodSelection` | User picks email, passkey, or an enabled social provider |
-| `email` | `EmailInput` | User enters email, OTP is sent |
+| `email` | `EmailInput` | User enters email and requests a code |
 | `otp` | `OtpVerification` | User enters 6-digit code to complete sign-in |
 
 ### State Machine
@@ -89,30 +89,25 @@ The `OtpVerification` component handles code entry and verification:
 const result = await auth.signIn.emailOtp({ email, otp });
 ```
 
-The input field restricts to 6 numeric digits with `inputMode="numeric"` and `autoComplete="one-time-code"` for mobile OTP autofill.
+The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode="numeric"` and `autoComplete="one-time-code"` bring up the mobile number pad and code autofill.
 
 ## Error Handling
 
-Verification errors carry codes the form maps to messages; a send past the [email limit](./#rate-limiting) returns 429 with a message the form shows as is:
+Verification errors carry codes the form maps to messages; a send past the [email limit](./#rate-limiting) returns 429:
 
 | Error Code | User Message | Behavior |
 | --- | --- | --- |
 | `TOO_MANY_ATTEMPTS` | "Too many failed attempts. Please request a new code." | Returns to email step |
 | `OTP_EXPIRED` | "Code has expired. Please request a new one." | Returns to email step |
 | `INVALID_OTP` | Server message or "Invalid verification code" fallback | Stays on OTP step (can retry) |
-| 429 on send or resend | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on the current step |
+| 429 on send | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on email step |
+| 429 on resend | "Too many requests. No new code was sent." | Stays on OTP step, Resend counts down |
 
 When `TOO_MANY_ATTEMPTS` or `OTP_EXPIRED` occurs, the form automatically returns to the email step so the user can request a fresh code.
 
 ### Resend Cooldown
 
-After the initial OTP is sent, users can request a new code with a 30-second cooldown:
-
-```ts
-const RESEND_COOLDOWN_SECONDS = 30;
-```
-
-The resend button shows a countdown timer and is disabled during the cooldown period.
+After a successful resend, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one.
 
 ## Component Architecture
 

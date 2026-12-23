@@ -1,0 +1,90 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
+import { socialProvidersQueryKey } from "#lib/queries/config";
+import { sessionQueryKey } from "#lib/queries/session";
+import { routeTree } from "#lib/routeTree.gen";
+
+// Fails to mount under Vitest, and is irrelevant here
+vi.mock("#components/devtools", () => ({ Devtools: () => null }));
+
+vi.mock("#lib/auth", () => ({
+  auth: { signIn: { social: vi.fn(() => new Promise(() => {})) } },
+}));
+
+function renderAuthPage(url: string, providers: string[] = []) {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(sessionQueryKey, null);
+  queryClient.setQueryData(socialProvidersQueryKey, providers);
+
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    history: createMemoryHistory({
+      initialEntries: [url],
+    }),
+  });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+
+  return router;
+}
+
+it.each([
+  ["/login", "Sign up", "/signup"],
+  ["/signup", "Log in", "/login"],
+])("keeps only returnTo when switching from %s", async (from, link, to) => {
+  const returnTo = "/settings?tab=profile#account";
+
+  const router = renderAuthPage(
+    `${from}?returnTo=${encodeURIComponent(returnTo)}&other=1`,
+  );
+  fireEvent.click(await screen.findByRole("link", { name: link }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe(to));
+  expect(router.state.location.search).toEqual({ returnTo });
+});
+
+it.each(["/login", "/signup"])(
+  "labels the email field inside main on %s",
+  async (path) => {
+    renderAuthPage(path);
+    const main = await screen.findByRole("main");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue with email" }),
+    );
+    expect(main).toContainElement(
+      screen.getByRole("textbox", { name: "Email address" }),
+    );
+  },
+);
+
+it.each([
+  ["/login", "Sign up"],
+  ["/signup", "Log in"],
+])("blocks navigation during Google sign-in on %s", async (path, link) => {
+  const router = renderAuthPage(path, ["google"]);
+  const google = await screen.findByRole("button", {
+    name: "Continue with Google",
+  });
+  const navigate = vi.spyOn(router, "navigate");
+  fireEvent.click(google);
+
+  for (const name of ["Go to homepage", link]) {
+    const anchor = screen.getByRole("link", { name });
+    expect(anchor).toHaveAttribute("aria-disabled", "true");
+    expect(anchor).not.toHaveAttribute("href");
+    fireEvent.click(anchor);
+  }
+  expect(navigate).not.toHaveBeenCalled();
+});

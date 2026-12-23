@@ -1,7 +1,7 @@
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Mail } from "lucide-react";
-import type { ComponentProps, SubmitEvent } from "react";
+import { useId, type ComponentProps, type SubmitEvent } from "react";
 
 import { useSocialProviders } from "#lib/queries/config";
 
@@ -11,6 +11,9 @@ import { PasskeyLogin } from "./passkey-login";
 import { useAuthForm } from "./use-auth-form";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME;
+
+const focusRing =
+  "rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 interface AuthFormProps extends ComponentProps<"div"> {
   /**
@@ -68,7 +71,14 @@ export function AuthForm({
           protected dashboard, and only a request that reaches the edge router
           can be answered with the marketing home page. */}
       <div className="flex justify-center">
-        <a href="/" aria-label="Go to homepage">
+        <a
+          // While disabled, the same attributes a disabled <Link> renders
+          href={isDisabled ? undefined : "/"}
+          role={isDisabled ? "link" : undefined}
+          aria-disabled={isDisabled || undefined}
+          aria-label="Go to homepage"
+          className={cn(focusRing, "aria-disabled:opacity-50")}
+        >
           <img src="/logo512.png" alt="" className="h-10 w-10" />
         </a>
       </div>
@@ -186,27 +196,18 @@ function MethodSelection({
 
       {/* Account switch link */}
       <p className="text-sm text-muted-foreground text-center">
-        {isSignup ? (
-          <>
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Log in
-            </Link>
-          </>
-        ) : (
-          <>
-            Don't have an account?{" "}
-            <Link
-              to="/signup"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Sign up
-            </Link>
-          </>
-        )}
+        {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
+        <Link
+          to={isSignup ? "/login" : "/signup"}
+          search={{ returnTo }}
+          disabled={isDisabled}
+          className={cn(
+            focusRing,
+            "font-medium text-primary underline-offset-4 hover:underline aria-disabled:opacity-50",
+          )}
+        >
+          {isSignup ? "Log in" : "Sign up"}
+        </Link>
       </p>
     </div>
   );
@@ -230,6 +231,8 @@ function EmailInput({
   onSubmit,
   onBack,
 }: EmailInputProps) {
+  const emailId = useId();
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold text-center">
@@ -237,7 +240,11 @@ function EmailInput({
       </h1>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
+        <label htmlFor={emailId} className="sr-only">
+          Email address
+        </label>
         <Input
+          id={emailId}
           type="email"
           placeholder="Enter your email address..."
           value={email}
@@ -259,16 +266,9 @@ function EmailInput({
         </Button>
       </form>
 
-      {/* Back link */}
-      <button
-        type="button"
-        onClick={onBack}
-        disabled={isDisabled}
-        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-      >
-        <ArrowLeft className="h-4 w-4" />
+      <BackButton onClick={onBack} disabled={isDisabled}>
         Back to {isSignup ? "sign up" : "login"}
-      </button>
+      </BackButton>
     </div>
   );
 }
@@ -296,9 +296,12 @@ function OtpStep({
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold">Check your email</h1>
+        {/* Don't claim an email was sent: the API reports success even when
+            delivery fails, or is skipped in local development. */}
+        <h1 className="text-2xl font-bold">Enter your code</h1>
         <p className="text-muted-foreground mt-1">
-          We sent a code to <strong>{email}</strong>
+          Use the 6-digit email code for{" "}
+          <strong className="wrap-anywhere">{email}</strong>
         </p>
       </div>
 
@@ -311,16 +314,28 @@ function OtpStep({
         isDisabled={isDisabled}
       />
 
-      {/* Back link */}
-      <button
-        type="button"
-        onClick={onBack}
-        disabled={isDisabled}
-        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-      >
-        <ArrowLeft className="h-4 w-4" />
+      <BackButton onClick={onBack} disabled={isDisabled}>
         Back to email
-      </button>
+      </BackButton>
     </div>
+  );
+}
+
+function BackButton({
+  children,
+  ...props
+}: Pick<ComponentProps<"button">, "children" | "disabled" | "onClick">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        focusRing,
+        "flex self-start items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50",
+      )}
+      {...props}
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {children}
+    </button>
   );
 }

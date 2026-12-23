@@ -230,7 +230,8 @@ describe("auth email limit", () => {
     return responses;
   }
 
-  // The SPA shows the message as is, so it has to carry the wait.
+  // The sign-in form's email step shows the message as is, so it has to carry
+  // the wait.
   it.each([
     // Between minute boundaries, so rounding down would fail.
     [90, "2 minutes"],
