@@ -17,7 +17,7 @@ bun wrangler tail --config apps/api/wrangler.jsonc --search="/api/trpc"
 bun wrangler tail --config apps/api/wrangler.jsonc --env staging
 ```
 
-Logs include request metadata, `console.log` output, and uncaught exceptions. The API logs tRPC errors, and exceptions that reach its global error handler, with their [request ID](../api/context.md#request-id) and root cause, such as the Postgres error behind a failed query.
+Logs include request metadata, `console.log` output, and uncaught exceptions. The API logs tRPC errors, and exceptions that reach its global error handler, with their [request ID](../api/context.md#request-id) and root cause, such as the Postgres error behind a failed query. SQL parameters are redacted, because they can hold session tokens and email addresses.
 
 ## Server Timing
 

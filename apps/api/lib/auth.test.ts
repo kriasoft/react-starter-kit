@@ -1,12 +1,25 @@
+import { inspect } from "node:util";
+
 import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { DrizzleQueryError, sql } from "drizzle-orm";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
+import { createApp } from "./app";
 import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
 
 afterAll(close);
+afterEach(() => vi.restoreAllMocks());
 beforeEach(reset);
 
 async function insertUser(email: string) {
@@ -135,6 +148,67 @@ describe("createAuth", () => {
     const { authCookies } = await auth.$context;
 
     expect(authCookies.sessionToken.name).toBe(name);
+  });
+
+  // Drizzle puts query parameters in its error message. Better Auth logs failed
+  // session lookups itself; failed user lookups reach the app's error handler.
+  it.each([
+    ["session", "/get-session", undefined],
+    ["user", "/sign-in/email", { password: "wrong-password" }],
+  ])("logs a failed %s query without parameters", async (table, path, body) => {
+    const app = createApp(() => ({ db, auth: createAuth(db, env) }));
+    const request = (path: string, body?: object, cookie = "") =>
+      app.request(`${env.APP_ORIGIN}/api/auth${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          "content-type": "application/json",
+          origin: env.APP_ORIGIN,
+          cookie,
+        },
+        body: JSON.stringify(body),
+      });
+    const lines: string[] = [];
+    for (const method of ["debug", "log", "info", "warn", "error"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args) => {
+        lines.push(inspect(args, { depth: 9 }));
+      });
+    }
+
+    const signIn = await request("/sign-in/anonymous", {});
+    expect(signIn.status).toBe(200);
+    const cookie = signIn.headers.getSetCookie()[0].split(";")[0];
+    const { token } = (await signIn.json()) as { token: string };
+    const email = "private@example.com";
+
+    await db.execute(sql.raw(`alter table "${table}" rename to broken`));
+    let response: Response;
+    try {
+      response = await request(path, body && { ...body, email }, cookie);
+    } finally {
+      await db.execute(sql.raw(`alter table broken rename to "${table}"`));
+    }
+
+    const logs = lines.join("\n");
+    expect(response.status).toBe(500);
+    expect(logs).toContain("Failed query: select");
+    expect(logs).toContain(`relation "${table}" does not exist`);
+    expect(logs).toContain("42P01");
+    expect(logs).not.toContain(token);
+    expect(logs).not.toContain(email);
+  });
+
+  // The Stripe plugin does this when a webhook fails.
+  it("leaves out SQL parameters from errors logged as text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { logger } = await createAuth(db, env).$context;
+    const error = new DrizzleQueryError("select $1", ["SECRET"]);
+
+    logger.error(`Stripe webhook failed. Error: ${error.message}`);
+
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "[Better Auth]",
+      "Stripe webhook failed. Error: Failed query: select $1\n[SQL parameters redacted]",
+    );
   });
 
   // Better Auth joins both through Drizzle relations, looked up by name, so a

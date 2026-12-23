@@ -344,24 +344,24 @@ describe("auth email limit", () => {
   });
 
   it("fails closed when admission fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(admitAuthEmail).mockRejectedValueOnce(new Error("db down"));
 
-    expect((await sendOtp("a@example.com")).status).toBe(500);
+    // The app's error handler answers with a 500.
+    await expect(sendOtp("a@example.com")).rejects.toThrow("db down");
     expect(pruneAuthEmailLimits).not.toHaveBeenCalled();
     expect(await db.select().from(verification)).toEqual([]);
     expect(sendOTPEmail).not.toHaveBeenCalled();
   });
 
   it("still sends the email when cleanup fails", async () => {
-    const error = new Error("db down");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(pruneAuthEmailLimits).mockRejectedValueOnce(error);
+    vi.mocked(pruneAuthEmailLimits).mockRejectedValueOnce(new Error("db down"));
 
     expect((await sendOtp("a@example.com")).status).toBe(200);
     expect(log).toHaveBeenCalledWith(
-      expect.stringContaining("Failed to prune auth_email_limit"),
-      error,
+      "[Better Auth]",
+      "Failed to prune auth_email_limit",
+      expect.stringContaining("db down"),
     );
     expect(sendOTPEmail).toHaveBeenCalledOnce();
     expect(await db.select().from(verification)).toHaveLength(1);
