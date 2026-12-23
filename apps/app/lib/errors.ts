@@ -10,13 +10,8 @@ export function getErrorStatus(
   const err = error as Record<string, unknown>;
   // Direct status (Better Auth)
   if (typeof err.status === "number") return err.status;
-  // Nested in response (axios-style)
-  if (
-    err.response &&
-    typeof (err.response as Record<string, unknown>).status === "number"
-  ) {
-    return (err.response as Record<string, unknown>).status as number;
-  }
+  const response = err.response as { status?: unknown } | undefined;
+  if (typeof response?.status === "number") return response.status;
   // tRPC stores the status in data.httpStatus
   const data = err.data as { httpStatus?: unknown } | undefined;
   if (typeof data?.httpStatus === "number") return data.httpStatus;

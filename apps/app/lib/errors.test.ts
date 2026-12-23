@@ -25,7 +25,7 @@ describe("getErrorStatus", () => {
     expect(getErrorStatus({ status: null })).toBeUndefined();
   });
 
-  it("extracts nested response.status (axios-style)", () => {
+  it("extracts nested response.status", () => {
     expect(getErrorStatus({ response: { status: 403 } })).toBe(403);
   });
 
