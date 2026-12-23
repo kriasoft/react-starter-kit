@@ -20,6 +20,7 @@
 - `publicProcedure` and `protectedProcedure` defined in `lib/trpc.ts`.
 - `protectedProcedure` throws `UNAUTHORIZED` if `ctx.session` or `ctx.user` is null, then narrows both to non-null in downstream context.
 - Authenticated is not authorized. `ctx.session.activeOrganizationId` selects a tenant scope; it does not prove membership, because a session outlives a membership removal. Any procedure reading org-scoped data must verify `member(organizationId, userId)` against `ctx.db` first – `routers/billing.ts` is the shipped example. The Stripe plugin's `authorizeReference` covers only its own endpoints, never ours.
+- The formatter in `lib/trpc.ts` hides the message of every `INTERNAL_SERVER_ERROR`, even one you throw, so keep that code for unexpected failures. For expected ones, throw the code that describes the failure and always set `message`: with only a `cause`, tRPC sends the cause's message to the client. It also sends the message of an exception thrown inside an input schema, so query the database and call APIs in the procedure body.
 - Router in `lib/app.ts` combines routers from `routers/`. Input validation with Zod.
 - Test procedures whose behavior depends on query scoping with `createCallerFactory` and `@repo/db/testing`; a mocked `db.query.*` lookup cannot catch a wrong `where`. See `routers/billing.test.ts`.
 

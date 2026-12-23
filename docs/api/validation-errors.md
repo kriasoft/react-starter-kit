@@ -19,28 +19,15 @@ create: protectedProcedure
   }),
 ```
 
-When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error attached (see [Error Formatter](#error-formatter) below).
+When validation fails, tRPC returns a `BAD_REQUEST` error with the Zod error attached (see [Error Responses](#error-responses) below).
 
-## Error Formatter
+Query the database and call APIs in the procedure body, not in the schema, for example in an async `.refine()`. tRPC treats an exception thrown there as invalid input and sends its message to the client.
 
-The tRPC initialization in `apps/api/lib/trpc.ts` includes a custom error formatter that attaches Zod validation details to the response:
+## Error Responses
 
-```ts
-const t = initTRPC.context<TRPCContext>().create({
-  errorFormatter({ shape, error }) {
-    return {
-      ...shape,
-      data: {
-        ...shape.data,
-        zodError:
-          error.cause instanceof ZodError ? flattenError(error.cause) : null,
-      },
-    };
-  },
-});
-```
+The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response. For a `BAD_REQUEST` caused by a Zod error, such as failed input validation, it holds the [flattened error](https://zod.dev/api?id=flattenerror); otherwise it is `null`. Stack traces are never sent.
 
-This means every error response includes a `zodError` field – either a [flattened Zod error](https://zod.dev/api?id=flattenerror) object or `null`. Clients can use this for field-level error display.
+An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives unexpected exceptions this code and keeps their messages, which can contain SQL and its parameters. The server log keeps the original error with its [request ID](./context.md#request-id).
 
 Example error response for a failed validation:
 
@@ -51,6 +38,8 @@ Example error response for a failed validation:
     "code": -32600,
     "data": {
       "code": "BAD_REQUEST",
+      "httpStatus": 400,
+      "path": "post.create",
       "zodError": {
         "formErrors": [],
         "fieldErrors": {
@@ -64,7 +53,7 @@ Example error response for a failed validation:
 
 ## Throwing Errors in Procedures
 
-For business logic errors, throw `TRPCError` with an appropriate code:
+For business logic errors, throw `TRPCError` with the code that describes the failure and a message for the user. If you pass a `cause`, set `message` too: without one, tRPC sends the cause's message to the client.
 
 ```ts
 import { TRPCError } from "@trpc/server";
@@ -102,36 +91,10 @@ See the full list in the [tRPC error codes reference](https://trpc.io/docs/serve
 
 ## HTTP Error Handling
 
-Hono middleware in `apps/api/lib/middleware.ts` catches errors outside the tRPC layer:
+`errorHandler` in `apps/api/lib/middleware.ts` handles errors thrown outside tRPC:
 
-```ts
-export const errorHandler: ErrorHandler = (err, c) => {
-  if (err instanceof HTTPException) {
-    // Merge middleware headers (CORS, security) into the exception response
-    const res = err.getResponse();
-    const headers = new Headers(res.headers);
-    c.res.headers.forEach((v, k) => headers.set(k, v));
-    return new Response(res.body, {
-      status: res.status,
-      statusText: res.statusText,
-      headers,
-    });
-  }
-  console.error(`[${c.get("requestId")}] ${c.req.method} ${c.req.path}:`, err);
-  return c.json({ error: "Internal Server Error" }, 500);
-};
-```
-
-- **`HTTPException`** (from Hono) – merges middleware headers (security, CORS) into the exception's response before returning it. Used by Better Auth and webhook handlers.
-- **Unexpected errors** – logged and returned as a generic 500.
-
-The tRPC adapter also logs errors independently:
-
-```ts
-onError({ error, path }) {
-  console.error(`[${c.get("requestId")}] tRPC error on ${path}:`, error);
-},
-```
+- **`HTTPException`** (from Hono) – returns the exception's own response, with the headers set by middleware.
+- **Anything else** – logs the error and returns a generic 500.
 
 ## Client-Side Error Handling
 
@@ -142,7 +105,7 @@ The frontend app provides three utilities in `apps/app/lib/errors.ts` for workin
 Extracts the HTTP status code from various error shapes:
 
 ```ts
-import { getErrorStatus } from "~/lib/errors";
+import { getErrorStatus } from "#lib/errors";
 
 try {
   await trpcClient.post.create.mutate({ title: "", notify: "not-an-email" });
@@ -156,7 +119,7 @@ try {
 Checks if the error indicates a 401 / `UNAUTHORIZED` state. Useful for triggering redirects to login:
 
 ```ts
-import { isUnauthenticatedError } from "~/lib/errors";
+import { isUnauthenticatedError } from "#lib/errors";
 
 if (isUnauthenticatedError(error)) {
   navigate({ to: "/login" });
@@ -174,7 +137,7 @@ if (isUnauthenticatedError(error)) {
 Safely extracts a human-readable message from any thrown value:
 
 ```ts
-import { getErrorMessage } from "~/lib/errors";
+import { getErrorMessage } from "#lib/errors";
 
 const message = getErrorMessage(error);
 // "Project name already taken" or "An unexpected error occurred"

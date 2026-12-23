@@ -4,13 +4,26 @@ import { flattenError, ZodError } from "zod";
 import type { TRPCContext } from "./context.js";
 
 const t = initTRPC.context<TRPCContext>().create({
+  // Keeps stack traces out of responses. Explicit because the default depends on
+  // NODE_ENV, which Workers don't set.
+  isDev: false,
   errorFormatter({ shape, error }) {
     return {
       ...shape,
+      // tRPC gives unexpected exceptions this code and keeps their messages,
+      // which can hold SQL and its parameters.
+      message:
+        error.code === "INTERNAL_SERVER_ERROR"
+          ? "Internal Server Error"
+          : shape.message,
       data: {
         ...shape.data,
+        // Failed input validation has this code. Other Zod errors can describe
+        // internal data.
         zodError:
-          error.cause instanceof ZodError ? flattenError(error.cause) : null,
+          error.code === "BAD_REQUEST" && error.cause instanceof ZodError
+            ? flattenError(error.cause)
+            : null,
       },
     };
   },
