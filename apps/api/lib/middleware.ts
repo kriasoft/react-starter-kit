@@ -9,6 +9,8 @@ import type {
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
+import { formatError } from "./format-error.js";
+
 /**
  * Better Auth puts tokens in paths and query strings, so log route patterns.
  * Keep the tRPC path for its procedure names; input travels in the query or
@@ -30,26 +32,9 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
   );
 };
 
-/**
- * Logs an error's stack and root cause, as text because Workers logs drop the
- * causes of an error object. Skips causes in between: Drizzle's message holds
- * the query parameters, which can include a session token. They are still logged
- * if `error` itself carries that message.
- */
+/** Logs an error with its request ID. */
 export function logError(c: Context, label: string, error: Error) {
-  let root = error;
-  const seen = new Set<Error>(); // A cycle would hang the server
-  while (root.cause instanceof Error && !seen.has(root)) {
-    seen.add(root);
-    root = root.cause;
-  }
-
-  let text = error.stack || String(error); // Better Auth's can be empty
-  if (root !== error) {
-    text += `\nCaused by: ${root}`;
-    if ("code" in root && root.code) text += ` (${root.code})`;
-  }
-  console.error(`[${c.get("requestId")}] ${label}:`, text);
+  console.error(`[${c.get("requestId")}] ${label}:`, formatError(error));
 }
 
 /**

@@ -1,7 +1,11 @@
+import { inspect } from "node:util";
+
 import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createApp } from "./app";
 import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
@@ -135,6 +139,48 @@ describe("createAuth", () => {
     const { authCookies } = await auth.$context;
 
     expect(authCookies.sessionToken.name).toBe(name);
+  });
+
+  // Drizzle puts query parameters in its error message. Better Auth logs that
+  // error itself in the first case and lets the app's error handler in the
+  // second.
+  it.each([
+    ["session", "/get-session", undefined],
+    ["user", "/sign-in/email", { password: "wrong-password" }],
+  ])("logs a failed %s query without parameters", async (table, path, body) => {
+    const app = createApp(() => ({ db, auth: createAuth(db, env) }));
+    const request = (path: string, body?: object, cookie = "") =>
+      app.request(`${env.APP_ORIGIN}/api/auth${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          "content-type": "application/json",
+          origin: env.APP_ORIGIN,
+          cookie,
+        },
+        body: JSON.stringify(body),
+      });
+    const lines: string[] = [];
+    for (const method of ["log", "info", "warn", "error"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args) => {
+        lines.push(inspect(args, { depth: 9 }));
+      });
+    }
+
+    const signIn = await request("/sign-in/anonymous", {});
+    const cookie = signIn.headers.getSetCookie()[0].split(";")[0];
+    const token = cookie.split("=")[1].split(".")[0];
+    const email = "private@example.com";
+
+    await db.execute(sql.raw(`alter table "${table}" rename to broken`));
+    const response = await request(path, body && { ...body, email }, cookie);
+    await db.execute(sql.raw(`alter table broken rename to "${table}"`));
+    vi.restoreAllMocks();
+
+    const logs = lines.join("\n");
+    expect(response.status).toBe(500);
+    expect(logs).toContain(`relation "${table}" does not exist (42P01)`);
+    expect(logs).not.toContain(token);
+    expect(logs).not.toContain(email);
   });
 
   // Better Auth joins both through Drizzle relations, looked up by name, so a
