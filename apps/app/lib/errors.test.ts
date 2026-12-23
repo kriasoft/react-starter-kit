@@ -1,3 +1,4 @@
+import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -26,6 +27,18 @@ describe("getErrorStatus", () => {
 
   it("extracts nested response.status (axios-style)", () => {
     expect(getErrorStatus({ response: { status: 403 } })).toBe(403);
+  });
+
+  it("extracts the HTTP status from a tRPC validation error", () => {
+    const error = TRPCClientError.from({
+      error: {
+        code: -32600,
+        message: "Invalid input",
+        data: { code: "BAD_REQUEST", httpStatus: 400 },
+      },
+    });
+
+    expect(getErrorStatus(error)).toBe(400);
   });
 
   it("follows error cause chain", () => {

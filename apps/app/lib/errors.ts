@@ -8,7 +8,7 @@ export function getErrorStatus(
   seen.add(error);
 
   const err = error as Record<string, unknown>;
-  // Direct status (tRPC, Better Auth)
+  // Direct status (Better Auth)
   if (typeof err.status === "number") return err.status;
   // Nested in response (axios-style)
   if (
@@ -17,6 +17,9 @@ export function getErrorStatus(
   ) {
     return (err.response as Record<string, unknown>).status as number;
   }
+  // tRPC stores the status in data.httpStatus
+  const data = err.data as { httpStatus?: unknown } | undefined;
+  if (typeof data?.httpStatus === "number") return data.httpStatus;
   // Error cause chain
   if (err.cause) return getErrorStatus(err.cause, seen);
   return undefined;
