@@ -29,6 +29,7 @@ createApp(init)
   ├── secureHeaders()
   ├── requestId()
   ├── accessLog
+  ├── timing() on /api/trpc/*
   ├── init → db, auth
   └── routes
         ├── GET       /api         → API info (JSON)

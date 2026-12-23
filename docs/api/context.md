@@ -63,6 +63,7 @@ Request
   ├── secureHeaders()       ← standard API security headers (no CSP by default)
   ├── requestId()           ← sets X-Request-Id (incoming, CF-Ray or UUID)
   ├── accessLog             ← route pattern or encoded tRPC path, no query
+  ├── timing()              ← Server-Timing header, /api/trpc/* only
   │
   ├── init                  ← the entry point's db and auth, set on Hono context
   │

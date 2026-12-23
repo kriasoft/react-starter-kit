@@ -7,6 +7,7 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { Hono, type Context } from "hono";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
+import { timing } from "hono/timing";
 
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
@@ -107,6 +108,9 @@ export function createApp<Bindings extends Env = Env>(
   app.use(secureHeaders());
   app.use(requestId({ generator: requestIdGenerator }));
   app.use(accessLog);
+  // Shows the API's share of a response time in browser DevTools. Not on auth
+  // routes, where durations could help tell registered emails from unknown ones.
+  app.use("/api/trpc/*", timing({ totalDescription: "API" }));
   app.use(async (c, next) => {
     const { db, auth } = init(c);
     c.set("db", db);
