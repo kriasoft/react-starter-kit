@@ -5,12 +5,12 @@ import type { HonoEnv } from "./context";
 
 afterEach(() => vi.restoreAllMocks());
 
-// Every auth and tRPC request fails, so both error loggers run. Only the
+// Every auth and tRPC request fails, so both error handlers run. Only the
 // members these requests reach exist.
 const fail = () => {
   const root = Object.assign(new Error("Test cause"), { code: "42P01" });
-  const query = new Error("Failed query, params: SECRET", { cause: root });
-  throw new Error("Test error", { cause: query });
+  const queryError = new Error("Failed query, params: SECRET", { cause: root });
+  throw new Error("Test error", { cause: queryError });
 };
 const app = createApp(
   () =>
@@ -34,13 +34,13 @@ it.each([
   ],
 ])(
   "logs the request ID and root cause of errors on %s",
-  async (path, message) => {
+  async (path, prefix) => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const response = await request(path);
 
     expect(response.status).toBe(500);
-    expect(log).toHaveBeenCalledExactlyOnceWith(message, expect.any(String));
+    expect(log).toHaveBeenCalledExactlyOnceWith(prefix, expect.any(String));
     const text = log.mock.calls[0][1];
     expect(text).toMatch(/Test error\n +at /);
     expect(text).toContain("Test cause");
