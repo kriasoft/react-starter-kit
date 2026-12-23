@@ -14,7 +14,7 @@ it("leaves out SQL parameters from an error wrapped by tRPC", () => {
 
   const text = formatError(getTRPCErrorFromUnknown(queryError));
 
-  expect(text).toMatch(/Failed query: select \$1, \$2\n +at /);
+  expect(text).toMatch(/select \$1, \$2\n\[SQL parameters redacted\]\n +at /);
   expect(text).toContain("Database unavailable");
   expect(text).not.toContain("private@example.com");
 });

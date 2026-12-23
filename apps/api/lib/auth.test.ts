@@ -208,7 +208,7 @@ describe("createAuth", () => {
 
     expect(log).toHaveBeenCalledExactlyOnceWith(
       "[Better Auth]",
-      "Stripe webhook failed. Error: Failed query: select $1",
+      "Stripe webhook failed. Error: Failed query: select $1\n[SQL parameters redacted]",
     );
   });
 

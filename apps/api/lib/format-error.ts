@@ -23,11 +23,12 @@ export function formatError(error: Error): string {
 }
 
 /**
- * Removes the parameters Drizzle puts in a failed query's message, which can
+ * Redacts the parameters Drizzle puts in a failed query's message, which can
  * hold session tokens and email addresses. Works on text, because tRPC and
  * Better Auth's plugins copy that message. Removes everything after them too:
  * a parameter can contain any text, so nothing marks where they end.
  */
 export function redactSqlParams(text: string): string {
-  return text.replace(/\nparams: [\s\S]*/, "");
+  // `formatError` redacts twice, so the marker must not match the pattern.
+  return text.replace(/\nparams: [\s\S]*/, "\n[SQL parameters redacted]");
 }
