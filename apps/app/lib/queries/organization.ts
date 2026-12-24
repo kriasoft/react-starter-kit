@@ -38,7 +38,9 @@ export const membersQueryKey = ["organization", "members"] as const;
 // Explicit so an upstream default cannot silently truncate this list.
 const MEMBERS_PAGE_SIZE = 100;
 
-async function listOrganizations(userId: string | undefined) {
+export async function listOrganizations(
+  userId: string | undefined,
+): Promise<(OrganizationSummary & { slug: string })[]> {
   const response = await auth.organization.list({
     fetchOptions: { headers: forUser(userId) },
   });
@@ -106,7 +108,10 @@ export function useMembersQuery({ userId, organizationId }: TenantScope) {
 
 // A mutation outlives an account change, and must not empty the next user's
 // session cache then, which would unmount their page. Refetching is harmless.
-function isCurrentUser(queryClient: QueryClient, userId: string | undefined) {
+export function isCurrentUser(
+  queryClient: QueryClient,
+  userId: string | undefined,
+) {
   return (
     userId !== undefined && getCachedSession(queryClient)?.user.id === userId
   );

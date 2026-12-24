@@ -45,12 +45,13 @@ Each domain gets its own router file in `apps/api/routers/`:
 ```
 routers/
 ├── billing.ts         # billing.subscription
-└── config.ts          # config.socialProviders
+├── config.ts          # config.socialProviders
+└── invitation.ts      # invitation.listPending
 ```
 
 The router set is deliberately small. Mutations that Better Auth already owns – profile updates, organization membership, Stripe checkout – are called through its client rather than wrapped in a procedure, because a wrapper would only re-implement authorization the plugin already enforces.
 
-`billing.subscription` is the exception that shows where the line falls: reading subscription state joins the local `subscription` table with this deployment's plan limits, which is application data Better Auth knows nothing about. Add a router when you own the data.
+The queries show where the line falls. `billing.subscription` joins the local `subscription` table with this deployment's plan limits, which is application data Better Auth knows nothing about. `invitation.listPending` replaces the plugin's `listInvitations`, which mixes in past invitations and stops at 100. Add a router when you own the data or the plugin's read does not fit.
 
 Routers are merged into the root `appRouter` in `apps/api/lib/app.ts`:
 
@@ -58,6 +59,7 @@ Routers are merged into the root `appRouter` in `apps/api/lib/app.ts`:
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
 });
 ```
 
@@ -116,6 +118,7 @@ import { postRouter } from "../routers/post.js";
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
   post: postRouter, // [!code ++]
 });
 ```

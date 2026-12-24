@@ -11,7 +11,8 @@ packages/email/
 ├── templates/
 │   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
 │   ├── verification-email.tsx   # Link-based email verification
-│   └── password-reset-email.tsx # Link-based password reset
+│   ├── password-reset-email.tsx # Link-based password reset
+│   └── invitation-email.tsx     # Organization invitation
 ├── emails/                      # Preview files for dev server (sample data)
 ├── lib/
 │   └── render.ts                # renderEmailToHtml() / renderEmailToText()
@@ -28,6 +29,7 @@ Every template is wrapped in `EmailLayout`, which holds the branding. Replace it
 | `OTPEmail` | [Email & OTP](/auth/email-otp) auth flow | `emailOTP` plugin callback |
 | `VerificationEmail` | Link-based email verification | `sendVerificationEmail()` |
 | `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
+| `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
 
 `OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
@@ -73,6 +75,7 @@ Available sender functions:
 | `sendOTPEmail()` | OTP codes for all auth flows |
 | `sendVerificationEmail()` | Link-based email verification |
 | `sendPasswordResetEmail()` | Password reset links |
+| `sendInvitationEmail()` | Organization invitation links |
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
 ::: warning
@@ -83,13 +86,14 @@ Available sender functions:
 
 ### Local Delivery
 
-In development, `sendOTPEmail()` prints the code to the terminal:
+In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvitationEmail()` prints the link:
 
 ```txt
 OTP code for user@example.com: 482901
+Invitation link for user@example.com: http://localhost:5173/invite/<invitation-id>
 ```
 
-Without `RESEND_API_KEY`, it skips the email. Verification and password reset emails always need a key, because their links are not printed.
+Without `RESEND_API_KEY`, both skip the email. Verification and password reset emails always need a key, because their links are not printed.
 
 To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender delivers only to your Resend account's address; to reach others, set `RESEND_EMAIL_FROM` to an address on a domain verified in Resend.
 
@@ -98,40 +102,38 @@ To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender deliv
 1. Create the template in `packages/email/templates/`:
 
 ```tsx
-// packages/email/templates/invitation-email.tsx
+// packages/email/templates/welcome-email.tsx
 import { Button, Heading, Text } from "react-email";
 import { EmailLayout } from "../components/email-layout";
 
-interface InvitationEmailProps {
-  inviterName: string;
-  orgName: string;
-  acceptUrl: string;
+interface WelcomeEmailProps {
+  userName: string;
+  dashboardUrl: string;
   appName?: string;
   appUrl?: string;
 }
 
-export function InvitationEmail({
-  inviterName,
-  orgName,
-  acceptUrl,
+export function WelcomeEmail({
+  userName,
+  dashboardUrl,
   appName,
   appUrl,
-}: InvitationEmailProps) {
+}: WelcomeEmailProps) {
   return (
     <EmailLayout
-      preview={`${inviterName} invited you to ${orgName}`}
+      preview="Your account is ready"
       appName={appName}
       appUrl={appUrl}
     >
       <Heading
         style={{ fontSize: "24px", fontWeight: "600", margin: "0 0 24px" }}
       >
-        You're invited
+        Welcome
       </Heading>
       <Text style={{ fontSize: "16px", lineHeight: "24px" }}>
-        {inviterName} invited you to join <strong>{orgName}</strong>.
+        Hi {userName}, your account is ready.
       </Text>
-      <Button href={acceptUrl}>Accept Invitation</Button>
+      <Button href={dashboardUrl}>Open Dashboard</Button>
     </EmailLayout>
   );
 }
@@ -140,7 +142,7 @@ export function InvitationEmail({
 2. Export it from `packages/email/index.ts`:
 
 ```ts
-export { InvitationEmail } from "./templates/invitation-email.js";
+export { WelcomeEmail } from "./templates/welcome-email.js";
 ```
 
 3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
@@ -154,16 +156,16 @@ export { InvitationEmail } from "./templates/invitation-email.js";
 | `RESEND_API_KEY` | Staging and production | Resend API key (`re_...`) |
 | `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
 | `APP_NAME` | Yes | Used in email subject lines and branding |
-| `APP_ORIGIN` | Yes | Used for links in email footer |
+| `APP_ORIGIN` | Yes | Used for invitation and footer links |
 
 On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
 
 ## File Map
 
-| Layer            | Files                                         |
-| ---------------- | --------------------------------------------- |
-| Templates        | `packages/email/templates/*.tsx`              |
-| Shared layout    | `packages/email/components/email-layout.tsx`  |
-| Rendering        | `packages/email/lib/render.ts`                |
-| Sending          | `apps/api/lib/email.ts`                       |
-| Auth integration | `emailOTP` callback in `apps/api/lib/auth.ts` |
+| Layer | Files |
+| --- | --- |
+| Templates | `packages/email/templates/*.tsx` |
+| Shared layout | `packages/email/components/email-layout.tsx` |
+| Rendering | `packages/email/lib/render.ts` |
+| Sending | `apps/api/lib/email.ts` |
+| Auth integration | `emailOTP` and `organization` callbacks in `apps/api/lib/auth.ts` |

@@ -1,4 +1,4 @@
-export * from "./auth-email-limit";
+export * from "./email-limit";
 export * from "./id";
 export * from "./invitation";
 export * from "./organization";

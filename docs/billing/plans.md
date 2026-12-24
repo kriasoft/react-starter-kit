@@ -98,6 +98,12 @@ return {
 
 When Stripe is disabled, the query returns `enabled: false` with free limits and the settings page omits billing controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
 
+::: warning
+
+Nothing in the starter enforces the member limit: [invitations](/auth/organizations#invitations) can be sent and accepted beyond it. Better Auth's own `membershipLimit`, 100 by default, is independent of the plan.
+
+:::
+
 ## Adding or Modifying Plans
 
 1. **Update limits** – edit `planLimits` in `apps/api/lib/plans.ts`

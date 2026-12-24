@@ -36,6 +36,7 @@ The site worker forwards a fixed list of top-level paths to the app worker. Add 
 ```ts
 const APP_PATHS = [
   "_app",
+  "invite",
   "login",
   "members",
   "projects", // [!code ++]
@@ -127,7 +128,7 @@ function Projects() {
 To create a page that doesn't require authentication, place it under the `(auth)` layout group:
 
 ```
-apps/app/routes/(auth)/invite.tsx
+apps/app/routes/(auth)/reset-password.tsx
 ```
 
 Pages outside `(app)/` skip the auth guard and don't render the app shell layout. They still need their path in `APP_PATHS`.

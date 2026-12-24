@@ -2,6 +2,7 @@ import {
   VerificationEmail,
   OTPEmail,
   PasswordResetEmail,
+  InvitationEmail,
   renderEmailToHtml,
   renderEmailToText,
 } from "@repo/email";
@@ -133,7 +134,7 @@ export async function sendOTPEmail(
 ) {
   if (env.ENVIRONMENT === "development") {
     console.log(`OTP code for ${options.email}: ${options.otp}`);
-    // Skip only OTPs: verification and password reset links are not printed.
+    // Only OTPs and invitation links are printed, so only they can skip it.
     if (!env.RESEND_API_KEY) return;
   }
 
@@ -160,4 +161,52 @@ export async function sendOTPEmail(
     html,
     text,
   });
+}
+
+/**
+ * Identifies the inviter only by their verified email: the display name is free
+ * text, so it could claim to be anyone.
+ */
+export async function sendInvitationEmail(
+  env: TemplateEnv & Pick<Env, "ENVIRONMENT">,
+  options: {
+    email: string;
+    inviterEmail: string;
+    organizationName: string;
+    invitationId: string;
+    expiresInDays: number;
+  },
+) {
+  const url = `${env.APP_ORIGIN}/invite/${options.invitationId}`;
+
+  if (env.ENVIRONMENT === "development") {
+    console.log(`Invitation link for ${options.email}: ${url}`);
+    if (!env.RESEND_API_KEY) return;
+  }
+
+  const element = InvitationEmail({
+    inviterEmail: options.inviterEmail,
+    recipientEmail: options.email,
+    organizationName: shortenName(options.organizationName),
+    invitationUrl: url,
+    expiresInDays: options.expiresInDays,
+    appName: env.APP_NAME,
+    appUrl: env.APP_ORIGIN,
+  });
+
+  const html = await renderEmailToHtml(element);
+  const text = await renderEmailToText(element);
+
+  return sendEmail(env, {
+    to: options.email,
+    subject: `${options.inviterEmail} invited you to ${env.APP_NAME}`,
+    html,
+    text,
+  });
+}
+
+/** Unbounded user text sent to strangers must not take over the message. */
+function shortenName(name: string) {
+  const chars = Array.from(name.replace(/[\s\p{Cc}]+/gu, " ").trim());
+  return chars.length > 80 ? `${chars.slice(0, 79).join("")}…` : chars.join("");
 }

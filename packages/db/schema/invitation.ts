@@ -1,7 +1,13 @@
 // Better Auth invitation system for organization invites
 
-import { relations } from "drizzle-orm";
-import { index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+import {
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 import { newAuthId } from "./id";
 import { organization } from "./organization";
@@ -9,7 +15,7 @@ import { user } from "./user";
 
 /**
  * Invitations table for Better Auth organization plugin.
- * Manages pending invites to organizations.
+ * Invites to organizations, past ones included.
  *
  * `acceptedAt` and `rejectedAt` are available for application hooks. Better
  * Auth updates `status` but does not populate these extra fields.
@@ -41,10 +47,13 @@ export const invitation = pgTable(
       .notNull(),
   },
   (table) => [
-    // This starter allows one lifetime invitation per address and organization.
-    // Better Auth creates a new row when re-inviting after a completed invite,
-    // so remove this constraint before supporting that flow.
-    unique("invitation_org_email_unique").on(table.organizationId, table.email),
+    // One pending invitation per address, so concurrent invites cannot both
+    // land. Past ones are history: Better Auth adds a row for each new invite.
+    // Expiry leaves a row pending, so apps/api/lib/invitations.ts retires it
+    // before a re-invite. See docs/adr/0012-organization-invitations.md.
+    uniqueIndex("invitation_pending_unique")
+      .on(table.organizationId, table.email)
+      .where(sql`${table.status} = 'pending'`),
     index("invitation_email_idx").on(table.email),
     index("invitation_inviter_id_idx").on(table.inviterId),
     index("invitation_organization_id_idx").on(table.organizationId),

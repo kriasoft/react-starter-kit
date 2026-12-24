@@ -67,6 +67,7 @@ The root router merges domain-specific sub-routers:
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
 });
 ```
 
@@ -86,14 +87,17 @@ apps/api/
 │   ├── context.ts         # TRPCContext and HonoEnv types
 │   ├── db.ts              # Drizzle ORM database factory
 │   ├── email.ts           # Resend email utilities
+│   ├── email-limit.ts     # Caps on request-triggered emails
 │   ├── env.ts             # Environment contract and inferred type
+│   ├── invitations.ts     # Invitation rules on top of Better Auth
 │   ├── middleware.ts      # Error and 404 handlers, request ID, access log
 │   ├── plans.ts           # Subscription plan limits
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── routers/
 │   ├── billing.ts         # Subscription queries
 │   ├── billing.test.ts    # Billing router tests
-│   └── config.ts          # Public deployment capabilities
+│   ├── config.ts          # Public deployment capabilities
+│   └── invitation.ts      # Pending invitations
 └── wrangler.jsonc         # Cloudflare Workers config
 ```
 

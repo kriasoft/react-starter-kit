@@ -15,6 +15,18 @@ organization({
   allowUserToCreateOrganization: true,
   organizationLimit: 5,
   creatorRole: "owner",
+  requireEmailVerificationOnInvitation: true,
+  invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
+  organizationHooks: invitationHooks(db),
+  sendInvitationEmail: async ({ id, email, organization, inviter }) => {
+    await sendInvitationEmail(env, {
+      email,
+      inviterEmail: inviter.user.email,
+      organizationName: organization.name,
+      invitationId: id,
+      expiresInDays: INVITATION_EXPIRES_IN_DAYS,
+    });
+  },
 }),
 ```
 
@@ -23,6 +35,10 @@ organization({
 | `allowUserToCreateOrganization` | `true` | Any user can create organizations |
 | `organizationLimit` | `5` | Max organizations per user |
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
+| `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
+| `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
+| `organizationHooks` | `invitationHooks(db)` | Checks before accepting, canceling and rejecting, and cancels the pending invitation of a removed member, see [Invitations](#invitations) |
+| `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
 
@@ -54,7 +70,7 @@ A unique constraint on `(userId, organizationId)` prevents duplicate memberships
 
 ### `invitation`
 
-Manages pending invitations, defined in `packages/db/schema/invitation.ts`:
+Invitations, past ones included, defined in `packages/db/schema/invitation.ts`:
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -62,13 +78,13 @@ Manages pending invitations, defined in `packages/db/schema/invitation.ts`:
 | `email` | `text` | Invitee's email address |
 | `inviterId` | `text` | References `user.id` |
 | `organizationId` | `text` | References `organization.id` |
-| `role` | `text` | Role assigned upon acceptance |
+| `role` | `text` | Role assigned upon acceptance – always `"member"` |
 | `status` | `text` | `"pending"`, `"accepted"`, `"rejected"`, or `"canceled"` |
 | `expiresAt` | `timestamp` | Invitation expiration |
 | `acceptedAt` | `timestamp` | Optional app-owned acceptance timestamp; the plugin does not populate it |
 | `rejectedAt` | `timestamp` | Optional app-owned rejection timestamp; the plugin does not populate it |
 
-The starter's unique constraint on `(organizationId, email)` permits one lifetime invitation row per address and organization. Better Auth updates an invitation's status but creates a new row for a later invitation, so remove this constraint before supporting re-invites after acceptance, rejection, or cancellation.
+A partial unique index allows one `pending` row per `(organizationId, email)`, so concurrent invites cannot both land. Other rows are history: Better Auth creates a new row for each new invitation.
 
 ## Roles
 
@@ -188,9 +204,7 @@ The menu needs the list of organizations, so `openMenu()` does nothing until `or
 
 ## Members Page
 
-`apps/app/routes/(app)/members.tsx` is the worked example. It reads `activeOrganizationId` from the session and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. In the personal account it offers to switch to an organization or, for a user without any, to create one – sign-up deliberately does not.
-
-Inviting others is not wired up: `inviteMember` needs `sendInvitationEmail` on the organization plugin and an invitation template in `packages/email/`. See [Email](/email) for adding one.
+`apps/app/routes/(app)/members.tsx` is the worked example. It reads `activeOrganizationId` from the session and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. In the personal account it offers to switch to an organization or, for a user without any, to create one – sign-up deliberately does not. Owners and admins also get [invitations](#invitations) there.
 
 ## Billing Integration
 
@@ -200,12 +214,45 @@ Subscriptions scope to the active organization, and two different owners enforce
 
 **Application reads** are not covered by that hook. `billing.subscription` in `apps/api/routers/billing.ts` takes the organization ID as input, so it verifies the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
 
-## Invitation Lifecycle
+## Invitations
 
-1. **Owner/admin invites** – sends invitation to email with assigned role
-2. **Invitation pending** – stored in `invitation` table with `status: "pending"` and an expiration
-3. **Invitee accepts** – signed in with a verified email that matches the invitation (`requireEmailVerificationOnInvitation`), Better Auth creates a `member` record and updates invitation status
-4. **Or invitee rejects or the inviter cancels** – status is updated, no member is created. An expired pending invitation is refused when used; expiry alone does not rewrite its status.
+Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitations.ts` adds the rules it does not enforce – see [ADR-0012](/adr/0012-organization-invitations).
+
+### Inviting
+
+Owners and admins invite from the Members page. The API requires a sender who is not anonymous and has a verified email address, and accepts only the `member` role.
+
+In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 pending ones (`invitationLimit`). It is not an exact cap, because expired ones can hide others from the count.
+
+A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
+
+The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and stops at 100. Owners and admins can resend or cancel each one.
+
+### Resending
+
+`inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter.
+
+An invitation that has expired, whose inviter has left the organization, or that grants another role can no longer be accepted. The next invite or resend to that address cancels it and creates a new one, with a new link. Expiry alone leaves the status `pending`.
+
+### The Invitation Link
+
+The email links to `/invite/<invitation-id>`, a protected page: a signed-out recipient logs in or signs up first, and `returnTo` leads back. The page offers **Accept invitation** and **Decline**.
+
+| Problem | The page offers |
+| --- | --- |
+| Signed in with another address | **Use another account** – signs out and returns after the next login |
+| Address not verified | **Log in again** with an emailed code, which verifies it |
+| Invitation expired, canceled, used, or its inviter has left | A link to the dashboard |
+
+### Accepting
+
+Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with `/members`. If the request reports a failure but the organization is in the user's list, `useAcceptInvitation()` activates it and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
+
+::: warning
+
+[Plan member limits](/billing/plans#how-limits-are-exposed) are not enforced, neither when inviting nor when accepting. Only Better Auth's `membershipLimit` applies on accept, 100 by default.
+
+:::
 
 The plugin does not populate the optional `acceptedAt` or `rejectedAt` columns. Add organization hooks if the application needs those audit timestamps.
 
@@ -231,7 +278,8 @@ const { data } = await auth.organization.list({ fetchOptions });
 // Set active organization, or `null` for the personal account
 await auth.organization.setActive({ organizationId: "org_...", fetchOptions });
 
-// Invite a member
+// Invite a member. `member` is the only role accepted.
+// Add `resend: true` to renew a pending invitation.
 await auth.organization.inviteMember({
   email: "jane@example.com",
   role: "member",

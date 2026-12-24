@@ -1,6 +1,6 @@
 # Prefixed Database IDs
 
-Entity tables use application-generated, prefixed random identifiers: `usr_ght4k2jxm7pqbv01`. The prefix encodes entity type, improving debuggability across logs, URLs, and support conversations. Same pattern as Stripe (`cus_`, `pi_`), Clerk (`user_`, `org_`). The one exception, `auth_email_limit`, is keyed by the email address it counts. For the rationale and rejected alternatives, see [ADR-0011](/adr/0011-prefixed-random-ids).
+Entity tables use application-generated, prefixed random identifiers: `usr_ght4k2jxm7pqbv01`. The prefix encodes entity type, improving debuggability across logs, URLs, and support conversations. Same pattern as Stripe (`cus_`, `pi_`), Clerk (`user_`, `org_`). The one exception, `email_limit`, is keyed by what it counts. For the rationale and rejected alternatives, see [ADR-0011](/adr/0011-prefixed-random-ids).
 
 ## Format
 

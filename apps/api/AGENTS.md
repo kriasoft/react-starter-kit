@@ -4,7 +4,8 @@
 - Auth hint cookie: set on a new session and cleared on sign-out or when `/get-session` finds none, in Better Auth's `after` hook. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
 - `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would silently drop org-scoped views and billing back to personal after each sign-in.
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
-- `hooks.before` (`limitAuthEmails()`) caps auth email requests per address (`lib/auth-email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
+- `hooks.before` caps auth email requests per address and, on invites, per recipient and sender (`lib/email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
+- Invitation rules the organization plugin does not enforce live in `lib/invitations.ts`: a check in `hooks.before` and the plugin's `organizationHooks` (`docs/adr/0012-organization-invitations.md`). The pending list is `invitation.listPending`, not the plugin's `listInvitations`.
 
 ## Database
 
@@ -27,7 +28,7 @@
 
 ## Email
 
-- `sendEmail()` is the only function that touches the provider SDK. It builds a fresh `Resend` per invocation – a module-level client would outlive the env it was built from. `sendOTPEmail()` also checks `RESEND_API_KEY`: in development it prints the code, so it can skip the email. The `RESEND_*` names are part of the env contract (`lib/env.ts`, `AuthEnv`, `wrangler.jsonc`), so swapping providers is not confined to this file.
+- `sendEmail()` is the only function that touches the provider SDK. It builds a fresh `Resend` per invocation – a module-level client would outlive the env it was built from. `sendOTPEmail()` and `sendInvitationEmail()` also check `RESEND_API_KEY`: in development they print the code or link, so they can skip the email. The `RESEND_*` names are part of the env contract (`lib/env.ts`, `AuthEnv`, `wrangler.jsonc`), so swapping providers is not confined to this file.
 - `EmailOptions.text` is required, `html` optional – the type, not a runtime check, is what prevents an HTML-only send. Render both with `renderEmailToHtml()` + `renderEmailToText()` from `@repo/email`.
 - Validates recipients with Zod before sending.
 

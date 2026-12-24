@@ -1,0 +1,386 @@
+/** @file Inviting people on the Members page, and answering an invitation link. */
+
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+
+import {
+  alex,
+  failure,
+  fetchMock,
+  findTrigger,
+  harbor,
+  hold,
+  northwind,
+  renderApp,
+  returnToTab,
+  sam,
+  server,
+} from "./test-app";
+
+const requestsTo = (path: string) =>
+  fetchMock.mock.calls
+    .filter(([input]) => String(input).includes(path))
+    .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
+
+describe("on the Members page", () => {
+  it("invites as a member, without claiming that the email was sent", async () => {
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    await user.type(input, " Jane@Example.com{Enter}");
+
+    const list = await screen.findByRole("list", {
+      name: "Pending invitations",
+    });
+    expect(within(list).getByText("jane@example.com")).toBeVisible();
+    expect(requestsTo("/invite-member")).toMatchObject([
+      { email: "jane@example.com", role: "member", resend: false },
+    ]);
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+    const message = screen.getByText(/^jane@example.com is invited/);
+    expect(message).not.toHaveTextContent(/sent/);
+  });
+
+  it("keeps the address after a refusal, and says why", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    await user.type(input, "jane@example.com{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "User is already invited to this organization",
+    );
+    expect(input).toHaveValue("jane@example.com");
+  });
+
+  it("resends an invitation whose link no longer works", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: false },
+    ];
+    const { user } = await renderApp();
+    await screen.findByText(/^The link no longer works/);
+    const button = screen.getByRole("button", {
+      name: "Resend invitation to jane@example.com",
+    });
+    await user.click(button);
+
+    await screen.findByText(/^Pending. Expires on/);
+    expect(button).toHaveFocus();
+    expect(requestsTo("/invite-member")).toMatchObject([
+      { email: "jane@example.com", resend: true },
+    ]);
+  });
+
+  it("cancels an invitation and moves the focus off the removed row", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Cancel invitation to jane@example.com",
+      }),
+    );
+
+    await screen.findByText("Invitation to jane@example.com canceled.");
+    expect(
+      screen.queryByRole("list", { name: "Pending invitations" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+  });
+
+  it("offers a plain member nothing", async () => {
+    server.activeId = northwind.id;
+    const { queryClient } = await renderApp();
+    await screen.findByText("Dana Ortiz");
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(
+      screen.queryByRole("heading", { name: "Invitations" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the invitations once access is lost", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    await renderApp();
+    await screen.findByText("jane@example.com");
+    server.organizations = [northwind];
+    returnToTab();
+    await screen.findByText(/^You don’t have access to this organization/);
+    await waitFor(() =>
+      expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("hides the invitations once another tab changed the account", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    await renderApp();
+    await screen.findByText("jane@example.com");
+    server.override = (path) =>
+      path === "/get-session" ||
+      path.startsWith("/api/trpc/invitation.listPending")
+        ? failure(path === "/get-session" ? 500 : 409)
+        : undefined;
+    returnToTab();
+    await waitFor(() =>
+      expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("does not leave a canceled invitation when the list cannot be refreshed", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const button = await screen.findByRole("button", { name: /^Cancel/ });
+    server.override = (path) =>
+      path.startsWith("/api/trpc/invitation.listPending")
+        ? failure(500)
+        : undefined;
+    await user.click(button);
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+  });
+
+  it("tells a guest that they cannot invite", async () => {
+    server.user = { ...alex, isAnonymous: true };
+    await renderApp();
+    await screen.findByText("Guests cannot invite people.");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Log in again" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("tells an unverified owner how to verify, and keeps canceling possible", async () => {
+    server.user = { ...alex, emailVerified: false };
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    await renderApp();
+    await screen.findByText(/^Verify your email address to invite people/);
+    expect(screen.getByRole("button", { name: "Log in again" })).toBeVisible();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Resend/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Cancel/ })).toBeVisible();
+  });
+});
+
+describe("the invitation page", () => {
+  const link = "/invite/inv_harbor";
+  const findAccept = () =>
+    screen.findByRole("button", { name: "Accept invitation" });
+
+  it("joins only on request, then shows the new organization everywhere", async () => {
+    const { user, router } = await renderApp(link);
+    await screen.findByRole("heading", { name: "Join Harbor Co" });
+    expect(server.organizations).not.toContain(harbor);
+
+    await user.click(await findAccept());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/members"),
+    );
+    await findTrigger("Harbor Co");
+    expect(await screen.findByText("Mia Wolf")).toBeVisible();
+
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await screen.findByText(
+      "Only owners and admins of Harbor Co can manage billing.",
+    );
+  });
+
+  // The page remounts and refetches while the session is reloaded.
+  it("does not call the invitation invalid while joining", async () => {
+    const { user } = await renderApp(link);
+    const accept = await findAccept();
+    const release = hold("/get-session");
+    await user.click(accept);
+    await waitFor(() => expect(server.activeId).toBe(harbor.id));
+    // Two switches at once would leave the winner to chance.
+    expect(
+      screen.getByRole("button", { name: /^Switch organization/ }),
+    ).toHaveAttribute("aria-disabled", "true");
+    returnToTab();
+    expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+    release();
+    await findTrigger("Harbor Co");
+    expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+  });
+
+  it("names the new organization even if the list cannot be refreshed", async () => {
+    const { user } = await renderApp(link);
+    await findTrigger("Acme Inc");
+    const accept = await findAccept();
+    server.override = (path) =>
+      path === "/organization/list" ? failure(403) : undefined;
+    await user.click(accept);
+    await findTrigger("Harbor Co");
+  });
+
+  it("hides the invitation once another tab changed the account", async () => {
+    await renderApp(link);
+    const accept = await findAccept();
+    server.override = (path) => {
+      if (path === "/get-session") return failure(500);
+      return path === "/organization/get-invitation" ? failure(409) : undefined;
+    };
+    returnToTab();
+    await waitFor(() => expect(accept).not.toBeInTheDocument());
+  });
+
+  it("does not pull back a user who moved on while joining", async () => {
+    const { user, router } = await renderApp(link);
+    const accept = await findAccept();
+    const release = hold("/organization/accept-invitation");
+    await user.click(accept);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    release();
+    await findTrigger("Harbor Co");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings"),
+    );
+  });
+
+  it("recovers when the answer to an acceptance is lost", async () => {
+    const { user } = await renderApp(link);
+    const accept = await findAccept();
+    server.override = (path) => {
+      if (path !== "/organization/accept-invitation") return undefined;
+      // Joined, but not switched
+      server.organizations = [...server.organizations, harbor];
+      server.invitedEmail = null;
+      return failure(500);
+    };
+    await user.click(accept);
+    await findTrigger("Harbor Co");
+    expect(server.activeId).toBe(harbor.id);
+  });
+
+  it("declines", async () => {
+    const { user } = await renderApp(link);
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    expect(
+      await screen.findByRole("heading", { name: "Invitation declined" }),
+    ).toHaveFocus();
+    expect(server.organizations).not.toContain(harbor);
+  });
+
+  it("shows a dead end for a link that cannot be used", async () => {
+    server.invitedEmail = null;
+    await renderApp(link);
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+    expect(requestsTo("/get-invitation")).toHaveLength(1);
+  });
+
+  it("shows the dead end when the invitation is canceled meanwhile", async () => {
+    const { user } = await renderApp(link);
+    const accept = await findAccept();
+    server.invitedEmail = null;
+    await user.click(accept);
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+  });
+
+  it.each([
+    {
+      reason: "another account",
+      user: sam,
+      title: "This invitation is for another account",
+      button: "Use another account",
+    },
+    {
+      reason: "an unverified address",
+      user: { ...alex, emailVerified: false },
+      title: "Verify your email address",
+      button: "Log in again",
+    },
+  ])("offers $reason a way back", async ({ user: account, title, button }) => {
+    server.user = account;
+    const { user, router } = await renderApp(link);
+    await screen.findByRole("heading", { name: title });
+    const setHref = vi
+      .spyOn(window.location, "href", "set")
+      .mockImplementation(() => {});
+    onTestFinished(() => setHref.mockRestore());
+
+    await user.click(screen.getByRole("button", { name: button }));
+    await waitFor(() =>
+      expect(setHref).toHaveBeenCalledWith(
+        `/login?returnTo=${encodeURIComponent(link)}`,
+      ),
+    );
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ returnTo: link }),
+    );
+  });
+
+  it.each(["Log in", "Sign up"])(
+    "leads a signed-out visitor through “%s” and back, without joining",
+    async (mode) => {
+      server.user = null;
+      const { user, router } = await renderApp(link);
+      expect(router.state.location.pathname).toBe("/login");
+      if (mode === "Sign up") {
+        await user.click(screen.getByRole("link", { name: mode }));
+        await screen.findByRole("heading", { name: "Create your account" });
+      }
+      await user.click(
+        screen.getByRole("button", { name: "Continue with email" }),
+      );
+      await user.type(screen.getByRole("textbox"), `${alex.email}{Enter}`);
+      await user.type(
+        await screen.findByRole("textbox", { name: "Verification code" }),
+        "123456{Enter}",
+      );
+
+      await findAccept();
+      expect(router.state.location.pathname).toBe(link);
+      expect(server.organizations).not.toContain(harbor);
+    },
+  );
+
+  it("does not offer a declined invitation again on the way back", async () => {
+    const { user, router } = await renderApp(link);
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Go to dashboard" }),
+    );
+    await screen.findByRole("heading", { name: /^Welcome back/ });
+    act(() => router.history.back());
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+  });
+
+  it("treats an invitation for another role as a dead end", async () => {
+    server.invitedRole = "admin";
+    await renderApp(link);
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+  });
+
+  it("does not take the organizations from a list requested before joining", async () => {
+    const before = Response.json(server.organizations);
+    const gate = Promise.withResolvers<Response>();
+    let requests = 0;
+    server.override = (path) =>
+      path === "/organization/list" && requests++ === 0
+        ? gate.promise
+        : undefined;
+    const { user } = await renderApp(link);
+    await user.click(await findAccept());
+    await waitFor(() => expect(server.activeId).toBe(harbor.id));
+    gate.resolve(before);
+    await findTrigger("Harbor Co");
+  });
+});

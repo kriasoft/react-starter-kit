@@ -78,6 +78,7 @@ import { projectRouter } from "../routers/project.js";
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
   project: projectRouter, // [!code ++]
 });
 ```

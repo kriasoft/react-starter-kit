@@ -11,8 +11,10 @@ import { timing } from "hono/timing";
 
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
+import { invitationRouter } from "../routers/invitation.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
+import { isDuplicateInvitation } from "./invitations.js";
 import {
   accessLog,
   errorHandler,
@@ -27,6 +29,7 @@ import { router } from "./trpc.js";
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
 });
 
 // HTTP routes
@@ -57,9 +60,17 @@ routes.get("/api/health", (c) => {
 });
 
 // Authentication routes
-routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, (c) =>
-  c.get("auth").handler(c.req.raw),
-);
+routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
+  try {
+    return await c.get("auth").handler(c.req.raw);
+  } catch (error) {
+    if (!isDuplicateInvitation(error)) throw error;
+    // Better Auth's own answer when the other invite came first
+    const code = "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION";
+    const message = "User is already invited to this organization";
+    return c.json({ code, message }, 400);
+  }
+});
 
 // tRPC API routes
 routes.use("/api/trpc/*", (c) => {

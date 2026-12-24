@@ -9,6 +9,7 @@ Transactional email templates built with React Email.
 - **OTPEmail** – codes for sign-in, email verification, password reset and email change
 - **VerificationEmail** – link to verify an email address
 - **PasswordResetEmail** – link to reset a password
+- **InvitationEmail** – link to join an organization
 
 ## Development
 

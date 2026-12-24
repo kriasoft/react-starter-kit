@@ -129,12 +129,12 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.auth_email_limit": {
-      "name": "auth_email_limit",
+    "public.email_limit": {
+      "name": "email_limit",
       "schema": "",
       "columns": {
-        "email": {
-          "name": "email",
+        "key": {
+          "name": "key",
           "type": "text",
           "primaryKey": true,
           "notNull": true
@@ -167,8 +167,8 @@
         }
       },
       "indexes": {
-        "auth_email_limit_window_start_idx": {
-          "name": "auth_email_limit_window_start_idx",
+        "email_limit_window_start_idx": {
+          "name": "email_limit_window_start_idx",
           "columns": [
             {
               "expression": "window_start",
@@ -265,6 +265,28 @@
         }
       },
       "indexes": {
+        "invitation_pending_unique": {
+          "name": "invitation_pending_unique",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"invitation\".\"status\" = 'pending'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "invitation_email_idx": {
           "name": "invitation_email_idx",
           "columns": [
@@ -332,13 +354,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "invitation_org_email_unique": {
-          "name": "invitation_org_email_unique",
-          "nullsNotDistinct": false,
-          "columns": ["organization_id", "email"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

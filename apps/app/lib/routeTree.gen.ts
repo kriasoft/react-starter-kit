@@ -15,6 +15,7 @@ import { Route as appMembersRouteImport } from './../routes/(app)/members'
 import { Route as appSettingsRouteImport } from './../routes/(app)/settings'
 import { Route as authLoginRouteImport } from './../routes/(auth)/login'
 import { Route as authSignupRouteImport } from './../routes/(auth)/signup'
+import { Route as appInviteInvitationIdRouteImport } from './../routes/(app)/invite.$invitationId'
 
 const appRouteRoute = appRouteRouteImport.update({
   id: '/(app)',
@@ -45,6 +46,11 @@ const authSignupRoute = authSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appInviteInvitationIdRoute = appInviteInvitationIdRouteImport.update({
+  id: '/invite/$invitationId',
+  path: '/invite/$invitationId',
+  getParentRoute: () => appRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof appIndexRoute
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof appSettingsRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
+  '/invite/$invitationId': typeof appInviteInvitationIdRoute
 }
 export interface FileRoutesByTo {
   '/members': typeof appMembersRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
   '/': typeof appIndexRoute
+  '/invite/$invitationId': typeof appInviteInvitationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,12 +76,25 @@ export interface FileRoutesById {
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/signup': typeof authSignupRoute
   '/(app)/': typeof appIndexRoute
+  '/(app)/invite/$invitationId': typeof appInviteInvitationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/members' | '/settings' | '/login' | '/signup'
+  fullPaths:
+    | '/'
+    | '/members'
+    | '/settings'
+    | '/login'
+    | '/signup'
+    | '/invite/$invitationId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/members' | '/settings' | '/login' | '/signup' | '/'
+  to:
+    | '/members'
+    | '/settings'
+    | '/login'
+    | '/signup'
+    | '/'
+    | '/invite/$invitationId'
   id:
     | '__root__'
     | '/(app)'
@@ -82,6 +103,7 @@ export interface FileRouteTypes {
     | '/(auth)/login'
     | '/(auth)/signup'
     | '/(app)/'
+    | '/(app)/invite/$invitationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -134,6 +156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/invite/$invitationId': {
+      id: '/(app)/invite/$invitationId'
+      path: '/invite/$invitationId'
+      fullPath: '/invite/$invitationId'
+      preLoaderRoute: typeof appInviteInvitationIdRouteImport
+      parentRoute: typeof appRouteRoute
+    }
   }
 }
 
@@ -141,12 +170,14 @@ interface appRouteRouteChildren {
   appMembersRoute: typeof appMembersRoute
   appSettingsRoute: typeof appSettingsRoute
   appIndexRoute: typeof appIndexRoute
+  appInviteInvitationIdRoute: typeof appInviteInvitationIdRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
   appMembersRoute: appMembersRoute,
   appSettingsRoute: appSettingsRoute,
   appIndexRoute: appIndexRoute,
+  appInviteInvitationIdRoute: appInviteInvitationIdRoute,
 }
 
 const appRouteRouteWithChildren = appRouteRoute._addFileChildren(

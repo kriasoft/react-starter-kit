@@ -4,7 +4,11 @@ import { parseEnv } from "node:util";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { sendOTPEmail, sendPasswordResetEmail } from "./email";
+import {
+  sendInvitationEmail,
+  sendOTPEmail,
+  sendPasswordResetEmail,
+} from "./email";
 
 const send = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ data: { id: "email" }, error: null }),
@@ -73,4 +77,68 @@ it("fails to send a password reset link in development without a key", async () 
       url: "http://localhost:5173/reset",
     }),
   ).rejects.toThrow("RESEND_API_KEY");
+});
+
+describe("sendInvitationEmail", () => {
+  const invitation = {
+    email: "user@example.com",
+    inviterEmail: "owner@example.com",
+    organizationName: "Acme",
+    invitationId: "inv_1",
+    expiresInDays: 7,
+  };
+  const printed =
+    "Invitation link for user@example.com: http://localhost:5173/invite/inv_1";
+
+  it("prints the link without sending email in development without a key", async () => {
+    await sendInvitationEmail(env, invitation);
+
+    expect(log).toHaveBeenCalledWith(printed);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("also sends the email in development with a key", async () => {
+    await sendInvitationEmail(
+      { ...env, RESEND_API_KEY: "re_test" },
+      invitation,
+    );
+
+    expect(log).toHaveBeenCalledWith(printed);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it.each(["staging", "production"] as const)(
+    "fails in %s without a key, and does not print the link",
+    async (ENVIRONMENT) => {
+      await expect(
+        sendInvitationEmail({ ...env, ENVIRONMENT }, invitation),
+      ).rejects.toThrow("RESEND_API_KEY");
+
+      expect(log).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the organization name out of the subject", async () => {
+    await sendInvitationEmail(
+      { ...env, RESEND_API_KEY: "re_test" },
+      invitation,
+    );
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "owner@example.com invited you to Example",
+      }),
+    );
+  });
+
+  it("collapses and cuts a long organization name", async () => {
+    await sendInvitationEmail(
+      { ...env, RESEND_API_KEY: "re_test" },
+      { ...invitation, organizationName: ` Acme\r\n\n\t${"🚀".repeat(100)}` },
+    );
+
+    // The plain-text renderer wraps lines.
+    const text = send.mock.calls[0][0].text.replace(/\s+/g, " ");
+    expect(text).toContain(`join Acme ${"🚀".repeat(74)}… on Example.`);
+  });
 });

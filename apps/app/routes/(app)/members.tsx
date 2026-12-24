@@ -15,7 +15,7 @@ import {
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { useOrganizationSwitcher } from "#components/organization";
+import { Invitations, useOrganizationSwitcher } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
   useActiveOrganizationLabel,
@@ -44,7 +44,16 @@ function Members() {
       </div>
 
       {organizationId ? (
-        <MemberList scope={{ userId: session?.user.id, organizationId }} />
+        <>
+          <MemberList scope={{ userId: session?.user.id, organizationId }} />
+          {/* Keyed, so that a draft or a message does not outlive its
+              organization or user. */}
+          <Invitations
+            key={`${session.user.id}:${organizationId}`}
+            user={session.user}
+            organizationId={organizationId}
+          />
+        </>
       ) : (
         <PersonalAccount />
       )}
@@ -112,8 +121,7 @@ function MemberList({ scope }: { scope: TenantScope }) {
 
 /**
  * Sign-up does not create an organization, so for a new user this is the entry
- * point into the multi-tenant layer. Inviting others needs `sendInvitationEmail`
- * wired up on the organization plugin – see the Organizations & Roles guide.
+ * point into the multi-tenant layer.
  */
 function PersonalAccount() {
   const {

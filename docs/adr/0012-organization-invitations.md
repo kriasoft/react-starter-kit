@@ -1,0 +1,39 @@
+# ADR-0012 Guard organization invitations in front of Better Auth
+
+## Context
+
+Better Auth's organization plugin has the invitation endpoints, but leaves gaps:
+
+- Any owner can invite, even one with an unverified address or none at all, and can grant any role up to their own.
+- Resending skips the plugin's create hooks, so a check placed only there can be bypassed.
+- Expiry leaves the row `pending`. Two concurrent invites can both pass the check for an existing invitation.
+- Resending keeps the original inviter, but an invitation whose inviter has left cannot be opened.
+- Canceling and rejecting write the status without checking the current one, and can overwrite an acceptance.
+- `listInvitations` returns 100 rows of any status in no particular order.
+
+## Decision
+
+Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/invitations.ts`:
+
+- **Every invite and resend passes one check in `hooks.before`**: a verified address, a user who is not anonymous, the owner or admin role, and `member` as the only role to grant. `beforeAcceptInvitation` checks the role again, because a stored invitation can predate the rule.
+- **A partial unique index allows one pending invitation per organization and address.** Before an invite, a pending one that can no longer be accepted is canceled to make room. The loser of two concurrent invites gets the plugin's own "already invited" answer.
+- **Canceling and rejecting claim the row first**, with an update that only matches `pending`.
+- **Invitations have their own email limits**, 5 per hour per recipient and 20 per hour per sender, counted as described in [ADR-0010](/adr/0010-auth-email-limit). The sender is a user, not an organization, because one user can own several.
+- **The pending list is a tRPC query**, `invitation.listPending`.
+
+## Alternatives
+
+- **Own procedures instead of the plugin's endpoints** – one transaction could do all of this, but the plugin's endpoints would have to be disabled, and accepting, permissions and active-organization handling written again.
+- **Counting invitations against the limit for auth emails** – five invitations could then keep someone from getting a sign-in code for an hour.
+
+## Consequences
+
+Success of an invite means that the invitation exists, not that the email was sent: the plugin only logs a failed delivery. The UI must not claim otherwise, and resending is the way to recover.
+
+A new member can still have a pending invitation: one created while they accepted an earlier one, or their own if making the organization active failed, since the plugin then restores it without a transaction. It grants a member nothing, and removing them cancels it, or it would let them back in.
+
+An unverified owner can still list and cancel pending invitations, because neither sends anything or gives access.
+
+Anyone who may invite can use up a recipient's hourly limit and so delay invitations from others. They cannot delay sign-in codes.
+
+Plan member limits are not checked, neither when inviting nor when accepting.
