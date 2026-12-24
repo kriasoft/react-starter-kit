@@ -211,6 +211,90 @@ describe("on the Members page", () => {
     await waitFor(() => expect(button).not.toBeInTheDocument());
   });
 
+  it("moves the focus after canceling without waiting for the list", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const cancel = await screen.findByRole("button", { name: /^Cancel/ });
+    server.override = (path) =>
+      path.startsWith("/api/trpc/invitation.listPending")
+        ? new Promise(() => {})
+        : undefined;
+    await user.click(cancel);
+    await waitFor(() => expect(cancel).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Invitations" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("does not let a refetch bring back a canceled invitation", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+      { id: "inv_2", email: "mia@example.com", isUsable: true },
+    ];
+    const { user, router, queryClient } = await renderApp();
+    const cancel = await screen.findByRole("button", { name: /^Cancel.*jane/ });
+    const list = Promise.withResolvers<undefined>();
+    const canceling = Promise.withResolvers<undefined>();
+    const outdated = server.pending;
+    server.override = async (path) => {
+      if (path === "/organization/cancel-invitation") {
+        await canceling.promise;
+        return undefined;
+      }
+      if (!path.startsWith("/api/trpc/invitation.listPending"))
+        return undefined;
+      await list.promise;
+      const invitations = outdated.map((invitation) => ({
+        ...invitation,
+        expiresAt: "2030-01-05T12:00:00.000Z",
+      }));
+      return Response.json([
+        { result: { data: { canManage: true, invitations } } },
+      ]);
+    };
+    returnToTab(); // Refetches the list
+    await user.click(cancel);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await waitFor(() => expect(cancel).not.toBeInTheDocument());
+    canceling.resolve(undefined);
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    list.resolve(undefined);
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+    server.override = (path) =>
+      path.startsWith("/api/trpc/") ? new Promise(() => {}) : undefined;
+    act(() => router.history.back());
+    await screen.findByText("mia@example.com");
+    expect(screen.queryByText("jane@example.com")).toBeNull();
+  });
+
+  it("does not show a canceled invitation on the way back", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+      { id: "inv_2", email: "mia@example.com", isUsable: true },
+    ];
+    const { user, router, queryClient } = await renderApp();
+    const cancel = await screen.findByRole("button", { name: /^Cancel.*jane/ });
+    const release = hold("/organization/cancel-invitation");
+    await user.click(cancel);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await waitFor(() => expect(cancel).not.toBeInTheDocument());
+    release();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(server.pending).toHaveLength(1);
+
+    const list = "/api/trpc/invitation.listPending";
+    server.override = (path) =>
+      path.startsWith(list) ? new Promise(() => {}) : undefined;
+    act(() => router.history.back());
+    await screen.findByText("mia@example.com");
+    expect(screen.queryByText("jane@example.com")).toBeNull();
+  });
+
   it("tells a guest that they cannot invite", async () => {
     server.user = { ...alex, isAnonymous: true };
     await renderApp();
@@ -392,11 +476,17 @@ describe("the invitation page", () => {
     await user.click(decline);
     await user.click(screen.getByRole("link", { name: "Settings" }));
     act(() => router.history.back());
-    await findAccept();
+    // Neither answer can be given again meanwhile
+    await user.click(await findAccept());
+    await user.click(screen.getByRole("button", { name: "Declining..." }));
+    expect(requestsTo("/accept-invitation")).toEqual([]);
+    expect(requestsTo("/reject-invitation")).toHaveLength(1);
     release();
-    await screen.findByRole("heading", {
-      name: "This invitation is no longer valid",
-    });
+    expect(
+      await screen.findByRole("heading", {
+        name: "This invitation is no longer valid",
+      }),
+    ).toHaveFocus();
   });
 
   it.each([

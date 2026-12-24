@@ -4,8 +4,10 @@
  */
 
 import { invitation, member, type Database } from "@repo/db";
-import type { GenericEndpointContext } from "better-auth";
+import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
+// The server entry points do not export it. Bundling adds only the codes.
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { OrganizationOptions } from "better-auth/plugins";
 import {
   and,
@@ -77,7 +79,7 @@ export async function authorizeInvite(
   // users get a placeholder address, which a code printed in development verifies.
   if (!session.user.emailVerified || session.user.isAnonymous) {
     throw new APIError("FORBIDDEN", {
-      code: "EMAIL_NOT_VERIFIED",
+      code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
       message: "Verify your email address to invite people",
     });
   }
@@ -93,17 +95,17 @@ export async function authorizeInvite(
       await findMemberRole(db, organizationId, session.user.id),
     )
   ) {
-    throw new APIError("FORBIDDEN", {
-      code: "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION",
-      message: "You are not allowed to invite users to this organization",
-    });
+    throw APIError.from(
+      "FORBIDDEN",
+      ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION,
+    );
   }
 
   if (ctx.body?.role !== INVITED_ROLE) {
-    throw new APIError("FORBIDDEN", {
-      code: "YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE",
-      message: `Invitations can only grant the "${INVITED_ROLE}" role`,
-    });
+    throw APIError.from(
+      "FORBIDDEN",
+      ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE,
+    );
   }
 
   return { organizationId, senderId: session.user.id };
@@ -153,10 +155,7 @@ async function claimPending(
 }
 
 const invitationNotFound = () =>
-  new APIError("BAD_REQUEST", {
-    code: "INVITATION_NOT_FOUND",
-    message: "Invitation not found",
-  });
+  APIError.from("BAD_REQUEST", ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND);
 
 export function invitationHooks(db: Database): OrganizationHooks {
   return {
@@ -174,10 +173,10 @@ export function invitationHooks(db: Database): OrganizationHooks {
       // The plugin would claim the invitation, fail to add the member, and make it
       // pending again, even if the member was removed in between.
       if (await findMemberRole(db, organizationId, user.id)) {
-        throw new APIError("BAD_REQUEST", {
-          code: "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION",
-          message: "You are already a member of this organization",
-        });
+        throw APIError.from(
+          "BAD_REQUEST",
+          ORGANIZATION_ERROR_CODES.USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION,
+        );
       }
     },
     beforeCancelInvitation: ({ invitation }) =>

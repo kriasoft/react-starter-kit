@@ -7,6 +7,7 @@ import {
   type Database,
 } from "@repo/db";
 import {
+  BASE_ERROR_CODES,
   betterAuth,
   type BetterAuthOptions,
   type GenericEndpointContext,
@@ -206,7 +207,7 @@ function getRecipient(ctx: GenericEndpointContext): string | undefined {
   // Neither Zod nor Better Auth bounds the length. Refuse oversized addresses
   // before storing them or issuing a code, rather than skip the cap.
   if (email.length > 254) {
-    throw new APIError("BAD_REQUEST", { message: "Invalid email" });
+    throw APIError.from("BAD_REQUEST", BASE_ERROR_CODES.INVALID_EMAIL);
   }
   return email;
 }

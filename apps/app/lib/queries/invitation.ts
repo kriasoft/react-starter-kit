@@ -23,7 +23,6 @@ import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
 import {
   isCurrentUser,
-  listOrganizations,
   membersQueryKey,
   organizationsQueryKey,
   organizationsQueryOptions,
@@ -41,11 +40,11 @@ export const invitationQueryKey = ["invitation", "detail"] as const;
  * Pending invitations of the organization in scope, and whether the user may
  * manage them. For a member who may not, the list is empty.
  */
-export function usePendingInvitationsQuery({
+export function pendingInvitationsQueryOptions({
   userId,
   organizationId,
 }: TenantScope) {
-  return useQuery({
+  return queryOptions({
     queryKey: [
       ...pendingInvitationsQueryKey,
       { userId, organizationId },
@@ -61,6 +60,10 @@ export function usePendingInvitationsQuery({
     staleTime: 0, // Someone can accept, and the user can lose access, at any time
     retry: retryUnlessDenied,
   });
+}
+
+export function usePendingInvitationsQuery(scope: TenantScope) {
+  return useQuery(pendingInvitationsQueryOptions(scope));
 }
 
 // Whatever the answer, the lists may be out of date: a refusal can mean that
@@ -102,16 +105,36 @@ export function useInviteMember({ userId, organizationId }: TenantScope) {
   });
 }
 
-export function useCancelInvitation({ userId }: TenantScope) {
+export function useCancelInvitation(scope: TenantScope) {
+  const queryClient = useQueryClient();
+  const invalidateMembership = useInvalidateMembership();
+
   return useMutation({
     mutationFn: async ({ id }: { id: string; email: string }) => {
       const { error } = await auth.organization.cancelInvitation({
         invitationId: id,
-        fetchOptions: { headers: forUser(userId) },
+        fetchOptions: { headers: forUser(scope.userId) },
       });
       if (error) throw error;
     },
-    onSettled: useInvalidateMembership(),
+    // Not only refetched: resending from an outdated list would invite again
+    onSuccess: async (_, { id }) => {
+      const { queryKey } = pendingInvitationsQueryOptions(scope);
+      // A refetch under way could bring the row back
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(
+        queryKey,
+        (data) =>
+          data && {
+            ...data,
+            invitations: data.invitations.filter((row) => row.id !== id),
+          },
+      );
+    },
+    // Not awaited: the row is gone, so the caller has to move the focus now
+    onSettled: () => {
+      void invalidateMembership();
+    },
   });
 }
 
@@ -162,9 +185,9 @@ export function useIsAcceptingInvitation(): boolean {
  * its Members page.
  *
  * An acceptance that reports a failure can have worked, because a response can
- * get lost and the organization is activated in a separate write. So look for
- * the organization, and activate it if it is there: the invitation is used up,
- * and a retry could only fail.
+ * get lost and the organization is activated in a separate write. So look up the
+ * membership, and activate the organization if there is one: the invitation is
+ * used up, and a retry could only fail.
  */
 export function useAcceptInvitation(
   userId: string | undefined,
@@ -185,10 +208,13 @@ export function useAcceptInvitation(
         });
         if (error) throw error;
       } catch (error) {
-        const organizations = await listOrganizations(userId).catch(() => {
-          throw error;
-        });
-        if (!organizations.some(({ id }) => id === organizationId)) throw error;
+        // Before activating, which for anyone else clears the active organization
+        const membership = await auth.organization
+          .getActiveMemberRole({ query: { organizationId }, fetchOptions })
+          .catch(() => {
+            throw error;
+          });
+        if (membership.error) throw error;
         const activated = await auth.organization.setActive({
           organizationId,
           fetchOptions,
@@ -249,21 +275,34 @@ export function useAcceptInvitation(
   });
 }
 
-export function useRejectInvitation(userId: string | undefined) {
+const rejectMutationKey = (invitationId: string) =>
+  ["invitation", "reject", invitationId] as const;
+
+/** Also for a rejection started before the page was left and opened again. */
+export function useIsRejectingInvitation(invitationId: string): boolean {
+  return useIsMutating({ mutationKey: rejectMutationKey(invitationId) }) > 0;
+}
+
+export function useRejectInvitation(
+  userId: string | undefined,
+  invitationId: string,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id }: InvitationSummary) => {
+    mutationKey: rejectMutationKey(invitationId),
+    // The page names the organization from the variables once the data is gone
+    mutationFn: async (_: InvitationSummary) => {
       const { error } = await auth.organization.rejectInvitation({
-        invitationId: id,
+        invitationId,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
     },
     // Not only refetched, or going back meanwhile would offer it again
-    onSuccess: (_, { id }) =>
+    onSuccess: () =>
       queryClient.resetQueries({
-        queryKey: invitationQueryOptions(id, userId).queryKey,
+        queryKey: invitationQueryOptions(invitationId, userId).queryKey,
       }),
     onError: () =>
       queryClient.invalidateQueries({ queryKey: invitationQueryKey }),

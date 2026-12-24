@@ -15,6 +15,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
@@ -38,7 +39,7 @@ export const membersQueryKey = ["organization", "members"] as const;
 // Explicit so an upstream default cannot silently truncate this list.
 const MEMBERS_PAGE_SIZE = 100;
 
-export async function listOrganizations(
+async function listOrganizations(
   userId: string | undefined,
 ): Promise<(OrganizationSummary & { slug: string })[]> {
   const response = await auth.organization.list({
@@ -139,7 +140,10 @@ export function useSwitchOrganization(userId: string | undefined) {
           organizationId,
           fetchOptions: { headers: forUser(userId) },
         });
-        if (error?.code === "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION") {
+        if (
+          error?.code ===
+          ORGANIZATION_ERROR_CODES.USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION.code
+        ) {
           // The refetch below can fail, and must not leave it on offer. Before
           // that refetch, because writing the list also marks it as fresh.
           queryClient.setQueryData(

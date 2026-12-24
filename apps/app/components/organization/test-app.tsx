@@ -143,6 +143,13 @@ async function respond(
       );
     case "/organization/list":
       return Response.json(server.organizations);
+    case "/organization/get-active-member-role": {
+      const id = url.searchParams.get("organizationId");
+      const found = server.organizations.find((o) => o.id === id);
+      return found
+        ? Response.json({ role: found.role })
+        : failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION");
+    }
     case "/organization/set-active": {
       const { organizationId } = body as { organizationId: string | null };
       const found = server.organizations.find((o) => o.id === organizationId);

@@ -8,6 +8,7 @@ import {
 } from "@repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type ReactNode, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
@@ -17,6 +18,7 @@ import {
   invitationQueryOptions,
   useAcceptInvitation,
   useIsAcceptingInvitation,
+  useIsRejectingInvitation,
   useRejectInvitation,
 } from "#lib/queries/invitation";
 import { useSessionQuery } from "#lib/queries/session";
@@ -60,7 +62,9 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
-  const reject = useRejectInvitation(userId);
+  const reject = useRejectInvitation(userId, invitationId);
+  const isRejecting = useIsRejectingInvitation(invitationId);
+  const [wasRejecting] = useState(isRejecting); // When the page was opened
   const isAccepting = useIsAcceptingInvitation();
   const { isSwitching, labelOf, announce } = useOrganizationSwitcher();
   const {
@@ -71,7 +75,7 @@ function Invitation({
   } = useQuery({
     ...invitationQueryOptions(invitationId, userId),
     // Already used up. The page remounts while joining.
-    enabled: !isAccepting && !reject.isPending && !reject.isSuccess,
+    enabled: !isAccepting && !isRejecting && !reject.isSuccess,
   });
 
   // A refetch without data clears the error first. Keep showing it until there is
@@ -91,7 +95,7 @@ function Invitation({
   );
 
   // The buttons are gone after an answer, and the focus with them.
-  const hasTriedToAnswer = !accept.isIdle || !reject.isIdle;
+  const hasTriedToAnswer = wasRejecting || !accept.isIdle || !reject.isIdle;
 
   if (reject.isSuccess) {
     return (
@@ -109,7 +113,10 @@ function Invitation({
   if (shownError && !isAccepting) {
     const code = "code" in shownError ? shownError.code : undefined;
 
-    if (code === "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION") {
+    if (
+      code ===
+      ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION.code
+    ) {
       return (
         <Notice
           title="This invitation is for another account"
@@ -121,7 +128,10 @@ function Invitation({
         </Notice>
       );
     }
-    if (code === "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION") {
+    if (
+      code ===
+      ORGANIZATION_ERROR_CODES.EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION.code
+    ) {
       return (
         <Notice
           title="Verify your email address"
@@ -174,7 +184,7 @@ function Invitation({
 
   // Accepting switches. Shown with `aria-disabled`, because `disabled` would drop
   // the focus, and a failure leaves the buttons in place.
-  const isLocked = reject.isPending || isSwitching;
+  const isLocked = isRejecting || isSwitching;
   const failure = accept.error ?? reject.error;
 
   return (
@@ -209,7 +219,7 @@ function Invitation({
             reject.mutate(invitation);
           }}
         >
-          {reject.isPending ? "Declining..." : "Decline"}
+          {isRejecting ? "Declining..." : "Decline"}
         </Button>
       </div>
       {failure && (

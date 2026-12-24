@@ -4,6 +4,7 @@
  */
 
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { Hono, type Context } from "hono";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
@@ -66,8 +67,8 @@ routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
   } catch (error) {
     if (!isDuplicateInvitationError(error)) throw error;
     // Better Auth's own answer when the other invite came first
-    const code = "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION";
-    const message = "User is already invited to this organization";
+    const { code, message } =
+      ORGANIZATION_ERROR_CODES.USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION;
     return c.json({ code, message }, 400);
   }
 });
