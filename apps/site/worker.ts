@@ -33,6 +33,7 @@ const APP_PATHS = [
   "invite",
   "login",
   "members",
+  "onboarding",
   "settings",
   "signup",
 ] as const;

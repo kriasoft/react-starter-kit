@@ -277,9 +277,7 @@ describe("createAuth", () => {
       return { request, cookie, userId: user.id };
     }
 
-    const billing = `/trpc/billing.subscription?batch=1&input=${encodeURIComponent(
-      JSON.stringify({ 0: { organizationId: null } }),
-    )}`;
+    const invitations = "/trpc/invitation.listReceived?batch=1";
 
     it("is refused before it reads or writes", async () => {
       const { request, cookie } = await setup();
@@ -297,7 +295,7 @@ describe("createAuth", () => {
       expect((await request("/auth/organization/list", headers)).status).toBe(
         409,
       );
-      const response = await request(billing, headers);
+      const response = await request(invitations, headers);
       expect(response.status).toBe(409);
       await expect(response.json()).resolves.toMatchObject([
         { error: { data: { code: "CONFLICT" } } },
@@ -318,7 +316,7 @@ describe("createAuth", () => {
     ])("is answered when it %s", async (_, named) => {
       const { request, cookie, userId } = await setup();
       const headers = { cookie, ...(named && { "X-User-Id": userId }) };
-      for (const path of ["/auth/organization/list", billing]) {
+      for (const path of ["/auth/organization/list", invitations]) {
         expect((await request(path, headers)).status).toBe(200);
       }
     });
@@ -326,7 +324,7 @@ describe("createAuth", () => {
     it("is a 401 without a session", async () => {
       const { request } = await setup();
       const headers = { "X-User-Id": "usr_other" };
-      for (const path of ["/auth/organization/list", billing]) {
+      for (const path of ["/auth/organization/list", invitations]) {
         expect((await request(path, headers)).status).toBe(401);
       }
     });

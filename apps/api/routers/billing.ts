@@ -10,12 +10,11 @@ import {
 import { protectedProcedure, router } from "../lib/trpc.js";
 
 export const billingRouter = router({
-  // Active subscription + limits of one organization, or of the caller when
-  // organizationId is null. Explicit rather than read from the session, which
-  // another tab can switch: the client would cache one organization's plan
-  // under another's key. Required, so omitting it cannot mean "personal".
+  // Active subscription + limits of one organization. Explicit rather than read
+  // from the session, which another tab can switch: the client would cache one
+  // organization's plan under another's key.
   subscription: protectedProcedure
-    .input(z.object({ organizationId: z.string().min(1).nullable() }))
+    .input(z.object({ organizationId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
       const enabled = Boolean(
         ctx.env.STRIPE_SECRET_KEY &&
@@ -39,32 +38,23 @@ export const billingRouter = router({
 
       const { organizationId } = input;
 
-      // Personal billing: the caller is the subscriber, so nothing to look up.
-      let canManage = true;
-
       // The ID comes from the client, so without this lookup anyone could read
       // any organization's plan. The role rides along: every member may see the
       // plan, but only owners and admins may change it, and the UI has no other
       // way to know that before Better Auth rejects the checkout.
-      if (organizationId) {
-        const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
+      const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
 
-        if (!role) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Not a member of this organization",
-          });
-        }
-
-        canManage = canManageOrgBilling(role);
+      if (!role) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Not a member of this organization",
+        });
       }
-
-      const referenceId = organizationId ?? ctx.user.id;
 
       const sub = await ctx.db.query.subscription.findFirst({
         where: (s, { eq, and, inArray }) =>
           and(
-            eq(s.referenceId, referenceId),
+            eq(s.referenceId, organizationId),
             inArray(s.status, ["active", "trialing"]),
           ),
       });
@@ -77,7 +67,7 @@ export const billingRouter = router({
 
       return {
         enabled,
-        canManage,
+        canManage: canManageOrgBilling(role),
         plan,
         status: sub?.status ?? null,
         periodEnd: sub?.periodEnd ?? null,

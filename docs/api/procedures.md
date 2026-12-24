@@ -157,7 +157,7 @@ const createCaller = createCallerFactory(billingRouter);
 
 it("returns free plan defaults", async () => {
   const caller = createCaller(mockContext());
-  const result = await caller.subscription({ organizationId: null });
+  const result = await caller.subscription({ organizationId: "org_test" });
   expect(result.plan).toBe("free");
 });
 ```

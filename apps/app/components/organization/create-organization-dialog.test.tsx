@@ -74,23 +74,26 @@ it("creates an organization from the menu and focuses the switcher", async () =>
   ).toBeVisible();
 });
 
-it("returns focus to the Members button on cancel, and to the switcher on success", async () => {
-  server.activeId = null;
-  server.organizations = [];
+it("returns focus to the switcher on cancel and on success", async () => {
   const { user } = await renderApp();
-  await screen.findByRole("heading", { name: "No organization yet" });
-  const opener = screen.getByRole("button", { name: "Create organization" });
-  expect(opener).toHaveAttribute("aria-haspopup", "dialog");
+  const trigger = await findTrigger("Acme Inc");
+  const open = async () => {
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole("menuitem", { name: "Create organization" }),
+    );
+  };
 
-  await user.click(opener);
+  await open();
   await user.click(await screen.findByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(opener).toHaveFocus());
+  await waitFor(() => expect(trigger).toHaveFocus());
 
-  await user.click(opener);
+  await open();
+  await screen.findByRole("dialog");
   await user.keyboard("{Escape}");
-  await waitFor(() => expect(opener).toHaveFocus());
+  await waitFor(() => expect(trigger).toHaveFocus());
 
-  await user.click(opener);
+  await open();
   await user.type(await screen.findByRole("textbox"), "Harbor Studio{Enter}");
   expect(await findTrigger("Harbor Studio")).toHaveFocus();
 });

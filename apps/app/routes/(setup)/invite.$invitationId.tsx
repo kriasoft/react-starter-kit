@@ -12,8 +12,9 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type ReactNode, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
-import { useOrganizationSwitcher } from "#components/organization";
+import { returnToSearchSchema } from "#lib/auth-config";
 import { getErrorStatus } from "#lib/errors";
+import { getOrganizationLabel } from "#lib/organization-names";
 import {
   invitationQueryOptions,
   useAcceptInvitation,
@@ -21,11 +22,13 @@ import {
   useIsRejectingInvitation,
   useRejectInvitation,
 } from "#lib/queries/invitation";
+import { useOrganizationsQuery } from "#lib/queries/organization";
 import { useSessionQuery } from "#lib/queries/session";
 
 // Behind the layout's guard: a signed-out recipient logs in or signs up first,
-// and `returnTo` leads back here.
-export const Route = createFileRoute("/(app)/invite/$invitationId")({
+// and `returnTo` leads back here. Not in `(app)`, because the recipient may have
+// no organization yet. This page's own `returnTo` is where to go afterwards.
+export const Route = createFileRoute("/(setup)/invite/$invitationId")({
   // The URL already says what the ID is of, so it leaves out the prefix.
   params: {
     parse: ({ invitationId }) => ({ invitationId: `inv_${invitationId}` }),
@@ -33,6 +36,7 @@ export const Route = createFileRoute("/(app)/invite/$invitationId")({
       invitationId: invitationId.replace(/^inv_/, ""),
     }),
   },
+  validateSearch: returnToSearchSchema,
   component: Invite,
 });
 
@@ -42,14 +46,12 @@ function Invite() {
 
   // Keyed, so that an answer does not outlive its invitation or user.
   return (
-    <div className="mx-auto max-w-lg p-6">
-      <Invitation
-        key={`${session?.user.id}:${invitationId}`}
-        invitationId={invitationId}
-        userId={session?.user.id}
-        userEmail={session?.user.email}
-      />
-    </div>
+    <Invitation
+      key={`${session?.user.id}:${invitationId}`}
+      invitationId={invitationId}
+      userId={session?.user.id}
+      userEmail={session?.user.email}
+    />
   );
 }
 
@@ -66,7 +68,8 @@ function Invitation({
   const isRejecting = useIsRejectingInvitation(invitationId);
   const [wasRejecting] = useState(isRejecting); // When the page was opened
   const isAccepting = useIsAcceptingInvitation();
-  const { isSwitching, labelOf, announce } = useOrganizationSwitcher();
+  const { returnTo } = Route.useSearch();
+  const { data: organizations = [] } = useOrganizationsQuery(userId);
   const {
     data: invitation,
     error,
@@ -87,12 +90,13 @@ function Invitation({
   // Declining removes the loaded invitation
   const shown = invitation ?? reject.variables;
   const organizationLabel = shown
-    ? labelOf({ id: shown.organizationId, name: shown.organizationName })
+    ? getOrganizationLabel(
+        { id: shown.organizationId, name: shown.organizationName },
+        organizations,
+      )
     : "the organization";
 
-  const accept = useAcceptInvitation(userId, () =>
-    announce(`Joined ${organizationLabel}`),
-  );
+  const accept = useAcceptInvitation(userId, returnTo);
 
   // The buttons are gone after an answer, and the focus with them.
   const hasTriedToAnswer = wasRejecting || !accept.isIdle || !reject.isIdle;
@@ -182,9 +186,9 @@ function Invitation({
   // The API refuses to accept it.
   if (invitation.role !== "member") return <InvalidInvitation />;
 
-  // Accepting switches. Shown with `aria-disabled`, because `disabled` would drop
-  // the focus, and a failure leaves the buttons in place.
-  const isLocked = isRejecting || isSwitching;
+  // Shown with `aria-disabled`, because `disabled` would drop the focus, and a
+  // failure leaves the buttons in place.
+  const isLocked = isRejecting || isAccepting;
   const failure = accept.error ?? reject.error;
 
   return (
@@ -277,10 +281,15 @@ function Notice({
   );
 }
 
+/** Through the onboarding page, which lets users with an organization pass. */
 function DashboardLink({ variant }: { variant?: "outline" }) {
+  const { returnTo } = Route.useSearch();
+
   return (
     <Button asChild size="lg" variant={variant} className="max-sm:h-11">
-      <Link to="/">Go to dashboard</Link>
+      <Link to="/onboarding" search={{ returnTo }}>
+        Go to dashboard
+      </Link>
     </Button>
   );
 }

@@ -8,7 +8,7 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CreditCard, type LucideIcon, Users } from "lucide-react";
 
-import { useOrganizationSwitcher } from "#components/organization";
+import { useTenantScope } from "#components/organization";
 import { useBillingQuery } from "#lib/queries/billing";
 import {
   useActiveOrganizationLabel,
@@ -23,10 +23,7 @@ export const Route = createFileRoute("/(app)/")({
 
 function Dashboard() {
   const { data: session } = useSessionQuery();
-  const scope = {
-    userId: session?.user.id,
-    organizationId: session?.session.activeOrganizationId,
-  };
+  const scope = useTenantScope();
 
   return (
     <div className="@container p-6 space-y-6">
@@ -52,27 +49,6 @@ function Dashboard() {
 function MembersCard({ scope }: { scope: TenantScope }) {
   const { data: members, error } = useMembersQuery(scope);
   const organizationLabel = useActiveOrganizationLabel();
-  const { organizationsQuery } = useOrganizationSwitcher();
-
-  // "—", not "0": no active organization means no scope to count within, which
-  // is not the same as an organization with no members.
-  if (!scope.organizationId) {
-    return (
-      <SummaryCard
-        to="/members"
-        icon={Users}
-        title="Members"
-        value="—"
-        description={
-          !organizationsQuery.data
-            ? "No active organization"
-            : organizationsQuery.data.length === 0
-              ? "Create an organization"
-              : "Switch to an organization"
-        }
-      />
-    );
-  }
 
   return (
     <SummaryCard

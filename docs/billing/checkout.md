@@ -8,7 +8,7 @@ Upgrades and subscription management use Stripe's hosted pages – Stripe Checko
 
 ## Upgrade Flow
 
-Settings calls `useUpgradeSubscription({ userId, organizationId })` from `apps/app/lib/queries/billing.ts`, and starts the checkout with `upgrade.mutate("starter")` or `upgrade.mutate("pro")`. The hook bills that organization, or the user without one, and returns to the current page after payment or cancellation.
+Settings calls `useUpgradeSubscription({ userId, organizationId })` from `apps/app/lib/queries/billing.ts`, and starts the checkout with `upgrade.mutate("starter")` or `upgrade.mutate("pro")`. The hook bills that organization and returns to the current page after payment or cancellation.
 
 `auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe redirects back to `successUrl`. The subscription is activated asynchronously via [webhook](./webhooks).
 
@@ -22,14 +22,7 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 ## Authorization
 
-The plugin's `authorizeReference` callback controls who can manage billing:
-
-| Context                  | Who can upgrade/manage |
-| ------------------------ | ---------------------- |
-| Personal (no active org) | The user themselves    |
-| Organization             | Org owner or admin     |
-
-For organizations it uses `canManageOrgBilling()` from `apps/api/lib/plans.ts`, and so does the `canManage` flag of `billing.subscription`, so the UI offers only what the plugin allows.
+Only an organization's owners and admins can upgrade or manage its subscription. The plugin's `authorizeReference` callback enforces it with `canManageOrgBilling()` from `apps/api/lib/plans.ts`, and `billing.subscription` derives its `canManage` flag the same way, so the UI offers only what the plugin allows.
 
 ## Billing UI
 

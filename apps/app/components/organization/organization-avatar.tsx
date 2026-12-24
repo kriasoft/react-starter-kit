@@ -2,24 +2,19 @@ import { Avatar, AvatarFallback, cn } from "@repo/ui";
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-/** Round for the user, square for an organization. Decorative: a name follows. */
+/** Decorative: a name follows. */
 export function OrganizationAvatar({
   name,
-  isPersonal = false,
   isCurrent = false,
 }: {
   name: string;
-  isPersonal?: boolean;
   isCurrent?: boolean;
 }) {
-  const shape = isPersonal ? "rounded-full" : "rounded-md";
-
   return (
-    <Avatar size="sm" aria-hidden className={shape}>
+    <Avatar size="sm" aria-hidden className="rounded-md">
       <AvatarFallback
         className={cn(
-          shape,
-          "font-semibold",
+          "rounded-md font-semibold",
           isCurrent
             ? "bg-primary text-primary-foreground"
             : // `muted` is the same color as the highlight of a menu item

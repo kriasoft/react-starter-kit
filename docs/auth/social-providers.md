@@ -66,10 +66,10 @@ The flow works as follows:
 
 ### Preserving Return URL
 
-The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, the search params schema validates and sanitizes the URL:
+The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, `returnToSearchSchema` validates and sanitizes the URL:
 
 ```ts
-const searchSchema = z.object({
+export const returnToSearchSchema = z.object({
   returnTo: z
     .string()
     .optional()

@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Organizations & Roles
 
-Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations and switch between them.
+Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations and switch between them. Every signed-in user works in one: billing and application data belong to organizations, not to users ([ADR-0013](/adr/0013-every-user-has-an-organization)).
 
 ## Server Configuration
 
@@ -12,7 +12,7 @@ The organization plugin is configured in `apps/api/lib/auth.ts`:
 
 ```ts
 organization({
-  allowUserToCreateOrganization: true,
+  allowUserToCreateOrganization: (user) => !user.isAnonymous,
   organizationLimit: 5,
   creatorRole: "owner",
   requireEmailVerificationOnInvitation: true,
@@ -26,7 +26,7 @@ organization({
 
 | Setting | Value | Description |
 | --- | --- | --- |
-| `allowUserToCreateOrganization` | `true` | Any user can create organizations |
+| `allowUserToCreateOrganization` | not a guest | Signing in for real deletes a guest, which would leave the organization without an owner |
 | `organizationLimit` | `5` | A user who belongs to this many cannot create another, but can still join by invitation |
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
@@ -40,14 +40,14 @@ organization({
 
 Defined in `packages/db/schema/organization.ts`:
 
-| Column             | Type   | Description                           |
-| ------------------ | ------ | ------------------------------------- |
-| `id`               | `text` | Prefixed ID (`org_...`)               |
-| `name`             | `text` | Display name                          |
-| `slug`             | `text` | URL-safe unique identifier            |
-| `logo`             | `text` | Logo URL (optional)                   |
-| `metadata`         | `text` | JSON string for custom data           |
-| `stripeCustomerId` | `text` | Stripe customer for org-level billing |
+| Column             | Type   | Description                                    |
+| ------------------ | ------ | ---------------------------------------------- |
+| `id`               | `text` | Prefixed ID (`org_...`)                        |
+| `name`             | `text` | Display name                                   |
+| `slug`             | `text` | URL-safe unique identifier                     |
+| `logo`             | `text` | Logo URL (optional)                            |
+| `metadata`         | `text` | JSON string for custom data                    |
+| `stripeCustomerId` | `text` | Stripe customer, created at the first checkout |
 
 ### `member`
 
@@ -115,17 +115,23 @@ export type AuthSession = SessionResponse["session"] & {
 };
 ```
 
-This field is stored in the `session` table and persists across requests. When the user switches organizations, Better Auth updates this field. It is null while the user is in their personal account, which is a normal state – always narrow it before use.
+This field is stored in the `session` table and persists across requests. When the user switches organizations, Better Auth updates this field. It is null for a user without an organization, and after Better Auth finds that the user is no longer a member of the active one.
 
-Better Auth leaves it null on every newly created session, so a `databaseHooks.session.create.before` hook in `apps/api/lib/auth.ts` seeds it through `findInitialOrganization()`. Without it every sign-in would start with no active organization, quietly emptying organization-scoped views and sending billing back to the personal reference.
+Better Auth also leaves it null on every newly created session, so a `databaseHooks.session.create.before` hook in `apps/api/lib/auth.ts` seeds it through `findInitialOrganization()`. The oldest membership wins, with `id` breaking `createdAt` ties so the choice cannot flip between sign-ins. Change the ordering if you want a different default – "last used", for example, means storing that choice yourself.
 
-The oldest membership wins, with `id` breaking `createdAt` ties so the choice cannot flip between sign-ins. Change the ordering if you want a different default – "last used", for example, means storing that choice yourself.
+## Onboarding
+
+The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule, and no "onboarding completed" flag exists besides it. Otherwise the [route guard](/auth/sessions#protected-route-guard) sends the user to `/onboarding`, which applies the same rule to let them back. It offers, in this order:
+
+1. The organizations the user is a member of
+2. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
+3. A form for their name and a new organization's name
+
+A guest session is asked to sign in instead.
 
 ## Organization Switcher
 
-The header menu lists **Personal**, the user's organizations sorted by name, and **Create organization**. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
-
-**Personal** is not an organization: it is a session without an active one. The header shows it only when a loaded session confirms that. An active organization missing from the list, for example because the user was removed from it, reads "Unknown organization" instead.
+The header menu lists the user's organizations sorted by name, and **Create organization**. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
 
 ### Switching
 
@@ -133,72 +139,33 @@ Switching keeps the user on the same page. `revalidateSession()` empties the ses
 
 A failed switch can still have changed the session: Better Auth clears the active organization before it refuses a former member, and the response to a successful switch can get lost. After a failure `useSwitchOrganization()` therefore refetches the session and the list. If the session could be read, still belongs to the same user and shows the picked organization, the switch counts as successful.
 
-Otherwise a notice under the header names the organization the user could not switch to and, if known, the account they are in now. It offers **Try again** unless the user is no longer a member. It goes away when the user opens another page, or when another tab makes the same switch.
+Otherwise a notice under the header names the organization the user could not switch to and, if known, the one they are in now. It offers **Try again** unless the user is no longer a member. It goes away when the user opens another page, or when another tab makes the same switch.
 
 When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can switch and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
 
 ### Naming
 
-Names are not unique, and an organization can be called "Personal". `apps/app/lib/organization-names.ts` adds the last 6 characters of the ID to such names, as in "Acme Inc (tz7a1c)". Use `getOrganizationLabel()`, or `useActiveOrganizationLabel()` for the active one, wherever you name an organization.
+Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 characters of the ID to equal names, as in "Acme Inc (tz7a1c)". Use `getOrganizationLabel()`, or `useActiveOrganizationLabel()` for the active one, wherever you name an organization.
 
 ### Creating
 
-One dialog, mounted in the layout, serves the header menu and the Members page. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
+The header menu opens a dialog mounted in the layout. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
-A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate.
+A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate. The [onboarding](#onboarding) form keeps one slug for all its attempts.
 
 ### Page Actions
 
-Any page inside the protected layout can open the menu or the dialog. Pass the button, which gets the focus back when the user cancels:
-
-```tsx
-import { Button } from "@repo/ui";
-import { useOrganizationSwitcher } from "#components/organization";
-
-function OrganizationActions() {
-  const {
-    organizationsQuery,
-    openMenu,
-    openCreateDialog,
-    isMenuOpen,
-    isSwitching,
-  } = useOrganizationSwitcher();
-
-  return (
-    <>
-      <Button
-        disabled={isSwitching || !organizationsQuery.data}
-        aria-haspopup="menu"
-        aria-expanded={isMenuOpen}
-        onClick={(event) => openMenu(event.currentTarget)}
-      >
-        Switch organization
-      </Button>
-      <Button
-        disabled={isSwitching}
-        aria-haspopup="dialog"
-        onClick={(event) => openCreateDialog(event.currentTarget)}
-      >
-        Create organization
-      </Button>
-    </>
-  );
-}
-```
-
-The menu needs the list of organizations, so `openMenu()` does nothing until `organizationsQuery.data` is there.
-
-`isSwitching` is true while switching, creating an organization or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
+`useOrganizationSwitcher().isSwitching` is true while switching, creating an organization or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
 
 ## Members Page
 
-`apps/app/routes/(app)/members.tsx` is the worked example. It reads `activeOrganizationId` from the session and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. In the personal account it offers to switch to an organization or, for a user without any, to create one – sign-up deliberately does not. Owners and admins also get [invitations](#invitations) there.
+`apps/app/routes/(app)/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
 ## Billing Integration
 
-Subscriptions scope to the active organization, and two different owners enforce that.
+Subscriptions belong to organizations, and two different owners enforce who may use them.
 
-**Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/auth.ts` allows personal billing for the caller and organization billing only for an `owner` or `admin`.
+**Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/auth.ts` allows only an `owner` or `admin`.
 
 **Application reads** are not covered by that hook. `billing.subscription` in `apps/api/routers/billing.ts` takes the organization ID as input, so it verifies the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
 
@@ -226,7 +193,7 @@ Once an invitation is canceled, declined or accepted, the API refuses to resend 
 
 ### The Invitation Link
 
-The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is protected: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation** and **Decline**.
+The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is in the `(setup)` group, which needs a session but no organization: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation** and **Decline**.
 
 | Problem | The page offers |
 | --- | --- |
@@ -236,7 +203,7 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 ### Accepting
 
-Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with `/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
+Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
 ::: warning
 
@@ -263,7 +230,7 @@ await auth.organization.create({
 // List user's organizations
 const { data } = await auth.organization.list({ fetchOptions });
 
-// Set active organization, or `null` for the personal account
+// Set active organization
 await auth.organization.setActive({ organizationId: "org_...", fetchOptions });
 
 // Invite a member. `member` is the only role accepted.
@@ -276,6 +243,6 @@ await auth.organization.inviteMember({
 });
 ```
 
-In the app, change the active organization through the switcher (see [Page Actions](#page-actions)), which also updates the cached session and list.
+In the app, change the active organization through `useSwitchOrganization()`, which also updates the cached session and list.
 
 See the [Better Auth organization plugin docs](https://www.better-auth.com/docs/plugins/organization) for the complete client API.

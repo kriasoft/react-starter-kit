@@ -71,44 +71,38 @@ A request without the header is not compared, so this is no authorization check.
 
 ## Protected Route Guard
 
-The `(app)/route.tsx` layout route protects all app pages with a cache-first auth check:
+The `(app)/route.tsx` layout route requires a session and an [active organization](/auth/organizations#onboarding):
 
 ```ts
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
-  beforeLoad: async ({ context, location }) => {
-    // Check cache first – instant navigation if session is cached
-    let session = getCachedSession(context.queryClient);
-
-    // Fetch only if cache is empty (first load or after cache clear)
-    if (session === undefined) {
-      session = await context.queryClient.fetchQuery(sessionQueryOptions());
-    }
-
-    if (!isValidSession(session)) {
+  beforeLoad: async (args) => {
+    if (!(await checkActiveOrganization(args))) {
       throw redirect({
-        to: "/login",
-        search: { returnTo: location.href },
+        to: "/onboarding",
+        search: { returnTo: args.location.href },
       });
     }
   },
   component: AppLayout,
+  errorComponent: RouteError,
 });
 ```
 
-This pattern means:
+Both checks live in `apps/app/lib/guards.ts`:
 
-- **Cached session** → navigation is instant (no network request)
-- **No cache** → fetches session, redirects to `/login` if unauthenticated
-- **`returnTo`** → preserves the original URL so users land back after login
+- `requireSession()` redirects to `/login` with `returnTo`, so users land back after login. It is all the `(setup)` group asks for.
+- `checkActiveOrganization()` calls it, then compares the session with the organization list. Both are read from the cache, so navigation is instant. Before it denies entry it fetches both again, because another tab can have created or joined an organization.
+
+A failed request is not an answer: `RouteError` offers a retry instead of sending the user to onboarding.
 
 `beforeLoad` returns nothing: pages read the session through `useSessionQuery()`, and a copy placed in route context would go stale the moment the session is revalidated.
 
-`isValidSession()` is the single definition of "authenticated". `beforeLoad`, `SessionGate` below, and the login and signup guards all call it, so the partial-data rule can't drift between them.
+`isValidSession()` is the single definition of "authenticated". `requireSession()`, `SessionGate` below, and the login and signup guards all call it, so the partial-data rule can't drift between them.
 
-### Mounted-Session Gate
+### Mounted-Page Gates
 
-`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` empties the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate` closes that gap:
+`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` empties the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate`, used by the `(app)` and `(setup)` layouts, closes that gap:
 
 ```tsx
 function AppLayout() {
@@ -116,7 +110,9 @@ function AppLayout() {
     <AuthErrorBoundary>
       <Layout>
         <SessionGate>
-          <Outlet />
+          <OrganizationGate>
+            <Outlet />
+          </OrganizationGate>
         </SessionGate>
       </Layout>
     </AuthErrorBoundary>
@@ -145,6 +141,8 @@ function SessionGate({ children }: { children: ReactNode }) {
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
 
+`OrganizationGate` applies the organization rule to mounted pages, for example when a refetch finds that the user was removed: it holds them back and reruns the guard. Pages below it call `useTenantScope()` from `#components/organization` for `{ userId, organizationId }`, both non-null.
+
 ## Login Page
 
 The login route (`(auth)/login.tsx`) handles the inverse – redirecting authenticated users away:
@@ -152,14 +150,14 @@ The login route (`(auth)/login.tsx`) handles the inverse – redirecting authent
 ```ts
 // apps/app/routes/(auth)/login.tsx
 export const Route = createFileRoute("/(auth)/login")({
-  validateSearch: searchSchema,
+  validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     try {
       const session = await context.queryClient.fetchQuery(
         sessionQueryOptions(),
       );
       if (isValidSession(session)) {
-        throw redirect({ to: search.returnTo ?? "/" });
+        throw redirect({ href: search.returnTo ?? "/" });
       }
     } catch (error) {
       if (isRedirect(error)) throw error;
@@ -174,7 +172,7 @@ After successful authentication, the login page revalidates the session and navi
 ```ts
 async function handleSuccess() {
   await revalidateSession(queryClient, router);
-  await router.navigate({ to: search.returnTo ?? "/" });
+  await router.navigate({ href: search.returnTo ?? "/" });
 }
 ```
 

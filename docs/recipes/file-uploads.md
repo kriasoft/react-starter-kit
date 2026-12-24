@@ -145,27 +145,7 @@ Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` 
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
-Every key starts with the ID of its owner, an organization or a user. Add the check that the router and the download route share:
-
-```ts
-// apps/api/lib/uploads.ts
-import type { Database } from "@repo/db";
-
-import { findMemberRole } from "./membership";
-
-/** Whether the user may use the files of this owner: themselves, or an organization they belong to. */
-export async function canAccessUploads(
-  db: Database,
-  userId: string,
-  ownerId: string,
-): Promise<boolean> {
-  if (ownerId === userId) return true;
-
-  return (await findMemberRole(db, ownerId, userId)) !== undefined;
-}
-```
-
-The owner comes from the request, not from `activeOrganizationId` in the session: another tab can switch the session before the request arrives, and it can still name an organization the user was removed from. The ID is therefore client input, and each handler checks the membership.
+Every key starts with the ID of the organization that owns the file. The organization comes from the request, not from `activeOrganizationId` in the session: another tab can switch the session before the request arrives, and it can still name an organization the user was removed from. The ID is therefore client input, and each handler checks the membership with `findMemberRole()`.
 
 Then add a router that generates presigned PUT URLs and confirms uploads:
 
@@ -179,8 +159,8 @@ import {
   UPLOAD_CONTENT_TYPES,
   type UploadContentType,
 } from "@repo/core";
+import { findMemberRole } from "../lib/membership.js";
 import { protectedProcedure, router } from "../lib/trpc.js";
-import { canAccessUploads } from "../lib/uploads.js";
 
 // The enum is the allowlist, so the extension lookup is total and the parsed
 // type narrows to these four keys. The extension never comes from the filename.
@@ -200,9 +180,7 @@ export const uploadRouter = router({
   createUrl: protectedProcedure
     .input(
       z.object({
-        // `null` is the personal account. Required, so that omitting it cannot
-        // mean "personal".
-        organizationId: z.string().min(1).nullable(),
+        organizationId: z.string().min(1),
         contentType: contentTypeSchema,
         // `File.size` is a byte count: reject fractions and negatives that
         // `z.number()` alone would accept.
@@ -210,9 +188,8 @@ export const uploadRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      // Prefixed IDs (`org_…`, `usr_…`) cannot collide.
-      const ownerId = input.organizationId ?? ctx.user.id;
-      if (!(await canAccessUploads(ctx.db, ctx.user.id, ownerId))) {
+      const { organizationId } = input;
+      if (!(await findMemberRole(ctx.db, organizationId, ctx.user.id))) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
@@ -237,7 +214,7 @@ export const uploadRouter = router({
 
       // Built entirely from values the server controls or has checked. Never
       // interpolate a client-supplied filename here – see the warning below.
-      const key = `${ownerId}/${crypto.randomUUID()}.${EXTENSION_BY_CONTENT_TYPE[input.contentType]}`;
+      const key = `${organizationId}/${crypto.randomUUID()}.${EXTENSION_BY_CONTENT_TYPE[input.contentType]}`;
 
       const r2 = new AwsClient({
         service: "s3", // R2's S3 API: the service is `s3`, the region `auto`
@@ -275,8 +252,8 @@ export const uploadRouter = router({
 
       // The key arrives from the client, so check who may claim it. Without
       // this, any signed-in user who learns a key can read its size.
-      const [ownerId] = input.key.split("/", 1);
-      if (!(await canAccessUploads(ctx.db, ctx.user.id, ownerId))) {
+      const [organizationId] = input.key.split("/", 1);
+      if (!(await findMemberRole(ctx.db, organizationId, ctx.user.id))) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
@@ -303,7 +280,7 @@ export const uploadRouter = router({
 
 ::: danger Never build the key from the filename
 
-A key such as `` `${ownerId}/${uuid}/${input.filename}` `` is exploitable: `filename` is client input, and the `URL` constructor resolves `..` segments before the request is signed.
+A key such as `` `${organizationId}/${uuid}/${input.filename}` `` is exploitable: `filename` is client input, and the `URL` constructor resolves `..` segments before the request is signed.
 
 ```txt
 filename = "../../org_victim/steal.png"
@@ -323,7 +300,7 @@ The second escapes the bucket entirely, reaching anything the R2 token can write
 
 What the checks above do give you: only signed-in users get URLs, `confirm` rejects an oversized object and reclaims its space, and the short `UPLOAD_URL_TTL_SECONDS` keeps the reuse window small. Note that `confirm` records nothing – it reads the object back and returns its metadata, so the serving route below hands over any correctly namespaced object whether or not it was ever confirmed. Persisting an upload record is left to you.
 
-Abandoned objects are not cleaned up either: completed and abandoned uploads share the same `<owner>/<uuid>.<ext>` shape, so no lifecycle rule can tell them apart. If you want automatic cleanup, track upload state in your database and sweep objects that were never confirmed, or write pending uploads under a separate prefix that a lifecycle rule can expire.
+Abandoned objects are not cleaned up either: completed and abandoned uploads share the same `<organization>/<uuid>.<ext>` shape, so no lifecycle rule can tell them apart. If you want automatic cleanup, track upload state in your database and sweep objects that were never confirmed, or write pending uploads under a separate prefix that a lifecycle rule can expire.
 
 The allowlisted `Content-Type` is also still a browser claim; this recipe does not inspect file bytes. That is why the serving route below hands everything back as an attachment rather than echoing the stored type. To render uploads inline instead – previewing an image, embedding a PDF – verify signatures with a format-aware library first, store the type you verified, and serve only that. Keep unverified content on a separate origin when possible.
 
@@ -350,7 +327,7 @@ import type { TenantScope } from "#lib/queries/session";
 import { trpcClient } from "#lib/trpc";
 
 async function uploadFile(file: File, scope: TenantScope) {
-  const { userId, organizationId = null } = scope;
+  const { userId, organizationId } = scope;
   // The API refuses the upload if another account has since signed in
   const options = { context: { userId } };
 
@@ -381,14 +358,17 @@ async function uploadFile(file: File, scope: TenantScope) {
 }
 ```
 
-Wire it to a file input. Pass it the user and the organization on the page, and disable it while the user is switching to another one (`isSwitching`):
+Wire it to a file input. Upload for the organization on the page, and disable the input while the user is switching to another one (`isSwitching`):
 
 ```tsx
 import { UPLOAD_ACCEPT } from "@repo/core";
-import { useOrganizationSwitcher } from "#components/organization";
-import type { TenantScope } from "#lib/queries/session";
+import {
+  useOrganizationSwitcher,
+  useTenantScope,
+} from "#components/organization";
 
-function FileUpload({ scope }: { scope: TenantScope }) {
+function FileUpload() {
+  const scope = useTenantScope();
   const { isSwitching } = useOrganizationSwitcher();
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -414,13 +394,13 @@ function FileUpload({ scope }: { scope: TenantScope }) {
 
 ## 5. Serve files
 
-Add a Hono route that reads from R2 via the binding. Uploads are **private by default** here: keys are scoped to an organization or a user, so serving them must be too.
+Add a Hono route that reads from R2 via the binding. Uploads are **private by default** here: keys are scoped to an organization, so serving them must be too.
 
 ```ts
 // apps/api/routes/uploads.ts
 import { Hono } from "hono";
 import type { HonoEnv } from "../lib/context.js";
-import { canAccessUploads } from "../lib/uploads.js";
+import { findMemberRole } from "../lib/membership.js";
 
 const uploads = new Hono<HonoEnv>();
 
@@ -432,12 +412,12 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
   const session = await auth?.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Unauthorized" }, 401);
 
-  // Scope the read to the caller. The key names the owner, so a link works
+  // Scope the read to members. The key names the organization, so a link works
   // whichever organization is active. Inaccessible and missing files both get
   // a 404.
   const key = c.req.param("key");
-  const [ownerId] = key.split("/", 1);
-  if (!(await canAccessUploads(c.get("db"), session.user.id, ownerId))) {
+  const [organizationId] = key.split("/", 1);
+  if (!(await findMemberRole(c.get("db"), organizationId, session.user.id))) {
     return c.notFound();
   }
 

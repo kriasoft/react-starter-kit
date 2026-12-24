@@ -14,6 +14,7 @@ import {
 
 import { auth, type Session, type User } from "../auth";
 import { retryUnlessDenied } from "../errors";
+import { forUser } from "../for-user";
 
 export interface SessionData {
   user: User;
@@ -27,9 +28,8 @@ export interface SessionData {
  * `forUser()`. The API still takes the actual user from the session.
  */
 export interface TenantScope {
-  userId?: string;
-  /** Absent or `null` for the personal account. */
-  organizationId?: string | null;
+  userId: string;
+  organizationId: string;
 }
 
 export const sessionQueryKey = ["auth", "session"] as const;
@@ -74,6 +74,15 @@ export function isValidSession(
   session: SessionData | null | undefined,
 ): session is SessionData {
   return session?.user != null && session?.session != null;
+}
+
+/** Changes the user's name. `userId` is the user on the page. */
+export async function updateUserName(userId: string, name: string) {
+  const { error } = await auth.updateUser({
+    name,
+    fetchOptions: { headers: forUser(userId) },
+  });
+  if (error) throw error;
 }
 
 /**

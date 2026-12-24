@@ -24,7 +24,7 @@ beforeEach(() => {
 
 const readBilling = (userId: string | undefined) =>
   trpcClient.billing.subscription.query(
-    { organizationId: null },
+    { organizationId: "org_1" },
     { context: { userId } },
   );
 const readPublic = () => trpcClient.config.socialProviders.query();

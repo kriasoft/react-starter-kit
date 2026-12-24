@@ -1,0 +1,443 @@
+/** @file Who gets into the app, and how the others get an organization. */
+
+import { act, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import {
+  acme,
+  alex,
+  failure,
+  fetchMock,
+  findTrigger,
+  harbor,
+  hold,
+  northwind,
+  pick,
+  renderApp,
+  returnToTab,
+  sam,
+  server,
+  settle,
+} from "./test-app";
+
+const newUser = { ...alex, name: "" };
+
+function startWithout(options: Partial<typeof server> = {}) {
+  Object.assign(server, {
+    user: newUser,
+    activeId: null,
+    organizations: [],
+    invitedEmail: null,
+    ...options,
+  });
+}
+
+const nameField = () => screen.findByRole("textbox", { name: "Your name" });
+const organizationField = () =>
+  screen.findByRole("textbox", { name: "Organization name" });
+const submitButton = () => screen.getByRole("button", { name: "Continue" });
+
+const requestsTo = (path: string) =>
+  fetchMock.mock.calls.filter(([input]) => String(input).includes(path));
+
+describe("the guard", () => {
+  it.each(["/", "/members", "/settings"])(
+    "sends a user without an organization from %s to onboarding",
+    async (path) => {
+      startWithout();
+      const { router } = await renderApp(path);
+      expect(router.state.location.pathname).toBe("/onboarding");
+      expect(await nameField()).toBeVisible();
+      expect(requestsTo("list-members")).toHaveLength(0);
+      expect(requestsTo("billing.subscription")).toHaveLength(0);
+    },
+  );
+
+  it.each([null, "org_gone"])(
+    "offers the memberships when the active organization is %s",
+    async (activeId) => {
+      server.activeId = activeId;
+      const { user, router } = await renderApp("/settings?tab=billing");
+      await screen.findByRole("heading", { name: "Choose an organization" });
+      expect(
+        screen.queryByRole("textbox", { name: "Organization name" }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Northwind Labs" }));
+      await findTrigger("Northwind Labs");
+      expect(router.state.location.href).toBe("/settings?tab=billing");
+    },
+  );
+
+  it("keeps users with an organization out of onboarding", async () => {
+    const { router } = await renderApp("/onboarding?returnTo=%2Fmembers");
+    await findTrigger("Acme Inc");
+    expect(router.state.location.href).toBe("/members");
+  });
+
+  it("does not go in circles when onboarding is its own return page", async () => {
+    const { router } = await renderApp("/onboarding?returnTo=%2Fonboarding");
+    await findTrigger("Acme Inc");
+    expect(router.state.location.href).toBe("/");
+  });
+
+  it.each(["/get-session", "/organization/list"])(
+    "shows a retry, not onboarding, when %s fails",
+    async (path) => {
+      server.override = (requested) =>
+        requested === path ? failure(503) : undefined;
+      const { user, router } = await renderApp("/members");
+      await screen.findByRole("heading", { name: "Something went wrong" });
+      expect(router.state.location.pathname).toBe("/members");
+
+      server.override = undefined;
+      await user.click(screen.getByRole("button", { name: "Try Again" }));
+      await findTrigger("Acme Inc");
+      expect(await screen.findByText("Priya Shah")).toBeVisible();
+    },
+  );
+
+  it("takes the pages down when the user loses the active organization", async () => {
+    const { router } = await renderApp("/members");
+    await screen.findByText("Priya Shah");
+    server.organizations = [northwind];
+    returnToTab();
+    await screen.findByRole("heading", { name: "Choose an organization" });
+    expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ returnTo: "/members" });
+  });
+
+  it("follows another tab to an organization the list does not have yet", async () => {
+    const { router } = await renderApp("/members");
+    await screen.findByText("Priya Shah");
+    server.organizations = [northwind, acme, harbor];
+    server.activeId = harbor.id;
+    returnToTab();
+    await findTrigger("Harbor Co");
+    expect(await screen.findByText("Mia Wolf")).toBeVisible();
+    expect(router.state.location.pathname).toBe("/members");
+  });
+
+  it("offers the memberships after a refused switch", async () => {
+    const { user } = await renderApp("/members");
+    await findTrigger("Acme Inc");
+    server.organizations = [acme];
+    await pick(user, "Acme Inc", "Northwind Labs");
+    await user.click(await screen.findByRole("button", { name: "Acme Inc" }));
+    await findTrigger("Acme Inc");
+  });
+
+  it("sends an expired session to login with the page to return to", async () => {
+    server.user = null;
+    const { router } = await renderApp("/onboarding?returnTo=%2Fsettings");
+    expect(router.state.location.pathname).toBe("/login");
+    expect(router.state.location.search).toEqual({
+      returnTo: "/onboarding?returnTo=%2Fsettings",
+    });
+  });
+});
+
+describe("a new user", () => {
+  it("confirms the names and opens the dashboard", async () => {
+    startWithout();
+    const { user, router } = await renderApp("/");
+    await user.type(await nameField(), "Alex Kim");
+    expect(await organizationField()).toHaveValue("Alex Kim’s organization");
+    await user.clear(await organizationField());
+    await user.type(await organizationField(), "Harbor{Enter}");
+
+    await findTrigger("Harbor");
+    expect(router.state.location.href).toBe("/");
+    expect(
+      await screen.findByRole("heading", { name: "Welcome back, Alex Kim" }),
+    ).toBeVisible();
+    expect(server.organizations).toMatchObject([
+      { name: "Harbor", role: "owner" },
+    ]);
+  });
+
+  it("only has to confirm what is known, and returns to the page asked for", async () => {
+    startWithout({ user: alex });
+    const { user, router } = await renderApp("/settings?tab=billing");
+    expect(await nameField()).toHaveValue("Alex Kim");
+    await user.click(submitButton());
+    await findTrigger("Alex Kim’s organization");
+    expect(router.state.location.href).toBe("/settings?tab=billing");
+  });
+
+  it.each(["activation", "response"] as const)(
+    "gets one organization when the first attempt fails at the %s",
+    async (createFailsAt) => {
+      startWithout({ createFailsAt });
+      // Neither the creation nor looking for its result gets through
+      const { user } = await renderApp("/");
+      await user.type(await nameField(), "Alex");
+      server.override = (path) =>
+        path === "/organization/list" ? failure(503) : undefined;
+      await user.click(submitButton());
+      await screen.findByRole("alert");
+      expect(server.organizations).toHaveLength(1);
+
+      Object.assign(server, { override: undefined, createFailsAt: undefined });
+      if (createFailsAt === "activation") {
+        // Also when the name was changed in between
+        await user.type(await organizationField(), " 2");
+        await user.click(submitButton());
+      } else {
+        returnToTab(); // It is active, which a refetch finds out
+      }
+      await findTrigger("Alex’s organization");
+      expect(server.organizations).toHaveLength(1);
+    },
+  );
+
+  it("is offered the organization of a failed attempt after a reload", async () => {
+    startWithout({
+      user: alex,
+      organizations: [{ ...acme, colleague: undefined }],
+    });
+    const { user } = await renderApp("/");
+    await user.click(await screen.findByRole("button", { name: "Acme Inc" }));
+    await findTrigger("Acme Inc");
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("keeps the name, and what was typed, when the creation fails", async () => {
+    startWithout();
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "Alex Kim");
+    server.override = (path) =>
+      path === "/organization/create" ? failure(500) : undefined;
+    await user.click(submitButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
+    expect(server.user?.name).toBe("Alex Kim");
+    expect(await nameField()).toHaveValue("Alex Kim");
+
+    server.override = undefined;
+    await user.click(submitButton());
+    await findTrigger("Alex Kim’s organization");
+  });
+
+  it("does not create an organization when saving the name fails", async () => {
+    startWithout();
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "Alex Kim");
+    server.override = (path) =>
+      path === "/update-user" ? failure(500) : undefined;
+    await user.click(submitButton());
+    await screen.findByRole("alert");
+    expect(server.organizations).toEqual([]);
+  });
+
+  it("does not take a taken slug for someone else's while the lookup fails", async () => {
+    startWithout({ user: alex, createFailsAt: "activation" });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.override = (path) =>
+      path === "/organization/list" ? failure(503) : undefined;
+    // Creates it, but cannot activate it. Then finds the slug taken.
+    for (const attempt of [1, 2, 3]) {
+      await user.click(submitButton());
+      await waitFor(() =>
+        expect(requestsTo("/organization/create")).toHaveLength(attempt),
+      );
+      await screen.findByText("Server error");
+      await screen.findByRole("button", { name: "Continue" });
+    }
+
+    Object.assign(server, { override: undefined, createFailsAt: undefined });
+    await user.click(submitButton());
+    await findTrigger("Alex Kim’s organization");
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("saves the name of the last attempt, even if it is the original one", async () => {
+    startWithout({ user: alex });
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), " Jr");
+    // The name is saved, but the session does not show it
+    server.override = (path) => {
+      if (path === "/organization/create") return failure(500);
+      if (path === "/get-session") return failure(503);
+      return undefined;
+    };
+    await user.click(submitButton());
+    await screen.findByText("Server error");
+    expect(server.user?.name).toBe("Alex Kim Jr");
+
+    server.override = undefined;
+    await user.type(await nameField(), "{Backspace}{Backspace}{Backspace}");
+    await user.click(submitButton());
+    await findTrigger("Alex Kim’s organization");
+    expect(server.user?.name).toBe("Alex Kim");
+  });
+
+  it("is not stuck with an organization that got no owner", async () => {
+    startWithout({ user: alex, createFailsAt: "membership" });
+    const { user } = await renderApp("/");
+    await nameField();
+    await user.click(submitButton());
+    await screen.findByRole("alert");
+    server.createFailsAt = undefined;
+    await user.click(submitButton()); // The slug is taken
+    await screen.findByText("Already exists");
+    await user.click(submitButton());
+    await findTrigger("Alex Kim’s organization");
+  });
+
+  it("sees a retry when the session cannot be read after the creation", async () => {
+    startWithout({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.override = (path) =>
+      path === "/get-session" && server.activeId ? failure(503) : undefined;
+    await user.click(submitButton());
+    await screen.findByRole("heading", { name: "Something went wrong" });
+    // The mounted page reports the failure a moment before the guard does, which
+    // replaces the button.
+    await settle();
+    server.override = undefined;
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    await findTrigger("Alex Kim’s organization");
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("does not submit twice", async () => {
+    startWithout({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    const release = hold("/organization/create");
+    await user.click(submitButton());
+    await user.click(
+      await screen.findByRole("button", { name: "Creating..." }),
+    );
+    release();
+    await findTrigger("Alex Kim’s organization");
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("does not leave a draft to the next user, or create anything for them", async () => {
+    startWithout({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.user = { ...sam, name: "" };
+    await user.click(submitButton());
+    // Refused, and the refetch then finds the other user
+    await waitFor(async () => expect(await nameField()).toHaveValue(""));
+    expect(await screen.findByText(sam.email)).toBeVisible();
+    expect(server.organizations).toEqual([]);
+  });
+
+  it("leaves when another tab has finished", async () => {
+    startWithout();
+    await renderApp("/members");
+    await nameField();
+    server.organizations = [acme];
+    server.activeId = acme.id;
+    returnToTab();
+    await findTrigger("Acme Inc");
+    expect(await screen.findByText("Priya Shah")).toBeVisible();
+  });
+});
+
+describe("an invited user", () => {
+  const received = [{ id: "inv_harbor", organizationName: harbor.name }];
+  const invited = () => startWithout({ received, invitedEmail: alex.email });
+
+  it("sees the invitation first, and returns to the page asked for", async () => {
+    invited();
+    const { user, router } = await renderApp("/settings?tab=billing");
+    await screen.findByRole("heading", { name: "You’re invited" });
+    expect(
+      screen.queryByRole("textbox", { name: "Organization name" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Harbor Co" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Accept invitation" }),
+    );
+    await findTrigger("Harbor Co");
+    expect(router.state.location.href).toBe("/settings?tab=billing");
+  });
+
+  it("opens an invitation link without passing through onboarding", async () => {
+    startWithout({ invitedEmail: alex.email });
+    const { user, router } = await renderApp("/invite/harbor");
+    await user.click(
+      await screen.findByRole("button", { name: "Accept invitation" }),
+    );
+    await findTrigger("Harbor Co");
+    expect(router.state.location.href).toBe("/members");
+    expect(requestsTo("invitation.listReceived")).toHaveLength(0);
+  });
+
+  it("gets the form after declining", async () => {
+    invited();
+    const { user } = await renderApp("/settings");
+    await user.click(await screen.findByRole("link", { name: "Harbor Co" }));
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Go to dashboard" }),
+    );
+    await user.type(await nameField(), "Alex");
+    expect(screen.queryByText("Harbor Co")).not.toBeInTheDocument();
+    await user.click(submitButton());
+    await screen.findByRole("heading", { name: "Settings" });
+  });
+
+  it("can create an organization instead, and starts in the form", async () => {
+    invited();
+    const { user } = await renderApp("/");
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new organization" }),
+    );
+    expect(await nameField()).toHaveFocus();
+    await user.keyboard("Alex{Enter}");
+    await findTrigger("Alex’s organization");
+  });
+
+  it("can create an organization when the invitation is not valid", async () => {
+    startWithout();
+    const { user } = await renderApp("/invite/harbor");
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+    await user.click(screen.getByRole("link", { name: "Go to dashboard" }));
+    expect(await nameField()).toBeVisible();
+  });
+
+  it("can create an organization when the invitations do not load", async () => {
+    invited();
+    server.override = (path) =>
+      path === "/api/trpc/invitation.listReceived" ? failure(503) : undefined;
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "Alex");
+    expect(await screen.findByText(/^Couldn’t check/)).toBeVisible();
+
+    server.override = undefined;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await screen.findByRole("link", { name: "Harbor Co" });
+    // What was typed stays
+    expect(await nameField()).toHaveValue("Alex");
+    await user.click(submitButton());
+    await findTrigger("Alex’s organization");
+  });
+});
+
+it("asks a guest to sign in instead of offering a form the API refuses", async () => {
+  startWithout({ user: { ...alex, isAnonymous: true } });
+  await renderApp("/");
+  await screen.findByRole("heading", { name: "Create an account to continue" });
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+});
+
+it("settles after a redirect instead of asking again and again", async () => {
+  startWithout();
+  await renderApp("/");
+  await nameField();
+  await settle();
+  const before = fetchMock.mock.calls.length;
+  await act(() => settle());
+  expect(fetchMock.mock.calls.length).toBe(before);
+  expect(requestsTo("/get-session").length).toBeLessThan(6);
+});

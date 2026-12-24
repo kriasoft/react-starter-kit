@@ -1,10 +1,10 @@
 /**
- * @file Invitations: the pending ones of an organization, and the one a link
- * points to.
+ * @file Invitations: the pending ones of an organization, the ones the user
+ * received, and the one a link points to.
  *
  * Changes go through Better Auth's organization plugin, which enforces who may
- * make them. The pending list goes through tRPC, because the plugin's own list
- * mixes in past invitations and is capped.
+ * make them. The lists go through tRPC, because the plugin's own mix in
+ * invitations that can no longer be used.
  */
 
 import {
@@ -34,6 +34,7 @@ import {
 } from "./session";
 
 export const pendingInvitationsQueryKey = ["invitation", "pending"] as const;
+export const receivedInvitationsQueryKey = ["invitation", "received"] as const;
 export const invitationQueryKey = ["invitation", "detail"] as const;
 
 /**
@@ -49,14 +50,11 @@ export function pendingInvitationsQueryOptions({
       ...pendingInvitationsQueryKey,
       { userId, organizationId },
     ] as const,
-    queryFn:
-      userId && organizationId
-        ? () =>
-            trpcClient.invitation.listPending.query(
-              { organizationId },
-              { context: { userId } },
-            )
-        : skipToken,
+    queryFn: () =>
+      trpcClient.invitation.listPending.query(
+        { organizationId },
+        { context: { userId } },
+      ),
     staleTime: 0, // Someone can accept, and the user can lose access, at any time
     retry: retryUnlessDenied,
   });
@@ -138,6 +136,19 @@ export function useCancelInvitation(scope: TenantScope) {
   });
 }
 
+/** Invitations the user can accept. */
+export function useReceivedInvitationsQuery(userId: string) {
+  return useQuery({
+    queryKey: [...receivedInvitationsQueryKey, userId] as const,
+    queryFn: () =>
+      trpcClient.invitation.listReceived.query(undefined, {
+        context: { userId },
+      }),
+    staleTime: 0, // Someone can invite the user, or cancel, at any time
+    retry: retryUnlessDenied,
+  });
+}
+
 /** The invitation a link points to, as its recipient sees it. */
 export function invitationQueryOptions(
   invitationId: string,
@@ -172,7 +183,7 @@ interface InvitationSummary {
 const acceptMutationKey = ["invitation", "accept"] as const;
 
 /**
- * Whether an acceptance is under way, up to the arrival on the Members page.
+ * Whether an acceptance is under way, up to the arrival on the next page.
  * The mutation's own state does not last that long: the page remounts when
  * `revalidateSession()` empties the session cache.
  */
@@ -182,7 +193,7 @@ export function useIsAcceptingInvitation(): boolean {
 
 /**
  * Joins the organization, which Better Auth also makes the active one, and opens
- * its Members page.
+ * `returnTo`, or its Members page.
  *
  * An acceptance that reports a failure can have worked, because a response can
  * get lost and the organization is activated in a separate write. So look up the
@@ -191,7 +202,7 @@ export function useIsAcceptingInvitation(): boolean {
  */
 export function useAcceptInvitation(
   userId: string | undefined,
-  onJoined: () => void,
+  returnTo: string | undefined,
 ) {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -248,8 +259,6 @@ export function useAcceptInvitation(
         await revalidateSession(queryClient, router);
         // Another tab can sign in as someone else in the meantime
         if (!isCurrentUser(queryClient, userId)) return;
-        // Not a callback of `mutate()`, which the remount would drop
-        onJoined();
         // Unless the user has moved on. Replaced, so that Back does not lead to a
         // used invitation.
         const isStillThere = router.state.matches.some(
@@ -257,13 +266,17 @@ export function useAcceptInvitation(
             "invitationId" in params && params.invitationId === invitation.id,
         );
         if (isStillThere) {
-          await router.navigate({ to: "/members", replace: true });
+          await router.navigate({
+            href: returnTo ?? "/members",
+            replace: true,
+          });
         }
       } finally {
         // Once no page shows it, or going back would offer it again
         queryClient.removeQueries({
           queryKey: invitationQueryOptions(invitation.id, userId).queryKey,
         });
+        queryClient.removeQueries({ queryKey: receivedInvitationsQueryKey });
       }
     },
     // The user may have joined all the same.
@@ -300,10 +313,12 @@ export function useRejectInvitation(
       if (error) throw error;
     },
     // Not only refetched, or going back meanwhile would offer it again
-    onSuccess: () =>
-      queryClient.resetQueries({
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: receivedInvitationsQueryKey });
+      return queryClient.resetQueries({
         queryKey: invitationQueryOptions(invitationId, userId).queryKey,
-      }),
+      });
+    },
     onError: () =>
       queryClient.invalidateQueries({ queryKey: invitationQueryKey }),
   });

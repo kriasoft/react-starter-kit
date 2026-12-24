@@ -5,10 +5,9 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { AuthForm } from "#components/auth";
-import { getSafeRedirectUrl } from "#lib/auth-config";
+import { returnToSearchSchema } from "#lib/auth-config";
 import { socialProvidersQueryOptions } from "#lib/queries/config";
 import {
   isValidSession,
@@ -16,20 +15,8 @@ import {
   sessionQueryOptions,
 } from "#lib/queries/session";
 
-// Sanitize returnTo at parse time - consumers get a safe value or undefined
-const searchSchema = z.object({
-  returnTo: z
-    .string()
-    .optional()
-    .transform((val) => {
-      const safe = getSafeRedirectUrl(val);
-      return safe === "/" ? undefined : safe;
-    })
-    .catch(undefined),
-});
-
 export const Route = createFileRoute("/(auth)/signup")({
-  validateSearch: searchSchema,
+  validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     // Overlap this request with the session check, then render the form once.
     const socialProviders = context.queryClient.prefetchQuery(
@@ -43,7 +30,7 @@ export const Route = createFileRoute("/(auth)/signup")({
 
       // Redirect authenticated users to their destination
       if (isValidSession(session)) {
-        throw redirect({ to: search.returnTo ?? "/" });
+        throw redirect({ href: search.returnTo ?? "/" });
       }
     } catch (error) {
       // Re-throw redirects, show signup form for fetch errors
@@ -62,7 +49,7 @@ function SignupPage() {
 
   async function handleSuccess() {
     await revalidateSession(queryClient, router);
-    await router.navigate({ to: search.returnTo ?? "/" });
+    await router.navigate({ href: search.returnTo ?? "/" });
   }
 
   return (

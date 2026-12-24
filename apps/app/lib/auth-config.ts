@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // Social providers come from `config.socialProviders`, which is derived from
 // server credentials. Keeping a client-side copy would let the two drift.
 export const authConfig = {
@@ -23,3 +25,19 @@ export function getSafeRedirectUrl(url: unknown): string {
     ? url
     : "/";
 }
+
+/**
+ * `returnTo` in the search params: the page to open once the user is signed in
+ * and has an organization. Sanitized when parsed, so that consumers get a safe
+ * path, or undefined for the default.
+ */
+export const returnToSearchSchema = z.object({
+  returnTo: z
+    .string()
+    .optional()
+    .transform((val) => {
+      const safe = getSafeRedirectUrl(val);
+      return safe === "/" ? undefined : safe;
+    })
+    .catch(undefined),
+});

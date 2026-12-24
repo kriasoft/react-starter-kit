@@ -12,7 +12,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 **Hosted Checkout over embedded Elements:** Stripe Checkout is PCI-compliant out of the box, requires no `@stripe/stripe-js` client dependency, and handles payment method selection, 3D Secure, and receipts. The upgrade path to embedded Elements exists but isn't needed initially.
 
-**`createCustomerOnSignUp: true`:** Creates Stripe customer records eagerly on signup. Simplifies the upgrade flow and enables Stripe-side analytics. Trade-off: creates unused records for users who never upgrade.
+**Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](/adr/0013-every-user-has-an-organization).
 
 ## Architecture
 
@@ -43,18 +43,16 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 ## Billing Reference
 
-`billing.subscription` takes an explicit `organizationId`, `null` for personal billing. The client passes the session's active organization, the same ID it uses in the query key. The API does not read it from the session, which another tab can switch between the client choosing a key and the request arriving. Stripe mutations pass the active organization explicitly as `referenceId` with `customerType: "organization"`; without one, the plugin defaults to the user. The plugin enforces one active subscription per reference ID.
+`billing.subscription` takes an explicit `organizationId`. The client passes the one from `useTenantScope()`, which is also in the query key. The API does not read it from the session, which another tab can switch between the client choosing a key and the request arriving. Stripe mutations pass it as `referenceId` with `customerType: "organization"`, and the API refuses any other customer type on every `/subscription/*` endpoint except `/subscription/success`, where Stripe returns to. The plugin enforces one active subscription per reference ID.
 
-- **Organization context:** `referenceId = activeOrganizationId` – only org owner/admin can manage billing
-- **No active organization:** `referenceId = user.id` – user manages their own subscription
-- The plugin authorizes explicit organization references against membership role, but only for its own mutation endpoints
+- Only an organization's owner or admin can manage its billing. The plugin authorizes the reference against the membership role, but only for its own endpoints
 - `billing.subscription` is application-owned, so it re-checks membership against `member` before reading, and throws `FORBIDDEN` for a non-member. The ID comes from the client, and an active organization can outlive the membership
-- The same lookup returns the role, so the response carries `canManage`; settings shows the plan to every member but the management buttons only to those the plugin would accept. The card also says whether the subscription is personal or names the organization
+- The same lookup returns the role, so the response carries `canManage`; settings shows the plan to every member but the management buttons only to those the plugin would accept. The card also names the organization
 - The billing query key includes the user ID and the same `organizationId`, so another user or organization selects another cache entry
 
 ## Database Schema
 
-The plugin uses `stripeCustomerId` on the `user` and `organization` tables, and a `subscription` table. The plugin manages the subscription table – no manual inserts/updates needed.
+The plugin uses `stripeCustomerId` on the `organization` table and a `subscription` table. It also declares the column on `user`, which stays empty. The plugin manages the subscription table – no manual inserts/updates needed.
 
 Schema must match plugin expectations. After auth config changes, update the schema in `packages/db/schema/` and run `bun db:generate` to create migrations.
 

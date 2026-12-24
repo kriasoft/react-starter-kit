@@ -1,0 +1,31 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+
+import { AuthErrorBoundary, RouteError, SessionGate } from "#components/auth";
+import { UserMenu } from "#components/user-menu";
+import { requireSession } from "#lib/guards";
+
+// Pages for signed-in users who may not have an organization yet.
+export const Route = createFileRoute("/(setup)")({
+  beforeLoad: async (args) => {
+    await requireSession(args);
+  },
+  component: SetupLayout,
+  errorComponent: RouteError,
+});
+
+function SetupLayout() {
+  return (
+    <AuthErrorBoundary>
+      <div className="flex min-h-svh flex-col items-center justify-center bg-muted/40 p-6">
+        <main className="w-full max-w-md">
+          <SessionGate>
+            <Outlet />
+          </SessionGate>
+        </main>
+        <div className="mt-6 w-full max-w-md">
+          <UserMenu />
+        </div>
+      </div>
+    </AuthErrorBoundary>
+  );
+}

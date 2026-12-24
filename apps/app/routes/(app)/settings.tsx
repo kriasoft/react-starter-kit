@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 
-import { useOrganizationSwitcher } from "#components/organization";
+import {
+  useOrganizationSwitcher,
+  useTenantScope,
+} from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
   useBillingPortal,
@@ -28,7 +31,7 @@ import {
   useUpgradeSubscription,
 } from "#lib/queries/billing";
 import { useActiveOrganizationLabel } from "#lib/queries/organization";
-import { type TenantScope, useSessionQuery } from "#lib/queries/session";
+import type { TenantScope } from "#lib/queries/session";
 import { type ThemePreference, useTheme } from "#lib/theme";
 
 export const Route = createFileRoute("/(app)/settings")({
@@ -36,11 +39,7 @@ export const Route = createFileRoute("/(app)/settings")({
 });
 
 function Settings() {
-  const { data: session } = useSessionQuery();
-  const scope = {
-    userId: session?.user.id,
-    organizationId: session?.session.activeOrganizationId,
-  };
+  const scope = useTenantScope();
 
   return (
     <div className="p-6 space-y-6">
@@ -53,7 +52,7 @@ function Settings() {
         {/* Keyed, so that a failed checkout does not outlive its organization
             when another tab switches. */}
         <BillingCard
-          key={`${scope.userId ?? ""}:${scope.organizationId ?? ""}`}
+          key={`${scope.userId}:${scope.organizationId}`}
           scope={scope}
         />
 
@@ -93,7 +92,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     return (
       <BillingNotice>
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another account in the header."
+          ? "You don’t have access to this organization. Switch to another one in the header."
           : "Could not load billing."}
       </BillingNotice>
     );
@@ -103,11 +102,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   // Says whose subscription this is. `canManage` mirrors `authorizeReference` in
   // the Stripe plugin config.
-  const description = !scope.organizationId
-    ? "Manage your personal subscription."
-    : billing.canManage
-      ? `Manage the subscription for ${organizationLabel}.`
-      : `Only owners and admins of ${organizationLabel} can manage billing.`;
+  const description = billing.canManage
+    ? `Manage the subscription for ${organizationLabel}.`
+    : `Only owners and admins of ${organizationLabel} can manage billing.`;
 
   const hasSubscription =
     billing.status === "active" || billing.status === "trialing";

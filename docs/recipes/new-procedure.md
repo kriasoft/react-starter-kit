@@ -6,8 +6,6 @@ This recipe adds a new tRPC procedure with input validation and wires it up from
 
 The example continues the `project` table from [Add a Database Table](./new-table.md) – complete its steps 1–3 first, or the schema references below will not compile.
 
-Projects belong to an organization, and signing up doesn't create one. Create or select one in the header first.
-
 :::
 
 ## 1. Create the router file
@@ -88,7 +86,6 @@ Create a query options helper in `apps/app/lib/queries/`:
 // apps/app/lib/queries/project.ts
 import {
   queryOptions,
-  skipToken,
   useMutation,
   useQuery,
   useQueryClient,
@@ -103,14 +100,11 @@ export const projectQueryKey = ["project"] as const;
 export function projectListOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
     queryKey: [...projectQueryKey, "list", { userId, organizationId }] as const,
-    queryFn:
-      userId && organizationId
-        ? () =>
-            trpcClient.project.list.query(
-              { organizationId },
-              { context: { userId } },
-            )
-        : skipToken,
+    queryFn: () =>
+      trpcClient.project.list.query(
+        { organizationId },
+        { context: { userId } },
+      ),
     staleTime: 0, // The user can lose access at any time
     retry: retryUnlessDenied,
   });
@@ -120,7 +114,7 @@ export function useProjectList(scope: TenantScope) {
   return useQuery(projectListOptions(scope));
 }
 
-export function useCreateProject(userId?: string) {
+export function useCreateProject(userId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -137,18 +131,13 @@ export function useCreateProject(userId?: string) {
 Use in a component:
 
 ```tsx
+import { useTenantScope } from "#components/organization";
 import { useProjectList } from "#lib/queries/project";
-import { useSessionQuery } from "#lib/queries/session";
 
 function ProjectList() {
-  const { data: session } = useSessionQuery();
-  const organizationId = session?.session.activeOrganizationId;
-  const { data, isPending, error } = useProjectList({
-    userId: session?.user.id,
-    organizationId,
-  });
+  const scope = useTenantScope(); // non-null in every (app) page
+  const { data, isPending, error } = useProjectList(scope);
 
-  if (!organizationId) return <p>Select an organization in the header.</p>;
   if (error) return <p>Could not load projects.</p>;
   if (isPending) return <p>Loading...</p>;
 
@@ -164,17 +153,19 @@ function ProjectList() {
 
 ## 4. Call a mutation
 
-The module owns the invalidation, so the component only picks a hook. Pass it the organization on the page, and disable it while the user is switching to another one (`isSwitching`):
+The module owns the invalidation, so the component only picks a hook. Send the organization on the page, and disable the button while the user is switching to another one (`isSwitching`):
 
 ```tsx
-import { useOrganizationSwitcher } from "#components/organization";
+import {
+  useOrganizationSwitcher,
+  useTenantScope,
+} from "#components/organization";
 import { useCreateProject } from "#lib/queries/project";
-import { useSessionQuery } from "#lib/queries/session";
 
-function CreateProjectButton({ organizationId }: { organizationId: string }) {
+function CreateProjectButton() {
+  const { userId, organizationId } = useTenantScope();
   const { isSwitching } = useOrganizationSwitcher();
-  const { data: session } = useSessionQuery();
-  const createProject = useCreateProject(session?.user.id);
+  const createProject = useCreateProject(userId);
 
   return (
     <button

@@ -39,7 +39,6 @@ erDiagram
     user ||--o{ passkey : "registers"
     user ||--o{ member : "belongs to"
     user ||--o{ invitation : "invited by"
-    user ||--o{ subscription : "subscribes"
     organization ||--o{ member : "has members"
     organization ||--o{ invitation : "receives"
     organization ||--o{ subscription : "subscribes"
@@ -158,7 +157,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 
 | Table | File | Purpose |
 | --- | --- | --- |
-| `user` | `schema/user.ts` | Users – name, email, verification status, Stripe customer ID |
+| `user` | `schema/user.ts` | Users – name, email, verification status |
 | `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](/auth/sessions) |
 | `account` | `schema/user.ts` | Linked OAuth provider accounts and password credentials |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
@@ -225,7 +224,7 @@ Managed by the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/
 | --- | --- | --- |
 | `subscription` | `schema/subscription.ts` | Stripe subscription state, plan, billing period |
 
-The `referenceId` column is polymorphic: it points to `user.id` for personal billing or `organization.id` for org-level billing.
+The `referenceId` column is an `organization.id`. It has no foreign key, because the plugin also allows user IDs, which the API refuses ([ADR-0013](/adr/0013-every-user-has-an-organization)).
 
 ## Extended Fields
 

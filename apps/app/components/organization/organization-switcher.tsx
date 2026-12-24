@@ -19,9 +19,6 @@ import { getOrganizationIdSuffix } from "#lib/organization-names";
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
-// Radio items need a string. Organization IDs start with "org_".
-const PERSONAL = "personal";
-
 // The highlight alone is too faint to show the keyboard focus, and so is `ring`
 // on top of it.
 const ITEM_FOCUS_RING =
@@ -45,8 +42,6 @@ export function OrganizationSwitcher() {
 
 function Switcher() {
   const {
-    user,
-    organizationsQuery,
     organizations,
     activeId,
     labelOf,
@@ -61,11 +56,9 @@ function Switcher() {
     switchTo,
   } = useOrganizationSwitcher();
 
-  // After a failure the notice below stays, also while retrying.
-  if (
-    !user ||
-    (organizationsQuery.isPending && organizationsQuery.errorUpdateCount === 0)
-  ) {
+  // While the pages are held back too, see `OrganizationGate`
+  const active = organizations.find(({ id }) => id === activeId);
+  if (!active) {
     return (
       <div className="flex items-center gap-2 px-2">
         <Skeleton className="size-6" />
@@ -74,55 +67,7 @@ function Switcher() {
     );
   }
 
-  // Only without a list: a failed background refetch keeps the loaded one.
-  if (!organizationsQuery.data) {
-    return (
-      <div className="flex min-w-0 items-center gap-3 pl-2 text-sm">
-        <p
-          role="alert"
-          className={cn(
-            "truncate",
-            organizationsQuery.isFetching
-              ? "text-muted-foreground"
-              : "text-destructive",
-          )}
-        >
-          {organizationsQuery.isFetching
-            ? "Loading organizations..."
-            : "Couldn’t load organizations"}
-        </p>
-        <Button
-          // The switcher replaces this button, and takes its focus over.
-          ref={(retry) => () => {
-            if (document.activeElement !== retry) return;
-            queueMicrotask(() => triggerRef.current?.focus());
-          }}
-          variant="outline"
-          className="max-sm:h-11"
-          aria-disabled={organizationsQuery.isFetching || undefined}
-          onClick={() => {
-            if (!organizationsQuery.isFetching)
-              void organizationsQuery.refetch();
-          }}
-        >
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
-  const active = organizations.find(({ id }) => id === activeId);
-  const isPersonal = activeId === null;
-  // The user was removed from the active organization, or joined it in another
-  // tab. Its name is unknown, but it is neither Personal nor still loading, and
-  // the menu is the way out.
-  const name = isPersonal
-    ? "Personal"
-    : (active?.name ?? "Unknown organization");
-  const activeIdSuffix =
-    active && getOrganizationIdSuffix(active, organizations);
-  const label = active ? labelOf(active) : name;
-  const userName = user.name.trim() || user.email;
+  const activeIdSuffix = getOrganizationIdSuffix(active, organizations);
 
   const sorted = organizations.toSorted(
     (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
@@ -141,16 +86,12 @@ function Switcher() {
           variant="ghost"
           size="lg"
           className="min-w-0 shrink justify-start px-2 font-semibold has-[>svg]:px-2 aria-expanded:bg-accent max-sm:h-11 sm:max-w-70"
-          aria-label={`Switch organization, current: ${label}`}
+          aria-label={`Switch organization, current: ${labelOf(active)}`}
           aria-disabled={isSwitching || undefined}
         >
-          <OrganizationAvatar
-            name={isPersonal ? userName : name}
-            isPersonal={isPersonal}
-            isCurrent
-          />
+          <OrganizationAvatar name={active.name} isCurrent />
           <bdi dir="auto" className="truncate">
-            {name}
+            {active.name}
           </bdi>
           {activeIdSuffix && <IdSuffix>{activeIdSuffix}</IdSuffix>}
           {isSwitching ? (
@@ -177,51 +118,39 @@ function Switcher() {
         }
       >
         <DropdownMenuRadioGroup
-          value={activeId ?? PERSONAL}
-          onValueChange={(value) =>
-            switchTo(organizations.find(({ id }) => id === value) ?? null)
-          }
+          value={active.id}
+          onValueChange={(value) => {
+            const target = organizations.find(({ id }) => id === value);
+            if (target) switchTo(target);
+          }}
         >
-          <SwitcherItem value={PERSONAL} textValue="Personal">
-            <OrganizationAvatar
-              name={userName}
-              isPersonal
-              isCurrent={isPersonal}
-            />
-            Personal
-          </SwitcherItem>
-          {sorted.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Organizations
-              </DropdownMenuLabel>
-              <div className="max-h-72 overflow-y-auto">
-                {sorted.map((organization) => {
-                  const idSuffix = getOrganizationIdSuffix(
-                    organization,
-                    organizations,
-                  );
-                  return (
-                    <SwitcherItem
-                      key={organization.id}
-                      value={organization.id}
-                      textValue={labelOf(organization)}
-                    >
-                      <OrganizationAvatar
-                        name={organization.name}
-                        isCurrent={organization.id === activeId}
-                      />
-                      <bdi dir="auto" className="min-w-0 wrap-anywhere">
-                        {organization.name}
-                      </bdi>
-                      {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
-                    </SwitcherItem>
-                  );
-                })}
-              </div>
-            </>
-          )}
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            Organizations
+          </DropdownMenuLabel>
+          <div className="max-h-72 overflow-y-auto">
+            {sorted.map((organization) => {
+              const idSuffix = getOrganizationIdSuffix(
+                organization,
+                organizations,
+              );
+              return (
+                <SwitcherItem
+                  key={organization.id}
+                  value={organization.id}
+                  textValue={labelOf(organization)}
+                >
+                  <OrganizationAvatar
+                    name={organization.name}
+                    isCurrent={organization.id === activeId}
+                  />
+                  <bdi dir="auto" className="min-w-0 wrap-anywhere">
+                    {organization.name}
+                  </bdi>
+                  {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
+                </SwitcherItem>
+              );
+            })}
+          </div>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -238,7 +167,7 @@ function Switcher() {
   );
 }
 
-/** Radix would focus Personal, the first item, and a second Enter would pick it. */
+/** Radix would focus the first item, and a second Enter would pick it. */
 function focusCheckedItem(event: FocusEvent<HTMLElement>) {
   const menu = event.currentTarget;
   if (event.target !== menu) return;
@@ -246,10 +175,7 @@ function focusCheckedItem(event: FocusEvent<HTMLElement>) {
   if (menu.contains(event.relatedTarget)) return;
 
   event.preventDefault();
-  const item =
-    menu.querySelector<HTMLElement>('[aria-checked="true"]') ??
-    menu.querySelector<HTMLElement>('[role="menuitemradio"]');
-  item?.focus();
+  menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
 }
 
 function SwitcherItem({

@@ -42,30 +42,28 @@ const forbidden = { data: { httpStatus: 403 } };
 const anotherUser = { data: { httpStatus: 409 } };
 
 describe("useBillingQuery", () => {
-  it.each(["org-1", null])(
-    "never shows one user the billing another user loaded: %s",
-    async (organizationId) => {
-      query.mockResolvedValueOnce({ canManage: true });
-      const { result, rerender } = setup({ userId: "user-1", organizationId });
-      await waitFor(() => expect(result.current.data?.canManage).toBe(true));
+  it("never shows one user the billing another user loaded", async () => {
+    const organizationId = "org-1";
+    query.mockResolvedValueOnce({ canManage: true });
+    const { result, rerender } = setup({ userId: "user-1", organizationId });
+    await waitFor(() => expect(result.current.data?.canManage).toBe(true));
 
-      const response = Promise.withResolvers<{ canManage: boolean }>();
-      query.mockReturnValueOnce(response.promise);
-      rerender({ userId: "user-2", organizationId });
-      expect(result.current.data).toBeUndefined();
+    const response = Promise.withResolvers<{ canManage: boolean }>();
+    query.mockReturnValueOnce(response.promise);
+    rerender({ userId: "user-2", organizationId });
+    expect(result.current.data).toBeUndefined();
 
-      response.resolve({ canManage: false });
-      await waitFor(() => expect(result.current.data?.canManage).toBe(false));
-      expect(query).toHaveBeenLastCalledWith(
-        { organizationId },
-        { context: { userId: "user-2" } },
-      );
-    },
-  );
+    response.resolve({ canManage: false });
+    await waitFor(() => expect(result.current.data?.canManage).toBe(false));
+    expect(query).toHaveBeenLastCalledWith(
+      { organizationId },
+      { context: { userId: "user-2" } },
+    );
+  });
 
   it("requests the organization it caches the answer under", async () => {
     query.mockImplementation(({ organizationId }) =>
-      Promise.resolve({ plan: organizationId ?? "personal" }),
+      Promise.resolve({ plan: organizationId }),
     );
     const { result, rerender } = setup({
       userId: "user-1",
@@ -74,14 +72,6 @@ describe("useBillingQuery", () => {
     await waitFor(() => expect(result.current.data?.plan).toBe("org-1"));
     rerender({ userId: "user-1", organizationId: "org-2" });
     await waitFor(() => expect(result.current.data?.plan).toBe("org-2"));
-    rerender({ userId: "user-1" });
-    await waitFor(() => expect(result.current.data?.plan).toBe("personal"));
-  });
-
-  it("requests nothing without a user", () => {
-    const { result } = setup({ organizationId: "org-1" });
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(query).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -116,7 +106,10 @@ describe("useBillingQuery", () => {
 
   it("refetches under the prefix for bulk invalidation", async () => {
     query.mockResolvedValueOnce({ plan: "free" });
-    const { result, queryClient } = setup({ userId: "user-1" });
+    const { result, queryClient } = setup({
+      userId: "user-1",
+      organizationId: "org-1",
+    });
     await waitFor(() => expect(result.current.data?.plan).toBe("free"));
 
     query.mockResolvedValueOnce({ plan: "pro" });

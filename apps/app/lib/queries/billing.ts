@@ -6,12 +6,7 @@
  * checkout session, the organization authorization check, and the redirect.
  */
 
-import {
-  queryOptions,
-  skipToken,
-  useMutation,
-  useQuery,
-} from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
@@ -25,20 +20,15 @@ export const billingQueryKey = ["billing", "subscription"] as const;
 /** Paid plans offered at checkout. Mirrors `planLimits` in `apps/api/lib/plans.ts`. */
 export type PaidPlan = "starter" | "pro";
 
-/** Billing of the organization in scope, or of the user when there is none. */
-export function billingQueryOptions(scope: TenantScope) {
-  const { userId } = scope;
-  const organizationId = scope.organizationId ?? null;
-
+/** Billing of the organization in scope. */
+export function billingQueryOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
     queryKey: [...billingQueryKey, { userId, organizationId }] as const,
-    queryFn: userId
-      ? () =>
-          trpcClient.billing.subscription.query(
-            { organizationId },
-            { context: { userId } },
-          )
-      : skipToken,
+    queryFn: () =>
+      trpcClient.billing.subscription.query(
+        { organizationId },
+        { context: { userId } },
+      ),
     // The user can lose access at any time, so ask again on every mount and each
     // time the tab becomes visible.
     staleTime: 0,
@@ -48,16 +38,6 @@ export function billingQueryOptions(scope: TenantScope) {
 
 export function useBillingQuery(scope: TenantScope) {
   return useQuery(billingQueryOptions(scope));
-}
-
-/**
- * Bills the organization when there is one, the user otherwise – the same scope
- * `billingQueryOptions()` reads.
- */
-function billingReference(organizationId?: string | null) {
-  return organizationId
-    ? ({ referenceId: organizationId, customerType: "organization" } as const)
-    : {};
 }
 
 /**
@@ -75,7 +55,8 @@ export function useUpgradeSubscription({
     mutationFn: async (plan: PaidPlan) => {
       const returnUrl = window.location.href;
       const { error } = await auth.subscription.upgrade({
-        ...billingReference(organizationId),
+        referenceId: organizationId,
+        customerType: "organization", // The API refuses any other
         plan,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
@@ -91,7 +72,8 @@ export function useBillingPortal({ userId, organizationId }: TenantScope) {
   return useMutation({
     mutationFn: async () => {
       const { error } = await auth.subscription.billingPortal({
-        ...billingReference(organizationId),
+        referenceId: organizationId,
+        customerType: "organization", // The API refuses any other
         returnUrl: window.location.href,
         fetchOptions: { headers: forUser(userId) },
       });

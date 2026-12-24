@@ -10,19 +10,17 @@ const normalize = (name: string) =>
   name.trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
- * The last 6 characters of the ID when the name alone is ambiguous: names are
- * not unique, and "Personal" is what the UI calls having no organization.
+ * The last 6 characters of the ID when the name alone is ambiguous, because names
+ * are not unique.
  */
 export function getOrganizationIdSuffix(
   organization: OrganizationSummary,
   organizations: readonly OrganizationSummary[],
 ): string | undefined {
   const name = normalize(organization.name);
-  const ambiguous =
-    name === "personal" ||
-    organizations.some(
-      (other) => other.id !== organization.id && normalize(other.name) === name,
-    );
+  const ambiguous = organizations.some(
+    (other) => other.id !== organization.id && normalize(other.name) === name,
+  );
   return ambiguous ? organization.id.slice(-6) : undefined;
 }
 

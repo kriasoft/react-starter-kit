@@ -65,6 +65,19 @@ export function organizationsQueryOptions(userId?: string) {
   });
 }
 
+/**
+ * The rule for entering the app, and for leaving the onboarding page: the
+ * session's active organization is one the user belongs to. The session alone
+ * does not prove it, because it can outlive the membership.
+ */
+export function hasActiveOrganization(
+  session: SessionData | null | undefined,
+  organizations: readonly OrganizationSummary[] | undefined,
+): boolean {
+  const activeId = session?.session.activeOrganizationId;
+  return organizations?.some(({ id }) => id === activeId) ?? false;
+}
+
 export function useOrganizationsQuery(userId?: string) {
   return useQuery(organizationsQueryOptions(userId));
 }
@@ -91,17 +104,11 @@ async function listMembers(userId: string, organizationId: string) {
   return response.data;
 }
 
-/**
- * Members of the organization in scope. Requests nothing in the personal account,
- * which is a normal state, not an error.
- */
+/** Members of the organization in scope. */
 export function useMembersQuery({ userId, organizationId }: TenantScope) {
   return useQuery({
     queryKey: [...membersQueryKey, { userId, organizationId }] as const,
-    queryFn:
-      userId && organizationId
-        ? () => listMembers(userId, organizationId)
-        : skipToken,
+    queryFn: () => listMembers(userId, organizationId),
     staleTime: 0, // The user can lose access at any time
     retry: retryUnlessDenied,
   });
@@ -119,7 +126,7 @@ export function isCurrentUser(
 }
 
 /**
- * Makes an organization active, or none (`null`) for the personal account.
+ * Makes an organization active.
  *
  * A failure is reported only after refetching the session, which it can have
  * changed: Better Auth clears the active organization when the user is no longer
@@ -133,8 +140,7 @@ export function useSwitchOrganization(userId: string | undefined) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (target: OrganizationSummary | null) => {
-      const organizationId = target?.id ?? null;
+    mutationFn: async ({ id: organizationId }: OrganizationSummary) => {
       try {
         const { error } = await auth.organization.setActive({
           organizationId,
@@ -169,7 +175,7 @@ export function useSwitchOrganization(userId: string | undefined) {
           state.fetchStatus !== "idle" ||
           !state.data ||
           state.data.user.id !== userId ||
-          (state.data.session.activeOrganizationId ?? null) !== organizationId
+          state.data.session.activeOrganizationId !== organizationId
         ) {
           throw error;
         }
@@ -228,6 +234,18 @@ export interface CreateOrganizationInput {
 }
 
 /**
+ * From `useCreateOrganization()`, it means that the slug belongs to an
+ * organization the user is not in, so that no retry can succeed with it.
+ */
+export function isSlugTakenError(error: unknown): boolean {
+  return (
+    error instanceof Object &&
+    "code" in error &&
+    error.code === ORGANIZATION_ERROR_CODES.ORGANIZATION_ALREADY_EXISTS.code
+  );
+}
+
+/**
  * A creation that reports a failure can have worked: Better Auth activates the
  * organization in a separate write, and a response can get lost. So look for the
  * slug, and activate what is there instead of leaving a retry to duplicate it.
@@ -250,9 +268,13 @@ async function createOrganization(
     if (error) throw error;
     return data;
   } catch (error) {
-    const organizations = await listOrganizations(userId).catch(() => {
-      throw error;
-    });
+    const organizations = await listOrganizations(userId).catch(
+      (lookupError) => {
+        // A taken slug can be the user's own organization from an earlier attempt.
+        // Reported only once the lookup says that it is not.
+        throw isSlugTakenError(error) ? lookupError : error;
+      },
+    );
     const created = organizations.find((o) => o.slug === slug);
     if (!created) throw error;
 

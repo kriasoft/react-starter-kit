@@ -10,7 +10,7 @@ This directory owns reusable server-state queries. Components and route loaders 
 | `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to the active organization, plus the Stripe checkout and portal redirects |
 | `config.ts` | `['config', 'socialProviders']` | Server-derived deployment capabilities |
 | `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]` | The user's organizations and the active one's members and label, plus switching and creation |
-| `invitation.ts` | `['invitation', 'pending', { userId, organizationId }]`, `['invitation', 'detail', { userId, invitationId }]` | Pending invitations and the one a link points to, plus inviting, canceling, accepting and declining |
+| `invitation.ts` | `['invitation', 'pending', { userId, organizationId }]`, `['invitation', 'received', userId]`, `['invitation', 'detail', { userId, invitationId }]` | Pending invitations, the ones the user received and the one a link points to, plus inviting, canceling, accepting and declining |
 
 Tests live beside the query modules.
 

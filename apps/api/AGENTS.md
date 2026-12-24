@@ -2,7 +2,8 @@
 
 - Server config in `lib/auth.ts`.
 - Auth hint cookie: set on a new session and cleared on sign-out or when `/get-session` finds none, in Better Auth's `after` hook. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
-- `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would silently drop org-scoped views and billing back to personal after each sign-in.
+- `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would send the user to onboarding after each sign-in.
+- Only organizations are billed: `requireOrganizationCustomer()` refuses `/subscription/*` requests of any other customer type, for which the Stripe plugin can skip `authorizeReference` (`docs/adr/0013-every-user-has-an-organization.md`). Guests cannot create organizations.
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
 - `hooks.before` caps auth email requests per address and, on invites, per recipient and sender (`lib/email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
 - Invitation rules the organization plugin does not enforce live in `lib/invitations.ts`: a check in `hooks.before` and the plugin's `organizationHooks` (`docs/adr/0012-organization-invitations.md`). The pending list is `invitation.listPending`, not the plugin's `listInvitations`.

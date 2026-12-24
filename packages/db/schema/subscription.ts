@@ -1,6 +1,6 @@
 // Stripe subscription state managed by the @better-auth/stripe plugin.
-// referenceId is polymorphic: points to user.id or organization.id depending
-// on whether the subscription is personal or org-level billing.
+// referenceId is an organization.id. No foreign key, because the plugin also
+// allows user IDs, which this project refuses (ADR-0013).
 
 import {
   boolean,
