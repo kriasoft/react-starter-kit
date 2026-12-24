@@ -461,6 +461,44 @@ describe("an invited user", () => {
     await findTrigger("Alex’s organization");
   });
 
+  // The acceptance would switch away from whatever the user picked meanwhile.
+  it.each(["switch", "create"])(
+    "cannot %s after going back from an invitation being accepted",
+    async (action) => {
+      invited();
+      if (action === "switch") server.organizations = [acme];
+      const { user, router } = await renderApp(
+        "/onboarding?returnTo=%2Fsettings",
+      );
+      await user.click(await screen.findByRole("link", { name: "Harbor Co" }));
+      const release = hold("/organization/accept-invitation");
+      await user.click(
+        await screen.findByRole("button", { name: "Accept invitation" }),
+      );
+      await act(async () => router.history.back());
+
+      if (action === "switch") {
+        await user.click(
+          await screen.findByRole("button", { name: "Acme Inc" }),
+        );
+      } else {
+        await user.click(
+          await screen.findByRole("button", {
+            name: "Create a new organization",
+          }),
+        );
+        await user.keyboard("Alex{Enter}");
+      }
+      await settle();
+      expect(requestsTo("/organization/set-active")).toHaveLength(0);
+      expect(requestsTo("/organization/create")).toHaveLength(0);
+
+      release();
+      await findTrigger("Harbor Co");
+      expect(router.state.location.pathname).toBe("/settings");
+    },
+  );
+
   it("is not offered an invitation declined just before coming back", async () => {
     invited();
     const { user, router } = await renderApp("/onboarding");

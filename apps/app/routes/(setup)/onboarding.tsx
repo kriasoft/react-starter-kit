@@ -25,7 +25,10 @@ import {
   getOrganizationLabel,
   type OrganizationSummary,
 } from "#lib/organization-names";
-import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
+import {
+  useIsAcceptingInvitation,
+  useReceivedInvitationsQuery,
+} from "#lib/queries/invitation";
 import {
   generateOrganizationSlug,
   hasActiveOrganization,
@@ -92,6 +95,8 @@ function Setup({
   const invitations = invitationsQuery.data ?? [];
   const switchOrganization = useSwitchOrganization(user.id);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Left with Back: it still makes its organization active when it ends.
+  const isAccepting = useIsAcceptingInvitation();
 
   // Not while retrying, which would drop a draft.
   const isLoading =
@@ -103,7 +108,7 @@ function Setup({
 
   if (isLoading) return <Loading />;
 
-  const isBusy = switchOrganization.isPending || isSubmitting;
+  const isBusy = switchOrganization.isPending || isSubmitting || isAccepting;
 
   return (
     <div className="space-y-4">
