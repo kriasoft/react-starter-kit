@@ -177,10 +177,11 @@ export async function sendInvitationEmail(
     expiresInDays: number;
   },
 ) {
-  const url = `${env.APP_ORIGIN}/invite/${options.invitationId}`;
+  const path = `/invite/${options.invitationId}`;
 
   if (env.ENVIRONMENT === "development") {
-    console.log(`Invitation link for ${options.email}: ${url}`);
+    // Without the origin: CodeQL reports logging any value from the environment.
+    console.log(`Invitation link for ${options.email}: ${path}`);
     if (!env.RESEND_API_KEY) return;
   }
 
@@ -188,7 +189,7 @@ export async function sendInvitationEmail(
     inviterEmail: options.inviterEmail,
     recipientEmail: options.email,
     organizationName: shortenName(options.organizationName),
-    invitationUrl: url,
+    invitationUrl: env.APP_ORIGIN + path,
     expiresInDays: options.expiresInDays,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,

@@ -86,11 +86,11 @@ Available sender functions:
 
 ### Local Delivery
 
-In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvitationEmail()` prints the link:
+In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvitationEmail()` prints the path of the link, to open on your `APP_ORIGIN`:
 
 ```txt
 OTP code for user@example.com: 482901
-Invitation link for user@example.com: http://localhost:5173/invite/<invitation-id>
+Invitation link for user@example.com: /invite/<invitation-id>
 ```
 
 Without `RESEND_API_KEY`, both skip the email. Verification and password reset emails always need a key, because their links are not printed.

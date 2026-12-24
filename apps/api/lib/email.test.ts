@@ -87,8 +87,7 @@ describe("sendInvitationEmail", () => {
     invitationId: "inv_1",
     expiresInDays: 7,
   };
-  const printed =
-    "Invitation link for user@example.com: http://localhost:5173/invite/inv_1";
+  const printed = "Invitation link for user@example.com: /invite/inv_1";
 
   it("prints the link without sending email in development without a key", async () => {
     await sendInvitationEmail(env, invitation);
