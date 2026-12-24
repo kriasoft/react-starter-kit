@@ -55,7 +55,9 @@ export const Route = createFileRoute("/(setup)/onboarding")({
 
 function Onboarding() {
   const { data: session } = useSessionQuery();
-  const { data: organizations } = useOrganizationsQuery(session?.user.id);
+  const { data: organizations, error } = useOrganizationsQuery(
+    session?.user.id,
+  );
   const router = useRouter();
   const isDone = hasActiveOrganization(session, organizations);
 
@@ -64,6 +66,8 @@ function Onboarding() {
     if (isDone) void router.invalidate();
   }, [isDone, router]);
 
+  // Another tab changed the account, and the new list did not load.
+  if (error && !organizations) throw error;
   if (!session || !organizations) return <Loading />;
   if (session.user.isAnonymous) return <GuestNotice />;
 
@@ -141,7 +145,9 @@ function Setup({
           <ul className="space-y-2">
             {invitations.map(({ id, organizationName }) => (
               <li key={id}>
-                <InvitationLink id={id}>{organizationName}</InvitationLink>
+                <InvitationLink id={id} disabled={isBusy}>
+                  {organizationName}
+                </InvitationLink>
               </li>
             ))}
           </ul>
@@ -149,7 +155,7 @@ function Setup({
       )}
 
       {/* Not in the way of the form, because an invitation is optional. */}
-      {invitationsQuery.isPending || invitationsQuery.isLoadingError ? (
+      {invitationsQuery.isPending || invitationsQuery.isError ? (
         <div className="flex items-center gap-3 text-sm">
           <p role="alert" className="flex-1 text-destructive">
             Couldn’t check for invitations.
@@ -292,7 +298,16 @@ function CreateForm({
   );
 }
 
-function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
+function InvitationLink({
+  id,
+  disabled,
+  children,
+}: {
+  id: string;
+  // A creation or switch that ends later would replace the organization joined.
+  disabled: boolean;
+  children: ReactNode;
+}) {
   const { returnTo } = Route.useSearch();
 
   return (
@@ -300,12 +315,13 @@ function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
       asChild
       variant="outline"
       size="lg"
-      className="h-auto min-h-11 w-full justify-start py-2 wrap-anywhere whitespace-normal"
+      className="h-auto min-h-11 w-full justify-start py-2 wrap-anywhere whitespace-normal aria-disabled:opacity-50"
     >
       <Link
         to="/invite/$invitationId"
         params={{ invitationId: id }}
         search={{ returnTo }}
+        disabled={disabled}
       >
         {children}
       </Link>

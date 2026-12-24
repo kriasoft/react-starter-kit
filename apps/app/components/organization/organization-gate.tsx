@@ -28,18 +28,21 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isAllowed = hasActiveOrganization(session, organizations);
 
-  // Also on new data that is still not enough, which the guard may not have seen
+  const userId = session?.user.id;
+  const organizationId = session?.session.activeOrganizationId;
+
+  // Not on every new `session`: each refetch creates one, because of its dates,
+  // and the guard refetches it, which would never end.
   useEffect(() => {
     if (!isAllowed) void router.invalidate();
-  }, [isAllowed, session, organizations, router]);
+  }, [isAllowed, userId, organizationId, router]);
 
-  const organizationId = session?.session.activeOrganizationId;
-  if (!isAllowed || !session || !organizationId) {
+  if (!isAllowed || !userId || !organizationId) {
     return <p className="p-6 text-sm text-muted-foreground">Loading...</p>;
   }
 
   return (
-    <TenantScopeContext value={{ userId: session.user.id, organizationId }}>
+    <TenantScopeContext value={{ userId, organizationId }}>
       {children}
     </TenantScopeContext>
   );

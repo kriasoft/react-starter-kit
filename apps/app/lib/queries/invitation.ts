@@ -8,6 +8,7 @@
  */
 
 import {
+  type QueryClient,
   queryOptions,
   skipToken,
   useIsMutating,
@@ -149,6 +150,22 @@ export function useReceivedInvitationsQuery(userId: string) {
   });
 }
 
+/**
+ * Drops an answered invitation right away, or going back would offer it again.
+ * Keeps the rest, because a mounted onboarding page can hold a draft.
+ */
+async function removeReceivedInvitation(
+  queryClient: QueryClient,
+  invitationId: string,
+) {
+  const filters = { queryKey: receivedInvitationsQueryKey };
+  await queryClient.cancelQueries(filters);
+  queryClient.setQueriesData<{ id: string }[]>(filters, (invitations) =>
+    invitations?.filter(({ id }) => id !== invitationId),
+  );
+  void queryClient.invalidateQueries(filters);
+}
+
 /** The invitation a link points to, as its recipient sees it. */
 export function invitationQueryOptions(
   invitationId: string,
@@ -276,7 +293,7 @@ export function useAcceptInvitation(
         queryClient.removeQueries({
           queryKey: invitationQueryOptions(invitation.id, userId).queryKey,
         });
-        queryClient.removeQueries({ queryKey: receivedInvitationsQueryKey });
+        await removeReceivedInvitation(queryClient, invitation.id);
       }
     },
     // The user may have joined all the same.
@@ -313,8 +330,8 @@ export function useRejectInvitation(
       if (error) throw error;
     },
     // Not only refetched, or going back meanwhile would offer it again
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: receivedInvitationsQueryKey });
+    onSuccess: async () => {
+      await removeReceivedInvitation(queryClient, invitationId);
       return queryClient.resetQueries({
         queryKey: invitationQueryOptions(invitationId, userId).queryKey,
       });

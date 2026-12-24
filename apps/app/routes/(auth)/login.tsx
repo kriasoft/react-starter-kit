@@ -49,7 +49,11 @@ function LoginPage() {
 
   async function handleSuccess() {
     await revalidateSession(queryClient, router);
-    await router.navigate({ href: search.returnTo ?? "/" });
+    // Normally `beforeLoad` has redirected by now. It has not if its request
+    // failed, and the guard of the next page then offers a retry.
+    if (router.state.location.pathname === "/login") {
+      await router.navigate({ href: search.returnTo ?? "/" });
+    }
   }
 
   return (

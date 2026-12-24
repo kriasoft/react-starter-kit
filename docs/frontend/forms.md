@@ -178,7 +178,9 @@ After successful form submission, the caller handles cache invalidation and navi
 // apps/app/routes/(auth)/login.tsx
 async function handleSuccess() {
   await revalidateSession(queryClient, router);
-  await router.navigate({ to: search.returnTo ?? "/" });
+  if (router.state.location.pathname === "/login") {
+    await router.navigate({ href: search.returnTo ?? "/" });
+  }
 }
 
 <AuthForm mode="login" onSuccess={handleSuccess} returnTo={search.returnTo} />;

@@ -107,6 +107,20 @@ describe("the guard", () => {
     expect(router.state.location.search).toEqual({ returnTo: "/members" });
   });
 
+  it("asks once, not in a loop, when the membership is gone", async () => {
+    await renderApp("/members");
+    await screen.findByText("Priya Shah");
+    const before = requestsTo("/get-session").length;
+    server.organizations = [];
+    // Slow enough for an answer to interrupt the guard that asked for it
+    server.override = () =>
+      new Promise((resolve) => setTimeout(resolve, 20, undefined));
+    returnToTab();
+    await nameField();
+    await settle();
+    expect(requestsTo("/get-session").length - before).toBeLessThan(6);
+  });
+
   it("follows another tab to an organization the list does not have yet", async () => {
     const { router } = await renderApp("/members");
     await screen.findByText("Priya Shah");
@@ -302,6 +316,36 @@ describe("a new user", () => {
     expect(server.organizations).toHaveLength(1);
   });
 
+  it("can retry when only the guard of onboarding fails", async () => {
+    startWithout();
+    const { user, router } = await renderApp("/invite/harbor");
+    await screen.findByRole("heading", { name: /no longer valid/ });
+    server.override = (path) =>
+      path === "/organization/list" ? failure(503) : undefined;
+    await act(() => router.navigate({ to: "/onboarding" }));
+    await screen.findByRole("heading", { name: "Something went wrong" });
+    await settle();
+    server.override = undefined;
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await nameField()).toBeVisible();
+  });
+
+  it("can retry when the organizations of the next user do not load", async () => {
+    startWithout({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.user = { ...sam, name: "" };
+    server.override = (path) =>
+      path === "/organization/list" ? failure(503) : undefined;
+    returnToTab();
+    await screen.findByRole("heading", { name: "Something went wrong" });
+    await settle();
+    server.override = undefined;
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(await nameField()).toHaveValue("");
+    expect(screen.getByText(sam.email)).toBeVisible();
+  });
+
   it("does not submit twice", async () => {
     startWithout({ user: alex });
     const { user } = await renderApp("/");
@@ -396,6 +440,51 @@ describe("an invited user", () => {
     await findTrigger("Alex’s organization");
   });
 
+  // The creation would switch away from the organization joined meanwhile.
+  it("cannot open an invitation while creating an organization", async () => {
+    invited();
+    const { user, router } = await renderApp("/settings");
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new organization" }),
+    );
+    const release = hold("/organization/create");
+    await user.keyboard("Alex{Enter}");
+    await screen.findByRole("button", { name: "Creating..." });
+
+    const link = screen.getByRole("link", { name: "Harbor Co" });
+    await user.click(link);
+    act(() => link.focus());
+    await user.keyboard("{Enter}");
+    expect(router.state.location.pathname).toBe("/onboarding");
+
+    release();
+    await findTrigger("Alex’s organization");
+  });
+
+  it("is not offered an invitation declined just before coming back", async () => {
+    invited();
+    const { user, router } = await renderApp("/onboarding");
+    await user.click(await screen.findByRole("link", { name: "Harbor Co" }));
+    const release = hold("/organization/reject-invitation");
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    await act(async () => router.history.back());
+    await screen.findByRole("link", { name: "Harbor Co" });
+    release();
+    expect(await nameField()).toBeVisible();
+    expect(screen.queryByText("Harbor Co")).not.toBeInTheDocument();
+  });
+
+  it("learns that a later check for invitations failed", async () => {
+    startWithout();
+    await renderApp("/");
+    await nameField();
+    server.override = (path) =>
+      path === "/api/trpc/invitation.listReceived" ? failure(503) : undefined;
+    returnToTab();
+    expect(await screen.findByText(/^Couldn’t check/)).toBeVisible();
+    expect(await nameField()).toBeVisible();
+  });
+
   it("can create an organization when the invitation is not valid", async () => {
     startWithout();
     const { user } = await renderApp("/invite/harbor");
@@ -440,4 +529,19 @@ it("settles after a redirect instead of asking again and again", async () => {
   await act(() => settle());
   expect(fetchMock.mock.calls.length).toBe(before);
   expect(requestsTo("/get-session").length).toBeLessThan(6);
+});
+
+it("opens the page after login once, so that Back does not stay on it", async () => {
+  server.user = null;
+  const { router, user } = await renderApp("/login?returnTo=%2Fsettings");
+  await user.click(screen.getByRole("button", { name: /with email/ }));
+  await user.type(screen.getByRole("textbox"), "alex@example.com{Enter}");
+  const opened: string[] = [];
+  router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+    opened.push(toLocation.pathname);
+  });
+  await user.type(await screen.findByRole("textbox"), "123456{Enter}");
+  await findTrigger("Acme Inc");
+  await settle();
+  expect(opened.filter((path) => path === "/settings")).toHaveLength(1);
 });

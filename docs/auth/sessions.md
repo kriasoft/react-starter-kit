@@ -137,7 +137,7 @@ function SessionGate({ children }: { children: ReactNode }) {
 }
 ```
 
-`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, which offers sign-in recovery on a 401. A failed background refetch is the exception: it leaves the valid cached session in place, so only a 401 replaces the page. A session that has ended is not an error – the API answers `null`, and the gate sends the user to the login page.
+`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, or in `(setup)` to `RouteError`, and both offer sign-in recovery on a 401. A failed background refetch is the exception: it leaves the valid cached session in place, so only a 401 replaces the page. A session that has ended is not an error – the API answers `null`, and the gate sends the user to the login page.
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
 
@@ -167,12 +167,14 @@ export const Route = createFileRoute("/(auth)/login")({
 });
 ```
 
-After successful authentication, the login page revalidates the session and navigates:
+After successful authentication, the login page revalidates the session. `beforeLoad` then redirects to the destination, unless its request failed, in which case the page navigates itself and the next guard offers a retry:
 
 ```ts
 async function handleSuccess() {
   await revalidateSession(queryClient, router);
-  await router.navigate({ href: search.returnTo ?? "/" });
+  if (router.state.location.pathname === "/login") {
+    await router.navigate({ href: search.returnTo ?? "/" });
+  }
 }
 ```
 
@@ -206,7 +208,7 @@ The hard redirect drops all in-memory state – Jotai atoms, component state, Ta
 
 ## Auth Error Boundary
 
-The `AuthErrorBoundary` wraps protected route layouts and catches authentication errors that occur during rendering (e.g., a tRPC call returns 401):
+The `AuthErrorBoundary` wraps the `(app)` layout and catches authentication errors that occur during rendering (e.g., a tRPC call returns 401):
 
 ```ts
 // apps/app/components/auth/auth-error-boundary.tsx

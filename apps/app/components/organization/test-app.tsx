@@ -112,6 +112,11 @@ export const server = {
     | undefined,
 };
 
+const timestamps = {
+  createdAt: "2026-01-05T12:00:00.000Z",
+  updatedAt: "2026-01-05T12:00:00.000Z",
+};
+
 export const failure = (
   status: number,
   code?: string,
@@ -144,8 +149,14 @@ async function respond(
       return Response.json(
         server.user
           ? {
-              user: server.user,
-              session: { id: "ses_1", activeOrganizationId: server.activeId },
+              // With dates, which the client turns into new objects each time
+              user: { ...server.user, ...timestamps },
+              session: {
+                id: "ses_1",
+                activeOrganizationId: server.activeId,
+                expiresAt: "2030-01-05T12:00:00.000Z",
+                ...timestamps,
+              },
             }
           : null,
       );
