@@ -4,6 +4,7 @@
     { "path": "./apps/app" },
     { "path": "./apps/api" },
     { "path": "./apps/site" },
+    { "path": "./infra-alchemy" },
     { "path": "./packages/core" },
     { "path": "./packages/db" },
     { "path": "./packages/email" },
