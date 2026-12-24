@@ -18,7 +18,8 @@ export function UserMenu() {
     );
   }
 
-  if (error) {
+  // A failed background refetch leaves the cached session in place.
+  if (error && !session) {
     return (
       <div className="px-3 py-2 text-sm text-destructive">
         Failed to load session
@@ -41,16 +42,22 @@ export function UserMenu() {
     return null;
   }
 
+  const name = user.name?.trim();
+
   return (
     <div className="p-4 border-t">
       <div className="flex items-center gap-3 px-3 py-2">
-        <Avatar className="h-8 w-8">
+        <Avatar aria-hidden className="h-8 w-8">
           <AvatarFallback>
-            {user.name?.[0]?.toUpperCase() || <User className="h-4 w-4" />}
+            {name ? (
+              Array.from(name)[0]?.toUpperCase()
+            ) : (
+              <User className="h-4 w-4" />
+            )}
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{user.name || "User"}</p>
+          <p className="text-sm font-medium truncate">{name || "User"}</p>
           <p className="text-xs text-muted-foreground truncate">{user.email}</p>
         </div>
         <Button

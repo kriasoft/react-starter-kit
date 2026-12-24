@@ -23,6 +23,7 @@ Call it from a query module rather than from a component, so each cache key is w
 | `staleTime` | 2 min | Upstream defaults to `0`, which refetches on nearly every mount |
 | `refetchOnReconnect` | `"always"` | Default `true` still honours `staleTime`; after connectivity loss, data age says nothing about correctness |
 | `mutations.retry` | `false` | Matches upstream, stated because it is a safety invariant |
+| `mutations.networkMode` | `"always"` | Send a mutation even when offline. By default it would wait for a connection, and could then run after the user or the organization has changed |
 
 Mutations are never retried. A lost response looks exactly like a failed request, so retrying a create can run it twice on the server and still report failure. Opt in per mutation where the operation is idempotent.
 
@@ -41,12 +42,11 @@ export function sessionQueryOptions() {
     },
     // Auth state should stay fresher than general data
     staleTime: 30_000,
-    // Don't retry 401/403 – retrying won't help
-    retry(failureCount, error) {
-      const status = getErrorStatus(error);
-      if (status === 401 || status === 403) return false;
-      return failureCount < 3;
-    },
+    // Another tab can switch the organization or sign out. Runs when this tab
+    // becomes visible again, not when its window gets the focus.
+    refetchOnWindowFocus: "always",
+    // Don't retry 401/403/409 – retrying won't help
+    retry: retryUnlessDenied,
   });
 }
 ```
@@ -59,7 +59,7 @@ Returns `null` when unauthenticated – not an error. The module also exports he
 | `getCachedSession(queryClient)` | Sync cache read (no network) |
 | `isValidSession(session)` | Type guard – requires both `user` and `session` |
 | `useSignOut()` | Mutation – ends the server session, then clears the cache and hard redirects |
-| `revalidateSession(queryClient, router)` | Removes cached query so `beforeLoad` fetches fresh |
+| `revalidateSession(queryClient, router)` | Empties the cached query so `beforeLoad` fetches fresh |
 
 ## Query Modules
 
@@ -69,19 +69,32 @@ A query module owns the cache key and the freshness rules for one slice of serve
 // apps/app/lib/queries/billing.ts
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-export function billingQueryOptions(activeOrgId?: string | null) {
+export function billingQueryOptions(scope: TenantScope) {
+  const { userId } = scope;
+  const organizationId = scope.organizationId ?? null;
+
   return queryOptions({
-    queryKey: [...billingQueryKey, activeOrgId ?? null] as const,
-    queryFn: () => trpcClient.billing.subscription.query(),
+    queryKey: [...billingQueryKey, { userId, organizationId }] as const,
+    queryFn: userId
+      ? () =>
+          trpcClient.billing.subscription.query(
+            { organizationId },
+            { context: { userId } },
+          )
+      : skipToken,
+    // The user can lose access at any time, so ask again on every mount and each
+    // time the tab becomes visible.
+    staleTime: 0,
+    retry: retryUnlessDenied,
   });
 }
 
-export function useBillingQuery(activeOrgId?: string | null) {
-  return useQuery(billingQueryOptions(activeOrgId));
+export function useBillingQuery(scope: TenantScope) {
+  return useQuery(billingQueryOptions(scope));
 }
 ```
 
-`billingQueryKey` is the prefix for bulk invalidation; putting `activeOrgId` in the full key makes switching organizations refetch instead of showing another tenant's data. The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
+`billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. The API does not take it from the session, which another tab can switch before the request arrives. `userId` is in the key because the cache can outlive the session, and the next user needs an entry of their own. It is also sent, as `context`, so that the API can [refuse a request made for another user](/auth/sessions#several-accounts-in-one-browser). The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
 
 Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Better Auth client, because the organization plugin already enforces membership and roles server-side.
 
@@ -90,12 +103,18 @@ Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Be
 Handle `error` and `isPending` before reading `data`, so a failed request never renders as a known answer. Without those guards `BillingCard` (`apps/app/routes/(app)/settings.tsx`) would tell a paying customer they are on the free plan:
 
 ```tsx
-function BillingCard() {
-  const { data: session } = useSessionQuery();
-  const activeOrgId = session?.session?.activeOrganizationId;
-  const { data: billing, isPending, error } = useBillingQuery(activeOrgId);
+function BillingCard({ scope }: { scope: TenantScope }) {
+  const { data: billing, isPending, error } = useBillingQuery(scope);
 
-  if (error) return <BillingNotice>Could not load billing.</BillingNotice>;
+  if (error) {
+    return (
+      <BillingNotice>
+        {getErrorStatus(error) === 403
+          ? "You don’t have access to this organization. Switch to another account in the header."
+          : "Could not load billing."}
+      </BillingNotice>
+    );
+  }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
   if (!billing.enabled) return null;
 
@@ -107,40 +126,7 @@ Guard on `isPending` rather than `isLoading`. `isLoading` is `isPending && isFet
 
 ## Mutations
 
-Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and the Stripe redirects sit in `billing.ts`. No working tRPC mutation ships in the starter; after adding a `project.create` procedure it would look like this:
-
-```tsx
-// apps/app/lib/queries/project.ts
-export function useCreateProject() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: { name: string; description?: string }) =>
-      trpcClient.project.create.mutate(input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: projectQueryKey }),
-  });
-}
-```
-
-The component picks the hook and reads its state:
-
-```tsx
-import { useCreateProject } from "#lib/queries/project";
-
-function CreateProjectButton() {
-  const createProject = useCreateProject();
-
-  return (
-    <button
-      onClick={() => createProject.mutate({ name: "Roadmap" })}
-      disabled={createProject.isPending}
-    >
-      Create Project
-    </button>
-  );
-}
-```
+Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and the Stripe redirects sit in `billing.ts`. No tRPC mutation ships in the starter. [Add a tRPC Procedure](/recipes/new-procedure#_4-call-a-mutation) builds one.
 
 ## Cache Invalidation
 
@@ -154,12 +140,7 @@ queryClient.invalidateQueries({ queryKey: projectQueryKey });
 queryClient.invalidateQueries({ queryKey: ["billing", "subscription"] });
 ```
 
-For session changes, use `removeQueries` instead of `invalidateQueries` – this forces `beforeLoad` guards to fetch fresh data rather than serving stale cache:
-
-```tsx
-queryClient.removeQueries({ queryKey: ["auth", "session"] });
-await router.invalidate();
-```
+For session changes, call `revalidateSession(queryClient, router)`. It uses `resetQueries` instead of `invalidateQueries`, which forces `beforeLoad` guards to fetch fresh data rather than serving stale cache. `removeQueries` would not do: it leaves mounted components on the old data.
 
 ## Jotai Store
 

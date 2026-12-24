@@ -20,12 +20,15 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 
+import { useOrganizationSwitcher } from "#components/organization";
+import { getErrorStatus } from "#lib/errors";
 import {
   useBillingPortal,
   useBillingQuery,
   useUpgradeSubscription,
 } from "#lib/queries/billing";
-import { useSessionQuery } from "#lib/queries/session";
+import { useActiveOrganizationLabel } from "#lib/queries/organization";
+import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 import { type ThemePreference, useTheme } from "#lib/theme";
 
 export const Route = createFileRoute("/(app)/settings")({
@@ -33,15 +36,26 @@ export const Route = createFileRoute("/(app)/settings")({
 });
 
 function Settings() {
+  const { data: session } = useSessionQuery();
+  const scope = {
+    userId: session?.user.id,
+    organizationId: session?.session.activeOrganizationId,
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Settings</h2>
+        <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-muted-foreground">Manage application settings.</p>
       </div>
 
       <div className="grid gap-6">
-        <BillingCard />
+        {/* Keyed, so that a failed checkout does not outlive its organization
+            when another tab switches. */}
+        <BillingCard
+          key={`${scope.userId ?? ""}:${scope.organizationId ?? ""}`}
+          scope={scope}
+        />
 
         <AppearanceCard />
       </div>
@@ -66,26 +80,43 @@ function BillingNotice({ children }: { children: string }) {
   );
 }
 
-function BillingCard() {
-  const { data: session } = useSessionQuery();
-  const activeOrgId = session?.session?.activeOrganizationId;
-  const { data: billing, isPending, error } = useBillingQuery(activeOrgId);
-  const upgrade = useUpgradeSubscription(activeOrgId);
-  const portal = useBillingPortal(activeOrgId);
+function BillingCard({ scope }: { scope: TenantScope }) {
+  const { data: billing, isPending, error } = useBillingQuery(scope);
+  const upgrade = useUpgradeSubscription(scope);
+  const portal = useBillingPortal(scope);
+  const organizationLabel = useActiveOrganizationLabel();
+  const { isSwitching } = useOrganizationSwitcher();
 
   // An unknown subscription must not fall through to the free-plan branch
   // below: that is how a paying customer gets told they have no plan.
-  if (error) return <BillingNotice>Could not load billing.</BillingNotice>;
+  if (error) {
+    return (
+      <BillingNotice>
+        {getErrorStatus(error) === 403
+          ? "You don’t have access to this organization. Switch to another account in the header."
+          : "Could not load billing."}
+      </BillingNotice>
+    );
+  }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
   if (!billing.enabled) return null;
+
+  // Says whose subscription this is. `canManage` mirrors `authorizeReference` in
+  // the Stripe plugin config.
+  const description = !scope.organizationId
+    ? "Manage your personal subscription."
+    : billing.canManage
+      ? `Manage the subscription for ${organizationLabel}.`
+      : `Only owners and admins of ${organizationLabel} can manage billing.`;
 
   const hasSubscription =
     billing.status === "active" || billing.status === "trialing";
   const isCanceling = hasSubscription && billing.cancelAtPeriodEnd;
 
-  // Success navigates to Stripe, so these stay pending until the page unloads
-  // and only ever settle by failing.
+  // Until Better Auth answers. On success it then navigates to Stripe.
   const redirecting = upgrade.isPending || portal.isPending;
+  // While switching, they would still act for the organization being left.
+  const isLocked = redirecting || isSwitching;
   const redirectError = upgrade.error ?? portal.error;
 
   return (
@@ -95,10 +126,8 @@ function BillingCard() {
           <CreditCard className="h-5 w-5" />
           <CardTitle>Billing</CardTitle>
         </div>
-        <CardDescription>
-          {billing.canManage
-            ? "Manage your subscription and billing details."
-            : "View your organization's subscription."}
+        <CardDescription className="wrap-anywhere">
+          {description}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -119,7 +148,7 @@ function BillingCard() {
               )}
               {isCanceling && (
                 <p className="text-sm text-amber-600">
-                  Your subscription will not renew.{" "}
+                  The subscription will not renew.{" "}
                   {billing.canManage
                     ? "You can restore it from the billing portal."
                     : "An owner or admin can restore it from the billing portal."}
@@ -130,7 +159,7 @@ function BillingCard() {
               <Button
                 variant="outline"
                 onClick={() => portal.mutate()}
-                disabled={redirecting}
+                disabled={isLocked}
               >
                 Manage Billing
               </Button>
@@ -138,34 +167,28 @@ function BillingCard() {
           </>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              You are on the Free plan.
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Free plan</p>
+              <p className="text-sm text-muted-foreground">No subscription</p>
+            </div>
             {billing.canManage && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   onClick={() => upgrade.mutate("starter")}
-                  disabled={redirecting}
+                  disabled={isLocked}
                 >
                   Upgrade to Starter
                 </Button>
                 <Button
                   onClick={() => upgrade.mutate("pro")}
-                  disabled={redirecting}
+                  disabled={isLocked}
                 >
                   Upgrade to Pro
                 </Button>
               </div>
             )}
           </div>
-        )}
-
-        {/* Mirrors `authorizeReference` in the Stripe plugin config. */}
-        {!billing.canManage && (
-          <p className="text-sm text-muted-foreground">
-            Only organization owners and admins can manage billing.
-          </p>
         )}
 
         {/* The failure arrives after the click, so it needs announcing. */}
@@ -205,7 +228,7 @@ function AppearanceCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
             {/* Not a <label>: it names a radiogroup, which htmlFor can't target. */}
             <Label asChild>
@@ -226,7 +249,7 @@ function AppearanceCard() {
               if (option) setPreference(option.value);
             }}
             aria-labelledby={themeLabelId}
-            className="rounded-lg border bg-muted p-1"
+            className="shrink-0 rounded-lg border bg-muted p-1"
           >
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
               <ToggleGroupItem

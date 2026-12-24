@@ -18,6 +18,10 @@ export const queryClient = new QueryClient({
       // response is indistinguishable from a failed request, so a retried
       // create can run twice. Opt in per mutation where it is idempotent.
       retry: false,
+      // Send even when offline. The default waits for a connection, which locks
+      // the form meanwhile, and could run the mutation after the user or the
+      // organization has changed.
+      networkMode: "always",
       onError: (error) => console.error("Mutation failed:", error),
     },
   },

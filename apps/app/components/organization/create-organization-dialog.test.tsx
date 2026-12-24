@@ -1,0 +1,459 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { expect, it } from "vitest";
+
+import {
+  acme,
+  northwind,
+  alex,
+  sam,
+  server,
+  failure,
+  renderApp,
+  findTrigger,
+  expectAnnouncement,
+  goOffline,
+  goOnline,
+  recordAnnouncements,
+  hold,
+  returnToTab,
+  settle,
+  fetchMock,
+  type Organization,
+} from "./test-app";
+
+it("creates an organization from the menu and focuses the switcher", async () => {
+  const { user } = await renderApp();
+  await user.click(await findTrigger("Acme Inc"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+
+  const dialog = await screen.findByRole("dialog");
+  const input = within(dialog).getByRole("textbox");
+  await waitFor(() => expect(input).toHaveFocus());
+  const submit = within(dialog).getByRole("button", {
+    name: "Create organization",
+  });
+  expect(submit).toBeDisabled();
+
+  await user.type(input, "acme inc");
+  expect(dialog).toHaveTextContent(
+    "You already have an organization with this name.",
+  );
+  await user.clear(input);
+  await user.type(input, " Harbor Studio ");
+  expect(dialog).not.toHaveTextContent("You already have");
+
+  const release = hold("/organization/create");
+  await user.click(submit);
+  expect(input).toBeDisabled();
+  expect(submit).toHaveTextContent("Creating...");
+  // Every control is disabled, and from <body> Tab would leave the dialog
+  expect(dialog).toHaveFocus();
+  await user.tab();
+  expect(dialog).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(dialog).toBeInTheDocument();
+
+  // The session request that follows, during which its cache is empty. By label,
+  // because the dialog hides the header from role queries.
+  const releaseSession = hold("/get-session");
+  release();
+  await screen.findByText("Loading...");
+  expect(
+    screen.getByLabelText("Switch organization, current: Acme Inc"),
+  ).toBeInTheDocument();
+
+  releaseSession();
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(await findTrigger("Harbor Studio")).toHaveFocus();
+  await expectAnnouncement("Created and switched to Harbor Studio");
+  expect(
+    await screen.findByText("People with access to Harbor Studio."),
+  ).toBeVisible();
+});
+
+it("returns focus to the Members button on cancel, and to the switcher on success", async () => {
+  server.activeId = null;
+  server.organizations = [];
+  const { user } = await renderApp();
+  await screen.findByRole("heading", { name: "No organization yet" });
+  const opener = screen.getByRole("button", { name: "Create organization" });
+  expect(opener).toHaveAttribute("aria-haspopup", "dialog");
+
+  await user.click(opener);
+  await user.click(await screen.findByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(opener).toHaveFocus());
+
+  await user.click(opener);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(opener).toHaveFocus());
+
+  await user.click(opener);
+  await user.type(await screen.findByRole("textbox"), "Harbor Studio{Enter}");
+  expect(await findTrigger("Harbor Studio")).toHaveFocus();
+});
+
+it("only lets the user close the dialog at the organization limit", async () => {
+  server.organizations = Array.from({ length: 5 }, (_, index) => ({
+    id: `org_${index}`,
+    name: `Organization ${index}`,
+    slug: `organization-${index}`,
+    role: "owner",
+  }));
+  server.activeId = "org_0";
+  const { user } = await renderApp();
+  await user.click(await findTrigger("Organization 0"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  const input = await screen.findByRole("textbox");
+  await user.type(input, "Harbor Studio{Enter}");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "You have reached the maximum number of organizations.",
+  );
+  expect(input).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "Create organization" }),
+  ).not.toBeInTheDocument();
+  const close = screen.getByRole("button", { name: "Close" });
+  expect(close).toHaveFocus();
+
+  // A fresh attempt starts clean
+  await user.click(close);
+  expect(await findTrigger("Organization 0")).toHaveFocus();
+  await user.click(await findTrigger("Organization 0"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  expect(await screen.findByRole("textbox")).toHaveValue("");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("keeps the name for another try when creating fails", async () => {
+  const { user } = await renderApp();
+  await user.click(await findTrigger("Acme Inc"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  server.override = (path) =>
+    path === "/organization/create" ? failure(500) : undefined;
+  const input = await screen.findByRole("textbox");
+  await user.type(input, "Harbor Studio{Enter}");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
+  expect(input).toHaveAccessibleDescription(/Server error/);
+  expect(input).toHaveValue("Harbor Studio");
+  expect(input).toHaveFocus();
+
+  server.override = undefined;
+  await user.keyboard("{Enter}");
+  await findTrigger("Harbor Studio");
+});
+
+/** Submits the create dialog, opened from the menu. */
+async function submitCreateDialog(
+  user: ReturnType<typeof userEvent.setup>,
+  current: string,
+  name: string,
+) {
+  await user.click(await findTrigger(current));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  await user.type(await screen.findByRole("textbox"), `${name}{Enter}`);
+}
+
+const countNamed = (name: string) =>
+  server.organizations.filter((o) => o.name === name).length;
+
+it.each(["activation", "response"] as const)(
+  "completes a creation that reports a failure but worked: %s",
+  async (step) => {
+    const { user } = await renderApp();
+    server.createFailsAt = step;
+    await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+
+    expect(await findTrigger("Harbor Studio")).toHaveFocus();
+    await expectAnnouncement("Created and switched to Harbor Studio");
+    expect(
+      await screen.findByText("People with access to Harbor Studio."),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(countNamed("Harbor Studio")).toBe(1);
+  },
+);
+
+it.each([
+  { limit: "below the limit", others: [northwind, acme] },
+  {
+    limit: "at the limit",
+    others: [
+      northwind,
+      acme,
+      ...["a", "b"].map((id) => ({ id, name: id, slug: id, role: "owner" })),
+    ],
+  },
+])(
+  "does not duplicate an organization it could not look up: $limit",
+  async ({ others }) => {
+    server.organizations = others;
+    const { user } = await renderApp();
+    server.createFailsAt = "response";
+    server.override = (path) =>
+      path === "/organization/list" ? failure(500) : undefined;
+    await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+    // The failure of the creation, not of the lookup
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to fetch",
+    );
+
+    // A refetch finds the created organization
+    server.override = undefined;
+    returnToTab();
+    await screen.findByText("You already have an organization with this name.");
+
+    await user.click(screen.getByRole("textbox"));
+    await user.keyboard("{Enter}");
+    expect(await findTrigger("Harbor Studio")).toHaveFocus();
+    expect(countNamed("Harbor Studio")).toBe(1);
+    await user.click(await findTrigger("Harbor Studio"));
+    expect(
+      screen.getAllByRole("menuitemradio", { name: "Harbor Studio" }),
+    ).toHaveLength(1);
+  },
+);
+
+it("retries activating an organization that was created", async () => {
+  const others = ["a", "b"].map((id) => ({
+    id,
+    name: id,
+    slug: id,
+    role: "x",
+  }));
+  server.organizations = [northwind, acme, ...others];
+  const { user } = await renderApp();
+  server.createFailsAt = "activation";
+  server.override = (path) =>
+    path === "/organization/set-active"
+      ? failure(503, undefined, "Unavailable")
+      : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByRole("alert");
+
+  // This time the creation is refused for the limit, which the user reached
+  // with the organization in question
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(screen.getByRole("textbox")).toBeEnabled());
+  expect(screen.getByRole("alert")).toHaveTextContent("Unavailable");
+
+  // It exists, so the menu has it even if the user gives up
+  await user.keyboard("{Escape}");
+  await user.click(await findTrigger("Acme Inc"));
+  await screen.findByRole("menuitemradio", { name: "Harbor Studio" });
+  server.override = undefined;
+  await user.click(
+    screen.getByRole("menuitemradio", { name: "Harbor Studio" }),
+  );
+  await findTrigger("Harbor Studio");
+  expect(countNamed("Harbor Studio")).toBe(1);
+});
+
+it("does not take one organization for another when the name was changed", async () => {
+  const { user } = await renderApp();
+  server.createFailsAt = "activation";
+  server.override = (path) =>
+    path === "/organization/list" ? failure(500) : undefined;
+  await submitCreateDialog(user, "Acme Inc", "東京");
+  await screen.findByRole("alert");
+
+  server.createFailsAt = undefined;
+  server.override = undefined;
+  const input = screen.getByRole("textbox");
+  await user.clear(input);
+  await user.type(input, "大阪{Enter}");
+
+  await findTrigger("大阪");
+  expect(countNamed("大阪")).toBe(1);
+  expect(server.organizations.find((o) => o.name === "大阪")?.id).toBe(
+    server.activeId,
+  );
+});
+
+it("does not duplicate an organization when the user tries another name in between", async () => {
+  const { user } = await renderApp();
+  server.createFailsAt = "activation";
+  server.override = (path) =>
+    path === "/organization/list" ? failure(500) : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByRole("alert");
+
+  const input = screen.getByRole("textbox");
+  server.override = () => failure(503, undefined, "Unavailable");
+  await user.clear(input);
+  await user.type(input, "Port Studio{Enter}");
+  await screen.findByText("Unavailable");
+
+  server.createFailsAt = undefined;
+  server.override = undefined;
+  await user.clear(input);
+  await user.type(input, "Harbor Studio{Enter}");
+  await findTrigger("Harbor Studio");
+  expect(countNamed("Harbor Studio")).toBe(1);
+});
+
+it("shows where the user is when an activation changed the session and failed", async () => {
+  const { user } = await renderApp();
+  server.createFailsAt = "activation";
+  server.override = (path) => {
+    if (path !== "/organization/set-active") return undefined;
+    server.activeId = server.organizations.at(-1)?.id ?? null;
+    return failure(500);
+  };
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByRole("alert");
+  await user.keyboard("{Escape}");
+
+  await findTrigger("Harbor Studio");
+});
+
+it("lets the user leave the dialog after a creation submitted offline", async () => {
+  const { user } = await renderApp();
+  await findTrigger("Acme Inc");
+  goOffline();
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
+  await user.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+
+  goOnline();
+  await settle();
+  expect(countNamed("Harbor Studio")).toBe(0);
+});
+
+it("adds a new organization to the list of the user who created it", async () => {
+  const { queryClient, user } = await renderApp();
+  await findTrigger("Acme Inc");
+  const gate = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/organization/create" ? gate.promise : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+
+  // Another tab signs in as someone else
+  server.user = sam;
+  returnToTab();
+  await screen.findByText("sam@example.com");
+  fetchMock.mockClear();
+  gate.resolve(
+    Response.json({ id: "org_new", name: "Harbor Studio", slug: "h" }),
+  );
+
+  const names = (userId: string) =>
+    queryClient
+      .getQueryData<Organization[]>(["organization", "list", userId])
+      ?.map((o) => o.name);
+  await waitFor(() => expect(names(alex.id)).toContain("Harbor Studio"));
+  expect(names(sam.id)).toEqual(["Northwind Labs", "Acme Inc"]);
+  // Nor is that user's session reset, which would unmount their page
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(
+    fetchMock.mock.calls.filter(([input]) =>
+      String(input).endsWith("/get-session"),
+    ),
+  ).toEqual([]);
+});
+
+it("does not activate the organization for the next user if the account changes during the lookup", async () => {
+  const { queryClient, user } = await renderApp();
+  await findTrigger("Acme Inc");
+  server.createFailsAt = "activation";
+  const lookup = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/organization/list" ? lookup.promise : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await waitFor(() => expect(countNamed("Harbor Studio")).toBe(1));
+
+  server.override = undefined;
+  server.user = sam;
+  returnToTab();
+  await screen.findByText("sam@example.com");
+  lookup.resolve(Response.json(server.organizations));
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(server.activeId).toBe(acme.id);
+});
+
+it("does not claim to have switched when another tab does so during a creation", async () => {
+  const { user } = await renderApp();
+  const announcements = recordAnnouncements();
+  const release = hold("/get-session");
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByText("Loading...");
+  server.activeId = northwind.id;
+  release();
+
+  await findTrigger("Northwind Labs");
+  await expectAnnouncement("Created Harbor Studio");
+  expect(announcements()).not.toContain(
+    "Created and switched to Harbor Studio",
+  );
+});
+
+it("submits neither a blank name nor a second time", async () => {
+  const { user } = await renderApp();
+  const countCreateRequests = () =>
+    fetchMock.mock.calls.filter(([input]) =>
+      String(input).endsWith("/organization/create"),
+    ).length;
+  await submitCreateDialog(user, "Acme Inc", "   ");
+  const input = screen.getByRole("textbox");
+  const form = input.closest("form")!;
+  fireEvent.submit(form);
+  await settle();
+  expect(countCreateRequests()).toBe(0);
+  // Every ID exists, also without an error
+  for (const id of input.getAttribute("aria-describedby")!.split(" ")) {
+    expect(document.getElementById(id)).not.toBeNull();
+  }
+
+  const release = hold("/organization/create");
+  await user.type(input, "Harbor Studio{Enter}");
+  fireEvent.submit(form);
+  await settle();
+  expect(countCreateRequests()).toBe(1);
+  release();
+  await findTrigger("Harbor Studio");
+});
+
+it("names a new organization when the list cannot be refetched", async () => {
+  const { user } = await renderApp();
+  await findTrigger("Acme Inc");
+  server.override = (path) =>
+    path === "/organization/list" ? failure(500) : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+
+  await findTrigger("Harbor Studio");
+  expect(
+    await screen.findByText("People with access to Harbor Studio."),
+  ).toBeVisible();
+});
+
+it("keeps a new organization when an older list arrives after it", async () => {
+  const { user } = await renderApp();
+  await findTrigger("Acme Inc");
+  const before = server.organizations;
+  const gate = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/organization/list" ? gate.promise : undefined;
+  returnToTab();
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await findTrigger("Harbor Studio");
+
+  gate.resolve(Response.json(before));
+  await settle();
+  await findTrigger("Harbor Studio");
+});

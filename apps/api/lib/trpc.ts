@@ -2,6 +2,7 @@ import { initTRPC, TRPCError, type TRPCProcedureBuilder } from "@trpc/server";
 import { flattenError, ZodError } from "zod";
 
 import type { TRPCContext } from "./context.js";
+import { ANOTHER_USER_MESSAGE, isForAnotherUser } from "./middleware.js";
 
 const t = initTRPC.context<TRPCContext>().create({
   // Keeps stack traces out of responses. Explicit because the default depends on
@@ -68,6 +69,9 @@ export const protectedProcedure: ProtectedProcedure = t.procedure.use(
         code: "UNAUTHORIZED",
         message: "Authentication required",
       });
+    }
+    if (isForAnotherUser(ctx.req.headers, ctx.user.id)) {
+      throw new TRPCError({ code: "CONFLICT", message: ANOTHER_USER_MESSAGE });
     }
     return next({
       ctx: {

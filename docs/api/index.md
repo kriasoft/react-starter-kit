@@ -108,16 +108,6 @@ export const trpcClient = createTRPCClient({
 });
 ```
 
-Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components:
+Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components.
 
-```ts
-// apps/app/lib/queries/billing.ts
-export function billingQueryOptions(activeOrgId?: string | null) {
-  return queryOptions({
-    queryKey: ["billing", "subscription", activeOrgId ?? null] as const,
-    queryFn: () => trpcClient.billing.subscription.query(),
-  });
-}
-```
-
-See [State & Data Fetching](/frontend/state) for the component side.
+See [Query Modules](/frontend/state#query-modules) for an example, and the rest of that page for the component side.

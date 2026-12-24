@@ -79,7 +79,7 @@ describe("billing.subscription", () => {
     const userId = await insertUser();
 
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
     ).resolves.toEqual({
       enabled: true,
       canManage: true,
@@ -104,7 +104,7 @@ describe("billing.subscription", () => {
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
     ).resolves.toEqual({
       enabled: true,
       canManage: true,
@@ -127,7 +127,9 @@ describe("billing.subscription", () => {
 
     // The subscription exists; billing being off outranks it.
     await expect(
-      createCaller(testCtx({ userId, billingEnabled: false })).subscription(),
+      createCaller(testCtx({ userId, billingEnabled: false })).subscription({
+        organizationId: null,
+      }),
     ).resolves.toMatchObject({
       enabled: false,
       canManage: false,
@@ -146,7 +148,7 @@ describe("billing.subscription", () => {
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
     ).resolves.toMatchObject({
       plan: "starter",
       status: "trialing",
@@ -166,7 +168,9 @@ describe("billing.subscription", () => {
         .values({ referenceId: userId, plan: "pro", status });
 
       await expect(
-        createCaller(testCtx({ userId })).subscription(),
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: null,
+        }),
       ).resolves.toMatchObject({ plan: "free", status: null });
     },
   );
@@ -182,7 +186,7 @@ describe("billing.subscription", () => {
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
     ).resolves.toMatchObject({ cancelAtPeriodEnd: true });
   });
 
@@ -196,7 +200,7 @@ describe("billing.subscription", () => {
       .values({ referenceId: userId, plan: "enterprise", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
     ).rejects.toThrow('Unknown plan "enterprise"');
   });
 });
@@ -214,14 +218,15 @@ describe("billing.subscription scoping", () => {
       .values({ referenceId: orgId, plan: "pro", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: orgId,
+      }),
     ).resolves.toMatchObject({ plan: "pro" });
   });
 
-  // The active organization picks the billing reference; the caller's own
-  // subscription must not leak into it, or a personal plan would silently
-  // raise an organization's limits.
-  it("ignores the caller's personal subscription while an organization is active", async () => {
+  // The caller's own subscription must not leak into an organization's, or a
+  // personal plan would silently raise the organization's limits.
+  it("ignores the caller's personal subscription when asked for an organization", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
 
@@ -233,7 +238,9 @@ describe("billing.subscription scoping", () => {
       .values({ referenceId: userId, plan: "pro", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: orgId,
+      }),
     ).resolves.toMatchObject({ plan: "free" });
   });
 
@@ -250,13 +257,15 @@ describe("billing.subscription scoping", () => {
       .values({ referenceId: otherOrgId, plan: "pro", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: orgId,
+      }),
     ).resolves.toMatchObject({ plan: "free" });
   });
 
-  // A session outlives a membership removal, so the active organization ID on
-  // its own would let an ex-member keep reading that organization's billing.
-  it("refuses a session whose user is no longer a member", async () => {
+  // A session outlives a membership removal, so an active organization is no
+  // proof of access to it.
+  it("refuses a non-member even while the organization is active", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
 
@@ -265,8 +274,10 @@ describe("billing.subscription scoping", () => {
       .values({ referenceId: orgId, plan: "pro", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
-    ).rejects.toThrow("Not a member of the active organization");
+      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription({
+        organizationId: orgId,
+      }),
+    ).rejects.toThrow("Not a member of this organization");
   });
 
   // The membership lookup has to match on both columns. Matching only the
@@ -283,20 +294,35 @@ describe("billing.subscription scoping", () => {
     ]);
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
-    ).rejects.toThrow("Not a member of the active organization");
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: orgId,
+      }),
+    ).rejects.toThrow("Not a member of this organization");
   });
 
-  it("serves personal billing to a user who belongs to no organization", async () => {
+  // Another tab can switch the session between the client choosing its cache key
+  // and the request arriving.
+  it("answers for the requested scope, not the session's active organization", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganization("acme");
+    const activeOrgId = await insertOrganization("globex");
 
-    await db
-      .insert(subscription)
-      .values({ referenceId: userId, plan: "starter", status: "active" });
+    await db.insert(member).values([
+      { userId, organizationId: orgId, role: "owner" },
+      { userId, organizationId: activeOrgId, role: "owner" },
+    ]);
+    await db.insert(subscription).values([
+      { referenceId: userId, plan: "starter", status: "active" },
+      { referenceId: orgId, plan: "pro", status: "active" },
+    ]);
 
+    const caller = createCaller(testCtx({ userId, activeOrgId }));
     await expect(
-      createCaller(testCtx({ userId })).subscription(),
-    ).resolves.toMatchObject({ plan: "starter", canManage: true });
+      caller.subscription({ organizationId: null }),
+    ).resolves.toMatchObject({ plan: "starter" });
+    await expect(
+      caller.subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({ plan: "pro" });
   });
 
   // Better Auth rejects a plain member's checkout, so the answer has to reach
@@ -312,7 +338,9 @@ describe("billing.subscription scoping", () => {
     await db.insert(member).values({ userId, organizationId: orgId, role });
 
     await expect(
-      createCaller(testCtx({ userId, activeOrgId: orgId })).subscription(),
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: orgId,
+      }),
     ).resolves.toMatchObject({ canManage });
   });
 });

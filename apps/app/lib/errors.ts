@@ -30,6 +30,15 @@ export function isUnauthenticatedError(error: unknown): boolean {
   return getErrorStatus(error) === 401;
 }
 
+// `retry` for queries: up to three times, except after a 401, 403 or 409. Those are
+// answers, and retrying only delays showing them. Queries infer their error type
+// from this, so `unknown` would stop `if (error)` from narrowing their data.
+export function retryUnlessDenied(failureCount: number, error: Error): boolean {
+  const status = getErrorStatus(error);
+  if (status === 401 || status === 403 || status === 409) return false;
+  return failureCount < 3;
+}
+
 // Safely extract message from any thrown value
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;

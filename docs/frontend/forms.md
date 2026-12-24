@@ -7,14 +7,18 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below comes from [Add a tRPC Procedure](/recipes/new-procedure) – no tRPC mutation ships in the starter, so build it first:
 
 ```tsx
+import { useOrganizationSwitcher } from "#components/organization";
 import { useCreateProject } from "#lib/queries/project";
+import { useSessionQuery } from "#lib/queries/session";
 import { Button, Input, Label } from "@repo/ui";
 import { useId, useState } from "react";
 
-function CreateProjectForm() {
+function CreateProjectForm({ organizationId }: { organizationId: string }) {
   const [name, setName] = useState("");
   const nameId = useId();
-  const createProject = useCreateProject();
+  const { isSwitching } = useOrganizationSwitcher();
+  const { data: session } = useSessionQuery();
+  const createProject = useCreateProject(session?.user.id);
 
   return (
     <form
@@ -22,7 +26,10 @@ function CreateProjectForm() {
         e.preventDefault();
         // Clearing the input belongs to this form, not to every caller of the
         // hook, so it rides on the call rather than the module's onSuccess.
-        createProject.mutate({ name }, { onSuccess: () => setName("") });
+        createProject.mutate(
+          { organizationId, name },
+          { onSuccess: () => setName("") },
+        );
       }}
     >
       <Label htmlFor={nameId}>Project name</Label>
@@ -38,7 +45,7 @@ function CreateProjectForm() {
           {createProject.error.message}
         </p>
       )}
-      <Button type="submit" disabled={createProject.isPending}>
+      <Button type="submit" disabled={isSwitching || createProject.isPending}>
         {createProject.isPending ? "Creating..." : "Create"}
       </Button>
     </form>
@@ -46,7 +53,7 @@ function CreateProjectForm() {
 }
 ```
 
-The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create-organization form in `apps/app/routes/(app)/members.tsx`.
+The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create dialog in `apps/app/components/organization/create-organization-dialog.tsx`.
 
 ## Zod Schema Sharing
 

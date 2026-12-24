@@ -249,6 +249,89 @@ describe("createAuth", () => {
     });
   });
 
+  // Tabs share the cookie, so one can go on acting for the previous user
+  describe("a request made for another user than the signed-in one", () => {
+    async function setup() {
+      const app = createApp(() => ({ db, auth: createAuth(db, env) }));
+      const request = (path: string, headers: object, body?: object) =>
+        app.request(
+          `${env.APP_ORIGIN}/api${path}`,
+          {
+            method: body ? "POST" : "GET",
+            headers: {
+              "content-type": "application/json",
+              origin: env.APP_ORIGIN,
+              ...headers,
+            },
+            body: JSON.stringify(body),
+          },
+          env,
+        );
+      const response = await request(
+        "/auth/sign-up/email",
+        {},
+        { email: "a@example.com", password: "test-password", name: "A" },
+      );
+      const cookie = response.headers.getSetCookie()[0].split(";")[0];
+      const { user } = (await response.json()) as { user: { id: string } };
+      return { request, cookie, userId: user.id };
+    }
+
+    const billing = `/trpc/billing.subscription?batch=1&input=${encodeURIComponent(
+      JSON.stringify({ 0: { organizationId: null } }),
+    )}`;
+
+    it("is refused before it reads or writes", async () => {
+      const { request, cookie } = await setup();
+      const headers = { cookie, "X-User-Id": "usr_other" };
+
+      const create = { name: "Acme", slug: "acme" };
+      const created = await request(
+        "/auth/organization/create",
+        headers,
+        create,
+      );
+      expect(created.status).toBe(409);
+      await expect(db.select().from(organization)).resolves.toEqual([]);
+
+      expect((await request("/auth/organization/list", headers)).status).toBe(
+        409,
+      );
+      const response = await request(billing, headers);
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toMatchObject([
+        { error: { data: { code: "CONFLICT" } } },
+      ]);
+    });
+
+    it("is refused when the client does not know its user", async () => {
+      const { request, cookie } = await setup();
+      const headers = { cookie, "X-User-Id": "" };
+      expect((await request("/auth/organization/list", headers)).status).toBe(
+        409,
+      );
+    });
+
+    it.each([
+      ["names the signed-in user", true],
+      ["names nobody", false],
+    ])("is answered when it %s", async (_, named) => {
+      const { request, cookie, userId } = await setup();
+      const headers = { cookie, ...(named && { "X-User-Id": userId }) };
+      for (const path of ["/auth/organization/list", billing]) {
+        expect((await request(path, headers)).status).toBe(200);
+      }
+    });
+
+    it("is a 401 without a session", async () => {
+      const { request } = await setup();
+      const headers = { "X-User-Id": "usr_other" };
+      for (const path of ["/auth/organization/list", billing]) {
+        expect((await request(path, headers)).status).toBe(401);
+      }
+    });
+  });
+
   // Rate limit counters outlive a test, so every run needs new addresses.
   let lastHost = 0;
   const newClientIp = () => `192.0.2.${++lastHost}`;

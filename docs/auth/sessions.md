@@ -20,11 +20,8 @@ export function sessionQueryOptions() {
       return response.data;
     },
     staleTime: 30_000, // 30 seconds
-    retry(failureCount, error) {
-      const status = getErrorStatus(error);
-      if (status === 401 || status === 403) return false;
-      return failureCount < 3;
-    },
+    refetchOnWindowFocus: "always",
+    retry: retryUnlessDenied,
   });
 }
 ```
@@ -33,7 +30,8 @@ Key behaviors:
 
 - Returns `null` when unauthenticated (not an error)
 - 30-second stale time keeps auth state current without excessive requests
-- 401/403 errors are not retried – retrying won't help for auth failures
+- Refetches each time the browser tab becomes visible again, even while fresh, because another tab can switch the organization or sign out
+- 401/403/409 errors are not retried – retrying won't help for auth failures. The organization, members and billing queries share the rule, `retryUnlessDenied` in `apps/app/lib/errors.ts`
 - Everything else follows the shared `QueryClient` – see [State & Data Fetching](/frontend/state)
 
 ### Session Data Shape
@@ -57,6 +55,19 @@ const { data } = useSessionQuery();
 const session = getCachedSession(queryClient);
 const loggedIn = isValidSession(session);
 ```
+
+## Several Accounts in One Browser
+
+Tabs share a session cookie. When someone signs in as a different user in another tab, the current page can still display the previous account.
+
+Requests that read or change a user's data therefore include `X-User-Id`, identifying the user displayed on the page. The API returns `409 Conflict` if that ID differs from the signed-in user, so an outdated tab cannot act on another account or cache its data under the wrong key. The API makes the comparison because application JavaScript cannot read the HttpOnly session cookie.
+
+- **Better Auth client:** pass `fetchOptions: { headers: forUser(userId) }`, from `apps/app/lib/for-user.ts`. A middleware on `/api/auth/*` compares the users.
+- **tRPC:** pass `{ context: { userId } }` as the second argument. `protectedProcedure` compares them. A batch has one header, so the client throws rather than send requests for different users together.
+
+Take the user ID from what the page shows, such as the `TenantScope` in the query key, not from `getCachedSession()`: the cache can already have the next user while the page still shows the previous one.
+
+A request without the header is not compared, so this is no authorization check. Signing in, signing out and reading the session leave it out. Signing out in an outdated tab therefore signs out whoever is signed in now.
 
 ## Protected Route Guard
 
@@ -97,7 +108,7 @@ This pattern means:
 
 ### Mounted-Session Gate
 
-`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` removes the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate` closes that gap:
+`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` empties the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate` closes that gap:
 
 ```tsx
 function AppLayout() {
@@ -122,14 +133,15 @@ function SessionGate({ children }: { children: ReactNode }) {
     if (!isPending && !valid) void router.invalidate();
   }, [isPending, valid, router]);
 
-  if (error) throw error;
+  // A failed background refetch must not take a working page down.
+  if (error && (!valid || isUnauthenticatedError(error))) throw error;
   if (isPending || !valid) return <p>Loading...</p>;
 
   return children;
 }
 ```
 
-`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, which offers sign-in recovery on a 401.
+`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, which offers sign-in recovery on a 401. A failed background refetch is the exception: it leaves the valid cached session in place, so only a 401 replaces the page. A session that has ended is not an error – the API answers `null`, and the gate sends the user to the login page.
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
 
@@ -166,7 +178,7 @@ async function handleSuccess() {
 }
 ```
 
-`revalidateSession` removes the cached session (forcing a fresh fetch) and invalidates the router so `beforeLoad` re-runs with new data.
+`revalidateSession` resets the session query (forcing a fresh fetch) and invalidates the router so `beforeLoad` re-runs with new data. It resets rather than removes, because removing a query does not notify mounted components, which would go on showing the old session.
 
 ## Sign Out
 

@@ -9,6 +9,7 @@ import type {
 import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
+import type { HonoEnv } from "./context.js";
 import { formatError } from "./format-error.js";
 
 /**
@@ -30,6 +31,43 @@ export const accessLog: MiddlewareHandler = async (c, next) => {
   console.log(
     `[${c.get("requestId")}] ${c.req.method} ${logPath(c)} ${c.res.status} ${ms}ms`,
   );
+};
+
+/**
+ * Whether the client made the request for someone other than the signed-in user.
+ *
+ * Tabs share the session cookie, so a tab can go on acting for its user after
+ * another one signed in as someone else. The client names the user it means in
+ * `X-User-Id`. Only the server can compare: the app's code cannot read the
+ * HttpOnly cookie, which can also change right after any check. Not an
+ * authorization check, since the client can leave the header out.
+ */
+export function isForAnotherUser(headers: Headers, userId: string): boolean {
+  const expected = headers.get("X-User-Id");
+  return expected !== null && expected !== userId;
+}
+
+export const ANOTHER_USER_MESSAGE =
+  "Another account is now signed in to this browser. Reload the page.";
+
+/** `isForAnotherUser` for Better Auth's routes; `protectedProcedure` has its own. */
+export const refuseAnotherUser: MiddlewareHandler<HonoEnv> = async (
+  c,
+  next,
+) => {
+  const { headers } = c.req.raw;
+  if (headers.has("X-User-Id")) {
+    const session = await c.get("auth").api.getSession({
+      headers,
+      // Left to the handler, which can also renew the cookie
+      query: { disableRefresh: true },
+    });
+    // Without a session the handler answers 401 where it needs one
+    if (session && isForAnotherUser(headers, session.user.id)) {
+      return c.json({ message: ANOTHER_USER_MESSAGE }, 409);
+    }
+  }
+  await next();
 };
 
 /** Logs an error with its request ID. */

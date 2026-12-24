@@ -7,15 +7,15 @@ This directory owns reusable server-state queries. Components and route loaders 
 | Module | Cache key | Purpose |
 | --- | --- | --- |
 | `session.ts` | `['auth', 'session']` | Better Auth session and auth-state helpers |
-| `billing.ts` | `['billing', 'subscription', activeOrgId]` | Subscription state scoped to the active organization, plus the Stripe checkout and portal redirects |
+| `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to the active organization, plus the Stripe checkout and portal redirects |
 | `config.ts` | `['config', 'socialProviders']` | Server-derived deployment capabilities |
-| `organization.ts` | `['organization', 'members', activeOrgId]` | Members of the active organization, plus organization creation |
+| `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]` | The user's organizations and the active one's members and label, plus switching and creation |
 
 Tests live beside the query modules.
 
 ## Module Shape
 
-A query module normally exports a stable key, an options factory, and only the hooks or cache helpers its callers use:
+A query module normally exports a stable key, an options factory, and only the hooks or cache helpers its callers use. This one reads a public procedure; a protected one also needs the user, as in `billing.ts`:
 
 ```ts
 export const widgetQueryKey = ["widget", "detail"] as const;
@@ -36,11 +36,12 @@ Use the same options factory in route `beforeLoad`, component hooks, prefetches,
 
 ## Rules
 
-- Include every value that changes the result in the query key, even one the server reads from the session. Billing keys on `activeOrgId`, so that switching organizations selects another cache entry.
+- Include every value that changes the result in the query key. For a tenant read that is a `TenantScope`: the organization, which the request sends too, and the user, because the cache can outlive the session. Send the user too, with `forUser()` or tRPC's `context`, or another account's answer can land under this key.
 - Use a stable prefix for intentional bulk invalidation.
 - Normalize optional key parts when `undefined` and `null` mean the same thing.
 - Let query functions throw meaningful errors; components and route boundaries decide how to present them.
-- Override global freshness, retry, or refetch behavior only when the domain has a concrete reason. Social providers never go stale, because they are fixed for a deployment.
+- Override global freshness, retry, or refetch behavior only when the domain has a concrete reason. Social providers never go stale, because they are fixed for a deployment. Tenant reads use `staleTime: 0`, because the user can lose access at any time.
+- Set `retry: retryUnlessDenied` on reads that need a session or a membership, so a 401, 403 or 409 shows at once. It is not a `QueryClient` default, because that would also turn on retries for `fetchQuery` and `prefetchQuery`.
 - Better Auth resolves with `{ error }` instead of throwing. Rethrow it, or a failed request looks like a successful one.
 - Do not put sessions or other server state in local storage.
 

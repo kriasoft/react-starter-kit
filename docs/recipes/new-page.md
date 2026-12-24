@@ -66,10 +66,19 @@ Call a query module rather than `trpcClient`, so the cache key has one owner. `u
 
 ```tsx
 import { useProjectList } from "#lib/queries/project";
+import { useSessionQuery } from "#lib/queries/session";
 
 function Projects() {
-  const { data, isPending, error } = useProjectList();
+  const { data: session } = useSessionQuery();
+  const organizationId = session?.session.activeOrganizationId;
+  const { data, isPending, error } = useProjectList({
+    userId: session?.user.id,
+    organizationId,
+  });
 
+  if (!organizationId) {
+    return <p className="p-6">Select an organization in the header.</p>;
+  }
   if (error) return <p className="p-6">Could not load projects.</p>;
   if (isPending) return <p className="p-6">Loading...</p>;
 

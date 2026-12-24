@@ -1,0 +1,165 @@
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  cn,
+} from "@repo/ui";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
+
+import { authConfig } from "#lib/auth-config";
+import { hasOrganizationNamed } from "#lib/organization-names";
+import { generateOrganizationSlug } from "#lib/queries/organization";
+
+import { useOrganizationSwitcher } from "./organization-switcher-context";
+
+export function CreateOrganizationDialog() {
+  const { isCreateDialogOpen, closeCreateDialog, restoreFocus } =
+    useOrganizationSwitcher();
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <Dialog
+      open={isCreateDialogOpen}
+      onOpenChange={(open) => {
+        if (!open) closeCreateDialog();
+      }}
+    >
+      <DialogContent
+        ref={contentRef}
+        className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+        showCloseButton={false}
+        onCloseAutoFocus={restoreFocus}
+      >
+        <DialogHeader>
+          <DialogTitle>Create organization</DialogTitle>
+          <DialogDescription>
+            Each organization has its own members and data. You’ll be the owner
+            and switch to it right away.
+          </DialogDescription>
+        </DialogHeader>
+        <CreateOrganizationForm contentRef={contentRef} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Mounted with the dialog content, so every opening starts with an empty name.
+function CreateOrganizationForm({
+  contentRef,
+}: {
+  contentRef: RefObject<HTMLDivElement | null>;
+}) {
+  const { creation, organizations, createOrganization } =
+    useOrganizationSwitcher();
+  const [name, setName] = useState("");
+  const slugsRef = useRef(new Map<string, string>());
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const { error, isPending, isSuccess } = creation;
+  const isLimitReached =
+    error !== null &&
+    "code" in error &&
+    error.code === "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS";
+  // Still locked after a success, while the dialog animates out.
+  const isLocked = isPending || isSuccess;
+  const trimmed = name.trim();
+  const canSubmit = !isLocked && !isLimitReached && trimmed !== "";
+
+  const hint =
+    canSubmit && hasOrganizationNamed(trimmed, organizations)
+      ? "You already have an organization with this name."
+      : "";
+
+  // Disabling every control drops the focus to <body>, from where Tab reaches the
+  // page behind. Radix keeps Tab inside only while its own content element, not
+  // one of ours, has the focus.
+  useEffect(() => {
+    if (isPending) contentRef.current?.focus();
+    else if (error) (isLimitReached ? closeRef : inputRef).current?.focus();
+  }, [isPending, error, isLimitReached, contentRef]);
+
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Scripts and extensions can submit past the disabled button.
+        if (!canSubmit) return;
+        // One slug per name: it identifies the organization if a failed attempt
+        // created it.
+        const slug =
+          slugsRef.current.get(trimmed) ?? generateOrganizationSlug(trimmed);
+        slugsRef.current.set(trimmed, slug);
+        createOrganization({ name: trimmed, slug });
+      }}
+    >
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-name`}>Organization name</Label>
+        <Input
+          ref={inputRef}
+          id={`${id}-name`}
+          className="h-11 sm:h-10"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Acme Inc"
+          autoComplete="organization"
+          required
+          disabled={isLocked || isLimitReached}
+          aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+        />
+        <output
+          id={`${id}-hint`}
+          className={cn(
+            "block text-sm text-muted-foreground",
+            // Room for the hint, so that typing does not move the buttons
+            !error && "min-h-5",
+          )}
+        >
+          {hint}
+        </output>
+      </div>
+
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+          {isLimitReached
+            ? "You have reached the maximum number of organizations."
+            : error.message || authConfig.errors.genericError}
+        </p>
+      )}
+
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button
+            ref={closeRef}
+            type="button"
+            variant="outline"
+            size="lg"
+            className="max-sm:h-11"
+            disabled={isLocked}
+          >
+            {isLimitReached ? "Close" : "Cancel"}
+          </Button>
+        </DialogClose>
+        {!isLimitReached && (
+          <Button
+            type="submit"
+            size="lg"
+            className="max-sm:h-11"
+            disabled={!canSubmit}
+          >
+            {isLocked ? "Creating..." : "Create organization"}
+          </Button>
+        )}
+      </DialogFooter>
+    </form>
+  );
+}
