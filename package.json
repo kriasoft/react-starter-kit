@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "apps/*",
+    "infra-alchemy",
     "packages/*",
     "scripts"
   ],
@@ -53,7 +54,10 @@
     "db:check": "bun --cwd packages/db check",
     "infra:check": "terraform fmt -check -recursive infra/ && for root in infra/envs/*/; do test -f \"$root/.terraform.lock.hcl\" && terraform -chdir=\"$root\" init -backend=false -input=false -lockfile=readonly && terraform -chdir=\"$root\" validate || exit 1; done",
     "infra:staging": "terraform -chdir=infra/envs/staging",
-    "infra:production": "terraform -chdir=infra/envs/production"
+    "infra:production": "terraform -chdir=infra/envs/production",
+    "infra-alchemy:check": "bun run test --run --project @repo/infra-alchemy",
+    "infra-alchemy:staging": "bun --no-env-file infra-alchemy/cli.ts staging",
+    "infra-alchemy:production": "bun --no-env-file infra-alchemy/cli.ts production"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "~5.1.2",
