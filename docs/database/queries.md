@@ -20,7 +20,7 @@ export const productRouter = router({
 });
 ```
 
-Scope by `ctx.organizationId`, not by the input. A `.input()` added later in the chain replaces the input's value, but not the verified organization.
+Scope by `ctx.organizationId`, not the input: a `.input()` added later can overwrite a field with the same name, such as `organizationId`, but never the verified organization.
 
 ::: warning
 
@@ -34,7 +34,7 @@ Drizzle's `with` clause loads related records in a single query:
 
 ```ts
 const org = await ctx.db.query.organization.findFirst({
-  where: eq(organization.id, orgId),
+  where: eq(organization.id, ctx.organizationId),
   with: {
     members: {
       with: { user: true },
@@ -47,7 +47,7 @@ Select only the columns you need to reduce payload size:
 
 ```ts
 const products = await ctx.db.query.product.findMany({
-  where: eq(product.organizationId, orgId),
+  where: eq(product.organizationId, ctx.organizationId),
   columns: { id: true, name: true, price: true },
   with: {
     creator: {
@@ -80,10 +80,10 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 
 ## Access Control
 
-`organizationProcedure` verifies organization membership before returning data, and puts the caller's role in `ctx.role`. Check roles for privileged operations:
+`organizationProcedure` verifies organization membership before returning data, and puts the caller's role in `ctx.memberRole`. Check roles for privileged operations:
 
 ```ts
-if (ctx.role !== "owner" && ctx.role !== "admin") {
+if (ctx.memberRole !== "owner" && ctx.memberRole !== "admin") {
   throw new TRPCError({ code: "FORBIDDEN" });
 }
 ```
@@ -119,16 +119,22 @@ deletedAt: timestamp({ withTimezone: true, mode: "date" }),
 // Query – exclude soft-deleted records
 const active = await ctx.db.query.product.findMany({
   where: and(
-    eq(product.organizationId, orgId),
+    eq(product.organizationId, ctx.organizationId),
     isNull(product.deletedAt),
   ),
 });
 
-// Soft delete
+// Soft delete – the ID comes from the client, so the organization filter is
+// required too
 await ctx.db
   .update(product)
   .set({ deletedAt: new Date() })
-  .where(eq(product.id, productId));
+  .where(
+    and(
+      eq(product.organizationId, ctx.organizationId),
+      eq(product.id, productId),
+    ),
+  );
 ```
 
 ### Audit Fields
@@ -146,7 +152,7 @@ Use array values for bulk operations:
 
 ```ts
 await ctx.db.insert(product).values([
-  { name: "Product A", price: 1000, organizationId: orgId },
-  { name: "Product B", price: 2000, organizationId: orgId },
+  { name: "Product A", price: 1000, organizationId: ctx.organizationId },
+  { name: "Product B", price: 2000, organizationId: ctx.organizationId },
 ]);
 ```

@@ -22,7 +22,7 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 ## Authorization
 
-Only an organization's owners and admins can upgrade or manage its subscription. The plugin's `authorizeReference` callback enforces it with `canManageOrgBilling()` from `apps/api/lib/plans.ts`, and `billing.subscription` derives its `canManage` flag the same way, so the UI offers only what the plugin allows.
+Only an organization's owners and admins can upgrade or manage its subscription. The plugin's `authorizeReference` callback enforces it with `canManageOrgBilling()` from `apps/api/lib/membership.ts`, and `billing.subscription` derives its `canManage` flag the same way, so the UI offers only what the plugin allows.
 
 ## Billing UI
 

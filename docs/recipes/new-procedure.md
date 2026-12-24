@@ -44,7 +44,7 @@ export const projectRouter = router({
 });
 ```
 
-Use `organizationProcedure` for organization data. It takes `organizationId` as input, checks the caller's membership before the handler runs, and puts the verified `organizationId` and `role` in `ctx`. Use `protectedProcedure` for signed-in data that belongs to no organization, and `publicProcedure` for unauthenticated ones.
+Use `organizationProcedure` for organization data. It takes `organizationId` as input, checks the caller's membership before the handler runs, and puts the verified `organizationId` and `memberRole` in `ctx`. Use `protectedProcedure` for signed-in data that belongs to no organization, and `publicProcedure` for unauthenticated ones.
 
 The organization is an input, not `ctx.session.activeOrganizationId`, because another tab can switch the session before the request arrives. Both procedures scope their queries by `ctx.organizationId`, not by the input.
 

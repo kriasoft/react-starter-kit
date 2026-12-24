@@ -40,8 +40,8 @@ import {
   invitationHooks,
   INVITE_MEMBER_PATH,
 } from "./invitations";
-import { findMemberRole } from "./membership";
-import { canManageOrgBilling, planLimits } from "./plans";
+import { canManageOrgBilling, findMemberRole } from "./membership";
+import { planLimits } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)

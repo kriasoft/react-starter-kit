@@ -1,10 +1,8 @@
 import { invitation, member, organization } from "@repo/db";
 import { and, desc, eq, isNull, not } from "drizzle-orm";
 
-import {
-  canManageInvitations,
-  unusableInvitationCondition,
-} from "../lib/invitations.js";
+import { unusableInvitationCondition } from "../lib/invitations.js";
+import { canManageInvitations } from "../lib/membership.js";
 import {
   organizationProcedure,
   protectedProcedure,
@@ -15,9 +13,9 @@ export const invitationRouter = router({
   // Not Better Auth's `listInvitations`, which caps the rows but mixes statuses
   // in no particular order: past invitations would crowd out pending ones.
   listPending: organizationProcedure.query(async ({ ctx }) => {
-    // Members get an answer rather than an error, because every member's page
-    // asks. It is also how the UI knows whether to show the invitations.
-    if (!canManageInvitations(ctx.role)) {
+    // Members get an empty list, not an error: every member's page asks, and the
+    // answer tells the UI whether to show invitations.
+    if (!canManageInvitations(ctx.memberRole)) {
       return { canManage: false, invitations: [] };
     }
 

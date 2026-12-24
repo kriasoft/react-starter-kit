@@ -16,14 +16,14 @@ import {
   eq,
   gt,
   inArray,
-  isNull,
   lte,
   ne,
+  notExists,
   or,
   sql,
 } from "drizzle-orm";
 
-import { findMemberRole } from "./membership";
+import { canManageInvitations, findMemberRole } from "./membership";
 
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
@@ -34,10 +34,6 @@ export const INVITATION_EXPIRES_IN_DAYS = 7;
 const INVITED_ROLE = "member";
 
 type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
-
-export function canManageInvitations(role: string | undefined): boolean {
-  return role === "owner" || role === "admin";
-}
 
 /**
  * SQL condition for a pending invitation that cannot be accepted at the given
@@ -56,7 +52,7 @@ export function unusableInvitationCondition(db: Database, at = new Date()) {
   return sql<boolean>`(${or(
     lte(invitation.expiresAt, at),
     ne(invitation.role, INVITED_ROLE),
-    isNull(sql`(${inviter})`),
+    notExists(inviter),
   )})`;
 }
 

@@ -50,7 +50,7 @@ stripe({
 });
 ```
 
-The free tier has no Stripe plan – users without an active subscription are treated as free. The `limits` objects are stored on the Stripe subscription metadata and returned by the plugin.
+The free tier has no Stripe plan. `billing.subscription` looks up limits in `planLimits` using the plan name from the organization's active or trialing subscription. Without one, it returns the free limits.
 
 ## Stripe Dashboard Setup
 
@@ -77,11 +77,11 @@ Use Stripe **test mode** during development. The price IDs are different between
 The `billing.subscription` tRPC procedure returns the current plan and its limits:
 
 ```ts
-// apps/api/routers/billing.ts
+// apps/api/routers/billing.ts – inside `organizationProcedure`, so membership is already checked
 const sub = await ctx.db.query.subscription.findFirst({
   where: (s, { eq, and, inArray }) =>
     and(
-      eq(s.referenceId, organizationId),
+      eq(s.referenceId, ctx.organizationId),
       inArray(s.status, ["active", "trialing"]),
     ),
 });
@@ -95,7 +95,7 @@ return {
 };
 ```
 
-When Stripe is disabled, the query returns `enabled: false` with free limits and the settings page omits billing controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
+Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the settings page omits billing controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
 
 ::: warning
 

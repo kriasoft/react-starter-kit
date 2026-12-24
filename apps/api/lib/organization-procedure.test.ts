@@ -8,35 +8,27 @@ import type { TRPCContext } from "./context";
 import { createCallerFactory, organizationProcedure, router } from "./trpc";
 
 const testRouter = router({
-  read: organizationProcedure.query(({ ctx }) => ({
+  scope: organizationProcedure.query(({ ctx }) => ({
     organizationId: ctx.organizationId,
-    role: ctx.role,
+    memberRole: ctx.memberRole,
   })),
-
-  rename: organizationProcedure
-    .input(z.object({ name: z.string().min(1) }))
-    .mutation(({ ctx, input }) =>
-      ctx.db
-        .update(organization)
-        .set({ name: input.name })
-        .where(eq(organization.id, ctx.organizationId)),
-    ),
 
   // Stands in for a later `.input()` that rewrites the organization ID. The
   // write must still go to the organization the membership check passed for.
-  renameElsewhere: organizationProcedure
+  renameWithRewrittenId: organizationProcedure
     .input(
       z.object({
         organizationId: z.string().transform(() => "org_victim"),
         name: z.string().min(1),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      ctx.db
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
         .update(organization)
         .set({ name: input.name })
-        .where(eq(organization.id, ctx.organizationId)),
-    ),
+        .where(eq(organization.id, ctx.organizationId));
+      return { inputOrganizationId: input.organizationId };
+    }),
 });
 
 const createCaller = createCallerFactory(testRouter);
@@ -92,43 +84,26 @@ function testCtx(userId: string) {
 }
 
 describe("organizationProcedure", () => {
-  it("passes the checked organization and role to the handler", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganization("acme");
-    await db
-      .insert(member)
-      .values({ userId, organizationId: orgId, role: "admin" });
-
-    await expect(
-      createCaller(testCtx(userId)).read({ organizationId: orgId }),
-    ).resolves.toEqual({ organizationId: orgId, role: "admin" });
-  });
-
-  it("refuses a non-member", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganization("acme");
-
-    await expect(
-      createCaller(testCtx(userId)).read({ organizationId: orgId }),
-    ).rejects.toThrow("Not a member of this organization");
-  });
-
-  it("scopes a mutation to the checked organization", async () => {
+  // A session outlives its membership, so the lookup must run on every call,
+  // not once per caller.
+  it("refuses a caller whose membership was removed", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
     await db
       .insert(member)
       .values({ userId, organizationId: orgId, role: "owner" });
+    const caller = createCaller(testCtx(userId));
 
-    await createCaller(testCtx(userId)).rename({
+    await expect(caller.scope({ organizationId: orgId })).resolves.toEqual({
       organizationId: orgId,
-      name: "Acme Inc",
+      memberRole: "owner",
     });
 
-    const row = await db.query.organization.findFirst({
-      where: eq(organization.id, orgId),
-    });
-    expect(row?.name).toBe("Acme Inc");
+    await db.delete(member).where(eq(member.userId, userId));
+
+    await expect(caller.scope({ organizationId: orgId })).rejects.toMatchObject(
+      { code: "FORBIDDEN" },
+    );
   });
 
   it("writes to the checked organization when a later input rewrites the ID", async () => {
@@ -139,10 +114,13 @@ describe("organizationProcedure", () => {
       .insert(member)
       .values({ userId, organizationId: orgId, role: "owner" });
 
-    await createCaller(testCtx(userId)).renameElsewhere({
-      organizationId: orgId,
-      name: "Renamed",
-    });
+    // The handler saw the rewritten ID, so the transform really ran.
+    await expect(
+      createCaller(testCtx(userId)).renameWithRewrittenId({
+        organizationId: orgId,
+        name: "Renamed",
+      }),
+    ).resolves.toEqual({ inputOrganizationId: "org_victim" });
 
     const acme = await db.query.organization.findFirst({
       where: eq(organization.id, orgId),
@@ -154,7 +132,7 @@ describe("organizationProcedure", () => {
     expect(victim?.name).toBe("globex");
   });
 
-  it("gives a user the role of each organization separately", async () => {
+  it("gives a user the checked role of each organization separately", async () => {
     const userId = await insertUser();
     const ownedId = await insertOrganization("acme");
     const joinedId = await insertOrganization("globex");
@@ -164,13 +142,13 @@ describe("organizationProcedure", () => {
     ]);
 
     const caller = createCaller(testCtx(userId));
-    await expect(caller.read({ organizationId: ownedId })).resolves.toEqual({
+    await expect(caller.scope({ organizationId: ownedId })).resolves.toEqual({
       organizationId: ownedId,
-      role: "owner",
+      memberRole: "owner",
     });
-    await expect(caller.read({ organizationId: joinedId })).resolves.toEqual({
+    await expect(caller.scope({ organizationId: joinedId })).resolves.toEqual({
       organizationId: joinedId,
-      role: "member",
+      memberRole: "member",
     });
   });
 });

@@ -92,12 +92,7 @@ Three built-in roles with hierarchical permissions:
 
 ### Role Checks in API Procedures
 
-Use `organizationProcedure`. It takes the organization ID as input, looks up the caller's role in that organization on every request, and rejects non-members. The session's `activeOrganizationId` would not do: another tab can switch it before the request arrives.
-
-```ts
-// apps/api/routers/project.ts
-const isAdmin = ctx.role === "owner" || ctx.role === "admin";
-```
+Use `organizationProcedure`. It takes the organization ID as input, checks the caller's role in that organization on every request, and rejects non-members. The session's `activeOrganizationId` would not do: another tab can switch it before the request arrives. Inside the procedure, `ctx.memberRole` holds the role.
 
 ## Active Organization
 

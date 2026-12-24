@@ -204,18 +204,23 @@ describe("billing.subscription", () => {
 
   // A plan Stripe knows about but `planLimits` does not would otherwise be
   // served as an unlimited one.
-  it("throws on an unknown plan name", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganizationWithMember(userId);
+  it.each(["enterprise", "constructor"])(
+    "throws on an unknown plan name (%s)",
+    async (plan) => {
+      const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId);
 
-    await db
-      .insert(subscription)
-      .values({ referenceId: orgId, plan: "enterprise", status: "active" });
+      await db
+        .insert(subscription)
+        .values({ referenceId: orgId, plan, status: "active" });
 
-    await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).rejects.toThrow('Unknown plan "enterprise"');
-  });
+      await expect(
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: orgId,
+        }),
+      ).rejects.toThrow(`Unknown plan "${plan}"`);
+    },
+  );
 });
 
 describe("billing.subscription scoping", () => {
@@ -247,7 +252,7 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId, billingEnabled: false })).subscription({
         organizationId: orgId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // Only an organization's subscription raises its limits.
