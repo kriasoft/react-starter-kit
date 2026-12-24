@@ -11,6 +11,7 @@
 - `packages/typescript-config/` – Shared `tsconfig.json` presets
 - `scripts/` – Repository scripts, such as the deploy
 - `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
+- `infra-alchemy/` – Alchemy prototype of `infra/`, under evaluation; Terraform remains the source of truth
 - `docs/` – Documentation in GitHub Markdown, also published at reactstarter.com; `docs/adr/` for architecture decision records
 - `docs/features/` – What users of the app can already do; check before adding a feature, and update in the same change
 
