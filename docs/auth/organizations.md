@@ -33,7 +33,7 @@ organization({
 | Setting | Value | Description |
 | --- | --- | --- |
 | `allowUserToCreateOrganization` | `true` | Any user can create organizations |
-| `organizationLimit` | `5` | Max organizations per user |
+| `organizationLimit` | `5` | A user who belongs to this many cannot create another, but can still join by invitation |
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
@@ -200,7 +200,7 @@ function OrganizationActions() {
 
 The menu needs the list of organizations, so `openMenu()` does nothing until `organizationsQuery.data` is there.
 
-`isSwitching` is true during a switch or a creation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
+`isSwitching` is true while switching, creating an organization or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
 
 ## Members Page
 

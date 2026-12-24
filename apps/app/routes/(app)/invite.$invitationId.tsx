@@ -8,12 +8,9 @@ import {
 } from "@repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
-import {
-  SignInAgainButton,
-  useOrganizationSwitcher,
-} from "#components/organization";
+import { SignInAgain, useOrganizationSwitcher } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
   invitationQueryOptions,
@@ -62,29 +59,35 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
+  const reject = useRejectInvitation(userId);
   const isAccepting = useIsAcceptingInvitation();
   const { isSwitching, labelOf, announce } = useOrganizationSwitcher();
   const {
     data: invitation,
     error,
+    isFetching,
     refetch,
   } = useQuery({
     ...invitationQueryOptions(invitationId, userId),
-    // The page remounts while joining, when the invitation is already used up.
-    enabled: !isAccepting,
+    // Already used up. The page remounts while joining.
+    enabled: !isAccepting && !reject.isPending && !reject.isSuccess,
   });
 
-  const organizationLabel = invitation
-    ? labelOf({
-        id: invitation.organizationId,
-        name: invitation.organizationName,
-      })
+  // A refetch without data clears the error first. Keep showing it until there is
+  // an answer, or the notice would flash and its button lose the focus.
+  const [lastError, setLastError] = useState(error);
+  if (error && error !== lastError) setLastError(error);
+  const shownError = error ?? (invitation ? null : lastError);
+
+  // Declining removes the loaded invitation
+  const shown = invitation ?? reject.variables;
+  const organizationLabel = shown
+    ? labelOf({ id: shown.organizationId, name: shown.organizationName })
     : "the organization";
 
   const accept = useAcceptInvitation(userId, () =>
     announce(`Joined ${organizationLabel}`),
   );
-  const reject = useRejectInvitation(userId);
 
   // The buttons are gone after an answer, and the focus with them.
   const hasAnswered = !accept.isIdle || !reject.isIdle;
@@ -102,8 +105,8 @@ function Invitation({
   }
 
   // Not while accepting, which uses the invitation up before the page is left.
-  if (error && !isAccepting) {
-    const code = "code" in error ? error.code : undefined;
+  if (shownError && !isAccepting) {
+    const code = "code" in shownError ? shownError.code : undefined;
 
     if (code === "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION") {
       return (
@@ -111,10 +114,9 @@ function Invitation({
           title="This invitation is for another account"
           description={`You’re signed in as ${userEmail}. Log in with the email address that received the invitation.`}
         >
-          <div className="flex flex-wrap gap-2">
-            <SignInAgainButton>Use another account</SignInAgainButton>
+          <SignInAgain label="Use another account">
             <DashboardLink variant="outline" />
-          </div>
+          </SignInAgain>
         </Notice>
       );
     }
@@ -124,11 +126,13 @@ function Invitation({
           title="Verify your email address"
           description={`To open this invitation, log in again and choose “Continue with email”. The code sent to ${userEmail} verifies your address.`}
         >
-          <SignInAgainButton>Log in again</SignInAgainButton>
+          <SignInAgain label="Log in again">
+            <DashboardLink variant="outline" />
+          </SignInAgain>
         </Notice>
       );
     }
-    if (getErrorStatus(error) === 400) {
+    if (getErrorStatus(shownError) === 400) {
       return <DeadEnd focusTitle={hasAnswered} />;
     }
     // Even with a loaded invitation: it may be the previous account's, or used.
@@ -136,10 +140,17 @@ function Invitation({
       <Notice
         focusTitle={hasAnswered}
         title="Could not load the invitation"
-        description={error.message || "Something went wrong."}
+        description={shownError.message || "Something went wrong."}
       >
-        <Button size="lg" onClick={() => refetch()}>
-          Try again
+        <Button
+          size="lg"
+          className="max-sm:h-11 aria-disabled:opacity-50"
+          aria-disabled={isFetching} // Keeps the focus, unlike `disabled`
+          onClick={() => {
+            if (!isFetching) void refetch();
+          }}
+        >
+          {isFetching ? "Loading..." : "Try again"}
         </Button>
       </Notice>
     );
@@ -187,10 +198,10 @@ function Invitation({
           disabled={isLocked}
           onClick={() => {
             accept.reset();
-            reject.mutate(invitation.id);
+            reject.mutate(invitation);
           }}
         >
-          Decline
+          {reject.isPending ? "Declining..." : "Decline"}
         </Button>
       </div>
       {failure && (

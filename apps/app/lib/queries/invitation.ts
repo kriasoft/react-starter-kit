@@ -139,7 +139,7 @@ export function invitationQueryOptions(
   });
 }
 
-interface AcceptInvitationInput {
+interface InvitationToAnswer {
   id: string;
   organizationId: string;
   organizationName: string;
@@ -175,7 +175,7 @@ export function useAcceptInvitation(
 
   return useMutation({
     mutationKey: acceptMutationKey,
-    mutationFn: async (invitation: AcceptInvitationInput) => {
+    mutationFn: async (invitation: InvitationToAnswer) => {
       const { organizationId } = invitation;
       const fetchOptions = { headers: forUser(userId) };
       try {
@@ -224,11 +224,11 @@ export function useAcceptInvitation(
         onJoined();
         // Unless the user has moved on. Replaced, so that Back does not lead to a
         // used invitation.
-        const { pathname } = router.buildLocation({
-          to: "/invite/$invitationId",
-          params: { invitationId: joined.id },
-        });
-        if (router.state.location.pathname === pathname) {
+        const isStillThere = router.state.matches.some(
+          ({ params }) =>
+            "invitationId" in params && params.invitationId === joined.id,
+        );
+        if (isStillThere) {
           await router.navigate({ to: "/members", replace: true });
         }
       } finally {
@@ -251,15 +251,19 @@ export function useRejectInvitation(userId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (invitationId: string) => {
+    mutationFn: async ({ id }: InvitationToAnswer) => {
       const { error } = await auth.organization.rejectInvitation({
-        invitationId,
+        invitationId: id,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
     },
-    // After a success too, or going back would offer the used invitation again.
-    onSettled: () =>
+    // Not only refetched, or going back meanwhile would offer it again
+    onSuccess: (_, { id }) =>
+      queryClient.resetQueries({
+        queryKey: invitationQueryOptions(id, userId).queryKey,
+      }),
+    onError: () =>
       queryClient.invalidateQueries({ queryKey: invitationQueryKey }),
   });
 }

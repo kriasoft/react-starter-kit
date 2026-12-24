@@ -105,6 +105,9 @@ describe("sendInvitationEmail", () => {
 
     expect(log).toHaveBeenCalledWith(printed);
     expect(send).toHaveBeenCalledOnce();
+    const { html, text } = send.mock.calls[0][0];
+    expect(html).toContain('href="http://localhost:5173/invite/abc123"');
+    expect(text).toContain("http://localhost:5173/invite/abc123");
   });
 
   it.each(["staging", "production"] as const)(

@@ -34,7 +34,12 @@ describe("on the Members page", () => {
     });
     expect(within(list).getByText("jane@example.com")).toBeVisible();
     expect(requestsTo("/invite-member")).toMatchObject([
-      { email: "jane@example.com", role: "member", resend: false },
+      {
+        email: "jane@example.com",
+        role: "member",
+        resend: false,
+        organizationId: server.activeId,
+      },
     ]);
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
@@ -122,11 +127,10 @@ describe("on the Members page", () => {
     ];
     await renderApp();
     await screen.findByText("jane@example.com");
+    // The page cannot learn about it from the session, only from the refusal.
+    server.user = sam;
     server.override = (path) =>
-      path === "/get-session" ||
-      path.startsWith("/api/trpc/invitation.listPending")
-        ? failure(path === "/get-session" ? 500 : 409)
-        : undefined;
+      path === "/get-session" ? failure(500) : undefined;
     returnToTab();
     await waitFor(() =>
       expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
@@ -183,7 +187,11 @@ describe("on the Members page", () => {
     await user.click(button);
     expect(button).toHaveTextContent("Resending...");
     answer.resolve(failure(400));
-    await screen.findByRole("alert");
+    const alert = await screen.findByRole("alert");
+    expect(
+      screen.getByRole("heading", { name: "Pending invitations" })
+        .parentElement,
+    ).toContainElement(alert);
     const input = screen.getByRole("textbox", { name: "Email address" });
     expect(input).toHaveAttribute("aria-invalid", "false");
     expect(input).not.toHaveAccessibleDescription();
@@ -243,6 +251,9 @@ describe("the invitation page", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/members"),
     );
+    expect(requestsTo("/accept-invitation")).toEqual([
+      { invitationId: "inv_harbor" },
+    ]);
     await findTrigger("Harbor Co");
     expect(await screen.findByText("Mia Wolf")).toBeVisible();
 
@@ -285,12 +296,12 @@ describe("the invitation page", () => {
   it("hides the invitation once another tab changed the account", async () => {
     await renderApp(link);
     const accept = await findAccept();
-    server.override = (path) => {
-      if (path === "/get-session") return failure(500);
-      return path === "/organization/get-invitation" ? failure(409) : undefined;
-    };
+    server.user = sam;
+    server.override = (path) =>
+      path === "/get-session" ? failure(500) : undefined;
     returnToTab();
-    await waitFor(() => expect(accept).not.toBeInTheDocument());
+    await screen.findByText("Another account is now signed in");
+    expect(accept).not.toBeInTheDocument();
   });
 
   it("does not pull back a user who moved on while joining", async () => {
@@ -352,7 +363,64 @@ describe("the invitation page", () => {
     expect(
       await screen.findByRole("heading", { name: "Invitation declined" }),
     ).toHaveFocus();
+    expect(screen.getByText("You declined to join Harbor Co.")).toBeVisible();
+    expect(requestsTo("/reject-invitation")).toEqual([
+      { invitationId: "inv_harbor" },
+    ]);
     expect(server.organizations).not.toContain(harbor);
+  });
+
+  it("does not offer an invitation again that was declined after leaving the page", async () => {
+    const { user, router, queryClient } = await renderApp(link);
+    const decline = await screen.findByRole("button", { name: "Decline" });
+    const release = hold("/organization/reject-invitation");
+    await user.click(decline);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    release();
+    await waitFor(() => expect(server.invitedEmail).toBeNull());
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+
+    hold("/organization/get-invitation");
+    act(() => router.history.back());
+    await screen.findByText("Loading invitation...");
+  });
+
+  it("notices a decline that completes after coming back to the page", async () => {
+    const { user, router } = await renderApp(link);
+    const decline = await screen.findByRole("button", { name: "Decline" });
+    const release = hold("/organization/reject-invitation");
+    await user.click(decline);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    act(() => router.history.back());
+    await findAccept();
+    release();
+    await screen.findByRole("heading", {
+      name: "This invitation is no longer valid",
+    });
+  });
+
+  it("keeps the notice and the focus while trying again", async () => {
+    server.override = (path) =>
+      path === "/organization/get-invitation" ? failure(403) : undefined;
+    const { user } = await renderApp(link);
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    const release = hold("/organization/get-invitation");
+    const before = requestsTo("/get-invitation").length;
+    await user.click(retry);
+    await user.click(retry);
+    expect(retry).toHaveTextContent("Loading...");
+    expect(retry).toHaveFocus();
+    expect(requestsTo("/get-invitation")).toHaveLength(before + 1);
+    release();
+    await findAccept();
+  });
+
+  it("leaves a link with a trailing slash after joining", async () => {
+    const { user, router } = await renderApp(`${link}/`);
+    await user.click(await findAccept());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/members"),
+    );
   });
 
   it("shows a dead end for a link that cannot be used", async () => {
@@ -440,7 +508,10 @@ describe("the invitation page", () => {
       await screen.findByRole("link", { name: "Go to dashboard" }),
     );
     await screen.findByRole("heading", { name: /^Welcome back/ });
+    const release = hold("/organization/get-invitation");
     act(() => router.history.back());
+    await screen.findByText("Loading invitation...");
+    release();
     await screen.findByRole("heading", {
       name: "This invitation is no longer valid",
     });

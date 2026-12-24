@@ -19,7 +19,7 @@ import {
 } from "#lib/queries/invitation";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
-import { SignInAgainButton } from "./sign-in-again-button";
+import { SignInAgain } from "./sign-in-again";
 
 /** Invites people, and lists who has not answered yet. Only for owners and admins. */
 export function Invitations({
@@ -60,6 +60,12 @@ export function Invitations({
   // An error of a row must not be read out as one of the form's field.
   const inviteError = invite.variables?.resend ? null : invite.error;
   const rowError = invite.variables?.resend ? invite.error : cancel.error;
+
+  const rowAlert = rowError && (
+    <p role="alert" className="text-sm text-destructive">
+      {rowError.message || "Something went wrong."}
+    </p>
+  );
 
   function start() {
     if (isBusy || isSwitching) return false;
@@ -105,7 +111,7 @@ export function Invitations({
               : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="flex flex-col gap-4">
         {mayInvite ? (
           <form
             className="grid gap-1.5"
@@ -156,16 +162,11 @@ export function Invitations({
           </form>
         ) : (
           // Signing out would lose a guest's organization.
-          !user.isAnonymous && (
-            <SignInAgainButton>Log in again</SignInAgainButton>
-          )
+          !user.isAnonymous && <SignInAgain label="Log in again" />
         )}
 
-        {rowError && (
-          <p role="alert" className="text-sm text-destructive">
-            {rowError.message || "Something went wrong."}
-          </p>
-        )}
+        {/* The refused action can have emptied the list. */}
+        {data.invitations.length === 0 && rowAlert}
         {/* Always mounted, or its first message is not announced. */}
         <output
           className={
@@ -179,9 +180,13 @@ export function Invitations({
 
         {data.invitations.length > 0 && (
           <section className="border-t pt-4">
-            <h3 id={`${id}-pending`} className="text-sm font-medium">
+            <h3
+              id={`${id}-pending`}
+              className="mb-1 text-sm font-medium text-muted-foreground"
+            >
               Pending invitations
             </h3>
+            {rowAlert}
             <ul className="divide-y" aria-labelledby={`${id}-pending`}>
               {data.invitations.map((invitation) => {
                 const isResending =
@@ -218,7 +223,7 @@ export function Invitations({
                       <Button
                         variant="outline"
                         className="max-sm:h-11 aria-disabled:opacity-50"
-                        aria-label={`${isResending ? "Resending..." : "Resend"} invitation to ${invitation.email}`}
+                        aria-label={`${isResending ? "Resending" : "Resend"} invitation to ${invitation.email}`}
                         aria-disabled={isBusy}
                         disabled={isSwitching}
                         onClick={() => send(invitation.email, true)}
@@ -229,7 +234,7 @@ export function Invitations({
                     <Button
                       variant="ghost"
                       className="max-sm:h-11 aria-disabled:opacity-50"
-                      aria-label={`${isCanceling ? "Canceling..." : "Cancel"} invitation to ${invitation.email}`}
+                      aria-label={`${isCanceling ? "Canceling" : "Cancel"} invitation to ${invitation.email}`}
                       aria-disabled={isBusy}
                       disabled={isSwitching}
                       onClick={({ currentTarget }) => {

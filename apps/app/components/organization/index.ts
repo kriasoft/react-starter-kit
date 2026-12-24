@@ -6,4 +6,4 @@ export {
 } from "./organization-switcher-context";
 export { OrganizationSwitcher } from "./organization-switcher";
 export { OrganizationSwitchAlert } from "./organization-switch-alert";
-export { SignInAgainButton } from "./sign-in-again-button";
+export { SignInAgain } from "./sign-in-again";
