@@ -39,7 +39,6 @@ import {
   INVITATION_EXPIRES_IN_DAYS,
   invitationHooks,
   INVITE_MEMBER_PATH,
-  requirePendingInvitation,
 } from "./invitations";
 import { findMemberRole } from "./membership";
 import { canManageOrgBilling, planLimits } from "./plans";
@@ -337,13 +336,18 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         }) => {
           // On a resend, `inviter` is whoever resent it. The invitation page
           // names the original inviter, so the email has to as well.
-          const original = await db.query.user.findFirst({
-            columns: { email: true },
-            where: (u, { eq }) => eq(u.id, invitation.inviterId),
-          });
+          const original =
+            invitation.inviterId === inviter.user.id
+              ? inviter.user
+              : await db.query.user.findFirst({
+                  columns: { email: true },
+                  where: (u, { eq }) => eq(u.id, invitation.inviterId),
+                });
+          // Deleted just now, and the invitation with them
+          if (!original) return;
           await sendInvitationEmail(env, {
             email,
-            inviterEmail: original?.email ?? inviter.user.email,
+            inviterEmail: original.email,
             organizationName: organization.name,
             invitationId: id,
             expiresInDays: INVITATION_EXPIRES_IN_DAYS,
@@ -415,16 +419,22 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           const invite = await authorizeInvite(db, ctx);
           const email = getRecipient(ctx);
           if (!invite || !email) return;
-          if (ctx.body.resend) {
-            await requirePendingInvitation(db, invite.organizationId, email);
-          }
           if (enforceLimits) {
             // The sender first: once over their limit, they must not use up the
             // recipient's, which would block invitations from others.
             await enforceEmailLimit(db, ctx, "invite-from", invite.senderId);
             await enforceEmailLimit(db, ctx, "invite-to", email);
           }
-          await cancelUnusableInvitations(db, invite.organizationId, email);
+          const isReplacing = await cancelUnusableInvitations(
+            db,
+            invite.organizationId,
+            email,
+          );
+          // A resend must not create an invitation, except to replace one, see
+          // `beforeCreateInvitation`.
+          if (isReplacing) {
+            return { context: { body: { ...ctx.body, resend: false } } };
+          }
         } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
           // Must run before the endpoint: issuing an OTP rotates the code and
           // resets its attempt counter even if the email is never sent.

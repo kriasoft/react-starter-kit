@@ -3,6 +3,7 @@
  * plugin does not enforce. See docs/adr/0012-organization-invitations.md.
  */
 
+import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { invitation, member, type Database } from "@repo/db";
 import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
@@ -112,48 +113,20 @@ export async function authorizeInvite(
 }
 
 /**
- * Refuses to resend when nothing is pending, for which Better Auth would create a
- * new invitation. A manager with an outdated list would then invite again someone
- * who has declined, or whose invitation was canceled.
- *
- * The address is enough to find it: an organization has one pending invitation
- * per address, expired ones included.
- */
-export async function requirePendingInvitation(
-  db: Database,
-  organizationId: string,
-  email: string,
-): Promise<void> {
-  const pending = await db.query.invitation.findFirst({
-    columns: { id: true },
-    where: (i, { and, eq }) =>
-      and(
-        eq(i.organizationId, organizationId),
-        eq(i.email, email),
-        eq(i.status, "pending"),
-      ),
-  });
-  if (!pending) {
-    throw new APIError("BAD_REQUEST", {
-      code: ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND.code,
-      message: `The invitation to ${email} is no longer pending`,
-    });
-  }
-}
-
-/**
  * Makes room for a new invitation. Expiry leaves the row pending, and resending
  * one whose inviter has left would extend an invitation nobody can accept.
+ *
+ * Returns whether there was one to replace.
  */
 export async function cancelUnusableInvitations(
   db: Database,
   organizationId: string,
   email: string,
-): Promise<void> {
+): Promise<boolean> {
   // A minute early, or an invitation could expire between this and Better Auth's
   // own check, and then block the new one.
   const soon = new Date(Date.now() + 60_000);
-  await db
+  const canceled = await db
     .update(invitation)
     .set({ status: "canceled" })
     .where(
@@ -163,7 +136,9 @@ export async function cancelUnusableInvitations(
         eq(invitation.status, "pending"),
         unusableInvitationCondition(db, soon),
       ),
-    );
+    )
+    .returning({ id: invitation.id });
+  return canceled.length > 0;
 }
 
 /**
@@ -189,6 +164,18 @@ const invitationNotFound = () =>
 
 export function invitationHooks(db: Database): OrganizationHooks {
   return {
+    // Better Auth creates an invitation when a resend finds none pending. From an
+    // outdated list, that would invite again someone who has declined, or whose
+    // invitation was canceled. A check before the endpoint could miss an answer
+    // that comes in between. `hooks.before` clears `resend` for a replacement.
+    beforeCreateInvitation: async ({ invitation }) => {
+      if (getCurrentAuthEndpointContext().body?.resend) {
+        throw new APIError("BAD_REQUEST", {
+          code: ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND.code,
+          message: `The invitation to ${invitation.email} is no longer pending`,
+        });
+      }
+    },
     // `/organization/get-invitation` refuses it when the inviter has left, but
     // accepting does not. Resending does not change the role of an invitation,
     // so the check in `authorizeInvite()` is not enough.

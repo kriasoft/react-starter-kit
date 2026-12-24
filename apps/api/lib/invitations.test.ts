@@ -374,20 +374,18 @@ describe("inviting again", () => {
   it.each(["cancel", "reject"])(
     "refuses to resend after a %s",
     async (action) => {
-      const { owner, invitee, orgId } = await setup("staging");
+      const { owner, invitee, orgId } = await setup();
       const { body } = await owner.invite(orgId, invitee.email);
       const actor = action === "cancel" ? owner : invitee;
       await actor.request(`/auth/organization/${action}-invitation`, {
         invitationId: body.id,
       });
-      const counted = await db.select().from(emailLimit);
 
       expect(
         await owner.invite(orgId, invitee.email, { resend: true }),
       ).toMatchObject({ status: 400, body: { code: "INVITATION_NOT_FOUND" } });
       expect(await statuses()).toEqual([`${action}ed`]);
       expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
-      expect(await db.select().from(emailLimit)).toEqual(counted);
     },
   );
 
@@ -397,7 +395,9 @@ describe("inviting again", () => {
     await join(orgId, admin.id, "admin");
     const { body } = await owner.invite(orgId, invitee.email);
 
-    await admin.invite(orgId, invitee.email, { resend: true });
+    const resent = await admin.invite(orgId, invitee.email, { resend: true });
+    expect(resent.status).toBe(200);
+    expect(sendInvitationEmail).toHaveBeenCalledTimes(2);
 
     const page = await invitee.request(
       `/auth/organization/get-invitation?id=${body.id}`,

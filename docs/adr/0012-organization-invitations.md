@@ -17,7 +17,7 @@ Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/inv
 
 - **Every invite and resend passes one check in `hooks.before`**: a verified address, a user who is not anonymous, the owner or admin role, and `member` as the only role to grant. `beforeAcceptInvitation` checks the role again, because a stored invitation can predate the rule.
 - **A partial unique index allows one pending invitation per organization and address.** Before an invite, a pending one that can no longer be accepted is canceled to make room. The loser of two concurrent invites gets the plugin's own "already invited" answer.
-- **A resend needs a pending invitation**, expired or not, and its email names the original inviter, as the invitation page does.
+- **A resend never creates an invitation, except to replace one that can no longer be accepted.** `beforeCreateInvitation` refuses it, at the point of creation, so an answer that comes in during the request cannot slip through. The hook does not get the request, so it reads it with `getCurrentAuthEndpointContext()` from `@better-auth/core`. The email names the original inviter, as the invitation page does.
 - **Canceling and rejecting claim the row first**, with an update that only matches `pending`.
 - **Invitations have their own email limits**, 5 per hour per recipient and 20 per hour per sender, counted as described in [ADR-0010](/adr/0010-auth-email-limit). The sender is a user, not an organization, because one user can own several.
 - **The pending list is a tRPC query**, `invitation.listPending`.
@@ -31,7 +31,7 @@ Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/inv
 
 Success of an invite means that the invitation exists, not that the email was sent: the plugin only logs a failed delivery. The UI must not claim otherwise, and resending is the way to recover.
 
-A resend checks for the pending invitation and then runs the plugin's endpoint, in separate statements. Canceling or declining between them can still lead to an email with a dead link, or to a new invitation.
+A resend that races a cancel or a decline can still email a link that no longer works.
 
 A new member can still have a pending invitation: one created while they accepted an earlier one, or their own if making the organization active failed, since the plugin then restores it without a transaction. It grants a member nothing, and removing them cancels their invitations, or one could let them back in.
 
