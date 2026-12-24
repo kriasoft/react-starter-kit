@@ -412,6 +412,42 @@ describe("inviting again", () => {
     );
   });
 
+  // Better Auth checks its limit late. An invitation given up before that would
+  // be gone from the list, with nothing in its place.
+  it("keeps an expired invitation that cannot be replaced yet", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const live = await db
+      .insert(invitation)
+      .values(
+        Array.from({ length: 100 }, (_, i) => ({
+          organizationId: orgId,
+          inviterId: owner.id,
+          email: `${i}@example.com`,
+          role: "member",
+          expiresAt: new Date(Date.now() + 3_600_000),
+        })),
+      )
+      .returning();
+    const [old] = await db
+      .insert(invitation)
+      .values({ ...live[0], id: undefined, email: invitee.email })
+      .returning();
+    await expire(old.id);
+    const resend = () => owner.invite(orgId, invitee.email, { resend: true });
+
+    expect((await resend()).body.code).toBe("INVITATION_LIMIT_REACHED");
+    expect(
+      await db.query.invitation.findFirst({
+        where: (i, { eq }) => eq(i.id, old.id),
+      }),
+    ).toMatchObject({ status: "pending" });
+
+    await owner.request("/auth/organization/cancel-invitation", {
+      invitationId: live[0].id,
+    });
+    expect((await resend()).status).toBe(200);
+  });
+
   // Better Auth keeps the inviter on a resend, and refuses to show an
   // invitation whose inviter has left.
   it("replaces an invitation whose inviter has left", async () => {

@@ -35,7 +35,7 @@ import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
   authorizeInvite,
-  cancelUnusableInvitations,
+  expireUnusableInvitations,
   INVITATION_EXPIRES_IN_DAYS,
   invitationHooks,
   INVITE_MEMBER_PATH,
@@ -425,16 +425,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
             await enforceEmailLimit(db, ctx, "invite-from", invite.senderId);
             await enforceEmailLimit(db, ctx, "invite-to", email);
           }
-          const isReplacing = await cancelUnusableInvitations(
-            db,
-            invite.organizationId,
-            email,
-          );
-          // A resend must not create an invitation, except to replace one, see
-          // `beforeCreateInvitation`.
-          if (isReplacing) {
-            return { context: { body: { ...ctx.body, resend: false } } };
-          }
+          await expireUnusableInvitations(db, invite.organizationId, email);
         } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
           // Must run before the endpoint: issuing an OTP rotates the code and
           // resets its attempt counter even if the email is never sent.
