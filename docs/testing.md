@@ -130,7 +130,7 @@ Use `createCallerFactory` to invoke procedures directly without HTTP. When the p
 
 ```ts
 // apps/api/routers/billing.test.ts
-import { user } from "@repo/db";
+import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { TRPCContext } from "../lib/context";
@@ -148,6 +148,18 @@ async function insertUser(email = "test@example.com") {
     .insert(user)
     .values({ name: "Test User", email, emailVerified: true })
     .returning();
+
+  return row.id;
+}
+
+async function insertOrganization(ownerId: string) {
+  const [row] = await db
+    .insert(organization)
+    .values({ name: "Acme", slug: "acme" })
+    .returning();
+  await db
+    .insert(member)
+    .values({ organizationId: row.id, userId: ownerId, role: "owner" });
 
   return row.id;
 }
@@ -188,9 +200,10 @@ function testCtx(userId: string) {
 describe("billing.subscription", () => {
   it("returns free plan defaults when no subscription exists", async () => {
     const userId = await insertUser();
+    const organizationId = await insertOrganization(userId);
 
     await expect(
-      createCaller(testCtx(userId)).subscription({ organizationId: null }),
+      createCaller(testCtx(userId)).subscription({ organizationId }),
     ).resolves.toMatchObject({ plan: "free", status: null });
   });
 });

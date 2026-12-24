@@ -21,6 +21,7 @@
 - Better Auth keys an account on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `account` in `schema/user.ts`.
 - Expiry leaves an invitation `pending`, so it holds the unique slot until `apps/api/lib/invitations.ts` cancels it before a re-invite.
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design).
+- `subscription.referenceId` is an `organization.id`, without an FK: the plugin also allows user IDs, which the API refuses.
 
 ## Seeds
 

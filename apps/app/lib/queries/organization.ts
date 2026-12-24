@@ -7,9 +7,9 @@
  */
 
 import {
-  type QueryClient,
   queryOptions,
   skipToken,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,7 +25,7 @@ import {
   type OrganizationSummary,
 } from "../organization-names";
 import {
-  getCachedSession,
+  isCurrentUser,
   revalidateSession,
   type SessionData,
   sessionQueryKey,
@@ -65,6 +65,19 @@ export function organizationsQueryOptions(userId?: string) {
   });
 }
 
+/**
+ * The rule for entering the app, and for leaving the onboarding page: the
+ * session's active organization is one the user belongs to. The session alone
+ * does not prove it, because it can outlive the membership.
+ */
+export function hasActiveOrganization(
+  session: SessionData | null | undefined,
+  organizations: readonly OrganizationSummary[] | undefined,
+): boolean {
+  const activeId = session?.session.activeOrganizationId;
+  return organizations?.some(({ id }) => id === activeId) ?? false;
+}
+
 export function useOrganizationsQuery(userId?: string) {
   return useQuery(organizationsQueryOptions(userId));
 }
@@ -91,35 +104,38 @@ async function listMembers(userId: string, organizationId: string) {
   return response.data;
 }
 
-/**
- * Members of the organization in scope. Requests nothing in the personal account,
- * which is a normal state, not an error.
- */
+/** Members of the organization in scope. */
 export function useMembersQuery({ userId, organizationId }: TenantScope) {
   return useQuery({
     queryKey: [...membersQueryKey, { userId, organizationId }] as const,
-    queryFn:
-      userId && organizationId
-        ? () => listMembers(userId, organizationId)
-        : skipToken,
+    queryFn: () => listMembers(userId, organizationId),
     staleTime: 0, // The user can lose access at any time
     retry: retryUnlessDenied,
   });
 }
 
-// A mutation outlives an account change, and must not empty the next user's
-// session cache then, which would unmount their page. Refetching is harmless.
-export function isCurrentUser(
-  queryClient: QueryClient,
+/**
+ * Shared by every mutation that changes the active organization. Keyed by user,
+ * because one left pending must not lock the page of the next user.
+ */
+export const activateOrganizationMutationKey = (userId: string | undefined) =>
+  ["organization", "activate", userId ?? null] as const;
+
+/**
+ * Whether the active organization is about to change. Lock what would compete
+ * with that, or the last answer wins. Read from the cache, because the mutation
+ * goes on after its page is left.
+ */
+export function useIsActivatingOrganization(
   userId: string | undefined,
-) {
+): boolean {
   return (
-    userId !== undefined && getCachedSession(queryClient)?.user.id === userId
+    useIsMutating({ mutationKey: activateOrganizationMutationKey(userId) }) > 0
   );
 }
 
 /**
- * Makes an organization active, or none (`null`) for the personal account.
+ * Makes an organization active.
  *
  * A failure is reported only after refetching the session, which it can have
  * changed: Better Auth clears the active organization when the user is no longer
@@ -133,8 +149,8 @@ export function useSwitchOrganization(userId: string | undefined) {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (target: OrganizationSummary | null) => {
-      const organizationId = target?.id ?? null;
+    mutationKey: activateOrganizationMutationKey(userId),
+    mutationFn: async ({ id: organizationId }: OrganizationSummary) => {
       try {
         const { error } = await auth.organization.setActive({
           organizationId,
@@ -169,7 +185,7 @@ export function useSwitchOrganization(userId: string | undefined) {
           state.fetchStatus !== "idle" ||
           !state.data ||
           state.data.user.id !== userId ||
-          (state.data.session.activeOrganizationId ?? null) !== organizationId
+          state.data.session.activeOrganizationId !== organizationId
         ) {
           throw error;
         }
@@ -190,6 +206,7 @@ export function useCreateOrganization(userId: string | undefined) {
   const router = useRouter();
 
   return useMutation({
+    mutationKey: activateOrganizationMutationKey(userId),
     mutationFn: (input: CreateOrganizationInput) =>
       createOrganization(userId, input),
     // Awaited, or the dialog would close while the page still shows the old
@@ -228,6 +245,18 @@ export interface CreateOrganizationInput {
 }
 
 /**
+ * From `useCreateOrganization()`, it means that the slug belongs to an
+ * organization the user is not in, so that no retry can succeed with it.
+ */
+export function isSlugTakenError(error: unknown): boolean {
+  return (
+    error instanceof Object &&
+    "code" in error &&
+    error.code === ORGANIZATION_ERROR_CODES.ORGANIZATION_ALREADY_EXISTS.code
+  );
+}
+
+/**
  * A creation that reports a failure can have worked: Better Auth activates the
  * organization in a separate write, and a response can get lost. So look for the
  * slug, and activate what is there instead of leaving a retry to duplicate it.
@@ -250,9 +279,13 @@ async function createOrganization(
     if (error) throw error;
     return data;
   } catch (error) {
-    const organizations = await listOrganizations(userId).catch(() => {
-      throw error;
-    });
+    const organizations = await listOrganizations(userId).catch(
+      (lookupError) => {
+        // A taken slug can be the user's own organization from an earlier attempt.
+        // Reported only once the lookup says that it is not.
+        throw isSlugTakenError(error) ? lookupError : error;
+      },
+    );
     const created = organizations.find((o) => o.slug === slug);
     if (!created) throw error;
 
@@ -267,8 +300,8 @@ async function createOrganization(
 
 /**
  * Better Auth requires a slug and does not derive one. Slugs are unique across
- * every organization, names are not, and the create dialog never asks for a slug
- * – so the readable part is a hint and the random suffix carries uniqueness.
+ * every organization, names are not, and the UI never asks for a slug – so the
+ * readable part is a hint and the random suffix carries uniqueness.
  * Without it the second customer to type "Acme" hits a collision they have no
  * field to resolve, and a name with no ASCII characters produces no slug at all.
  *

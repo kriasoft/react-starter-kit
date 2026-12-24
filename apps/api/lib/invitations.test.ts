@@ -238,13 +238,14 @@ describe("inviting", () => {
         async (emailVerified) => {
           const api = client();
           await api.request("/auth/sign-in/anonymous", {});
-          await db.update(user).set({ emailVerified });
-          const { body } = await api.request("/auth/organization/create", {
-            name: "Acme",
-            slug: "acme",
-          });
+          const [{ id }] = await db
+            .update(user)
+            .set({ emailVerified })
+            .returning();
+          const orgId = await createOrganization();
+          await join(orgId, id, "owner");
 
-          expect(await expectRefusal(api, body.id)).toMatchObject({
+          expect(await expectRefusal(api, orgId)).toMatchObject({
             status: 403,
             body: { code: "EMAIL_NOT_VERIFIED" },
           });
@@ -769,5 +770,73 @@ describe("limits", () => {
       expect((await owner.invite(orgId, email)).status).toBe(400);
     }
     expect(await counts()).toEqual({});
+  });
+});
+
+describe("received invitations", () => {
+  const listReceived = async (api: ReturnType<typeof client>) =>
+    (await api.request("/trpc/invitation.listReceived")).body.result?.data;
+
+  it("lists what the caller can accept, newest first", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const otherOrgId = await createOrganization("globex");
+    await join(otherOrgId, owner.id, "owner");
+    const first = await owner.invite(orgId, "Invitee@Example.com");
+    const second = await owner.invite(otherOrgId, invitee.email);
+    await owner.invite(orgId, "someone-else@example.com");
+
+    expect(await listReceived(invitee)).toEqual([
+      {
+        id: second.body.id,
+        organizationId: otherOrgId,
+        organizationName: "globex",
+      },
+      {
+        id: first.body.id,
+        organizationId: orgId,
+        organizationName: "acme",
+      },
+    ]);
+  });
+
+  it("leaves out what the caller cannot accept", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const { body } = await owner.invite(orgId, invitee.email);
+    const alter = (values: Partial<typeof invitation.$inferInsert>) =>
+      db.update(invitation).set(values).where(eq(invitation.id, body.id));
+    const usable = {
+      status: "pending",
+      role: "member",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    };
+
+    for (const unusable of [
+      { expiresAt: new Date(Date.now() - 1000) },
+      { status: "canceled" },
+      { status: "rejected" },
+      { role: "admin" },
+    ]) {
+      await alter({ ...usable, ...unusable });
+      expect(await listReceived(invitee)).toEqual([]);
+    }
+    await alter(usable);
+    expect(await listReceived(invitee)).toHaveLength(1);
+
+    await db.delete(member).where(eq(member.userId, owner.id));
+    expect(await listReceived(invitee)).toEqual([]); // The inviter has left
+  });
+
+  it("leaves out organizations the caller is in", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await owner.invite(orgId, invitee.email);
+    await join(orgId, invitee.id, "member");
+    expect(await listReceived(invitee)).toEqual([]);
+  });
+
+  it("does not show invitations to an address the caller has not proven", async () => {
+    const { owner, orgId } = await setup();
+    const impostor = await signUp("new@example.com", { verified: false });
+    await owner.invite(orgId, impostor.email);
+    expect(await listReceived(impostor)).toEqual([]);
   });
 });

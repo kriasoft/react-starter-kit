@@ -28,17 +28,17 @@ it("shows lost access to billing when the user returns to the tab", async () => 
 });
 
 it.each([
-  { path: "/settings", current: "Acme Inc", names: ["Manage Billing"] },
+  { path: "/settings", plan: "starter", names: ["Manage Billing"] },
   {
     path: "/settings",
-    current: "Personal",
+    plan: undefined,
     names: ["Upgrade to Starter", "Upgrade to Pro"],
   },
-  { path: "/members", current: "Personal", names: ["Switch organization"] },
+  { path: "/members", plan: "starter", names: ["Invite"] },
 ])(
-  "locks what acts for $current on $path while the user is leaving it",
-  async ({ path, current, names }) => {
-    if (current === "Personal") server.activeId = null;
+  "locks $names on $path while the user is leaving the organization",
+  async ({ path, plan, names }) => {
+    server.organizations = [northwind, { ...acme, plan }];
     const { user } = await renderApp(path);
     const buttons = await Promise.all(
       names.map((name) => screen.findByRole("button", { name })),
@@ -46,28 +46,12 @@ it.each([
     const gate = Promise.withResolvers<Response>();
     server.override = (requested) =>
       requested === "/organization/set-active" ? gate.promise : undefined;
-    await pick(user, current, "Northwind Labs");
+    await pick(user, "Acme Inc", "Northwind Labs");
     for (const button of buttons) expect(button).toBeDisabled();
 
     gate.resolve(failure(500));
     await screen.findByText(/^Couldn’t switch/);
     for (const button of buttons) expect(button).toBeEnabled();
-  },
-);
-
-it.each([
-  { organizations: [], hint: "Create an organization" },
-  { organizations: [acme], hint: "Switch to an organization" },
-])(
-  "points from the dashboard to Members: $hint",
-  async ({ organizations, hint }) => {
-    server.activeId = null;
-    server.organizations = organizations;
-    await renderApp("/");
-    expect((await screen.findByText(hint)).closest("a")).toHaveAttribute(
-      "href",
-      "/members",
-    );
   },
 );
 
@@ -100,10 +84,6 @@ it("says whose subscription the billing card shows", async () => {
   expect(
     screen.queryByRole("button", { name: "Manage Billing" }),
   ).not.toBeInTheDocument();
-
-  await pick(user, "Northwind Labs", "Personal");
-  await screen.findByText("Manage your personal subscription.");
-  expect(screen.getByText("Free plan")).toBeVisible();
 });
 
 it("drops a failed portal redirect when another tab switches the organization", async () => {
@@ -149,7 +129,9 @@ it("does not show the next user the roster the previous one loaded", async () =>
   const release = hold("/organization/list-members");
   returnToTab();
   await screen.findByText("sam@example.com");
-  expect(screen.getByText("Loading members...")).toBeVisible();
+  expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
+  // Once the next user's organizations have loaded
+  expect(await screen.findByText("Loading members...")).toBeVisible();
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
 
   release();
@@ -161,10 +143,9 @@ it("does not show the next user the roster the previous one loaded", async () =>
 it.each([503, 401])(
   "never caches the next user's organizations when the session fails with %i",
   async (status) => {
-    server.activeId = null;
     server.organizations = [acme];
     const { user, queryClient } = await renderApp();
-    await findTrigger("Personal");
+    await findTrigger("Acme Inc");
 
     server.user = sam;
     server.organizations = [northwind];
@@ -188,7 +169,7 @@ it.each([503, 401])(
     if (status === 401) await user.click(screen.getByText("Try Again"));
     else returnToTab();
     await screen.findByText("alex@example.com");
-    await user.click(await findTrigger("Personal"));
+    await user.click(await findTrigger("Acme Inc"));
     expect(
       screen.getByRole("menuitemradio", { name: "Acme Inc" }),
     ).toBeVisible();
@@ -199,7 +180,7 @@ it.each([503, 401])(
 );
 
 it("does not show or act on the billing of the next user", async () => {
-  server.activeId = null;
+  server.organizations = [{ ...acme, plan: undefined }];
   const { user } = await renderApp("/settings");
   const upgrade = await screen.findByRole("button", { name: "Upgrade to Pro" });
   server.user = sam;

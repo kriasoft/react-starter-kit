@@ -10,7 +10,7 @@ This directory owns reusable server-state queries. Components and route loaders 
 | `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to the active organization, plus the Stripe checkout and portal redirects |
 | `config.ts` | `['config', 'socialProviders']` | Server-derived deployment capabilities |
 | `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]` | The user's organizations and the active one's members and label, plus switching and creation |
-| `invitation.ts` | `['invitation', 'pending', { userId, organizationId }]`, `['invitation', 'detail', { userId, invitationId }]` | Pending invitations and the one a link points to, plus inviting, canceling, accepting and declining |
+| `invitation.ts` | `['invitation', 'pending', { userId, organizationId }]`, `['invitation', 'received', userId]`, `['invitation', 'detail', { userId, invitationId }]` | Pending invitations, the ones the user received and the one a link points to, plus inviting, canceling, accepting and declining |
 
 Tests live beside the query modules.
 
@@ -42,7 +42,7 @@ Use the same options factory in route `beforeLoad`, component hooks, prefetches,
 - Normalize optional key parts when `undefined` and `null` mean the same thing.
 - Let query functions throw meaningful errors; components and route boundaries decide how to present them.
 - Override global freshness, retry, or refetch behavior only when the domain has a concrete reason. Social providers never go stale, because they are fixed for a deployment. Tenant reads use `staleTime: 0`, because the user can lose access at any time.
-- Set `retry: retryUnlessDenied` on reads that need a session or a membership, so a 401, 403 or 409 shows at once. It is not a `QueryClient` default, because that would also turn on retries for `fetchQuery` and `prefetchQuery`.
+- Set `retry: retryUnlessDenied` on reads that need a session or a membership, so a 401, 403 or 409 shows at once. It is not a `QueryClient` default, because that would also turn on retries for `queryClient.query()`.
 - Better Auth resolves with `{ error }` instead of throwing. Rethrow it, or a failed request looks like a successful one.
 - Do not put sessions or other server state in local storage.
 

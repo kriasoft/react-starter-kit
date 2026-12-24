@@ -130,18 +130,17 @@ describe("cascading deletes", () => {
     expect(await db.select().from(invitation)).toEqual([]);
   });
 
-  // `subscription.referenceId` is polymorphic – it points at a user or an
-  // organization – so it cannot carry a foreign key and nothing cascades to it.
-  // Deleting either side leaves the billing row behind, which account deletion
-  // has to handle itself.
+  // `subscription.referenceId` has no foreign key, because the Stripe plugin also
+  // allows user IDs in it, so nothing cascades to it. Deleting an organization
+  // leaves the billing row behind, which the code that deletes it has to handle.
   it("leaves subscriptions behind when their reference is deleted", async () => {
-    const owner = await insertUser();
+    const org = await insertOrganization();
 
     await db
       .insert(subscription)
-      .values({ referenceId: owner.id, plan: "pro", status: "active" });
+      .values({ referenceId: org.id, plan: "pro", status: "active" });
 
-    await db.delete(user).where(eq(user.id, owner.id));
+    await db.delete(organization).where(eq(organization.id, org.id));
 
     expect(await db.select().from(subscription)).toHaveLength(1);
   });

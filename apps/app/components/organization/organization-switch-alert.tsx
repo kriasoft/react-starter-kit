@@ -28,7 +28,6 @@ export function OrganizationSwitchAlert() {
     // The failed switch may have changed the session, so say nothing about it
     // until a refetch succeeds.
     if (isSessionUnconfirmed) return "";
-    if (activeId === null) return " You’re in your personal account.";
     const active = organizations.find(({ id }) => id === activeId);
     return active ? ` You’re in ${labelOf(active)}.` : "";
   }

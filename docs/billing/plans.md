@@ -30,7 +30,6 @@ stripe({
     appInfo: { name: "React Starter Kit" },
   }),
   stripeWebhookSecret: webhookSecret,
-  createCustomerOnSignUp: true,
   subscription: {
     enabled: true,
     plans: [
@@ -82,7 +81,7 @@ The `billing.subscription` tRPC procedure returns the current plan and its limit
 const sub = await ctx.db.query.subscription.findFirst({
   where: (s, { eq, and, inArray }) =>
     and(
-      eq(s.referenceId, referenceId),
+      eq(s.referenceId, organizationId),
       inArray(s.status, ["active", "trialing"]),
     ),
 });

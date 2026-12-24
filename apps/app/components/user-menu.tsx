@@ -45,7 +45,7 @@ export function UserMenu() {
   const name = user.name?.trim();
 
   return (
-    <div className="p-4 border-t">
+    <div>
       <div className="flex items-center gap-3 px-3 py-2">
         <Avatar aria-hidden className="h-8 w-8">
           <AvatarFallback>
@@ -57,12 +57,17 @@ export function UserMenu() {
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{name || "User"}</p>
-          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+          <p className="text-sm font-medium truncate">{name || user.email}</p>
+          {name && (
+            <p className="text-xs text-muted-foreground truncate">
+              {user.email}
+            </p>
+          )}
         </div>
         <Button
           variant="ghost"
           size="icon"
+          className="max-sm:size-11"
           onClick={() => signOut.mutate()}
           disabled={signOut.isPending}
           title="Sign out"

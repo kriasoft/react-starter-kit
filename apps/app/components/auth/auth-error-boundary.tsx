@@ -3,11 +3,12 @@ import {
   useQueryClient,
   useQueryErrorResetBoundary,
 } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import { getErrorMessage, isUnauthenticatedError } from "#lib/errors";
-import { sessionQueryKey } from "#lib/queries/session";
+import { revalidateSession, sessionQueryKey } from "#lib/queries/session";
 
 interface ResetProps {
   resetErrorBoundary: () => void;
@@ -85,6 +86,20 @@ function AuthAwareErrorFallback({
     <GenericErrorFallback
       error={error}
       resetErrorBoundary={resetErrorBoundary}
+    />
+  );
+}
+
+// `errorComponent` of protected routes: a guard's request failed, so nothing is
+// known about the user. Asks again instead of guessing.
+export function RouteError({ error }: { error: unknown }) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return (
+    <AuthAwareErrorFallback
+      error={error}
+      resetErrorBoundary={() => void revalidateSession(queryClient, router)}
     />
   );
 }

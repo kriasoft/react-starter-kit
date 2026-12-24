@@ -71,44 +71,38 @@ A request without the header is not compared, so this is no authorization check.
 
 ## Protected Route Guard
 
-The `(app)/route.tsx` layout route protects all app pages with a cache-first auth check:
+The `(app)/route.tsx` layout route requires a session and an [active organization](/auth/organizations#onboarding):
 
 ```ts
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
-  beforeLoad: async ({ context, location }) => {
-    // Check cache first – instant navigation if session is cached
-    let session = getCachedSession(context.queryClient);
-
-    // Fetch only if cache is empty (first load or after cache clear)
-    if (session === undefined) {
-      session = await context.queryClient.fetchQuery(sessionQueryOptions());
-    }
-
-    if (!isValidSession(session)) {
+  beforeLoad: async (args) => {
+    if (!(await canEnterApp(args))) {
       throw redirect({
-        to: "/login",
-        search: { returnTo: location.href },
+        to: "/onboarding",
+        search: { returnTo: args.location.href },
       });
     }
   },
   component: AppLayout,
+  errorComponent: RouteError,
 });
 ```
 
-This pattern means:
+Both checks live in `apps/app/lib/guards.ts`:
 
-- **Cached session** → navigation is instant (no network request)
-- **No cache** → fetches session, redirects to `/login` if unauthenticated
-- **`returnTo`** → preserves the original URL so users land back after login
+- `requireSession()` redirects to `/login` with `returnTo`, so users land back after login. It is all the `(setup)` group asks for.
+- `canEnterApp()` calls it, then compares the session with the organization list. Both are read from the cache, so navigation is instant. Before it denies entry it fetches both again, because another tab can have created or joined an organization.
+
+A failed request is not an answer: `RouteError` offers a retry instead of sending the user to onboarding.
 
 `beforeLoad` returns nothing: pages read the session through `useSessionQuery()`, and a copy placed in route context would go stale the moment the session is revalidated.
 
-`isValidSession()` is the single definition of "authenticated". `beforeLoad`, `SessionGate` below, and the login and signup guards all call it, so the partial-data rule can't drift between them.
+`isValidSession()` is the single definition of "authenticated". `requireSession()`, `SessionGate` below, and the login and signup guards all call it, so the partial-data rule can't drift between them.
 
-### Mounted-Session Gate
+### Mounted-Page Gates
 
-`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` empties the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate` closes that gap:
+`beforeLoad` runs when the router loads or invalidates a route, not when a mounted query changes on its own. That leaves a gap: `revalidateSession()` empties the cached session while the app stays mounted, and a background refetch can discover an expired one with no navigation in flight. Both leave mounted pages reading a missing session as a signed-out one. `SessionGate`, used by the `(app)` and `(setup)` layouts, closes that gap:
 
 ```tsx
 function AppLayout() {
@@ -116,7 +110,9 @@ function AppLayout() {
     <AuthErrorBoundary>
       <Layout>
         <SessionGate>
-          <Outlet />
+          <OrganizationGate>
+            <Outlet />
+          </OrganizationGate>
         </SessionGate>
       </Layout>
     </AuthErrorBoundary>
@@ -141,9 +137,11 @@ function SessionGate({ children }: { children: ReactNode }) {
 }
 ```
 
-`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, which offers sign-in recovery on a 401. A failed background refetch is the exception: it leaves the valid cached session in place, so only a 401 replaces the page. A session that has ended is not an error – the API answers `null`, and the gate sends the user to the login page.
+`beforeLoad` owns redirects; `SessionGate` owns the mounted subtree and hands an invalid session back to the router rather than redirecting itself, so `returnTo` is built in one place. Errors go to `AuthErrorBoundary`, or in `(setup)` to `RouteError`, and both offer sign-in recovery on a 401. A failed background refetch is the exception: it leaves the valid cached session in place, so only a 401 replaces the page. A session that has ended is not an error – the API answers `null`, and the gate sends the user to the login page.
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
+
+`OrganizationGate` applies the organization rule to mounted pages, for example when a refetch finds that the user was removed: it holds them back and reruns the guard. Pages below it call `useTenantScope()` from `#components/organization` for `{ userId, organizationId }`, both non-null.
 
 ## Login Page
 
@@ -152,14 +150,12 @@ The login route (`(auth)/login.tsx`) handles the inverse – redirecting authent
 ```ts
 // apps/app/routes/(auth)/login.tsx
 export const Route = createFileRoute("/(auth)/login")({
-  validateSearch: searchSchema,
+  validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     try {
-      const session = await context.queryClient.fetchQuery(
-        sessionQueryOptions(),
-      );
+      const session = await context.queryClient.query(sessionQueryOptions());
       if (isValidSession(session)) {
-        throw redirect({ to: search.returnTo ?? "/" });
+        throw redirect({ href: search.returnTo ?? "/" });
       }
     } catch (error) {
       if (isRedirect(error)) throw error;
@@ -169,12 +165,14 @@ export const Route = createFileRoute("/(auth)/login")({
 });
 ```
 
-After successful authentication, the login page revalidates the session and navigates:
+After successful authentication, the login page revalidates the session. `beforeLoad` then redirects to the destination, unless its request failed, in which case the page navigates itself and the next guard offers a retry:
 
 ```ts
 async function handleSuccess() {
   await revalidateSession(queryClient, router);
-  await router.navigate({ to: search.returnTo ?? "/" });
+  if (router.state.location.pathname === "/login") {
+    await router.navigate({ href: search.returnTo ?? "/" });
+  }
 }
 ```
 
@@ -190,25 +188,27 @@ export function useSignOut() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_: { returnTo: string } | void) => {
       const { error } = await auth.signOut();
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, options) => {
       queryClient.setQueryData(sessionQueryKey, null);
-      window.location.href = "/login";
+      window.location.href = options
+        ? `/login?returnTo=${encodeURIComponent(options.returnTo)}`
+        : "/login";
     },
   });
 }
 ```
 
-Everything local happens in `onSuccess`, never unconditionally. Better Auth resolves with `{ error }` rather than throwing, so a discarded error would clear the session locally while the server still honours it – and the login guard would find that session and send the user straight back into the app. `UserMenu` renders `signOut.error` for the same reason.
+Pass `returnTo` for a user who has to change accounts to use the page. Everything local happens in `onSuccess`, never unconditionally. Better Auth resolves with `{ error }` rather than throwing, so a discarded error would clear the session locally while the server still honours it – and the login guard would find that session and send the user straight back into the app. `UserMenu` renders `signOut.error` for the same reason.
 
 The hard redirect drops all in-memory state – Jotai atoms, component state, TanStack Query cache – so nothing carries over to the next user. `setQueryData(null)` beats `invalidateQueries` because a session is binary state: there is nothing worth refetching.
 
 ## Auth Error Boundary
 
-The `AuthErrorBoundary` wraps protected route layouts and catches authentication errors that occur during rendering (e.g., a tRPC call returns 401):
+The `AuthErrorBoundary` wraps the `(app)` layout and catches authentication errors that occur during rendering (e.g., a tRPC call returns 401):
 
 ```ts
 // apps/app/components/auth/auth-error-boundary.tsx

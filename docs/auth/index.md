@@ -65,7 +65,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     plugins: [
       anonymous(),
       organization({
-        allowUserToCreateOrganization: true,
+        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Invitation options: see Organizations & Roles

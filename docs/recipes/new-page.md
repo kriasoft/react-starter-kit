@@ -4,7 +4,7 @@ This recipe walks through adding a new route to the app. All routes live in `app
 
 ## 1. Create the route file
 
-Add a file under the `(app)` layout group so it inherits the auth guard and shell layout:
+Add a file under the `(app)` layout group so it inherits the shell layout and the guard, which requires a session and an active organization:
 
 ```
 apps/app/routes/(app)/projects.tsx
@@ -39,6 +39,7 @@ const APP_PATHS = [
   "invite",
   "login",
   "members",
+  "onboarding",
   "projects", // [!code ++]
   "settings",
   "signup",
@@ -66,20 +67,13 @@ import { Link } from "@tanstack/react-router";
 Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](/recipes/new-procedure), which builds both the procedure and the module:
 
 ```tsx
+import { useTenantScope } from "#components/organization";
 import { useProjectList } from "#lib/queries/project";
-import { useSessionQuery } from "#lib/queries/session";
 
 function Projects() {
-  const { data: session } = useSessionQuery();
-  const organizationId = session?.session.activeOrganizationId;
-  const { data, isPending, error } = useProjectList({
-    userId: session?.user.id,
-    organizationId,
-  });
+  const scope = useTenantScope(); // { userId, organizationId }
+  const { data, isPending, error } = useProjectList(scope);
 
-  if (!organizationId) {
-    return <p className="p-6">Select an organization in the header.</p>;
-  }
   if (error) return <p className="p-6">Could not load projects.</p>;
   if (isPending) return <p className="p-6">Loading...</p>;
 
@@ -123,15 +117,15 @@ function Projects() {
 }
 ```
 
-## 6. Add a public page (optional)
+## 6. Pages outside `(app)` (optional)
 
-To create a page that doesn't require authentication, place it under the `(auth)` layout group:
+A public page goes in the `(auth)` layout group, and a page for signed-in users who may not have an organization yet in `(setup)`:
 
 ```
 apps/app/routes/(auth)/reset-password.tsx
 ```
 
-Pages outside `(app)/` skip the auth guard and don't render the app shell layout. They still need their path in `APP_PATHS`.
+Neither renders the app shell layout. Both still need their path in `APP_PATHS`.
 
 For a marketing page, add an Astro page to `apps/site/pages/` instead.
 

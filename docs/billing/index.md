@@ -15,7 +15,7 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 | Three-tier plans (Free / Starter / Pro) | Config in `apps/api/lib/plans.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card) | `auth.subscription.billingPortal()` |
-| Org-level and personal billing | Explicit, authorized `referenceId` |
+| Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro | `freeTrial: { days: 14 }` in plan config |
 | Annual discount pricing | `annualDiscountPriceId` on Pro plan |
@@ -47,16 +47,17 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 ## Billing Reference
 
-The settings page reads `session.activeOrganizationId`. With an active organization it passes that ID and `customerType: "organization"` to Stripe mutations; otherwise the plugin defaults to the current user. The tRPC read takes the same ID as `organizationId`, with `null` for personal billing. One active subscription is allowed per reference ID.
+Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The settings page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
 
-| Context                | `referenceId`          | Who can manage |
-| ---------------------- | ---------------------- | -------------- |
-| Organization active    | `activeOrganizationId` | Owner or admin |
-| No active organization | `user.id`              | The user       |
+::: warning
 
-Authorization is enforced twice, by two different owners:
+The app cannot show or manage subscriptions whose `referenceId` is a user ID. Stripe can still charge for them.
 
-- **Stripe mutations** – the plugin's `authorizeReference` callback verifies every explicit organization reference against current owner/admin membership.
+:::
+
+Authorization is enforced in two places:
+
+- **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It verifies membership itself before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
 That same membership lookup returns the caller's role, which the response carries as `canManage`. Every member sees the plan, and the card names the organization it belongs to; only an owner or admin sees the upgrade and portal buttons, because those are exactly the callers `authorizeReference` would accept.
@@ -91,7 +92,7 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 
 | Layer | Files |
 | --- | --- |
-| Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on user + organization tables |
+| Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on the organization table (the plugin also declares it on `user`) |
 | Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |

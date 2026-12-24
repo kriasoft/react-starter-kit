@@ -74,23 +74,26 @@ it("creates an organization from the menu and focuses the switcher", async () =>
   ).toBeVisible();
 });
 
-it("returns focus to the Members button on cancel, and to the switcher on success", async () => {
-  server.activeId = null;
-  server.organizations = [];
+it("returns focus to the switcher on cancel and on success", async () => {
   const { user } = await renderApp();
-  await screen.findByRole("heading", { name: "No organization yet" });
-  const opener = screen.getByRole("button", { name: "Create organization" });
-  expect(opener).toHaveAttribute("aria-haspopup", "dialog");
+  const trigger = await findTrigger("Acme Inc");
+  const open = async () => {
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole("menuitem", { name: "Create organization" }),
+    );
+  };
 
-  await user.click(opener);
+  await open();
   await user.click(await screen.findByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(opener).toHaveFocus());
+  await waitFor(() => expect(trigger).toHaveFocus());
 
-  await user.click(opener);
+  await open();
+  await screen.findByRole("dialog");
   await user.keyboard("{Escape}");
-  await waitFor(() => expect(opener).toHaveFocus());
+  await waitFor(() => expect(trigger).toHaveFocus());
 
-  await user.click(opener);
+  await open();
   await user.type(await screen.findByRole("textbox"), "Harbor Studio{Enter}");
   expect(await findTrigger("Harbor Studio")).toHaveFocus();
 });
@@ -257,6 +260,27 @@ it("retries activating an organization that was created", async () => {
   await user.click(
     screen.getByRole("menuitemradio", { name: "Harbor Studio" }),
   );
+  await findTrigger("Harbor Studio");
+  expect(countNamed("Harbor Studio")).toBe(1);
+});
+
+it("is not stuck with an organization that got no owner", async () => {
+  const { user } = await renderApp();
+  server.createFailsAt = "membership";
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByText("Server error");
+
+  // The slug is taken. While the lookup fails, that can be by the user
+  server.createFailsAt = undefined;
+  server.override = (path) =>
+    path === "/organization/list" ? failure(503, undefined, "Down") : undefined;
+  await user.keyboard("{Enter}");
+  await screen.findByText("Down");
+  server.override = undefined;
+  await user.keyboard("{Enter}");
+  await screen.findByText("Already exists");
+
+  await user.keyboard("{Enter}");
   await findTrigger("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
 });

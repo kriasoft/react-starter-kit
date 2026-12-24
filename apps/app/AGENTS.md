@@ -3,26 +3,27 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## Routing
 
 - File-based routing in `routes/`. `lib/routeTree.gen.ts` is auto-generated – never edit it.
-- Route groups: `(app)/` = protected, `(auth)/` = public. Parentheses don't affect URLs.
+- Route groups: `(app)/` = pages of an organization, guarded for session and organization, so put new pages there; `(setup)/` = session only (onboarding, invitations); `(auth)/` = public. Parentheses don't affect URLs.
 - A new top-level path also goes in `APP_PATHS` in `apps/site/worker.ts`, or it 404s on direct load in production. `lib/edge-routing.test.ts` checks this.
 - `route.tsx` in a group = layout with shared `beforeLoad`; individual files for pages.
 
 ## Authentication
 
 - Session state via `useSessionQuery()` from `lib/queries/session.ts`. NEVER use `auth.useSession()` – one TanStack Query cache keeps components and route guards consistent.
-- Auth guard in `beforeLoad`, not in components. Uses cache-first (`getCachedSession()`), then `fetchQuery()`.
-- `SessionGate` in `(app)/route.tsx` holds the outlet until the session query resolves, because `revalidateSession()` empties the cache while the app stays mounted. Pages below it read the session directly and never handle its pending or error state.
+- Guards go in `beforeLoad`, not in components, and live in `lib/guards.ts`. They are cache-first, and only fresh data denies entry for a missing organization. A failed request shows `RouteError`, never onboarding.
+- `SessionGate` in the `(app)` and `(setup)` layouts holds the outlet until the session query resolves, because `revalidateSession()` empties the cache while the app stays mounted. Pages below it read the session directly and never handle its pending or error state.
 - Validity is `isValidSession()` in `lib/queries/session.ts` – both `user` and `session` must be present. `beforeLoad`, `SessionGate`, and the login/signup guards all go through it.
 - A background refetch, which starts each time the tab becomes visible again, must not take the page down: `SessionGate` throws only without a valid cached session or on a 401.
-- After login: call `revalidateSession(queryClient, router)` – empties the cache + invalidates router so `beforeLoad` fetches fresh data, then navigate.
-- Safe redirects: use `getSafeRedirectUrl()` for `returnTo` search params (prevents open redirects).
+- After login: call `revalidateSession(queryClient, router)` – empties the cache + invalidates router so `beforeLoad` fetches fresh data and redirects. Navigate yourself only if the login page is still open after that, which means its session request failed.
+- Validate a `returnTo` search param with `returnToSearchSchema` from `lib/auth-config.ts`, which prevents open redirects. Anything else a redirect takes from outside goes through `getSafeRedirectUrl()`.
 - `useSignOut()` ends the server session, then writes `null` to the cache and redirects to `/login`, with a `returnTo` if given one. Both happen in `onSuccess` – a failed sign-out must not look like a successful one.
 
 ## Organizations
 
-- "Personal" means the session has no active organization. Show it only when a loaded session says so, never as a fallback for a missing session or an unknown organization.
+- Entering `(app)` and leaving `/onboarding` follow one rule, `hasActiveOrganization()`: the session's active organization is in the user's list. Do not add an "onboarding completed" flag.
+- Pages in `(app)` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`.
 - Name an organization through `lib/organization-names.ts`, or `useActiveOrganizationLabel()` from `lib/queries/organization.ts` for the active one, which tells apart equal names. Never render `organization.name` alone.
-- The switch, its failure notice and the create dialog live in `components/organization/`, mounted by the layout, because pages unmount when `revalidateSession()` empties the session cache. Pages open them with `useOrganizationSwitcher()` and pass the button that focus should return to. Disable actions that belong to the active organization while its `isSwitching` is true.
+- The switch, its failure notice and the create dialog live in `components/organization/`, mounted by the layout, because pages unmount when `revalidateSession()` empties the session cache. Disable actions that belong to the active organization while `isSwitching` from `useOrganizationSwitcher()` is true.
 
 ## tRPC Client
 
@@ -51,6 +52,6 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 ## Error Handling
 
-- `AppErrorBoundary` (root) shows generic error UI. `AuthErrorBoundary` (protected routes) catches 401/UNAUTHORIZED and shows sign-in recovery UI; 403 falls through to generic handler.
+- `AppErrorBoundary` (root) shows generic error UI. `AuthErrorBoundary` (in the `(app)` layout) and `RouteError` (`errorComponent` of `(app)` and `(setup)`) show sign-in recovery UI on 401/UNAUTHORIZED; 403 falls through to the generic one. Only `RouteError` runs the guards again, so do not put a boundary inside `(setup)`, whose pages have guards of their own.
 - `Devtools` mounts as a sibling of `AppErrorBoundary`, not inside it, and carries its own silent boundary – neither can unmount the other.
 - Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()`, and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.

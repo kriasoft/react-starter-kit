@@ -69,19 +69,14 @@ A query module owns the cache key and the freshness rules for one slice of serve
 // apps/app/lib/queries/billing.ts
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-export function billingQueryOptions(scope: TenantScope) {
-  const { userId } = scope;
-  const organizationId = scope.organizationId ?? null;
-
+export function billingQueryOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
     queryKey: [...billingQueryKey, { userId, organizationId }] as const,
-    queryFn: userId
-      ? () =>
-          trpcClient.billing.subscription.query(
-            { organizationId },
-            { context: { userId } },
-          )
-      : skipToken,
+    queryFn: () =>
+      trpcClient.billing.subscription.query(
+        { organizationId },
+        { context: { userId } },
+      ),
     // The user can lose access at any time, so ask again on every mount and each
     // time the tab becomes visible.
     staleTime: 0,
@@ -94,7 +89,7 @@ export function useBillingQuery(scope: TenantScope) {
 }
 ```
 
-`billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. The API does not take it from the session, which another tab can switch before the request arrives. `userId` is in the key because the cache can outlive the session, and the next user needs an entry of their own. It is also sent, as `context`, so that the API can [refuse a request made for another user](/auth/sessions#several-accounts-in-one-browser). The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
+A `TenantScope` is a user and an organization, both required; pages in `(app)` get it from `useTenantScope()`. `billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. The API does not take it from the session, which another tab can switch before the request arrives. `userId` is in the key because the cache can outlive the session, and the next user needs an entry of their own. It is also sent, as `context`, so that the API can [refuse a request made for another user](/auth/sessions#several-accounts-in-one-browser). The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
 
 Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Better Auth client, because the organization plugin already enforces membership and roles server-side.
 
@@ -110,7 +105,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     return (
       <BillingNotice>
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another account in the header."
+          ? "You don’t have access to this organization. Switch to another one in the header."
           : "Could not load billing."}
       </BillingNotice>
     );

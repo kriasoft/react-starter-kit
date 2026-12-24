@@ -5,7 +5,6 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
   alex,
-  expectAnnouncement,
   failure,
   fetchMock,
   findTrigger,
@@ -16,6 +15,7 @@ import {
   returnToTab,
   sam,
   server,
+  settle,
 } from "./test-app";
 
 const requestsTo = (path: string) =>
@@ -373,22 +373,16 @@ describe("the invitation page", () => {
     const release = hold("/get-session");
     await user.click(accept);
     await waitFor(() => expect(server.activeId).toBe(harbor.id));
-    // Two switches at once would leave the winner to chance.
-    expect(
-      screen.getByRole("button", { name: /^Switch organization/ }),
-    ).toHaveAttribute("aria-disabled", "true");
     returnToTab();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     release();
     await findTrigger("Harbor Co");
-    await expectAnnouncement("Joined Harbor Co");
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     expect(requestsTo("/get-invitation")).toHaveLength(1);
   });
 
   it("names the new organization even if the list cannot be refreshed", async () => {
     const { user } = await renderApp(link);
-    await findTrigger("Acme Inc");
     const accept = await findAccept();
     server.override = (path) =>
       path === "/organization/list" ? failure(403) : undefined;
@@ -412,10 +406,15 @@ describe("the invitation page", () => {
     const accept = await findAccept();
     const release = hold("/organization/accept-invitation");
     await user.click(accept);
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    // The page has no links of its own
+    await act(() => router.navigate({ to: "/settings" }));
+    // Two switches at once would leave the winner to chance.
+    expect(await findTrigger("Acme Inc")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     release();
     await findTrigger("Harbor Co");
-    await expectAnnouncement("Joined Harbor Co");
     expect(router.state.location.pathname).toBe("/settings");
 
     // Nor offers the used invitation again, even before the server answers
@@ -423,6 +422,31 @@ describe("the invitation page", () => {
     act(() => router.history.back());
     await screen.findByText("Loading invitation...");
     expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull();
+  });
+
+  it("does not cancel the first requests of someone who signed in while joining", async () => {
+    const { user, router } = await renderApp(link);
+    const accept = await findAccept();
+    const accepted = Promise.withResolvers<Response>();
+    const list = Promise.withResolvers<undefined>();
+    server.override = (path) =>
+      path === "/organization/accept-invitation"
+        ? accepted.promise
+        : path === "/organization/list"
+          ? list.promise
+          : undefined;
+    await user.click(accept);
+    server.user = sam;
+    returnToTab();
+    await screen.findByText(sam.email);
+    act(() => void router.navigate({ to: "/settings" }));
+    await settle();
+
+    accepted.resolve(Response.json({ invitation: { id: "inv_harbor" } }));
+    await settle();
+    list.resolve(undefined);
+    await findTrigger("Acme Inc");
+    expect(router.state.location.pathname).toBe("/settings");
   });
 
   it("does not redirect someone who signed in while joining", async () => {
@@ -478,7 +502,7 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await act(() => router.navigate({ to: "/settings" }));
     release();
     await waitFor(() => expect(server.invitedEmail).toBeNull());
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -493,7 +517,7 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await act(() => router.navigate({ to: "/settings" }));
     act(() => router.history.back());
     // Neither answer can be given again meanwhile
     await user.click(await findAccept());
@@ -656,10 +680,8 @@ describe("the invitation page", () => {
   it("does not offer a declined invitation again on the way back", async () => {
     const { user, router } = await renderApp(link);
     await user.click(await screen.findByRole("button", { name: "Decline" }));
-    await user.click(
-      await screen.findByRole("link", { name: "Go to dashboard" }),
-    );
-    await screen.findByRole("heading", { name: /^Welcome back/ });
+    await user.click(await screen.findByRole("link", { name: "Continue" }));
+    await screen.findByRole("heading", { name: /^Welcome/ });
     const release = hold("/organization/get-invitation");
     act(() => router.history.back());
     await screen.findByText("Loading invitation...");

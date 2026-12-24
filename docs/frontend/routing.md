@@ -12,10 +12,13 @@ apps/app/routes/
 ├── (auth)/
 │   ├── login.tsx           → /login
 │   └── signup.tsx          → /signup
+├── (setup)/
+│   ├── route.tsx           → Layout for all (setup) routes
+│   ├── invite.$invitationId.tsx → /invite/:invitationId
+│   └── onboarding.tsx      → /onboarding
 └── (app)/
     ├── route.tsx           → Layout for all (app) routes
     ├── index.tsx           → / (dashboard)
-    ├── invite.$invitationId.tsx → /invite/:invitationId
     ├── members.tsx         → /members
     └── settings.tsx        → /settings
 ```
@@ -26,12 +29,13 @@ The generated route tree lives at `apps/app/lib/routeTree.gen.ts`. Don't edit it
 
 ## Route Groups
 
-The two route groups serve different auth requirements:
+The route groups differ in what they require:
 
-| Group    | Purpose             | Auth behavior                             |
-| -------- | ------------------- | ----------------------------------------- |
-| `(app)`  | Protected app pages | Redirects to `/login` if unauthenticated  |
-| `(auth)` | Login/signup pages  | Redirects to `/` if already authenticated |
+| Group | Purpose | Auth behavior |
+| --- | --- | --- |
+| `(app)` | Pages of an organization | Redirects to `/login` without a session, and to `/onboarding` without an [active organization](/auth/organizations#onboarding) |
+| `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
+| `(auth)` | Login/signup pages | Redirects to `returnTo`, or `/`, if already authenticated |
 
 ## Root Route
 
@@ -77,33 +81,25 @@ Position, theme, panel side, and the hotkey are settings the shell persists per 
 
 ### Protecting app routes
 
-The `(app)/route.tsx` layout guard uses a cache-first strategy for instant navigation:
+The `(app)/route.tsx` layout guards every page under it, so a new page is protected by default:
 
 ```tsx
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
-  beforeLoad: async ({ context, location }) => {
-    // Check cache first – instant when data exists
-    let session = getCachedSession(context.queryClient);
-
-    // Fetch only if cache is empty (first visit or after sign-out)
-    if (session === undefined) {
-      session = await context.queryClient.fetchQuery(sessionQueryOptions());
-    }
-
-    // Both user and session must exist for valid auth state
-    if (!isValidSession(session)) {
+  beforeLoad: async (args) => {
+    if (!(await canEnterApp(args))) {
       throw redirect({
-        to: "/login",
-        search: { returnTo: location.href },
+        to: "/onboarding",
+        search: { returnTo: args.location.href },
       });
     }
   },
   component: AppLayout,
+  errorComponent: RouteError,
 });
 ```
 
-This pattern makes subsequent navigations between protected routes instant – the session is already cached from the first load. Nothing is returned into route context: pages read the session through `useSessionQuery()`, so there is no second copy to go stale after a revalidation.
+The check is cache-first, which makes later navigations instant. See [Sessions & Protected Routes](/auth/sessions#protected-route-guard).
 
 ### Redirecting authenticated users
 
@@ -112,14 +108,12 @@ Login and signup routes redirect authenticated users away:
 ```tsx
 // apps/app/routes/(auth)/login.tsx
 export const Route = createFileRoute("/(auth)/login")({
-  validateSearch: searchSchema,
+  validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     try {
-      const session = await context.queryClient.fetchQuery(
-        sessionQueryOptions(),
-      );
+      const session = await context.queryClient.query(sessionQueryOptions());
       if (isValidSession(session)) {
-        throw redirect({ to: search.returnTo ?? "/" });
+        throw redirect({ href: search.returnTo ?? "/" });
       }
     } catch (error) {
       if (isRedirect(error)) throw error;
@@ -132,27 +126,26 @@ export const Route = createFileRoute("/(auth)/login")({
 
 ## Search Params
 
-Validate and transform search params with Zod. The login route sanitizes `returnTo` to prevent open redirects:
+Validate and transform search params with Zod. `returnToSearchSchema` in `apps/app/lib/auth-config.ts` drops an unsafe `returnTo`, which prevents open redirects:
 
 ```tsx
-const searchSchema = z.object({
+export const returnToSearchSchema = z.object({
   returnTo: z
     .string()
+    .refine((url) => getSafeRedirectUrl(url) === url)
     .optional()
-    .transform((val) => {
-      const safe = getSafeRedirectUrl(val);
-      return safe === "/" ? undefined : safe;
-    })
     .catch(undefined),
 });
 ```
+
+An explicit `/` is kept, because not every page defaults to it: an accepted invitation opens `/members`.
 
 Access validated search params in the component:
 
 ```tsx
 function LoginPage() {
   const search = Route.useSearch();
-  // search.returnTo is guaranteed safe – validated at parse time
+  // search.returnTo is a safe path or undefined – validated at parse time
 }
 ```
 

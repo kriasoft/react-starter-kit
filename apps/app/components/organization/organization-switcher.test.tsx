@@ -32,17 +32,15 @@ async function findAlertWithoutLocation() {
   return alert;
 }
 
-it("lists Personal, then organizations by name, and checks the active one", async () => {
+it("lists organizations by name, and checks the active one", async () => {
   const { user } = await renderApp();
   await user.click(await findTrigger("Acme Inc"));
 
   const items = screen.getAllByRole("menuitemradio");
-  expect(items).toHaveLength(3);
-  expect(items[0]).toHaveAccessibleName("Personal");
-  expect(items[1]).toHaveAccessibleName("Acme Inc");
-  expect(items[2]).toHaveAccessibleName("Northwind Labs");
+  expect(items).toHaveLength(2);
+  expect(items[0]).toHaveAccessibleName("Acme Inc");
+  expect(items[1]).toHaveAccessibleName("Northwind Labs");
   expect(items.map((item) => item.getAttribute("aria-checked"))).toEqual([
-    "false",
     "true",
     "false",
   ]);
@@ -51,37 +49,28 @@ it("lists Personal, then organizations by name, and checks the active one", asyn
   ).toBeVisible();
 });
 
-it.each([
-  { active: "Personal", activeId: null, focused: "Personal" },
-  {
-    active: "Northwind Labs",
-    activeId: northwind.id,
-    focused: "Northwind Labs",
-  },
-  // Nothing is checked
-  { active: "Unknown organization", activeId: "org_gone", focused: "Personal" },
-])(
-  "focuses $focused when the menu opens for $active",
-  async ({ active, activeId, focused }) => {
-    server.activeId = activeId;
-    const { user } = await renderApp();
-    const button = await findTrigger(active);
+// Not the first item, which Radix would focus
+it("focuses the active organization when the menu opens", async () => {
+  server.activeId = northwind.id;
+  const { user } = await renderApp();
+  const button = await findTrigger("Northwind Labs");
 
-    for (const open of [
-      () => user.click(button),
-      async () => {
-        button.focus();
-        await user.keyboard("{Enter}");
-      },
-    ]) {
-      await open();
-      const item = await screen.findByRole("menuitemradio", { name: focused });
-      await waitFor(() => expect(item).toHaveFocus());
-      await user.keyboard("{Escape}");
-      await waitFor(() => expect(button).toHaveFocus());
-    }
-  },
-);
+  for (const open of [
+    () => user.click(button),
+    async () => {
+      button.focus();
+      await user.keyboard("{Enter}");
+    },
+  ]) {
+    await open();
+    const item = await screen.findByRole("menuitemradio", {
+      name: "Northwind Labs",
+    });
+    await waitFor(() => expect(item).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(button).toHaveFocus());
+  }
+});
 
 it("keeps a compound emoji intact in the organization avatar", async () => {
   const name = "👩🏽‍💻 Studio";
@@ -166,19 +155,6 @@ it("switches to an organization, keeping the page and the old name meanwhile", a
   expect(router.state.location.pathname).toBe("/members");
 });
 
-it("switches to Personal", async () => {
-  const { user } = await renderApp();
-  await pick(user, "Acme Inc", "Personal");
-
-  await findTrigger("Personal");
-  expect(server.activeId).toBeNull();
-  expect(
-    await screen.findByRole("heading", {
-      name: "You’re in your personal account",
-    }),
-  ).toBeVisible();
-});
-
 it("stays in the current organization when a switch fails, and retries", async () => {
   const { user } = await renderApp();
   server.override = (path) =>
@@ -207,39 +183,33 @@ it("does not claim where the user is when the session is unreachable too", async
   expect(screen.getByRole("heading", { name: "Members" })).toBeVisible();
 });
 
-it("falls back to the personal account when access to the picked organization is gone", async () => {
-  const { user } = await renderApp();
+it("leaves for onboarding when access to the picked organization is gone, and comes back", async () => {
+  const { user, router } = await renderApp();
   await findTrigger("Acme Inc");
   server.organizations = [acme];
   await pick(user, "Acme Inc", "Northwind Labs");
 
-  const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent(
-    /^You no longer have access to Northwind Labs\. You’re in your personal account\.$/,
-  );
-
-  await user.click(await findTrigger("Personal"));
+  await screen.findByRole("heading", { name: "Choose an organization" });
+  expect(router.state.location.search).toEqual({ returnTo: "/members" });
   expect(
-    screen.queryByRole("menuitemradio", { name: "Northwind Labs" }),
+    screen.queryByRole("button", { name: "Northwind Labs" }),
   ).not.toBeInTheDocument();
-  await user.keyboard("{Escape}");
 
-  // The notice belongs to the page it appeared on
-  await user.click(screen.getByRole("link", { name: "Settings" }));
-  await waitFor(() => expect(alert).not.toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "Acme Inc" }));
+  await findTrigger("Acme Inc");
+  expect(router.state.location.pathname).toBe("/members");
 });
 
-it("does not call an active organization missing from the list Personal", async () => {
-  server.organizations = [northwind];
+// The notice belongs to the page it appeared on
+it("drops the failure notice when the user leaves the page", async () => {
   const { user } = await renderApp();
+  server.override = (path) =>
+    path === "/organization/set-active" ? failure(500) : undefined;
+  await pick(user, "Acme Inc", "Northwind Labs");
+  const alert = await screen.findByRole("alert");
 
-  expect(
-    screen.getByText("People with access to your active organization."),
-  ).toBeVisible();
-  await user.click(await findTrigger("Unknown organization"));
-  for (const item of screen.getAllByRole("menuitemradio")) {
-    expect(item).toHaveAttribute("aria-checked", "false");
-  }
+  await user.click(screen.getByRole("link", { name: "Settings" }));
+  await waitFor(() => expect(alert).not.toBeInTheDocument());
 });
 
 it("offers a retry when the organization list is refused, and does not retry by itself", async () => {
@@ -247,43 +217,19 @@ it("offers a retry when the organization list is refused, and does not retry by 
     path === "/organization/list" ? failure(403) : undefined;
   const { user } = await renderApp();
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Couldn’t load organizations",
-  );
+  expect(
+    screen.getByRole("heading", { name: "Something went wrong" }),
+  ).toBeVisible();
+  await settle();
   expect(
     fetchMock.mock.calls.filter(([input]) =>
       String(input).endsWith("/organization/list"),
     ),
   ).toHaveLength(1);
-  const retry = screen.getByRole("button", { name: "Retry" });
-  const answer = Promise.withResolvers<Response>();
-  server.override = (path) =>
-    path === "/organization/list" ? answer.promise : undefined;
-  await user.click(retry);
-  await waitFor(() => expect(retry).toHaveAttribute("aria-disabled", "true"));
-  answer.resolve(failure(403));
-  await screen.findByText("Couldn’t load organizations");
-  expect(retry).toHaveFocus();
 
   server.override = undefined;
-  await user.click(retry);
-  const button = await findTrigger("Acme Inc");
-  await waitFor(() => expect(button).toHaveFocus());
-});
-
-it("leaves the focus alone when the list loads by itself", async () => {
-  server.override = (path) =>
-    path === "/organization/list" ? failure(500) : undefined;
-  await renderApp();
-  await screen.findByText("Couldn’t load organizations");
-  const link = screen.getByRole("link", { name: "Settings" });
-  link.focus();
-
-  server.override = undefined;
-  returnToTab();
+  await user.click(screen.getByRole("button", { name: "Try Again" }));
   await findTrigger("Acme Inc");
-  await settle();
-  expect(link).toHaveFocus();
 });
 
 it("tells apart organizations with ambiguous names", async () => {
@@ -295,7 +241,6 @@ it("tells apart organizations with ambiguous names", async () => {
       slug: "a",
       role: "owner",
     },
-    { id: "org_bbbbbbbbbbp3r5nl", name: "Personal", slug: "p", role: "owner" },
     northwind,
   ];
   const { user } = await renderApp();
@@ -304,39 +249,24 @@ it("tells apart organizations with ambiguous names", async () => {
     await screen.findByText("People with access to Acme Inc (tz7a1c)."),
   ).toBeVisible();
   await user.click(await findTrigger("Acme Inc (tz7a1c)"));
-  for (const name of [
-    "Personal",
-    "Acme Inc tz7a1c",
-    "acme inc 8e8rv0",
-    "Personal p3r5nl",
-    "Northwind Labs",
-  ]) {
+  for (const name of ["Acme Inc tz7a1c", "acme inc 8e8rv0", "Northwind Labs"]) {
     expect(screen.getByRole("menuitemradio", { name })).toBeVisible();
   }
 });
 
-it("returns focus to Members on dismissal and to the switcher on selection", async () => {
-  server.activeId = null;
+it("returns focus to the switcher however the menu is dismissed", async () => {
   const { user } = await renderApp();
-  const opener = await screen.findByRole("button", {
-    name: "Switch organization",
-  });
-  expect(opener).toHaveAttribute("aria-haspopup", "menu");
+  const trigger = await findTrigger("Acme Inc");
+  expect(trigger).toHaveAttribute("aria-haspopup", "menu");
   for (const keys of ["{Escape}", "{Tab}", "{Shift>}{Tab}{/Shift}"]) {
-    await user.click(opener);
+    await user.click(trigger);
     await screen.findByRole("menu");
-    expect(opener).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
     await user.keyboard(keys);
-    await waitFor(() => expect(opener).toHaveFocus());
-    expect(opener).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   }
-
-  await user.click(opener);
-  await user.click(
-    await screen.findByRole("menuitemradio", { name: "Acme Inc" }),
-  );
-  expect(await findTrigger("Acme Inc")).toHaveFocus();
 });
 
 it("does not claim where the user is while offline", async () => {
@@ -393,7 +323,7 @@ it.each([
   },
 );
 
-it("reports a refusal although another tab had just made the switch", async () => {
+it("does not stay in a refused organization that another tab had just picked", async () => {
   const { user } = await renderApp();
   const release = hold("/organization/set-active");
   await pick(user, "Acme Inc", "Northwind Labs");
@@ -403,10 +333,10 @@ it("reports a refusal although another tab had just made the switch", async () =
   server.organizations = [acme];
   release();
 
-  await findTrigger("Personal");
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "You no longer have access to Northwind Labs. You’re in your personal account.",
-  );
+  await screen.findByRole("heading", { name: "Choose an organization" });
+  expect(
+    screen.queryByRole("button", { name: "Northwind Labs" }),
+  ).not.toBeInTheDocument();
 });
 
 it("does not take a cached session for proof that a failed switch worked", async () => {
@@ -459,14 +389,19 @@ it("does not offer a refused organization when the list fails as well", async ()
   const { user } = await renderApp();
   await findTrigger("Acme Inc");
   server.organizations = [acme];
-  server.override = (path) =>
-    path === "/organization/list" ? failure(503) : undefined;
+  server.override = (path) => {
+    if (path === "/organization/list") return failure(503);
+    if (path !== "/organization/set-active") return undefined;
+    // Another tab has picked Acme again by the time of the refetch
+    server.activeId = acme.id;
+    return failure(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION");
+  };
   await pick(user, "Acme Inc", "Northwind Labs");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "You no longer have access to Northwind Labs. You’re in your personal account.",
+    "You no longer have access to Northwind Labs. You’re in Acme Inc.",
   );
-  await user.click(await findTrigger("Personal"));
+  await user.click(await findTrigger("Acme Inc"));
   expect(screen.getByRole("menuitemradio", { name: "Acme Inc" })).toBeVisible();
   expect(
     screen.queryByRole("menuitemradio", { name: "Northwind Labs" }),
@@ -532,12 +467,12 @@ it("announces where the user is when another tab wins the switch", async () => {
   server.override = (path) => {
     if (path === "/organization/set-active") sawSwitchRequest = true;
     else if (path === "/get-session" && sawSwitchRequest)
-      server.activeId = null;
+      server.activeId = acme.id;
     return undefined;
   };
   await pick(user, "Acme Inc", "Northwind Labs");
 
-  await expectAnnouncement("Now in Personal");
+  await expectAnnouncement("Now in Acme Inc");
   expect(announcements()).not.toContain("Switched to Northwind Labs");
 });
 
@@ -575,7 +510,7 @@ it("does not bring a failed switch back after another tab made it", async () => 
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
-it("does not call a signed-out user Personal", async () => {
+it("shows no organization once the user turns out to be signed out", async () => {
   const { user } = await renderApp();
   const login = Promise.withResolvers<Response>();
   server.override = (path) => {
@@ -595,7 +530,6 @@ it("does not call a signed-out user Personal", async () => {
   );
   expect(screen.getByText("Loading...")).toBeVisible();
   await settle();
-  expect(document.body).not.toHaveTextContent(/personal/i);
 
   login.resolve(Response.json([{ result: { data: [] } }]));
   await waitFor(() =>
@@ -629,9 +563,14 @@ it("completes a switch whose response was lost, without another session request"
 });
 
 it("names the organization the page shows, even while a switch is pending", async () => {
+  server.organizations = [
+    northwind,
+    acme,
+    { id: "org_c", name: "Cedar", slug: "cedar", role: "owner" },
+  ];
   const { user } = await renderApp();
   const release = hold("/organization/set-active");
-  await pick(user, "Acme Inc", "Personal");
+  await pick(user, "Acme Inc", "Cedar");
 
   // Another tab switches in the meantime
   server.activeId = northwind.id;
@@ -640,5 +579,5 @@ it("names the organization the page shows, even while a switch is pending", asyn
   await findTrigger("Northwind Labs");
 
   release();
-  await findTrigger("Personal");
+  await findTrigger("Cedar");
 });

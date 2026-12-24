@@ -96,12 +96,29 @@ export const server = {
   /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
   invitedEmail: null as string | null,
   invitedRole: "member",
+  /** Invitations shown on the onboarding page */
+  received: [] as {
+    id: string;
+    organizationId: string;
+    organizationName: string;
+  }[],
   /** Where a creation breaks off, after the writes that come before it */
-  createFailsAt: undefined as "activation" | "response" | undefined,
+  createFailsAt: undefined as
+    | "membership"
+    | "activation"
+    | "response"
+    | undefined,
+  /** Slugs of organizations whose owner could not be added */
+  ownerlessSlugs: [] as string[],
   /** Answers instead of the server, by path; `undefined` falls through. */
   override: undefined as
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
     | undefined,
+};
+
+const timestamps = {
+  createdAt: "2026-01-05T12:00:00.000Z",
+  updatedAt: "2026-01-05T12:00:00.000Z",
 };
 
 export const failure = (
@@ -136,11 +153,21 @@ async function respond(
       return Response.json(
         server.user
           ? {
-              user: server.user,
-              session: { id: "ses_1", activeOrganizationId: server.activeId },
+              // With dates, which the client turns into new objects each time
+              user: { ...server.user, ...timestamps },
+              session: {
+                id: "ses_1",
+                activeOrganizationId: server.activeId,
+                expiresAt: "2030-01-05T12:00:00.000Z",
+                ...timestamps,
+              },
             }
           : null,
       );
+    case "/update-user":
+      if (!server.user) return failure(401);
+      server.user = { ...server.user, ...(body as { name: string }) };
+      return Response.json({ status: true });
     case "/organization/list":
       return Response.json(server.organizations);
     case "/organization/get-active-member-role": {
@@ -167,8 +194,15 @@ async function respond(
         );
       }
       const { name, slug } = body as { name: string; slug: string };
-      if (server.organizations.some((o) => o.slug === slug)) {
+      if (
+        server.ownerlessSlugs.includes(slug) ||
+        server.organizations.some((o) => o.slug === slug)
+      ) {
         return failure(400, "ORGANIZATION_ALREADY_EXISTS", "Already exists");
+      }
+      if (server.createFailsAt === "membership") {
+        server.ownerlessSlugs.push(slug);
+        return failure(500);
       }
       const id = `org_${server.organizations.length}`;
       const created = { id, name, slug, role: "owner" };
@@ -222,6 +256,8 @@ async function respond(
         : [];
       return Response.json([{ result: { data: { canManage, invitations } } }]);
     }
+    case "/api/trpc/invitation.listReceived":
+      return Response.json([{ result: { data: server.received } }]);
     case "/organization/invite-member": {
       const { email, resend } = body as { email: string; resend: boolean };
       const found = server.pending.find((i) => i.email === email);
@@ -274,6 +310,7 @@ async function respond(
         });
       }
       server.invitedEmail = null;
+      server.received = server.received.filter(({ id }) => id !== "inv_harbor");
       if (path === "/organization/accept-invitation") {
         server.organizations = [...server.organizations, harbor];
         server.activeId = harbor.id;
@@ -294,7 +331,7 @@ async function respond(
       const input = JSON.parse(url.searchParams.get("input") ?? "{}");
       const { organizationId } = input[0];
       const found = server.organizations.find((o) => o.id === organizationId);
-      if (organizationId !== null && !found) {
+      if (!found) {
         const data = { code: "FORBIDDEN", httpStatus: 403 };
         return Response.json(
           [{ error: { code: -32003, message: "No", data } }],
@@ -305,9 +342,9 @@ async function respond(
       }
       const data = {
         enabled: true,
-        canManage: !found || found.role === "owner",
-        plan: found?.plan ?? "free",
-        status: found?.plan ? "active" : null,
+        canManage: found.role === "owner",
+        plan: found.plan ?? "free",
+        status: found.plan ? "active" : null,
         periodEnd: null,
         cancelAtPeriodEnd: false,
         limits: { members: 1 },
@@ -328,7 +365,9 @@ beforeEach(() => {
     pending: [],
     invitedEmail: alex.email,
     invitedRole: "member",
+    received: [],
     createFailsAt: undefined,
+    ownerlessSlugs: [],
     override: undefined,
   });
   fetchMock.mockImplementation(async (input, init) => {

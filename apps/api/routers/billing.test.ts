@@ -31,6 +31,12 @@ async function insertOrganization(slug: string) {
   return row.id;
 }
 
+async function insertOrganizationWithMember(userId: string, role = "owner") {
+  const organizationId = await insertOrganization("acme");
+  await db.insert(member).values({ userId, organizationId, role });
+  return organizationId;
+}
+
 function testCtx({
   userId,
   activeOrgId,
@@ -77,9 +83,10 @@ function testCtx({
 describe("billing.subscription", () => {
   it("returns free plan defaults when no subscription exists", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toEqual({
       enabled: true,
       canManage: true,
@@ -93,10 +100,11 @@ describe("billing.subscription", () => {
 
   it("returns the active subscription with its plan limits", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
     const periodEnd = new Date("2025-03-01T00:00:00.000Z");
 
     await db.insert(subscription).values({
-      referenceId: userId,
+      referenceId: orgId,
       plan: "pro",
       status: "active",
       periodEnd,
@@ -104,7 +112,7 @@ describe("billing.subscription", () => {
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toEqual({
       enabled: true,
       canManage: true,
@@ -118,9 +126,10 @@ describe("billing.subscription", () => {
 
   it("reports billing disabled without Stripe configuration", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
-      referenceId: userId,
+      referenceId: orgId,
       plan: "pro",
       status: "active",
     });
@@ -128,7 +137,7 @@ describe("billing.subscription", () => {
     // The subscription exists; billing being off outranks it.
     await expect(
       createCaller(testCtx({ userId, billingEnabled: false })).subscription({
-        organizationId: null,
+        organizationId: orgId,
       }),
     ).resolves.toMatchObject({
       enabled: false,
@@ -140,15 +149,16 @@ describe("billing.subscription", () => {
 
   it("treats a trialing subscription as active", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
-      referenceId: userId,
+      referenceId: orgId,
       plan: "starter",
       status: "trialing",
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({
       plan: "starter",
       status: "trialing",
@@ -162,14 +172,15 @@ describe("billing.subscription", () => {
     "ignores a %s subscription",
     async (status) => {
       const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId);
 
       await db
         .insert(subscription)
-        .values({ referenceId: userId, plan: "pro", status });
+        .values({ referenceId: orgId, plan: "pro", status });
 
       await expect(
         createCaller(testCtx({ userId })).subscription({
-          organizationId: null,
+          organizationId: orgId,
         }),
       ).resolves.toMatchObject({ plan: "free", status: null });
     },
@@ -177,16 +188,17 @@ describe("billing.subscription", () => {
 
   it("maps the cancelAtPeriodEnd flag", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
-      referenceId: userId,
+      referenceId: orgId,
       plan: "pro",
       status: "active",
       cancelAtPeriodEnd: true,
     });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({ cancelAtPeriodEnd: true });
   });
 
@@ -194,13 +206,14 @@ describe("billing.subscription", () => {
   // served as an unlimited one.
   it("throws on an unknown plan name", async () => {
     const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db
       .insert(subscription)
-      .values({ referenceId: userId, plan: "enterprise", status: "active" });
+      .values({ referenceId: orgId, plan: "enterprise", status: "active" });
 
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: null }),
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).rejects.toThrow('Unknown plan "enterprise"');
   });
 });
@@ -224,15 +237,11 @@ describe("billing.subscription scoping", () => {
     ).resolves.toMatchObject({ plan: "pro" });
   });
 
-  // The caller's own subscription must not leak into an organization's, or a
-  // personal plan would silently raise the organization's limits.
-  it("ignores the caller's personal subscription when asked for an organization", async () => {
+  // Only an organization's subscription raises its limits.
+  it("does not use a subscription under the caller's user ID", async () => {
     const userId = await insertUser();
-    const orgId = await insertOrganization("acme");
+    const orgId = await insertOrganizationWithMember(userId);
 
-    await db
-      .insert(member)
-      .values({ userId, organizationId: orgId, role: "owner" });
     await db
       .insert(subscription)
       .values({ referenceId: userId, plan: "pro", status: "active" });
@@ -242,6 +251,20 @@ describe("billing.subscription scoping", () => {
         organizationId: orgId,
       }),
     ).resolves.toMatchObject({ plan: "free" });
+  });
+
+  it("refuses the caller's own ID as an organization", async () => {
+    const userId = await insertUser();
+
+    await db
+      .insert(subscription)
+      .values({ referenceId: userId, plan: "pro", status: "active" });
+
+    await expect(
+      createCaller(testCtx({ userId })).subscription({
+        organizationId: userId,
+      }),
+    ).rejects.toThrow("Not a member of this organization");
   });
 
   it("ignores another organization's subscription", async () => {
@@ -312,13 +335,13 @@ describe("billing.subscription scoping", () => {
       { userId, organizationId: activeOrgId, role: "owner" },
     ]);
     await db.insert(subscription).values([
-      { referenceId: userId, plan: "starter", status: "active" },
+      { referenceId: activeOrgId, plan: "starter", status: "active" },
       { referenceId: orgId, plan: "pro", status: "active" },
     ]);
 
     const caller = createCaller(testCtx({ userId, activeOrgId }));
     await expect(
-      caller.subscription({ organizationId: null }),
+      caller.subscription({ organizationId: activeOrgId }),
     ).resolves.toMatchObject({ plan: "starter" });
     await expect(
       caller.subscription({ organizationId: orgId }),

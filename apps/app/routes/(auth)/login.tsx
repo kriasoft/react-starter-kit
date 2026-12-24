@@ -1,14 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { noop, useQueryClient } from "@tanstack/react-query";
 import {
   createFileRoute,
   isRedirect,
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { AuthForm } from "#components/auth";
-import { getSafeRedirectUrl } from "#lib/auth-config";
+import { returnToSearchSchema } from "#lib/auth-config";
 import { socialProvidersQueryOptions } from "#lib/queries/config";
 import {
   isValidSession,
@@ -16,34 +15,20 @@ import {
   sessionQueryOptions,
 } from "#lib/queries/session";
 
-// Sanitize returnTo at parse time - consumers get a safe value or undefined
-const searchSchema = z.object({
-  returnTo: z
-    .string()
-    .optional()
-    .transform((val) => {
-      const safe = getSafeRedirectUrl(val);
-      return safe === "/" ? undefined : safe;
-    })
-    .catch(undefined),
-});
-
 export const Route = createFileRoute("/(auth)/login")({
-  validateSearch: searchSchema,
+  validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     // Overlap this request with the session check, then render the form once.
-    const socialProviders = context.queryClient.prefetchQuery(
-      socialProvidersQueryOptions(),
-    );
+    const socialProviders = context.queryClient
+      .query(socialProvidersQueryOptions())
+      .catch(noop);
 
     try {
-      const session = await context.queryClient.fetchQuery(
-        sessionQueryOptions(),
-      );
+      const session = await context.queryClient.query(sessionQueryOptions());
 
       // Redirect authenticated users to their destination
       if (isValidSession(session)) {
-        throw redirect({ to: search.returnTo ?? "/" });
+        throw redirect({ href: search.returnTo ?? "/" });
       }
     } catch (error) {
       // Re-throw redirects, show login form for fetch errors
@@ -62,7 +47,11 @@ function LoginPage() {
 
   async function handleSuccess() {
     await revalidateSession(queryClient, router);
-    await router.navigate({ to: search.returnTo ?? "/" });
+    // Normally `beforeLoad` has redirected by now. It has not if its request
+    // failed, and the guard of the next page then offers a retry.
+    if (router.state.location.pathname === "/login") {
+      await router.navigate({ href: search.returnTo ?? "/" });
+    }
   }
 
   return (

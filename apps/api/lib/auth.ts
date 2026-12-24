@@ -144,7 +144,6 @@ function stripePlugin(db: Database, env: AuthEnv) {
         appInfo: { name: "React Starter Kit" },
       }),
       stripeWebhookSecret: webhookSecret,
-      createCustomerOnSignUp: true,
       subscription: {
         enabled: true,
         plans: [
@@ -161,17 +160,41 @@ function stripePlugin(db: Database, env: AuthEnv) {
             freeTrial: { days: 14 },
           },
         ],
-        // Personal billing is always self-managed; organization billing is not.
-        authorizeReference: async ({ user, referenceId }) => {
-          if (referenceId === user.id) return true;
-          return canManageOrgBilling(
-            await findMemberRole(db, referenceId, user.id),
-          );
-        },
+        // Called only for organizations, see `requireOrganizationCustomer()`.
+        authorizeReference: async ({ user, referenceId }) =>
+          canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
       },
       organization: { enabled: true },
     }),
   ];
+}
+
+/**
+ * Refuses to bill a user. Without `customerType: "organization"`, the Stripe
+ * plugin bills a user, and does not ask `authorizeReference` if the reference is
+ * missing or the caller's own ID. See ADR-0013.
+ *
+ * Covers every subscription endpoint, also ones a later version adds. The
+ * exception is where Stripe returns to after checkout: it starts no
+ * subscription, and its URL has no customer type.
+ */
+function requireOrganizationCustomer(ctx: GenericEndpointContext) {
+  if (
+    !ctx.path.startsWith("/subscription/") ||
+    ctx.path === "/subscription/success"
+  ) {
+    return;
+  }
+  // The same precedence as the plugin's, or a request could name one type here
+  // and another there.
+  const customerType: unknown =
+    ctx.body?.customerType || ctx.query?.customerType;
+  if (customerType !== "organization") {
+    throw new APIError("BAD_REQUEST", {
+      code: "ORGANIZATION_CUSTOMER_REQUIRED",
+      message: "Only organizations can have a subscription",
+    });
+  }
 }
 
 /**
@@ -317,7 +340,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     plugins: [
       anonymous(),
       organization({
-        allowUserToCreateOrganization: true,
+        // Signing in for real deletes the guest, which would leave the
+        // organization without an owner.
+        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Explicit because the default depends on the ID generator. Email and
@@ -415,6 +440,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        requireOrganizationCustomer(ctx);
+
         if (ctx.path === INVITE_MEMBER_PATH) {
           const invite = await authorizeInvite(db, ctx);
           const email = getRecipient(ctx);
