@@ -6,11 +6,12 @@ Better Auth's rate limiter keys every counter on client IP and path, and keeps i
 
 ## Decision
 
-Count requests for auth emails per lowercased address: 5 per hour, in a fixed window anchored at the first counted request, in staging and production. See `apps/api/lib/auth-email-limit.ts`.
+Count requests for auth emails per lowercased address: 5 per hour, in a fixed window anchored at the first counted request, in staging and production. See `apps/api/lib/email-limit.ts`.
 
 - **Counters in Postgres**, one atomic upsert per request, timed by the database clock. Every isolate and instance sees the same count without new infrastructure. A database error during admission fails the request closed.
 - **Admission before issuance.** A Better Auth `hooks.before` middleware decides before the endpoint runs, because the endpoint rotates the code and resets its attempt counter even when the email is never sent. A rejected request leaves any outstanding code untouched.
-- **One limit per address, shared by every sending route and OTP type**, so switching route, type or letter case gains nothing. The 429 is the same for registered and unknown addresses.
+- **One limit per address, shared by every auth email route and OTP type**, so switching route, type or letter case gains nothing. The 429 is the same for registered and unknown addresses.
+- **Separate budgets for other emails.** The key of a counter starts with its kind. Organization invitations are counted the same way but under their own kinds ([ADR-0012](/adr/0012-organization-invitations)), because sharing this budget would let an invitation lock someone out of sign-in.
 
 The cap bounds the codes issued, and so the guesses, only while every route that sends to an address is covered and Better Auth keeps its per-code attempt limit.
 

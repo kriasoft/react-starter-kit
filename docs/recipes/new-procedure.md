@@ -19,6 +19,7 @@ Add a new router in `apps/api/routers/`:
 import { z } from "zod";
 import { schema } from "@repo/db";
 import { TRPCError } from "@trpc/server";
+import { findMemberRole } from "../lib/membership.js";
 import { protectedProcedure, router } from "../lib/trpc.js";
 
 export const projectRouter = router({
@@ -26,11 +27,8 @@ export const projectRouter = router({
     .input(z.object({ organizationId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
       const { organizationId } = input;
-      const membership = await ctx.db.query.member.findFirst({
-        where: (m, { and, eq }) =>
-          and(eq(m.userId, ctx.user.id), eq(m.organizationId, organizationId)),
-      });
-      if (!membership) throw new TRPCError({ code: "FORBIDDEN" });
+      const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
+      if (!role) throw new TRPCError({ code: "FORBIDDEN" });
 
       const projects = await ctx.db.query.project.findMany({
         where: (p, { eq }) => eq(p.organizationId, organizationId),
@@ -49,11 +47,8 @@ export const projectRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { organizationId } = input;
-      const membership = await ctx.db.query.member.findFirst({
-        where: (m, { and, eq }) =>
-          and(eq(m.userId, ctx.user.id), eq(m.organizationId, organizationId)),
-      });
-      if (!membership) throw new TRPCError({ code: "FORBIDDEN" });
+      const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
+      if (!role) throw new TRPCError({ code: "FORBIDDEN" });
 
       const [project] = await ctx.db
         .insert(schema.project)
@@ -78,6 +73,7 @@ import { projectRouter } from "../routers/project.js";
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  invitation: invitationRouter,
   project: projectRouter, // [!code ++]
 });
 ```

@@ -49,6 +49,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 - Run the narrowest checks covering what you changed, then report what you ran. Never imply verification you did not perform.
 - To sign in locally, enter any `@example.com` address, then the code the API prints as `OTP code for <email>: <code>`. No email is sent unless `RESEND_API_KEY` is set.
+- The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient.
 - Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
 
 ## Worktrees

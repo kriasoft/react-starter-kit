@@ -11,6 +11,7 @@ import {
   Label,
   cn,
 } from "@repo/ui";
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
@@ -68,7 +69,9 @@ function CreateOrganizationForm({
   const isLimitReached =
     error !== null &&
     "code" in error &&
-    error.code === "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS";
+    error.code ===
+      ORGANIZATION_ERROR_CODES
+        .YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS.code;
   // Still locked after a success, while the dialog animates out.
   const isLocked = isPending || isSuccess;
   const trimmed = name.trim();

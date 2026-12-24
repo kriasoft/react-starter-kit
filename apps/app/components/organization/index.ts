@@ -1,4 +1,5 @@
 export { CreateOrganizationDialog } from "./create-organization-dialog";
+export { Invitations } from "./invitations";
 export {
   OrganizationSwitcherProvider,
   useOrganizationSwitcher,

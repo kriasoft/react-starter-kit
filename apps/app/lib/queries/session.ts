@@ -87,18 +87,23 @@ export function isValidSession(
  * `setQueryData(null)` rather than `invalidateQueries` – a session is binary,
  * so there is nothing worth refetching. The redirect then drops all in-memory
  * state, atoms and component state alike, so nothing reaches the next user.
+ *
+ * `returnTo` is the page to open after the next sign-in, for a user who has to
+ * change accounts to use it.
  */
 export function useSignOut() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_: { returnTo: string } | void) => {
       const { error } = await auth.signOut();
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, options) => {
       queryClient.setQueryData(sessionQueryKey, null);
-      window.location.href = "/login";
+      window.location.href = options
+        ? `/login?returnTo=${encodeURIComponent(options.returnTo)}`
+        : "/login";
     },
   });
 }

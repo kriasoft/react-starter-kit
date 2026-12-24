@@ -13,6 +13,7 @@ import {
   getOrganizationLabel,
   type OrganizationSummary,
 } from "#lib/organization-names";
+import { useIsAcceptingInvitation } from "#lib/queries/invitation";
 import {
   type CreateOrganizationInput,
   organizationsQueryOptions,
@@ -86,8 +87,10 @@ function useSwitcherState(session: SessionData | undefined) {
   const userId = session?.user.id;
   const switchMutation = useSwitchOrganization(userId);
   const createMutation = useCreateOrganization(userId);
-  // A creation counts, because it switches to the new organization.
-  const isSwitching = switchMutation.isPending || createMutation.isPending;
+  const isAccepting = useIsAcceptingInvitation();
+  // Creating and joining count, because they switch to the organization too.
+  const isSwitching =
+    switchMutation.isPending || createMutation.isPending || isAccepting;
 
   const organizationsQuery = useOrganizationsQuery(userId);
   const organizations = organizationsQuery.data ?? [];
@@ -177,6 +180,8 @@ function useSwitcherState(session: SessionData | undefined) {
     isMenuOpen,
     isCreateDialogOpen,
     announcement,
+    /** Tells screen readers about a switch made elsewhere, such as by joining. */
+    announce: setAnnouncement,
     triggerRef,
 
     openMenu(opener?: HTMLElement) {

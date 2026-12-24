@@ -1,0 +1,310 @@
+/**
+ * @file Invitations: the pending ones of an organization, and the one a link
+ * points to.
+ *
+ * Changes go through Better Auth's organization plugin, which enforces who may
+ * make them. The pending list goes through tRPC, because the plugin's own list
+ * mixes in past invitations and is capped.
+ */
+
+import {
+  queryOptions,
+  skipToken,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+
+import { auth } from "../auth";
+import { getErrorStatus, retryUnlessDenied } from "../errors";
+import { forUser } from "../for-user";
+import { trpcClient } from "../trpc";
+import {
+  isCurrentUser,
+  membersQueryKey,
+  organizationsQueryKey,
+  organizationsQueryOptions,
+} from "./organization";
+import {
+  revalidateSession,
+  sessionQueryKey,
+  type TenantScope,
+} from "./session";
+
+export const pendingInvitationsQueryKey = ["invitation", "pending"] as const;
+export const invitationQueryKey = ["invitation", "detail"] as const;
+
+/**
+ * Pending invitations of the organization in scope, and whether the user may
+ * manage them. For a member who may not, the list is empty.
+ */
+export function pendingInvitationsQueryOptions({
+  userId,
+  organizationId,
+}: TenantScope) {
+  return queryOptions({
+    queryKey: [
+      ...pendingInvitationsQueryKey,
+      { userId, organizationId },
+    ] as const,
+    queryFn:
+      userId && organizationId
+        ? () =>
+            trpcClient.invitation.listPending.query(
+              { organizationId },
+              { context: { userId } },
+            )
+        : skipToken,
+    staleTime: 0, // Someone can accept, and the user can lose access, at any time
+    retry: retryUnlessDenied,
+  });
+}
+
+export function usePendingInvitationsQuery(scope: TenantScope) {
+  return useQuery(pendingInvitationsQueryOptions(scope));
+}
+
+// Whatever the answer, the lists may be out of date: a refusal can mean that
+// the person was invited, or has joined, in the meantime.
+function useInvalidateMembership() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: pendingInvitationsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: membersQueryKey }),
+    ]);
+}
+
+/**
+ * Invites an address, or sends its pending invitation again.
+ *
+ * Success does not mean that the email was sent: Better Auth only logs a failed
+ * delivery.
+ */
+export function useInviteMember({ userId, organizationId }: TenantScope) {
+  return useMutation({
+    mutationFn: async ({
+      email,
+      resend,
+    }: {
+      email: string;
+      resend: boolean;
+    }) => {
+      const { error } = await auth.organization.inviteMember({
+        email,
+        resend,
+        role: "member", // The API refuses any other
+        organizationId: organizationId ?? undefined,
+        fetchOptions: { headers: forUser(userId) },
+      });
+      if (error) throw error;
+    },
+    onSettled: useInvalidateMembership(),
+  });
+}
+
+export function useCancelInvitation(scope: TenantScope) {
+  const queryClient = useQueryClient();
+  const invalidateMembership = useInvalidateMembership();
+
+  return useMutation({
+    mutationFn: async ({ id }: { id: string; email: string }) => {
+      const { error } = await auth.organization.cancelInvitation({
+        invitationId: id,
+        fetchOptions: { headers: forUser(scope.userId) },
+      });
+      if (error) throw error;
+    },
+    // Not only refetched: resending from an outdated list would invite again
+    onSuccess: async (_, { id }) => {
+      const { queryKey } = pendingInvitationsQueryOptions(scope);
+      // A refetch under way could bring the row back
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(
+        queryKey,
+        (data) =>
+          data && {
+            ...data,
+            invitations: data.invitations.filter((row) => row.id !== id),
+          },
+      );
+    },
+    // Not awaited: the row is gone, so the caller has to move the focus now
+    onSettled: () => {
+      void invalidateMembership();
+    },
+  });
+}
+
+/** The invitation a link points to, as its recipient sees it. */
+export function invitationQueryOptions(
+  invitationId: string,
+  userId: string | undefined,
+) {
+  return queryOptions({
+    queryKey: [...invitationQueryKey, { userId, invitationId }] as const,
+    queryFn: userId
+      ? async () => {
+          const response = await auth.organization.getInvitation({
+            query: { id: invitationId },
+            fetchOptions: { headers: forUser(userId) },
+          });
+          if (response.error) throw response.error;
+          return response.data;
+        }
+      : skipToken,
+    staleTime: 0, // It can be canceled or used at any time
+    // A 400 is an answer too: the invitation can no longer be used.
+    retry: (failureCount, error) =>
+      getErrorStatus(error) !== 400 && retryUnlessDenied(failureCount, error),
+  });
+}
+
+interface InvitationSummary {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string;
+}
+
+const acceptMutationKey = ["invitation", "accept"] as const;
+
+/**
+ * Whether an acceptance is under way, up to the arrival on the Members page.
+ * The mutation's own state does not last that long: the page remounts when
+ * `revalidateSession()` empties the session cache.
+ */
+export function useIsAcceptingInvitation(): boolean {
+  return useIsMutating({ mutationKey: acceptMutationKey }) > 0;
+}
+
+/**
+ * Joins the organization, which Better Auth also makes the active one, and opens
+ * its Members page.
+ *
+ * An acceptance that reports a failure can have worked, because a response can
+ * get lost and the organization is activated in a separate write. So look up the
+ * membership, and activate the organization if there is one: the invitation is
+ * used up, and a retry could only fail.
+ */
+export function useAcceptInvitation(
+  userId: string | undefined,
+  onJoined: () => void,
+) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useMutation({
+    mutationKey: acceptMutationKey,
+    mutationFn: async (invitation: InvitationSummary) => {
+      const { organizationId } = invitation;
+      const fetchOptions = { headers: forUser(userId) };
+      try {
+        const { error } = await auth.organization.acceptInvitation({
+          invitationId: invitation.id,
+          fetchOptions,
+        });
+        if (error) throw error;
+      } catch (error) {
+        // Before activating, which for anyone else clears the active organization
+        const membership = await auth.organization
+          .getActiveMemberRole({ query: { organizationId }, fetchOptions })
+          .catch(() => {
+            throw error;
+          });
+        if (membership.error) throw error;
+        const activated = await auth.organization.setActive({
+          organizationId,
+          fetchOptions,
+        });
+        if (activated.error) throw activated.error;
+      }
+    },
+    onSuccess: async (_, invitation) => {
+      // Before the session, which would otherwise name an organization that the
+      // switcher does not know yet. Canceled first, because an initial load still
+      // under way would be joined rather than repeated.
+      await queryClient.cancelQueries({ queryKey: organizationsQueryKey });
+      // The refetch can fail
+      queryClient.setQueryData(
+        organizationsQueryOptions(userId).queryKey,
+        (organizations) =>
+          organizations && [
+            ...organizations.filter(
+              ({ id }) => id !== invitation.organizationId,
+            ),
+            {
+              id: invitation.organizationId,
+              name: invitation.organizationName,
+              slug: invitation.organizationSlug,
+            },
+          ],
+      );
+      await queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
+      try {
+        if (!isCurrentUser(queryClient, userId)) return;
+        await revalidateSession(queryClient, router);
+        // Another tab can sign in as someone else in the meantime
+        if (!isCurrentUser(queryClient, userId)) return;
+        // Not a callback of `mutate()`, which the remount would drop
+        onJoined();
+        // Unless the user has moved on. Replaced, so that Back does not lead to a
+        // used invitation.
+        const isStillThere = router.state.matches.some(
+          ({ params }) =>
+            "invitationId" in params && params.invitationId === invitation.id,
+        );
+        if (isStillThere) {
+          await router.navigate({ to: "/members", replace: true });
+        }
+      } finally {
+        // Once no page shows it, or going back would offer it again
+        queryClient.removeQueries({
+          queryKey: invitationQueryOptions(invitation.id, userId).queryKey,
+        });
+      }
+    },
+    // The user may have joined all the same.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+      return queryClient.invalidateQueries({ queryKey: invitationQueryKey });
+    },
+  });
+}
+
+const rejectMutationKey = (invitationId: string) =>
+  ["invitation", "reject", invitationId] as const;
+
+/** Also for a rejection started before the page was left and opened again. */
+export function useIsRejectingInvitation(invitationId: string): boolean {
+  return useIsMutating({ mutationKey: rejectMutationKey(invitationId) }) > 0;
+}
+
+export function useRejectInvitation(
+  userId: string | undefined,
+  invitationId: string,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: rejectMutationKey(invitationId),
+    // The page names the organization from the variables once the data is gone
+    mutationFn: async (_: InvitationSummary) => {
+      const { error } = await auth.organization.rejectInvitation({
+        invitationId,
+        fetchOptions: { headers: forUser(userId) },
+      });
+      if (error) throw error;
+    },
+    // Not only refetched, or going back meanwhile would offer it again
+    onSuccess: () =>
+      queryClient.resetQueries({
+        queryKey: invitationQueryOptions(invitationId, userId).queryKey,
+      }),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: invitationQueryKey }),
+  });
+}

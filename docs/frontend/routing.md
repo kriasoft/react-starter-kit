@@ -15,6 +15,7 @@ apps/app/routes/
 └── (app)/
     ├── route.tsx           → Layout for all (app) routes
     ├── index.tsx           → / (dashboard)
+    ├── invite.$invitationId.tsx → /invite/:invitationId
     ├── members.tsx         → /members
     └── settings.tsx        → /settings
 ```

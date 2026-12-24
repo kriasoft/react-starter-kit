@@ -67,6 +67,8 @@ This repository keeps a single squashed migration, so a schema change regenerate
 3. Run `bun db:generate --name init`.
 4. Restore the original `when` and snapshot `id`, so the migration keeps its identity.
 
+If these files conflict in a merge, take `main`'s version and repeat the steps. Never merge them by hand.
+
 `meta/0000_snapshot.json` must keep top-level `"version": "7"`. At `"1"` drizzle-kit reports `data is malformed`, writes nothing, and `bun db:check` exits non-zero — a silent no-op that is easy to miss. The journal entry's own `version` is not read.
 
 This convention is specific to the starter kit. A project generated from it should follow [`docs/database/migrations.md`](../docs/database/migrations.md) and never edit an applied migration.

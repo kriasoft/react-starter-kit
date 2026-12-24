@@ -1,4 +1,5 @@
 import { Button } from "@repo/ui";
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
@@ -20,7 +21,8 @@ export function OrganizationSwitchAlert() {
   // Retrying cannot help here. Compares the code, because the message is copy.
   const isRevoked =
     "code" in error &&
-    error.code === "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION";
+    error.code ===
+      ORGANIZATION_ERROR_CODES.USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION.code;
 
   function describeActiveOrganization(): string {
     // The failed switch may have changed the session, so say nothing about it

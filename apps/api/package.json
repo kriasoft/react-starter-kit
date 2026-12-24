@@ -13,6 +13,7 @@
     "typecheck": "tsc --build"
   },
   "dependencies": {
+    "@better-auth/core": "^1.7.31",
     "@better-auth/passkey": "^1.7.31",
     "@better-auth/stripe": "^1.7.31",
     "@repo/db": "workspace:*",

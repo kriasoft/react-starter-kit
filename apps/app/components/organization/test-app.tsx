@@ -61,14 +61,41 @@ export const alex = {
   id: "usr_1",
   name: "Alex Kim",
   email: "alex@example.com",
+  emailVerified: true,
 };
-export const sam = { id: "usr_2", name: "Sam Lee", email: "sam@example.com" };
+export const sam = {
+  id: "usr_2",
+  name: "Sam Lee",
+  email: "sam@example.com",
+  emailVerified: true,
+};
+
+export interface PendingInvitation {
+  id: string;
+  email: string;
+  isUsable: boolean;
+}
+
+/** The organization that `/invite/harbor` is for. No user is in it yet. */
+export const harbor: Organization = {
+  id: "org_h1a2r3b4o5r6c7o8",
+  name: "Harbor Co",
+  slug: "harbor",
+  role: "member",
+  colleague: "Mia Wolf",
+  plan: "pro",
+};
 
 /** What the API keeps, with Better Auth's rules for the active organization. */
 export const server = {
-  user: alex as typeof alex | null,
+  user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
   activeId: null as string | null,
   organizations: [] as Organization[],
+  /** Pending invitations of the organization the user manages. */
+  pending: [] as PendingInvitation[],
+  /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
+  invitedEmail: null as string | null,
+  invitedRole: "member",
   /** Where a creation breaks off, after the writes that come before it */
   createFailsAt: undefined as "activation" | "response" | undefined,
   /** Answers instead of the server, by path; `undefined` falls through. */
@@ -116,6 +143,13 @@ async function respond(
       );
     case "/organization/list":
       return Response.json(server.organizations);
+    case "/organization/get-active-member-role": {
+      const id = url.searchParams.get("organizationId");
+      const found = server.organizations.find((o) => o.id === id);
+      return found
+        ? Response.json({ role: found.role })
+        : failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION");
+    }
     case "/organization/set-active": {
       const { organizationId } = body as { organizationId: string | null };
       const found = server.organizations.find((o) => o.id === organizationId);
@@ -166,6 +200,96 @@ async function respond(
       ];
       return Response.json({ members, total: members.length });
     }
+    case "/api/trpc/invitation.listPending": {
+      const input = JSON.parse(url.searchParams.get("input") ?? "{}");
+      const { organizationId } = input[0];
+      const role = server.organizations.find(
+        (o) => o.id === organizationId,
+      )?.role;
+      if (!role) {
+        const data = { code: "FORBIDDEN", httpStatus: 403 };
+        return Response.json(
+          [{ error: { code: -32003, message: "No", data } }],
+          { status: 403 },
+        );
+      }
+      const canManage = role !== "member";
+      const invitations = canManage
+        ? server.pending.map((invitation) => ({
+            ...invitation,
+            expiresAt: "2030-01-05T12:00:00.000Z",
+          }))
+        : [];
+      return Response.json([{ result: { data: { canManage, invitations } } }]);
+    }
+    case "/organization/invite-member": {
+      const { email, resend } = body as { email: string; resend: boolean };
+      const found = server.pending.find((i) => i.email === email);
+      if (found && !resend) {
+        return failure(
+          400,
+          "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION",
+          "User is already invited to this organization",
+        );
+      }
+      if (!found && resend) {
+        return failure(400, "INVITATION_NOT_FOUND", "No longer pending");
+      }
+      const invitation = {
+        id: `inv_${email}`,
+        email,
+        isUsable: true,
+      };
+      server.pending = [
+        invitation,
+        ...server.pending.filter((i) => i !== found),
+      ];
+      return Response.json(invitation);
+    }
+    case "/organization/cancel-invitation": {
+      const { invitationId } = body as { invitationId: string };
+      server.pending = server.pending.filter((i) => i.id !== invitationId);
+      return Response.json({ id: invitationId });
+    }
+    case "/organization/get-invitation":
+    case "/organization/accept-invitation":
+    case "/organization/reject-invitation": {
+      if (!server.invitedEmail) {
+        return failure(400, "INVITATION_NOT_FOUND", "Invitation not found");
+      }
+      if (server.invitedEmail !== server.user?.email) {
+        return failure(403, "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION");
+      }
+      if (!server.user.emailVerified) {
+        return failure(403, "EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION");
+      }
+      if (path === "/organization/get-invitation") {
+        return Response.json({
+          id: "inv_harbor",
+          organizationId: harbor.id,
+          organizationName: harbor.name,
+          organizationSlug: harbor.slug,
+          inviterEmail: "mia@example.com",
+          role: server.invitedRole,
+        });
+      }
+      server.invitedEmail = null;
+      if (path === "/organization/accept-invitation") {
+        server.organizations = [...server.organizations, harbor];
+        server.activeId = harbor.id;
+      }
+      return Response.json({ invitation: { id: "inv_harbor" } });
+    }
+    case "/api/trpc/config.socialProviders":
+      return Response.json([{ result: { data: [] } }]);
+    case "/email-otp/send-verification-otp":
+      return Response.json({ success: true });
+    case "/sign-in/email-otp":
+      server.user = alex;
+      return Response.json({ token: "token", user: alex });
+    case "/sign-out":
+      server.user = null;
+      return Response.json({ success: true });
     case "/api/trpc/billing.subscription": {
       const input = JSON.parse(url.searchParams.get("input") ?? "{}");
       const { organizationId } = input[0];
@@ -201,6 +325,9 @@ beforeEach(() => {
     user: alex,
     activeId: acme.id,
     organizations: [northwind, acme],
+    pending: [],
+    invitedEmail: alex.email,
+    invitedRole: "member",
     createFailsAt: undefined,
     override: undefined,
   });

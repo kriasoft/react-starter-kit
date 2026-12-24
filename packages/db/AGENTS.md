@@ -2,7 +2,7 @@
 
 - Every new table file must be re-exported from `schema/index.ts`. `drizzle.config.ts` points at that barrel rather than the directory, so an unexported table is invisible to `db:generate`, which reports no changes instead of failing.
 - Drizzle `casing: "snake_case"` – use camelCase in TypeScript, columns map to snake_case in DB.
-- Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `auth_email_limit`, keyed by the email it counts.
+- Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `email_limit`, keyed by what it counts.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.
 - Better Auth reads related rows through Drizzle relations (`advanced.database.joins`). Name a `one` relation after its model, such as `user`, and a `many` relation after its model plus `s`, such as `invitations`; a missing or misnamed one fails the request.
@@ -17,9 +17,9 @@
 ## Indexes and Constraints
 
 - Every foreign key column gets an index: `{table}_{column}_idx`. All foreign keys use `onDelete: "cascade"`.
-- Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)`, `account(providerId, accountId)`.
+- Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)` where `status = 'pending'`, `account(providerId, accountId)`.
 - Better Auth keys an account on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `account` in `schema/user.ts`.
-- The `invitation` unique is a starter limitation: Better Auth creates a new row for a later invitation, so remove the constraint before supporting re-invites after acceptance, rejection, or cancellation.
+- Expiry leaves an invitation `pending`, so it holds the unique slot until `apps/api/lib/invitations.ts` cancels it before a re-invite.
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design).
 
 ## Seeds

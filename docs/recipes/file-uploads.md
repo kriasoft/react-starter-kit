@@ -151,6 +151,8 @@ Every key starts with the ID of its owner, an organization or a user. Add the ch
 // apps/api/lib/uploads.ts
 import type { Database } from "@repo/db";
 
+import { findMemberRole } from "./membership";
+
 /** Whether the user may use the files of this owner: themselves, or an organization they belong to. */
 export async function canAccessUploads(
   db: Database,
@@ -159,12 +161,7 @@ export async function canAccessUploads(
 ): Promise<boolean> {
   if (ownerId === userId) return true;
 
-  const membership = await db.query.member.findFirst({
-    columns: { id: true },
-    where: (m, { and, eq }) =>
-      and(eq(m.userId, userId), eq(m.organizationId, ownerId)),
-  });
-  return membership !== undefined;
+  return (await findMemberRole(db, ownerId, userId)) !== undefined;
 }
 ```
 

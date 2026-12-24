@@ -30,6 +30,7 @@ interface Env {
  */
 const APP_PATHS = [
   "_app", // Vite build output (JS, CSS, assets)
+  "invite",
   "login",
   "members",
   "settings",

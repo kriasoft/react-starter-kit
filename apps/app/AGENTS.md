@@ -16,7 +16,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - A background refetch, which starts each time the tab becomes visible again, must not take the page down: `SessionGate` throws only without a valid cached session or on a 401.
 - After login: call `revalidateSession(queryClient, router)` – empties the cache + invalidates router so `beforeLoad` fetches fresh data, then navigate.
 - Safe redirects: use `getSafeRedirectUrl()` for `returnTo` search params (prevents open redirects).
-- `useSignOut()` ends the server session, then writes `null` to the cache and redirects to `/login`. Both happen in `onSuccess` – a failed sign-out must not look like a successful one.
+- `useSignOut()` ends the server session, then writes `null` to the cache and redirects to `/login`, with a `returnTo` if given one. Both happen in `onSuccess` – a failed sign-out must not look like a successful one.
 
 ## Organizations
 

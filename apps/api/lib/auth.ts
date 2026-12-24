@@ -6,27 +6,41 @@ import {
   type AuthModel,
   type Database,
 } from "@repo/db";
-import { betterAuth, type BetterAuthOptions } from "better-auth";
+import {
+  BASE_ERROR_CODES,
+  betterAuth,
+  type BetterAuthOptions,
+  type GenericEndpointContext,
+} from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { z } from "zod";
 
 import {
-  AUTH_EMAIL_PATHS,
-  admitAuthEmail,
-  pruneAuthEmailLimits,
-} from "./auth-email-limit";
-import {
+  sendInvitationEmail,
   sendOTPEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "./email";
+import {
+  admitEmail,
+  AUTH_EMAIL_PATHS,
+  type EmailLimitKind,
+  pruneEmailLimits,
+} from "./email-limit";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
+import {
+  authorizeInvite,
+  expireUnusableInvitations,
+  INVITATION_EXPIRES_IN_DAYS,
+  invitationHooks,
+  INVITE_MEMBER_PATH,
+} from "./invitations";
+import { findMemberRole } from "./membership";
 import { canManageOrgBilling, planLimits } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
@@ -150,16 +164,9 @@ function stripePlugin(db: Database, env: AuthEnv) {
         // Personal billing is always self-managed; organization billing is not.
         authorizeReference: async ({ user, referenceId }) => {
           if (referenceId === user.id) return true;
-          const [row] = await db
-            .select({ role: Db.member.role })
-            .from(Db.member)
-            .where(
-              and(
-                eq(Db.member.organizationId, referenceId),
-                eq(Db.member.userId, user.id),
-              ),
-            );
-          return canManageOrgBilling(row?.role);
+          return canManageOrgBilling(
+            await findMemberRole(db, referenceId, user.id),
+          );
         },
       },
       organization: { enabled: true },
@@ -189,55 +196,55 @@ export async function findInitialOrganization(
 }
 
 /**
- * Per-address cap on auth emails (`./auth-email-limit`), as a `hooks.before`
- * middleware. It must run before the endpoint: issuing an OTP rotates the code
- * and resets its attempt counter even if the email is never sent.
+ * The address an endpoint will mail, or undefined for input it will reject.
+ * Lowercased like Better Auth's lookups, so case cannot multiply a limit.
  */
-function limitAuthEmails(db: Database) {
-  return createAuthMiddleware(async (ctx) => {
-    if (!AUTH_EMAIL_PATHS.has(ctx.path)) return;
+function getRecipient(ctx: GenericEndpointContext): string | undefined {
+  const rawEmail: unknown = ctx.body?.email;
+  if (typeof rawEmail !== "string") return undefined;
+  const email = rawEmail.toLowerCase();
+  if (!z.email().safeParse(email).success) return undefined;
+  // Neither Zod nor Better Auth bounds the length. Refuse oversized addresses
+  // before storing them or issuing a code, rather than skip the cap.
+  if (email.length > 254) {
+    throw APIError.from("BAD_REQUEST", BASE_ERROR_CODES.INVALID_EMAIL);
+  }
+  return email;
+}
 
-    // Every listed endpoint requires `body.email` and mails only that address
-    // (`/send-verification-email` rejects one that differs from the session's).
-    // Invalid input is left to the endpoint, so it adds no row.
-    const rawEmail: unknown = ctx.body?.email;
-    if (typeof rawEmail !== "string") return;
-    // Lowercased like Better Auth's lookups, so case cannot multiply the limit.
-    const email = rawEmail.toLowerCase();
-    if (!z.email().safeParse(email).success) return;
-    // Neither Zod nor Better Auth bounds the length. Refuse oversized addresses
-    // before storing them or issuing a code, rather than skip the cap.
-    if (email.length > 254) {
-      throw new APIError("BAD_REQUEST", { message: "Invalid email" });
-    }
+/** Counts one email request against a limit (`./email-limit`), or refuses it. */
+async function enforceEmailLimit(
+  db: Database,
+  ctx: GenericEndpointContext,
+  kind: EmailLimitKind,
+  subject: string,
+) {
+  const admission = await admitEmail(db, kind, subject);
+  if (!admission.admitted) {
+    // Does not say whether the address is registered or whose limit it is. Forms
+    // show the message as is, so it carries the wait.
+    const minutes = Math.ceil(admission.retryAfterSeconds / 60);
+    throw new APIError(
+      "TOO_MANY_REQUESTS",
+      {
+        message: `Too many email requests. Try again in ${minutes} ${
+          minutes === 1 ? "minute" : "minutes"
+        }.`,
+      },
+      { "Retry-After": String(admission.retryAfterSeconds) },
+    );
+  }
 
-    const admission = await admitAuthEmail(db, email);
-    if (!admission.admitted) {
-      // Same for registered and unknown addresses. The sign-in form's email
-      // step shows the message as is, so it carries the wait.
-      const minutes = Math.ceil(admission.retryAfterSeconds / 60);
-      throw new APIError(
-        "TOO_MANY_REQUESTS",
-        {
-          message: `Too many email requests. Try again in ${minutes} ${
-            minutes === 1 ? "minute" : "minutes"
-          }.`,
-        },
-        { "Retry-After": String(admission.retryAfterSeconds) },
-      );
-    }
-
-    // Best effort: a failed cleanup must not cost an admitted request its
-    // email. The batch bounds rows, not latency: this is awaited and can wait
-    // on locks, unless `advanced.backgroundTasks.handler` is set.
-    if (admission.windowOpened) {
-      await ctx.context.runInBackgroundOrAwait(
-        pruneAuthEmailLimits(db).catch((error: unknown) => {
-          ctx.context.logger.error("Failed to prune auth_email_limit", error);
-        }),
-      );
-    }
-  });
+  // Best effort: a failed cleanup must not cost an admitted request its
+  // email. The batch bounds rows, not latency: this is awaited and can wait
+  // on locks, unless `advanced.backgroundTasks.handler` is set.
+  if (admission.windowOpened) {
+    await ctx.context.runInBackgroundOrAwait(
+      pruneEmailLimits(db).catch((error: unknown) => {
+        ctx.context.logger.error("Failed to prune email_limit", error);
+      }),
+    );
+  }
 }
 
 /**
@@ -317,6 +324,35 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         // password sign-up leaves emails unverified, so accepting an
         // invitation must prove the invited address.
         requireEmailVerificationOnInvitation: true,
+        invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
+        organizationHooks: invitationHooks(db),
+        // Better Auth logs a failure and still reports success.
+        sendInvitationEmail: async ({
+          id,
+          email,
+          organization,
+          inviter,
+          invitation,
+        }) => {
+          // On a resend, `inviter` is whoever resent it. The invitation page
+          // names the original inviter, so the email has to as well.
+          const original =
+            invitation.inviterId === inviter.user.id
+              ? inviter.user
+              : await db.query.user.findFirst({
+                  columns: { email: true },
+                  where: (u, { eq }) => eq(u.id, invitation.inviterId),
+                });
+          // Deleted just now, and the invitation with them
+          if (!original) return;
+          await sendInvitationEmail(env, {
+            email,
+            inviterEmail: original.email,
+            organizationName: organization.name,
+            invitationId: id,
+            expiresInDays: INVITATION_EXPIRES_IN_DAYS,
+          });
+        },
       }),
       passkey({
         // rpID: Relying Party ID - domain name in production, 'localhost' for dev
@@ -378,7 +414,29 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     },
 
     hooks: {
-      before: enforceLimits ? limitAuthEmails(db) : undefined,
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === INVITE_MEMBER_PATH) {
+          const invite = await authorizeInvite(db, ctx);
+          const email = getRecipient(ctx);
+          if (!invite || !email) return;
+          if (enforceLimits) {
+            // The sender first: once over their limit, they must not use up the
+            // recipient's, which would block invitations from others.
+            await enforceEmailLimit(db, ctx, "invite-from", invite.senderId);
+            await enforceEmailLimit(db, ctx, "invite-to", email);
+          }
+          await expireUnusableInvitations(db, invite.organizationId, email);
+        } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
+          // Must run before the endpoint: issuing an OTP rotates the code and
+          // resets its attempt counter even if the email is never sent.
+          //
+          // Every listed endpoint requires `body.email` and mails only that
+          // address (`/send-verification-email` rejects one that differs from
+          // the session's).
+          const email = getRecipient(ctx);
+          if (email) await enforceEmailLimit(db, ctx, "auth", email);
+        }
+      }),
 
       // Set/clear auth hint cookie for edge routing
       after: createAuthMiddleware(async (ctx) => {

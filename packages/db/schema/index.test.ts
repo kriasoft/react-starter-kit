@@ -168,10 +168,9 @@ describe("uniqueness", () => {
     });
   });
 
-  // A starter limitation, asserted so it is a decision rather than a surprise:
-  // Better Auth writes a new row per invitation, so re-inviting an address that
-  // was already invited fails until this constraint is removed.
-  it("rejects a second invitation for the same organization and email", async () => {
+  // Better Auth looks for a pending invitation before it adds one, so only the
+  // index stops two concurrent invites.
+  it("allows one pending invitation per organization and email, and any number of past ones", async () => {
     const owner = await insertUser();
     const org = await insertOrganization();
     const values = {
@@ -182,10 +181,13 @@ describe("uniqueness", () => {
       expiresAt: new Date(Date.now() + 60_000),
     };
 
+    for (const status of ["accepted", "rejected", "canceled", "canceled"]) {
+      await db.insert(invitation).values({ ...values, status });
+    }
     await db.insert(invitation).values(values);
 
     await expect(db.insert(invitation).values(values)).rejects.toMatchObject({
-      cause: { constraint: "invitation_org_email_unique" },
+      cause: { constraint: "invitation_pending_org_email_unique" },
     });
   });
 

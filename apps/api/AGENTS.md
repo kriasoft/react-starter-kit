@@ -4,7 +4,8 @@
 - Auth hint cookie: set on a new session and cleared on sign-out or when `/get-session` finds none, in Better Auth's `after` hook. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
 - `databaseHooks.session.create.before` seeds `activeOrganizationId` via `findInitialOrganization()`. Better Auth leaves it null on every new session, which would silently drop org-scoped views and billing back to personal after each sign-in.
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
-- `hooks.before` (`limitAuthEmails()`) caps auth email requests per address (`lib/auth-email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
+- `hooks.before` caps auth email requests per address and, on invites, per recipient and sender (`lib/email-limit.ts`, `docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.
+- Invitation rules the organization plugin does not enforce live in `lib/invitations.ts`: a check in `hooks.before` and the plugin's `organizationHooks` (`docs/adr/0012-organization-invitations.md`). The pending list is `invitation.listPending`, not the plugin's `listInvitations`.
 
 ## Database
 
@@ -19,7 +20,7 @@
 
 - `publicProcedure` and `protectedProcedure` defined in `lib/trpc.ts`.
 - `protectedProcedure` throws `UNAUTHORIZED` if `ctx.session` or `ctx.user` is null, then narrows both to non-null in downstream context. It throws `CONFLICT` if the client made the request for another user (`X-User-Id`), as `refuseAnotherUser` does for `/api/auth/*`: another tab can sign in as someone else, and only the server can tell. It is not authorization, because the header is optional.
-- Authenticated is not authorized. `ctx.session.activeOrganizationId` selects a tenant scope; it does not prove membership, because a session outlives a membership removal. Neither does an `organizationId` input. Any procedure reading org-scoped data must verify `member(organizationId, userId)` against `ctx.db` first – `routers/billing.ts` is the shipped example, and takes the ID as input so that a response matches the client's cache key. The Stripe plugin's `authorizeReference` covers only its own endpoints, never ours.
+- Authenticated is not authorized. `ctx.session.activeOrganizationId` selects a tenant scope; it does not prove membership, because a session outlives a membership removal. Neither does an `organizationId` input. Any procedure reading org-scoped data must verify the membership first, with `findMemberRole()` from `lib/membership.ts` – `routers/billing.ts` is the shipped example, and takes the ID as input so that a response matches the client's cache key. The Stripe plugin's `authorizeReference` covers only its own endpoints, never ours.
 - The formatter in `lib/trpc.ts` hides the message of every `INTERNAL_SERVER_ERROR`, even one you throw, so keep that code for unexpected failures. For expected ones, throw the code that describes the failure and always set `message`: with only a `cause`, tRPC sends the cause's message to the client. It also sends the message of an exception thrown inside an input schema, so query the database and call APIs in the procedure body.
 - To find the reason for a 500, search the API log for the response's `X-Request-Id`. `[Better Auth]` entries have no request ID; match them by time. Log request errors with `logError()`, not `console.error(error)`, which can expose SQL parameters and, on Workers, loses causes.
 - Router in `lib/app.ts` combines routers from `routers/`. Input validation with Zod.
@@ -27,7 +28,7 @@
 
 ## Email
 
-- `sendEmail()` is the only function that touches the provider SDK. It builds a fresh `Resend` per invocation – a module-level client would outlive the env it was built from. `sendOTPEmail()` also checks `RESEND_API_KEY`: in development it prints the code, so it can skip the email. The `RESEND_*` names are part of the env contract (`lib/env.ts`, `AuthEnv`, `wrangler.jsonc`), so swapping providers is not confined to this file.
+- `sendEmail()` is the only function that touches the provider SDK. It builds a fresh `Resend` per invocation – a module-level client would outlive the env it was built from. `sendOTPEmail()` and `sendInvitationEmail()` also check `RESEND_API_KEY`: in development they print the code or link, so they can skip the email. The `RESEND_*` names are part of the env contract (`lib/env.ts`, `AuthEnv`, `wrangler.jsonc`), so swapping providers is not confined to this file.
 - `EmailOptions.text` is required, `html` optional – the type, not a runtime check, is what prevents an HTML-only send. Render both with `renderEmailToHtml()` + `renderEmailToText()` from `@repo/email`.
 - Validates recipients with Zod before sending.
 

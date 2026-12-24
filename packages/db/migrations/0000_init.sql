@@ -15,8 +15,8 @@ CREATE TABLE "account" (
 	CONSTRAINT "account_provider_account_unique" UNIQUE("provider_id","account_id")
 );
 --> statement-breakpoint
-CREATE TABLE "auth_email_limit" (
-	"email" text PRIMARY KEY NOT NULL,
+CREATE TABLE "email_limit" (
+	"key" text PRIMARY KEY NOT NULL,
 	"count" integer NOT NULL,
 	"window_start" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -34,8 +34,7 @@ CREATE TABLE "invitation" (
 	"accepted_at" timestamp with time zone,
 	"rejected_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "invitation_org_email_unique" UNIQUE("organization_id","email")
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "member" (
@@ -146,7 +145,8 @@ ALTER TABLE "member" ADD CONSTRAINT "member_organization_id_organization_id_fk" 
 ALTER TABLE "passkey" ADD CONSTRAINT "passkey_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "account_user_id_idx" ON "account" USING btree ("user_id");--> statement-breakpoint
-CREATE INDEX "auth_email_limit_window_start_idx" ON "auth_email_limit" USING btree ("window_start");--> statement-breakpoint
+CREATE INDEX "email_limit_window_start_idx" ON "email_limit" USING btree ("window_start");--> statement-breakpoint
+CREATE UNIQUE INDEX "invitation_pending_org_email_unique" ON "invitation" USING btree ("organization_id","email") WHERE "invitation"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "invitation_email_idx" ON "invitation" USING btree ("email");--> statement-breakpoint
 CREATE INDEX "invitation_inviter_id_idx" ON "invitation" USING btree ("inviter_id");--> statement-breakpoint
 CREATE INDEX "invitation_organization_id_idx" ON "invitation" USING btree ("organization_id");--> statement-breakpoint

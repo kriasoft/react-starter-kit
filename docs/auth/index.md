@@ -68,6 +68,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         allowUserToCreateOrganization: true,
         organizationLimit: 5,
         creatorRole: "owner",
+        // Invitation options: see Organizations & Roles
       }),
       passkey({ rpID, rpName: env.APP_NAME, origin: env.APP_ORIGIN }),
       emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3 }),
@@ -105,7 +106,7 @@ Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-
 
 Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](/deployment/container#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
 
-An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for OTP codes, password reset links and verification links per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a password reset for an unknown address. Counts live in the `auth_email_limit` table; if the count cannot be written, the request fails. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](/adr/0010-auth-email-limit).
+An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for OTP codes, password reset links and verification links per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a password reset for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](/adr/0010-auth-email-limit).
 
 ## Client Configuration
 
@@ -162,10 +163,10 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | `verification` | `user.ts` | Email verification and OTP tokens |
 | `organization` | `organization.ts` | Tenant organizations |
 | `member` | `organization.ts` | Organization memberships with roles |
-| `invitation` | `invitation.ts` | Pending org invitations |
+| `invitation` | `invitation.ts` | Organization invitations, past ones included |
 | `passkey` | `passkey.ts` | WebAuthn credential store |
 | `subscription` | `subscription.ts` | Stripe subscription state |
-| `auth_email_limit` | `auth-email-limit.ts` | Auth email requests per address ([Rate Limiting](#rate-limiting)) |
+| `email_limit` | `email-limit.ts` | Email request counters by kind and subject ([Rate Limiting](#rate-limiting)) |
 
 ## Auth Hint Cookie
 
