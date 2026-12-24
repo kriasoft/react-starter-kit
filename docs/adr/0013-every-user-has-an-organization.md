@@ -31,4 +31,4 @@ Invited users skip onboarding, so those who sign up with an email code have no n
 
 If Better Auth creates an organization but fails to add its owner, the row stays without members. The form continues with a new slug.
 
-Better Auth's list of a user's organizations stops at 100, in no particular order. `organizationLimit` caps the organizations a user creates, not the invitations they accept, so someone can be in more. If the active one is then missing from the list, both guards treat it as invalid, and the user has to pick one that is listed. Raise `advanced.database.defaultFindManyLimit` if that can happen in your project.
+Better Auth's list of a user's organizations stops at 100, in no particular order. `organizationLimit` counts every membership but only stops the user from creating another, not from accepting invitations, so someone can be in more than 100. If the active one is then missing from the list, both guards treat it as invalid, and the user has to pick one that is listed. Raise `advanced.database.defaultFindManyLimit` if that can happen in your project.

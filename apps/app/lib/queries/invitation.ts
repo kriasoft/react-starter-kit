@@ -24,13 +24,13 @@ import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
 import {
   activateOrganizationMutationKey,
-  isCurrentUser,
   membersQueryKey,
   organizationsQueryKey,
   organizationsQueryOptions,
 } from "./organization";
 import {
   getCachedSession,
+  isCurrentUser,
   revalidateSession,
   sessionQueryKey,
   type TenantScope,
@@ -97,7 +97,7 @@ export function useInviteMember({ userId, organizationId }: TenantScope) {
         email,
         resend,
         role: "member", // The API refuses any other
-        organizationId: organizationId ?? undefined,
+        organizationId,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
@@ -152,22 +152,6 @@ export function useReceivedInvitationsQuery(userId: string) {
   });
 }
 
-/**
- * Drops an answered invitation right away, or going back would offer it again.
- * Keeps the rest, because a mounted onboarding page can hold a draft.
- */
-async function removeReceivedInvitation(
-  queryClient: QueryClient,
-  invitationId: string,
-) {
-  const filters = { queryKey: receivedInvitationsQueryKey };
-  await queryClient.cancelQueries(filters);
-  queryClient.setQueriesData<{ id: string }[]>(filters, (invitations) =>
-    invitations?.filter(({ id }) => id !== invitationId),
-  );
-  void queryClient.invalidateQueries(filters);
-}
-
 /** The invitation a link points to, as its recipient sees it. */
 export function invitationQueryOptions(
   invitationId: string,
@@ -190,6 +174,22 @@ export function invitationQueryOptions(
     retry: (failureCount, error) =>
       getErrorStatus(error) !== 400 && retryUnlessDenied(failureCount, error),
   });
+}
+
+/**
+ * Drops an answered invitation right away, or going back would offer it again.
+ * Keeps the rest, because a mounted onboarding page can hold a draft.
+ */
+async function removeReceivedInvitation(
+  queryClient: QueryClient,
+  invitationId: string,
+) {
+  const filters = { queryKey: receivedInvitationsQueryKey };
+  await queryClient.cancelQueries(filters);
+  queryClient.setQueriesData<{ id: string }[]>(filters, (invitations) =>
+    invitations?.filter(({ id }) => id !== invitationId),
+  );
+  void queryClient.invalidateQueries(filters);
 }
 
 interface InvitationSummary {

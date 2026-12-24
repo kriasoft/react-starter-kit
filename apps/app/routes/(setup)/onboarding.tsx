@@ -51,7 +51,7 @@ import {
 } from "#lib/queries/session";
 
 // Where the guard of `(app)` sends users without a valid active organization.
-// Nothing on this page navigates away: whatever makes an organization active also
+// The page never opens the app itself: whatever makes an organization active also
 // re-runs the guard, which applies the same rule as the one of `(app)`.
 export const Route = createFileRoute("/(setup)/onboarding")({
   validateSearch: returnToSearchSchema,

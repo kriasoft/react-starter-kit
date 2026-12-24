@@ -67,6 +67,20 @@ export function getCachedSession(
 }
 
 /**
+ * Whether the cached session is this user's. Check it in a mutation before
+ * `revalidateSession()`: the mutation can outlive an account change, and would
+ * then unmount the next user's page.
+ */
+export function isCurrentUser(
+  queryClient: QueryClient,
+  userId: string | undefined,
+): boolean {
+  return (
+    userId !== undefined && getCachedSession(queryClient)?.user.id === userId
+  );
+}
+
+/**
  * Both fields must be present: a response carrying only one is not a session
  * anyone is authenticated by. Every auth decision goes through this.
  */

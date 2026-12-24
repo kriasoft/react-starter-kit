@@ -114,6 +114,7 @@ Stripe webhook verification requires the raw request body. The plugin handles th
 The plugin tests its own internals (webhooks, checkout, subscription lifecycle, authorization). App tests cover the seams we own:
 
 - **Router** (`apps/api/routers/billing.test.ts`) – billing scope and membership, `canManage` per role, disabled integration, free plan fallback, plan limits mapping, unknown plan rejection, response shape
+- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – all `/subscription/*` endpoints but `/subscription/success` refuse to bill a user, and refuse members who may not manage billing
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
 - **UI** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card across switches: account, plan, permissions, locked actions, lost access
 
@@ -128,4 +129,4 @@ Checkout and webhook flows are not retested at app level – verified via `strip
 | Router | `apps/api/routers/billing.ts`, registered in `apps/api/lib/app.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
 | UI | Billing card in `apps/app/routes/(app)/settings.tsx` |
-| Tests | `apps/api/routers/billing.test.ts`, `apps/app/lib/queries/billing.test.ts` |
+| Tests | `apps/api/routers/billing.test.ts`, `apps/api/lib/organization-billing.test.ts`, `apps/app/lib/queries/billing.test.ts` |

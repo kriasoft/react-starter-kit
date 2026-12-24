@@ -175,9 +175,8 @@ function stripePlugin(db: Database, env: AuthEnv) {
  * missing or the caller's own ID. See ADR-0013.
  *
  * Covers every subscription endpoint, also ones a later version adds. The
- * exception is where Stripe returns to after checkout, with a URL that has no
- * customer type. It starts no subscription, but can update the stored one from
- * Stripe.
+ * exception is where Stripe returns to after checkout: it starts no
+ * subscription, and its URL has no customer type.
  */
 function requireOrganizationCustomer(ctx: GenericEndpointContext) {
   if (

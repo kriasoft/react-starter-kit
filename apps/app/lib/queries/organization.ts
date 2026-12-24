@@ -7,7 +7,6 @@
  */
 
 import {
-  type QueryClient,
   queryOptions,
   skipToken,
   useIsMutating,
@@ -26,7 +25,7 @@ import {
   type OrganizationSummary,
 } from "../organization-names";
 import {
-  getCachedSession,
+  isCurrentUser,
   revalidateSession,
   type SessionData,
   sessionQueryKey,
@@ -115,19 +114,8 @@ export function useMembersQuery({ userId, organizationId }: TenantScope) {
   });
 }
 
-// A mutation outlives an account change, and must not empty the next user's
-// session cache then, which would unmount their page. Refetching is harmless.
-export function isCurrentUser(
-  queryClient: QueryClient,
-  userId: string | undefined,
-) {
-  return (
-    userId !== undefined && getCachedSession(queryClient)?.user.id === userId
-  );
-}
-
 /**
- * Of every mutation that ends with another active organization. Keyed by user,
+ * Shared by every mutation that changes the active organization. Keyed by user,
  * because one left pending must not lock the page of the next user.
  */
 export const activateOrganizationMutationKey = (userId: string | undefined) =>
@@ -312,8 +300,8 @@ async function createOrganization(
 
 /**
  * Better Auth requires a slug and does not derive one. Slugs are unique across
- * every organization, names are not, and the create dialog never asks for a slug
- * – so the readable part is a hint and the random suffix carries uniqueness.
+ * every organization, names are not, and the UI never asks for a slug – so the
+ * readable part is a hint and the random suffix carries uniqueness.
  * Without it the second customer to type "Acme" hits a collision they have no
  * field to resolve, and a name with no ASCII characters produces no slug at all.
  *

@@ -121,7 +121,7 @@ Better Auth also leaves it null on every newly created session, so a `databaseHo
 
 ## Onboarding
 
-The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule, and no "onboarding completed" flag exists besides it. Otherwise the [route guard](/auth/sessions#protected-route-guard) sends the user to `/onboarding`, which applies the same rule to let them back. It offers, in this order:
+The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule; there is no "onboarding completed" flag. The [route guard](/auth/sessions#protected-route-guard) sends a user who does not meet it to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
 
 1. The organizations the user is a member of
 2. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
@@ -163,7 +163,7 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 ## Billing Integration
 
-Subscriptions belong to organizations, and two different owners enforce who may use them.
+Subscriptions belong to organizations. Who may use them is enforced in two places.
 
 **Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/auth.ts` allows only an `owner` or `admin`.
 
@@ -199,7 +199,7 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 | --- | --- |
 | Signed in with another address | **Use another account** – signs out and returns after the next login |
 | Address not verified | **Log in again** with an emailed code, which verifies it |
-| Invitation expired, canceled, used, or its inviter has left | A link to the dashboard |
+| Invitation expired, canceled, used, or its inviter has left | **Continue** – opens the app, or [onboarding](#onboarding) for a user without an organization |
 
 ### Accepting
 

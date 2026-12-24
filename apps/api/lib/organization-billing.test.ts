@@ -18,7 +18,7 @@ import { createAuth, type AuthEnv } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
 
-// Stands in for Stripe too
+// The Stripe client uses it too
 const fetchMock = vi.fn<typeof fetch>();
 
 afterAll(close);
@@ -75,7 +75,7 @@ async function signIn(path: string, body: object) {
 const signUp = (email = "owner@example.com") =>
   signIn("/sign-up/email", { email, password: "test-password", name: "Alex" });
 
-async function createOrganization(userId: string, role = "owner") {
+async function insertOrganizationWithMember(userId: string, role = "owner") {
   const [{ id }] = await db
     .insert(organization)
     .values({ name: "Acme", slug: "acme" })
@@ -153,7 +153,7 @@ describe("subscription endpoints", () => {
 
     it("refuses to bill the user", async () => {
       const alex = await signUp();
-      await createOrganization(alex.id);
+      await insertOrganizationWithMember(alex.id);
       const attempts: Record<string, string>[] = [
         {},
         { referenceId: alex.id },
@@ -178,7 +178,7 @@ describe("subscription endpoints", () => {
 
     it("refuses a member who may not manage billing, and outsiders", async () => {
       const alex = await signUp();
-      const referenceId = await createOrganization(alex.id, "member");
+      const referenceId = await insertOrganizationWithMember(alex.id, "member");
       const sam = await signUp("sam@example.com");
       for (const api of [alex, sam]) {
         const response = await call(api, {
@@ -209,7 +209,7 @@ describe("subscription endpoints", () => {
 
   it("lists the organization's subscriptions for its owner", async () => {
     const alex = await signUp();
-    const referenceId = await createOrganization(alex.id);
+    const referenceId = await insertOrganizationWithMember(alex.id);
     await db.insert(subscription).values([
       { referenceId, plan: "pro", status: "active" },
       { referenceId: alex.id, plan: "starter", status: "active" },

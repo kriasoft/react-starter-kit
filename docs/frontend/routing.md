@@ -111,9 +111,7 @@ export const Route = createFileRoute("/(auth)/login")({
   validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     try {
-      const session = await context.queryClient.fetchQuery(
-        sessionQueryOptions(),
-      );
+      const session = await context.queryClient.query(sessionQueryOptions());
       if (isValidSession(session)) {
         throw redirect({ href: search.returnTo ?? "/" });
       }

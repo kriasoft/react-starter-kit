@@ -299,6 +299,31 @@ describe("a new user", () => {
     await findTrigger("Alex Kim’s organization");
   });
 
+  it("does not accept blank names", async () => {
+    startWithoutActiveOrganization();
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "   ");
+    expect(await nameField()).toBeInvalid();
+    await user.click(submitButton());
+    expect(requestsTo("/update-user")).toHaveLength(0);
+  });
+
+  it("does not submit twice", async () => {
+    startWithoutActiveOrganization({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    const release = hold("/organization/create");
+    await user.click(submitButton());
+    await user.click(
+      await screen.findByRole("button", { name: "Creating..." }),
+    );
+    release();
+    await findTrigger("Alex Kim’s organization");
+    expect(server.organizations).toHaveLength(1);
+  });
+});
+
+describe("onboarding, when a request fails or another tab interferes", () => {
   it("sees a retry when the session cannot be read after the creation", async () => {
     startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
@@ -427,29 +452,6 @@ describe("a new user", () => {
     await user.click(option);
     expect(await nameField()).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("Server error");
-  });
-
-  it("does not accept blank names", async () => {
-    startWithoutActiveOrganization();
-    const { user } = await renderApp("/");
-    await user.type(await nameField(), "   ");
-    expect(await nameField()).toBeInvalid();
-    await user.click(submitButton());
-    expect(requestsTo("/update-user")).toHaveLength(0);
-  });
-
-  it("does not submit twice", async () => {
-    startWithoutActiveOrganization({ user: alex });
-    const { user } = await renderApp("/");
-    await nameField();
-    const release = hold("/organization/create");
-    await user.click(submitButton());
-    await user.click(
-      await screen.findByRole("button", { name: "Creating..." }),
-    );
-    release();
-    await findTrigger("Alex Kim’s organization");
-    expect(server.organizations).toHaveLength(1);
   });
 
   it("does not leave a draft to the next user, or create anything for them", async () => {

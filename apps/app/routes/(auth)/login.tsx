@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { noop, useQueryClient } from "@tanstack/react-query";
 import {
   createFileRoute,
   isRedirect,
@@ -19,14 +19,12 @@ export const Route = createFileRoute("/(auth)/login")({
   validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     // Overlap this request with the session check, then render the form once.
-    const socialProviders = context.queryClient.prefetchQuery(
-      socialProvidersQueryOptions(),
-    );
+    const socialProviders = context.queryClient
+      .query(socialProvidersQueryOptions())
+      .catch(noop);
 
     try {
-      const session = await context.queryClient.fetchQuery(
-        sessionQueryOptions(),
-      );
+      const session = await context.queryClient.query(sessionQueryOptions());
 
       // Redirect authenticated users to their destination
       if (isValidSession(session)) {

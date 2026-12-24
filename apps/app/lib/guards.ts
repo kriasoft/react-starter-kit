@@ -8,7 +8,6 @@ import {
   organizationsQueryOptions,
 } from "./queries/organization";
 import {
-  getCachedSession,
   isValidSession,
   type SessionData,
   sessionQueryOptions,
@@ -27,14 +26,10 @@ export async function requireSession(
   { context: { queryClient }, location }: GuardArgs,
   { fresh = false } = {},
 ): Promise<SessionData> {
-  let session = fresh ? undefined : getCachedSession(queryClient);
-
-  if (session === undefined) {
-    session = await queryClient.fetchQuery({
-      ...sessionQueryOptions(),
-      ...(fresh && { staleTime: 0 }),
-    });
-  }
+  const session = await queryClient.query({
+    ...sessionQueryOptions(),
+    staleTime: fresh ? 0 : "static",
+  });
 
   if (!isValidSession(session)) {
     throw redirect({ to: "/login", search: { returnTo: location.href } });
@@ -50,17 +45,17 @@ export async function requireSession(
 export async function canEnterApp(args: GuardArgs): Promise<boolean> {
   const { queryClient } = args.context;
   const session = await requireSession(args);
-  const options = organizationsQueryOptions(session.user.id);
-  const organizations =
-    queryClient.getQueryData(options.queryKey) ??
-    (await queryClient.fetchQuery(options));
+  const organizations = await queryClient.query({
+    ...organizationsQueryOptions(session.user.id),
+    staleTime: "static",
+  });
   if (hasActiveOrganization(session, organizations)) return true;
 
   // The user can have changed as well.
   const freshSession = await requireSession(args, { fresh: true });
   return hasActiveOrganization(
     freshSession,
-    await queryClient.fetchQuery({
+    await queryClient.query({
       ...organizationsQueryOptions(freshSession.user.id),
       staleTime: 0,
     }),

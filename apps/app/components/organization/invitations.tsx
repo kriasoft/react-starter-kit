@@ -166,7 +166,7 @@ export function Invitations({
             )}
           </form>
         ) : (
-          // Signing out would lose a guest's organization.
+          // Not for a guest, who could not sign back in.
           !user.isAnonymous && <SignInAgain label="Log in again" />
         )}
 
