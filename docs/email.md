@@ -90,7 +90,7 @@ In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvit
 
 ```txt
 OTP code for user@example.com: 482901
-Invitation link for user@example.com: /invite/97xfeomaxt430akk
+Invitation link for user@example.com: /invite/ght4k2jxm7pqbv01
 ```
 
 Without `RESEND_API_KEY`, both skip the email. Verification and password reset emails always need a key, because their links are not printed.

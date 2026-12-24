@@ -11,8 +11,8 @@ import { findMemberRole } from "../lib/membership.js";
 import { protectedProcedure, router } from "../lib/trpc.js";
 
 export const invitationRouter = router({
-  // Not Better Auth's `listInvitations`, which returns 100 rows of any status in
-  // no particular order: past invitations would crowd out pending ones.
+  // Not Better Auth's `listInvitations`, which caps the rows but mixes statuses
+  // in no particular order: past invitations would crowd out pending ones.
   listPending: protectedProcedure
     .input(z.object({ organizationId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {

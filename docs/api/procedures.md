@@ -51,7 +51,7 @@ routers/
 
 The router set is deliberately small. Mutations that Better Auth already owns – profile updates, organization membership, Stripe checkout – are called through its client rather than wrapped in a procedure, because a wrapper would only re-implement authorization the plugin already enforces.
 
-The queries show where the line falls. `billing.subscription` joins the local `subscription` table with this deployment's plan limits, which is application data Better Auth knows nothing about. `invitation.listPending` replaces the plugin's `listInvitations`, which mixes in past invitations and stops at 100. Add a router when you own the data or the plugin's read does not fit.
+The queries show where the line falls. `billing.subscription` joins the local `subscription` table with this deployment's plan limits, which is application data Better Auth knows nothing about. `invitation.listPending` replaces the plugin's `listInvitations`, which mixes in past invitations and is capped. Add a router when you own the data or the plugin's read does not fit.
 
 Routers are merged into the root `appRouter` in `apps/api/lib/app.ts`:
 

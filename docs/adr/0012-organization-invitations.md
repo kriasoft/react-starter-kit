@@ -9,7 +9,7 @@ Better Auth's organization plugin has the invitation endpoints, but leaves gaps:
 - Expiry leaves the row `pending`. Two concurrent invites can both pass the check for an existing invitation.
 - Resending keeps the original inviter, but an invitation whose inviter has left cannot be opened.
 - Canceling and rejecting write the status without checking the current one, and can overwrite an acceptance.
-- `listInvitations` returns 100 rows of any status in no particular order.
+- `listInvitations` mixes statuses in no particular order and caps the rows, so past invitations can crowd out pending ones.
 
 ## Decision
 

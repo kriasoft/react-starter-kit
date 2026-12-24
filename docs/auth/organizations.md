@@ -81,8 +81,8 @@ Invitations, past ones included, defined in `packages/db/schema/invitation.ts`:
 | `role` | `text` | Role assigned upon acceptance – always `"member"` |
 | `status` | `text` | `"pending"`, `"accepted"`, `"rejected"`, or `"canceled"` |
 | `expiresAt` | `timestamp` | Invitation expiration |
-| `acceptedAt` | `timestamp` | Optional app-owned acceptance timestamp; the plugin does not populate it |
-| `rejectedAt` | `timestamp` | Optional app-owned rejection timestamp; the plugin does not populate it |
+| `acceptedAt` | `timestamp` | Optional; the plugin does not populate it, so set it in an organization hook if you need it |
+| `rejectedAt` | `timestamp` | Optional, like `acceptedAt` |
 
 A partial unique index allows one `pending` row per `(organizationId, email)`, so concurrent invites cannot both land. Other rows are history: Better Auth creates a new row for each new invitation.
 
@@ -104,17 +104,11 @@ Take the organization ID as input (`organizationId: z.string().min(1)`), and loo
 // Inside a protected tRPC procedure
 const { organizationId } = input;
 
-const [row] = await ctx.db
-  .select({ role: Db.member.role })
-  .from(Db.member)
-  .where(
-    and(
-      eq(Db.member.organizationId, organizationId),
-      eq(Db.member.userId, ctx.user.id),
-    ),
-  );
+// from apps/api/lib/membership.ts
+const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
+if (!role) throw new TRPCError({ code: "FORBIDDEN" });
 
-const isAdmin = row?.role === "owner" || row?.role === "admin";
+const isAdmin = role === "owner" || role === "admin";
 ```
 
 ## Active Organization
@@ -226,7 +220,7 @@ In staging and production, invites and resends are limited to 5 per hour per rec
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
-The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and stops at 100. Owners and admins can resend or cancel each one.
+The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one.
 
 ### Resending
 
@@ -246,15 +240,13 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 ### Accepting
 
-Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with `/members`. If the request reports a failure but the organization is in the user's list, `useAcceptInvitation()` activates it and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
+Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with `/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
 ::: warning
 
 [Plan member limits](/billing/plans#how-limits-are-exposed) are not enforced, neither when inviting nor when accepting. Only Better Auth's `membershipLimit` applies on accept, 100 by default.
 
 :::
-
-The plugin does not populate the optional `acceptedAt` or `rejectedAt` columns. Add organization hooks if the application needs those audit timestamps.
 
 ## Client API
 

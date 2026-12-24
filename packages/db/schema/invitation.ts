@@ -14,7 +14,6 @@ import { organization } from "./organization";
 import { user } from "./user";
 
 /**
- * Invitations table for Better Auth organization plugin.
  * Invites to organizations, past ones included.
  *
  * `acceptedAt` and `rejectedAt` are available for application hooks. Better
@@ -47,10 +46,10 @@ export const invitation = pgTable(
       .notNull(),
   },
   (table) => [
-    // One pending invitation per organization and address, so concurrent invites
-    // cannot both land. Past ones are history: Better Auth adds a row for each new invite.
-    // Expiry leaves a row pending, so apps/api/lib/invitations.ts cancels it
-    // before a re-invite. See docs/adr/0012-organization-invitations.md.
+    // Stops concurrent invites from both landing. Only for pending rows, as Better
+    // Auth adds a row for each new invite. Expiry leaves a row pending, so
+    // apps/api/lib/invitations.ts cancels it before a re-invite. See
+    // docs/adr/0012-organization-invitations.md.
     uniqueIndex("invitation_pending_org_email_unique")
       .on(table.organizationId, table.email)
       .where(sql`${table.status} = 'pending'`),

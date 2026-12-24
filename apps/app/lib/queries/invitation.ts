@@ -4,7 +4,7 @@
  *
  * Changes go through Better Auth's organization plugin, which enforces who may
  * make them. The pending list goes through tRPC, because the plugin's own list
- * mixes in past invitations and stops at 100.
+ * mixes in past invitations and is capped.
  */
 
 import {
