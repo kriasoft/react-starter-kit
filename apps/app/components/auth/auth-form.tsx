@@ -64,6 +64,10 @@ export function AuthForm({
   };
 
   const isSignup = formMode === "signup";
+  // From the path alone, so it does not reveal whether the invitation exists
+  const hint = returnTo?.startsWith("/invite/")
+    ? "Use the email address that received the invitation."
+    : undefined;
 
   return (
     <div className={cn("flex flex-col gap-6 w-full", className)} {...props}>
@@ -97,6 +101,7 @@ export function AuthForm({
       {step === "method" && (
         <MethodSelection
           isSignup={isSignup}
+          hint={hint}
           isDisabled={isDisabled}
           onEmailClick={goToEmailStep}
           onSuccess={onAuthSuccess}
@@ -111,6 +116,7 @@ export function AuthForm({
         <EmailInput
           email={email}
           isSignup={isSignup}
+          hint={hint}
           isDisabled={isDisabled}
           onEmailChange={handleEmailChange}
           onSubmit={sendOtp}
@@ -137,6 +143,7 @@ export function AuthForm({
 // Step 1: Method Selection
 interface MethodSelectionProps {
   isSignup: boolean;
+  hint?: string;
   isDisabled: boolean;
   onEmailClick: () => void;
   onSuccess: () => void;
@@ -147,6 +154,7 @@ interface MethodSelectionProps {
 
 function MethodSelection({
   isSignup,
+  hint,
   isDisabled,
   onEmailClick,
   onSuccess,
@@ -160,7 +168,12 @@ function MethodSelection({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-center">{heading}</h1>
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">{heading}</h1>
+        {hint && (
+          <p className="text-muted-foreground mt-1 text-balance">{hint}</p>
+        )}
+      </div>
 
       <div className="flex flex-col gap-3">
         {socialProviders.includes("google") && (
@@ -217,6 +230,7 @@ function MethodSelection({
 interface EmailInputProps {
   email: string;
   isSignup: boolean;
+  hint?: string;
   isDisabled: boolean;
   onEmailChange: (email: string) => void;
   onSubmit: (e?: SubmitEvent) => void;
@@ -226,6 +240,7 @@ interface EmailInputProps {
 function EmailInput({
   email,
   isSignup,
+  hint,
   isDisabled,
   onEmailChange,
   onSubmit,
@@ -235,9 +250,17 @@ function EmailInput({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-center">
-        What's your email address?
-      </h1>
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">What's your email address?</h1>
+        {hint && (
+          <p
+            id={`${emailId}-hint`}
+            className="text-muted-foreground mt-1 text-balance"
+          >
+            {hint}
+          </p>
+        )}
+      </div>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <label htmlFor={emailId} className="sr-only">
@@ -251,6 +274,7 @@ function EmailInput({
           onChange={(e) => onEmailChange(e.target.value)}
           disabled={isDisabled}
           autoComplete="email"
+          aria-describedby={hint && `${emailId}-hint`}
           // Sole field of the email step; see otp-verification.tsx.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus

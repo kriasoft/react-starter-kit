@@ -4,7 +4,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { socialProvidersQueryKey } from "#lib/queries/config";
@@ -66,6 +72,24 @@ it.each(["/login", "/signup"])(
     expect(main).toContainElement(
       screen.getByRole("textbox", { name: "Email address" }),
     );
+  },
+);
+
+it.each(["/login", "/signup"])(
+  "asks for the invited address on %s from an invitation only",
+  async (path) => {
+    const hint = "Use the email address that received the invitation.";
+    const router = renderAuthPage(`${path}?returnTo=%2Finvite%2Fabc`);
+    expect(await screen.findByText(hint)).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue with email" }),
+    );
+    expect(screen.getByRole("textbox")).toHaveAccessibleDescription(hint);
+
+    await act(() =>
+      router.navigate({ to: path, search: { returnTo: "/members" } }),
+    );
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
   },
 );
 
