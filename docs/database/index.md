@@ -135,10 +135,9 @@ The root entry also exports `Database`, the schema-bound client type:
 ```ts
 import type { Database } from "@repo/db";
 
-async function findMembership(db: Database, userId: string, orgId: string) {
-  return db.query.member.findFirst({
-    where: (m, { and, eq }) =>
-      and(eq(m.userId, userId), eq(m.organizationId, orgId)),
+function findUserByEmail(db: Database, email: string) {
+  return db.query.user.findFirst({
+    where: (u, { eq }) => eq(u.email, email),
   });
 }
 ```

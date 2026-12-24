@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { findMemberRole } from "../lib/membership.js";
 import {
   canManageOrgBilling,
   planLimits,
@@ -46,23 +47,16 @@ export const billingRouter = router({
       // plan, but only owners and admins may change it, and the UI has no other
       // way to know that before Better Auth rejects the checkout.
       if (organizationId) {
-        const membership = await ctx.db.query.member.findFirst({
-          columns: { role: true },
-          where: (m, { and, eq }) =>
-            and(
-              eq(m.organizationId, organizationId),
-              eq(m.userId, ctx.user.id),
-            ),
-        });
+        const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
 
-        if (!membership) {
+        if (!role) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "Not a member of this organization",
           });
         }
 
-        canManage = canManageOrgBilling(membership.role);
+        canManage = canManageOrgBilling(role);
       }
 
       const referenceId = organizationId ?? ctx.user.id;

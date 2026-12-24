@@ -4,23 +4,22 @@
  */
 
 import { invitation, member, type Database } from "@repo/db";
+import type { GenericEndpointContext } from "better-auth";
+import { APIError, getSessionFromCtx } from "better-auth/api";
+import type { OrganizationOptions } from "better-auth/plugins";
 import {
-  APIError,
-  type createAuthMiddleware,
-  getSessionFromCtx,
-} from "better-auth/api";
-import type { organization } from "better-auth/plugins";
-import {
-  inArray,
   and,
   DrizzleQueryError,
   eq,
+  inArray,
   isNull,
   lte,
   ne,
   or,
   sql,
 } from "drizzle-orm";
+
+import { findMemberRole } from "./membership";
 
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
@@ -30,26 +29,10 @@ export const INVITATION_EXPIRES_IN_DAYS = 7;
 /** The only role an invitation can grant. */
 const INVITED_ROLE = "member";
 
-type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
-type OrganizationHooks = NonNullable<
-  NonNullable<Parameters<typeof organization>[0]>["organizationHooks"]
->;
+type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
 export function canManageInvitations(role: string | undefined): boolean {
   return role === "owner" || role === "admin";
-}
-
-export async function findMemberRole(
-  db: Database,
-  organizationId: string,
-  userId: string,
-): Promise<string | undefined> {
-  const row = await db.query.member.findFirst({
-    columns: { role: true },
-    where: (m, { and, eq }) =>
-      and(eq(m.organizationId, organizationId), eq(m.userId, userId)),
-  });
-  return row?.role;
 }
 
 /**
@@ -81,7 +64,10 @@ export function unusableInvitationCondition(db: Database, at = new Date()) {
  * The body is not validated yet: a missing organization is left to the endpoint,
  * which rejects it.
  */
-export async function authorizeInvite(db: Database, ctx: HookContext) {
+export async function authorizeInvite(
+  db: Database,
+  ctx: GenericEndpointContext,
+) {
   const session = await getSessionFromCtx(ctx);
   if (!session) {
     throw new APIError("UNAUTHORIZED", { message: "Authentication required" });

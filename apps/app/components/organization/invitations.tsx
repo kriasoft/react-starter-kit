@@ -10,6 +10,7 @@ import {
 } from "@repo/ui";
 import { useId, useRef, useState } from "react";
 
+import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
 import { getErrorStatus } from "#lib/errors";
 import {
@@ -19,7 +20,6 @@ import {
 } from "#lib/queries/invitation";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
-import { SignInAgain } from "./sign-in-again";
 
 /** Invites people, and lists who has not answered yet. Only for owners and admins. */
 export function Invitations({

@@ -6,12 +6,15 @@ import {
   type AuthModel,
   type Database,
 } from "@repo/db";
-import { betterAuth, type BetterAuthOptions } from "better-auth";
+import {
+  betterAuth,
+  type BetterAuthOptions,
+  type GenericEndpointContext,
+} from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { z } from "zod";
 
@@ -31,11 +34,12 @@ import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
   authorizeInvite,
-  INVITATION_EXPIRES_IN_DAYS,
-  INVITE_MEMBER_PATH,
-  invitationHooks,
   cancelUnusableInvitations,
+  INVITATION_EXPIRES_IN_DAYS,
+  invitationHooks,
+  INVITE_MEMBER_PATH,
 } from "./invitations";
+import { findMemberRole } from "./membership";
 import { canManageOrgBilling, planLimits } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
@@ -159,16 +163,9 @@ function stripePlugin(db: Database, env: AuthEnv) {
         // Personal billing is always self-managed; organization billing is not.
         authorizeReference: async ({ user, referenceId }) => {
           if (referenceId === user.id) return true;
-          const [row] = await db
-            .select({ role: Db.member.role })
-            .from(Db.member)
-            .where(
-              and(
-                eq(Db.member.organizationId, referenceId),
-                eq(Db.member.userId, user.id),
-              ),
-            );
-          return canManageOrgBilling(row?.role);
+          return canManageOrgBilling(
+            await findMemberRole(db, referenceId, user.id),
+          );
         },
       },
       organization: { enabled: true },
@@ -197,13 +194,11 @@ export async function findInitialOrganization(
   return membership?.organizationId ?? null;
 }
 
-type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
-
 /**
  * The address an endpoint will mail, or undefined for input it will reject.
  * Lowercased like Better Auth's lookups, so case cannot multiply a limit.
  */
-function getRecipient(ctx: HookContext): string | undefined {
+function getRecipient(ctx: GenericEndpointContext): string | undefined {
   const rawEmail: unknown = ctx.body?.email;
   if (typeof rawEmail !== "string") return undefined;
   const email = rawEmail.toLowerCase();
@@ -219,7 +214,7 @@ function getRecipient(ctx: HookContext): string | undefined {
 /** Counts one email request against a limit (`./email-limit`), or refuses it. */
 async function enforceEmailLimit(
   db: Database,
-  ctx: HookContext,
+  ctx: GenericEndpointContext,
   kind: EmailLimitKind,
   subject: string,
 ) {

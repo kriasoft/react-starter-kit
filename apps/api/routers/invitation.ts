@@ -5,9 +5,9 @@ import { z } from "zod";
 
 import {
   canManageInvitations,
-  findMemberRole,
   unusableInvitationCondition,
 } from "../lib/invitations.js";
+import { findMemberRole } from "../lib/membership.js";
 import { protectedProcedure, router } from "../lib/trpc.js";
 
 export const invitationRouter = router({

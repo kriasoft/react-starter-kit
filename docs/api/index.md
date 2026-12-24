@@ -90,6 +90,7 @@ apps/api/
 │   ├── email-limit.ts     # Caps on request-triggered emails
 │   ├── env.ts             # Environment contract and inferred type
 │   ├── invitations.ts     # Invitation rules on top of Better Auth
+│   ├── membership.ts      # Role lookup behind every tenant check
 │   ├── middleware.ts      # Error and 404 handlers, request ID, access log
 │   ├── plans.ts           # Subscription plan limits
 │   └── trpc.ts            # tRPC init, procedures, error formatter

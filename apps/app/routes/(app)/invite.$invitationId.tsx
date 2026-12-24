@@ -10,7 +10,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
-import { SignInAgain, useOrganizationSwitcher } from "#components/organization";
+import { SignInAgain } from "#components/auth";
+import { useOrganizationSwitcher } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
   invitationQueryOptions,

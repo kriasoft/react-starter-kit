@@ -13,11 +13,9 @@ Every query that returns tenant data must be scoped to one organization. Take it
 ```ts
 const { organizationId } = input;
 
-const membership = await ctx.db.query.member.findFirst({
-  where: (m, { and, eq }) =>
-    and(eq(m.userId, ctx.user.id), eq(m.organizationId, organizationId)),
-});
-if (!membership) throw new TRPCError({ code: "FORBIDDEN" });
+// from apps/api/lib/membership.ts
+const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
+if (!role) throw new TRPCError({ code: "FORBIDDEN" });
 
 const products = await ctx.db.query.product.findMany({
   where: eq(product.organizationId, organizationId),
@@ -85,11 +83,9 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 Verify organization membership before returning data:
 
 ```ts
-const membership = await ctx.db.query.member.findFirst({
-  where: and(eq(member.userId, ctx.user.id), eq(member.organizationId, orgId)),
-});
+const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
 
-if (!membership) {
+if (!role) {
   throw new TRPCError({ code: "FORBIDDEN" });
 }
 ```
@@ -97,7 +93,7 @@ if (!membership) {
 Check roles for privileged operations:
 
 ```ts
-if (membership.role !== "owner" && membership.role !== "admin") {
+if (role !== "owner" && role !== "admin") {
   throw new TRPCError({ code: "FORBIDDEN" });
 }
 ```
