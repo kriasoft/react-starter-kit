@@ -237,6 +237,19 @@ describe("billing.subscription scoping", () => {
     ).resolves.toMatchObject({ plan: "pro" });
   });
 
+  // Membership is checked before billing is consulted, so turning billing off
+  // does not open the organization's data to non-members.
+  it("refuses a non-member while billing is disabled", async () => {
+    const userId = await insertUser();
+    const orgId = await insertOrganization("acme");
+
+    await expect(
+      createCaller(testCtx({ userId, billingEnabled: false })).subscription({
+        organizationId: orgId,
+      }),
+    ).rejects.toThrow("Not a member of this organization");
+  });
+
   // Only an organization's subscription raises its limits.
   it("does not use a subscription under the caller's user ID", async () => {
     const userId = await insertUser();

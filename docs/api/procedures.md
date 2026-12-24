@@ -36,7 +36,23 @@ export const apiKeyRouter = router({
 });
 ```
 
-An authenticated user is not an authorized tenant. Anything scoped to an organization must also verify membership – see [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries). `billing.subscription` is the shipped example.
+### `organizationProcedure`
+
+For data scoped to an organization. It takes `organizationId` as input, checks that the caller is a member, and adds the verified `organizationId` and the caller's `role` to `ctx`. Non-members get `FORBIDDEN`. Use it for every organization-scoped procedure, and scope each read and write by `ctx.organizationId`:
+
+```ts
+import { organizationProcedure } from "../lib/trpc.js";
+
+export const projectRouter = router({
+  list: organizationProcedure.query(({ ctx }) =>
+    ctx.db.query.project.findMany({
+      where: (p, { eq }) => eq(p.organizationId, ctx.organizationId),
+    }),
+  ),
+});
+```
+
+An authenticated user is not an authorized tenant. `billing.subscription` and `invitation.listPending` are the shipped examples. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries) for why the check cannot be skipped.
 
 ## Router Files
 

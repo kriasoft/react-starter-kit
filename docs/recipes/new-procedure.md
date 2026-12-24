@@ -16,50 +16,37 @@ Add a new router in `apps/api/routers/`:
 // apps/api/routers/project.ts
 import { z } from "zod";
 import { schema } from "@repo/db";
-import { TRPCError } from "@trpc/server";
-import { findMemberRole } from "../lib/membership.js";
-import { protectedProcedure, router } from "../lib/trpc.js";
+import { organizationProcedure, router } from "../lib/trpc.js";
 
 export const projectRouter = router({
-  list: protectedProcedure
-    .input(z.object({ organizationId: z.string().min(1) }))
-    .query(async ({ ctx, input }) => {
-      const { organizationId } = input;
-      const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-      if (!role) throw new TRPCError({ code: "FORBIDDEN" });
+  list: organizationProcedure.query(async ({ ctx }) => {
+    const projects = await ctx.db.query.project.findMany({
+      where: (p, { eq }) => eq(p.organizationId, ctx.organizationId),
+      orderBy: (p, { desc }) => desc(p.createdAt),
+    });
+    return { projects };
+  }),
 
-      const projects = await ctx.db.query.project.findMany({
-        where: (p, { eq }) => eq(p.organizationId, organizationId),
-        orderBy: (p, { desc }) => desc(p.createdAt),
-      });
-      return { projects };
-    }),
-
-  create: protectedProcedure
+  create: organizationProcedure
     .input(
       z.object({
-        organizationId: z.string().min(1),
         name: z.string().min(1).max(100),
         description: z.string().max(500).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { organizationId } = input;
-      const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-      if (!role) throw new TRPCError({ code: "FORBIDDEN" });
-
       const [project] = await ctx.db
         .insert(schema.project)
-        .values(input)
+        .values({ ...input, organizationId: ctx.organizationId })
         .returning();
       return project;
     }),
 });
 ```
 
-Use `protectedProcedure` for authenticated endpoints and `publicProcedure` for unauthenticated ones. Protected procedures guarantee `ctx.session` and `ctx.user` are non-null.
+Use `organizationProcedure` for organization data. It takes `organizationId` as input, checks the caller's membership before the handler runs, and puts the verified `organizationId` and `role` in `ctx`. Use `protectedProcedure` for signed-in data that belongs to no organization, and `publicProcedure` for unauthenticated ones.
 
-The organization is an input, not `ctx.session.activeOrganizationId`, because another tab can switch the session before the request arrives. The ID comes from the client, so both procedures check the membership.
+The organization is an input, not `ctx.session.activeOrganizationId`, because another tab can switch the session before the request arrives. Both procedures scope their queries by `ctx.organizationId`, not by the input.
 
 ## 2. Register the router
 

@@ -8,19 +8,19 @@ Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
-Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so check that before reading tenant data:
+Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
 
 ```ts
-const { organizationId } = input;
-
-// from apps/api/lib/membership.ts
-const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-if (!role) throw new TRPCError({ code: "FORBIDDEN" });
-
-const products = await ctx.db.query.product.findMany({
-  where: eq(product.organizationId, organizationId),
+export const productRouter = router({
+  list: organizationProcedure.query(({ ctx }) =>
+    ctx.db.query.product.findMany({
+      where: eq(product.organizationId, ctx.organizationId),
+    }),
+  ),
 });
 ```
+
+Scope by `ctx.organizationId`, not by the input. A `.input()` added later in the chain replaces the input's value, but not the verified organization.
 
 ::: warning
 
@@ -80,23 +80,15 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 
 ## Access Control
 
-Verify organization membership before returning data:
+`organizationProcedure` verifies organization membership before returning data, and puts the caller's role in `ctx.role`. Check roles for privileged operations:
 
 ```ts
-const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-
-if (!role) {
+if (ctx.role !== "owner" && ctx.role !== "admin") {
   throw new TRPCError({ code: "FORBIDDEN" });
 }
 ```
 
-Check roles for privileged operations:
-
-```ts
-if (role !== "owner" && role !== "admin") {
-  throw new TRPCError({ code: "FORBIDDEN" });
-}
-```
+Call `findMemberRole()` from `apps/api/lib/membership.ts` directly only where the organization does not come from the input, such as an upload key.
 
 ## Design Patterns
 

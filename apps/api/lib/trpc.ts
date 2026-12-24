@@ -1,7 +1,8 @@
 import { initTRPC, TRPCError, type TRPCProcedureBuilder } from "@trpc/server";
-import { flattenError, ZodError } from "zod";
+import { flattenError, z, ZodError } from "zod";
 
 import type { TRPCContext } from "./context.js";
+import { findMemberRole } from "./membership.js";
 import { ANOTHER_USER_MESSAGE, isForAnotherUser } from "./middleware.js";
 
 const t = initTRPC.context<TRPCContext>().create({
@@ -82,3 +83,29 @@ export const protectedProcedure: ProtectedProcedure = t.procedure.use(
     });
   },
 );
+
+/**
+ * For data scoped to an organization named by `input.organizationId`. Checks the
+ * caller's membership before the handler runs, and passes the verified
+ * `organizationId` and `role` on in `ctx`. Handlers must scope every read and
+ * write by `ctx.organizationId`, never by the input: a `.input()` added further
+ * down the chain replaces the input's value, but not the one checked here.
+ */
+export const organizationProcedure = protectedProcedure
+  .input(z.object({ organizationId: z.string().min(1) }))
+  .use(async ({ ctx, input, next }) => {
+    const role = await findMemberRole(
+      ctx.db,
+      input.organizationId,
+      ctx.user.id,
+    );
+    if (!role) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Not a member of this organization",
+      });
+    }
+    return next({
+      ctx: { ...ctx, organizationId: input.organizationId, role },
+    });
+  });

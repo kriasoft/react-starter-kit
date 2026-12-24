@@ -25,7 +25,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 
 ### Authentication and authorization
 
-- [ ] Use `protectedProcedure` for signed-in operations.
+- [ ] Use `protectedProcedure` for signed-in operations and `organizationProcedure` for organization data.
 - [ ] Check ownership, organization membership, and role for the specific resource inside every protected read and mutation. Authentication alone is not authorization.
 - [ ] Treat Google and Stripe as complete sets: both Google credentials, or all four required Stripe values. Do not reintroduce silent partial setup.
 - [ ] Do not log OTPs, session cookies, authorization headers, API keys, full database URLs, or unnecessary personal data in production.
