@@ -1,5 +1,6 @@
 import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -132,23 +133,36 @@ describe("organizationProcedure", () => {
     expect(victim?.name).toBe("globex");
   });
 
-  it("gives a user the checked role of each organization separately", async () => {
+  // A batch runs several calls on one request. Each call's checked context must
+  // stay its own, and a refused call must not affect the others.
+  it("answers each call in one batch with its own role", async () => {
     const userId = await insertUser();
     const ownedId = await insertOrganization("acme");
     const joinedId = await insertOrganization("globex");
+    const strangerId = await insertOrganization("initech");
     await db.insert(member).values([
       { userId, organizationId: ownedId, role: "owner" },
       { userId, organizationId: joinedId, role: "member" },
     ]);
 
-    const caller = createCaller(testCtx(userId));
-    await expect(caller.scope({ organizationId: ownedId })).resolves.toEqual({
-      organizationId: ownedId,
-      memberRole: "owner",
+    const input = {
+      0: { organizationId: ownedId },
+      1: { organizationId: joinedId },
+      2: { organizationId: strangerId },
+    };
+    const response = await fetchRequestHandler({
+      req: new Request(
+        `https://example.com/trpc/scope,scope,scope?batch=1&input=${encodeURIComponent(JSON.stringify(input))}`,
+      ),
+      router: testRouter,
+      endpoint: "/trpc",
+      createContext: () => testCtx(userId),
     });
-    await expect(caller.scope({ organizationId: joinedId })).resolves.toEqual({
-      organizationId: joinedId,
-      memberRole: "member",
-    });
+
+    expect(await response.json()).toMatchObject([
+      { result: { data: { organizationId: ownedId, memberRole: "owner" } } },
+      { result: { data: { organizationId: joinedId, memberRole: "member" } } },
+      { error: { data: { code: "FORBIDDEN" } } },
+    ]);
   });
 });
