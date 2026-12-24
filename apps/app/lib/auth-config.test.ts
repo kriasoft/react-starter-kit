@@ -1,11 +1,14 @@
 import { expect, it } from "vitest";
 
-import { getSafeRedirectUrl } from "./auth-config";
+import { getSafeRedirectUrl, returnToSearchSchema } from "./auth-config";
 
 it.each(["/", "/settings", "/settings?tab=profile#account", "/a%20b"])(
   "allows %j",
   (url) => {
     expect(getSafeRedirectUrl(url)).toBe(url);
+    expect(returnToSearchSchema.parse({ returnTo: url })).toEqual({
+      returnTo: url,
+    });
   },
 );
 
@@ -22,4 +25,8 @@ it.each([
   undefined,
 ])("falls back to / for %j", (url) => {
   expect(getSafeRedirectUrl(url)).toBe("/");
+  // Not "/", which would be a page that was asked for
+  expect(returnToSearchSchema.parse({ returnTo: url }).returnTo).toBe(
+    undefined,
+  );
 });

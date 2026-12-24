@@ -35,7 +35,7 @@ The route groups differ in what they require:
 | --- | --- | --- |
 | `(app)` | Pages of an organization | Redirects to `/login` without a session, and to `/onboarding` without an [active organization](/auth/organizations#onboarding) |
 | `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
-| `(auth)` | Login/signup pages | Redirects to `/` if already authenticated |
+| `(auth)` | Login/signup pages | Redirects to `returnTo`, or `/`, if already authenticated |
 
 ## Root Route
 
@@ -126,27 +126,26 @@ export const Route = createFileRoute("/(auth)/login")({
 
 ## Search Params
 
-Validate and transform search params with Zod. `returnToSearchSchema` in `apps/app/lib/auth-config.ts` sanitizes `returnTo` to prevent open redirects:
+Validate and transform search params with Zod. `returnToSearchSchema` in `apps/app/lib/auth-config.ts` drops an unsafe `returnTo`, which prevents open redirects:
 
 ```tsx
 export const returnToSearchSchema = z.object({
   returnTo: z
     .string()
+    .refine((url) => getSafeRedirectUrl(url) === url)
     .optional()
-    .transform((val) => {
-      const safe = getSafeRedirectUrl(val);
-      return safe === "/" ? undefined : safe;
-    })
     .catch(undefined),
 });
 ```
+
+An explicit `/` is kept, because not every page defaults to it: an accepted invitation opens `/members`.
 
 Access validated search params in the component:
 
 ```tsx
 function LoginPage() {
   const search = Route.useSearch();
-  // search.returnTo is guaranteed safe – validated at parse time
+  // search.returnTo is a safe path or undefined – validated at parse time
 }
 ```
 

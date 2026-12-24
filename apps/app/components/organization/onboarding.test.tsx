@@ -489,21 +489,24 @@ describe("an invited user", () => {
   const invited = () =>
     startWithoutActiveOrganization({ received, invitedEmail: alex.email });
 
-  it("sees the invitation first, and returns to the page asked for", async () => {
-    invited();
-    const { user, router } = await renderApp("/settings?tab=billing");
-    await screen.findByRole("heading", { name: "You’re invited" });
-    expect(
-      screen.queryByRole("textbox", { name: "Organization name" }),
-    ).not.toBeInTheDocument();
+  it.each(["/settings?tab=billing", "/"])(
+    "sees the invitation first, and returns to %s",
+    async (path) => {
+      invited();
+      const { user, router } = await renderApp(path);
+      await screen.findByRole("heading", { name: "You’re invited" });
+      expect(
+        screen.queryByRole("textbox", { name: "Organization name" }),
+      ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("link", { name: "Harbor Co" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Accept invitation" }),
-    );
-    await findTrigger("Harbor Co");
-    expect(router.state.location.href).toBe("/settings?tab=billing");
-  });
+      await user.click(screen.getByRole("link", { name: "Harbor Co" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Accept invitation" }),
+      );
+      await findTrigger("Harbor Co");
+      expect(router.state.location.href).toBe(path);
+    },
+  );
 
   it("opens an invitation link without passing through onboarding", async () => {
     startWithoutActiveOrganization({ invitedEmail: alex.email });

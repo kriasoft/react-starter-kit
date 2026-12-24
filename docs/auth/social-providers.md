@@ -66,22 +66,7 @@ The flow works as follows:
 
 ### Preserving Return URL
 
-The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, `returnToSearchSchema` validates and sanitizes the URL:
-
-```ts
-export const returnToSearchSchema = z.object({
-  returnTo: z
-    .string()
-    .optional()
-    .transform((val) => {
-      const safe = getSafeRedirectUrl(val);
-      return safe === "/" ? undefined : safe;
-    })
-    .catch(undefined),
-});
-```
-
-Only same-origin relative paths are accepted – absolute URLs and protocol-relative URLs (`//evil.com`) are rejected.
+The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, [`returnToSearchSchema`](/frontend/routing#search-params) accepts only same-origin relative paths – absolute URLs and protocol-relative URLs (`//evil.com`) are dropped.
 
 ## Adding Another Provider
 
