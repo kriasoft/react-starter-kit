@@ -15,8 +15,8 @@ import { createAuth, type AuthEnv } from "./auth";
 import { sendOTPEmail } from "./email";
 import {
   EMAIL_LIMITS,
-  EMAIL_PRUNE_BATCH,
-  EMAIL_WINDOW_SECONDS,
+  EMAIL_LIMIT_PRUNE_BATCH,
+  EMAIL_LIMIT_WINDOW_SECONDS,
   admitEmail,
   pruneEmailLimits,
 } from "./email-limit";
@@ -60,7 +60,7 @@ async function backdateWindow(email: string, seconds: number) {
 }
 
 const expireWindow = (email: string) =>
-  backdateWindow(email, EMAIL_WINDOW_SECONDS + 1);
+  backdateWindow(email, EMAIL_LIMIT_WINDOW_SECONDS + 1);
 
 async function admitTimes(email: string, times: number) {
   const results = [];
@@ -86,7 +86,7 @@ describe("admitEmail", () => {
     if (rejected.admitted) return;
     expect(rejected.retryAfterSeconds).toBeGreaterThan(0);
     expect(rejected.retryAfterSeconds).toBeLessThanOrEqual(
-      EMAIL_WINDOW_SECONDS,
+      EMAIL_LIMIT_WINDOW_SECONDS,
     );
   });
 
@@ -121,7 +121,7 @@ describe("admitEmail", () => {
       await tx.insert(emailLimit).values({
         key: "auth:a@example.com",
         count: EMAIL_LIMITS.auth,
-        windowStart: sql`now() - make_interval(secs => ${EMAIL_WINDOW_SECONDS - 90.25})`,
+        windowStart: sql`now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS - 90.25})`,
       });
 
       await expect(admitEmail(tx, "auth", "a@example.com")).resolves.toEqual({
@@ -136,7 +136,7 @@ describe("admitEmail", () => {
       await tx.insert(emailLimit).values({
         key: "auth:a@example.com",
         count: EMAIL_LIMITS.auth + 1,
-        windowStart: sql`now() - make_interval(secs => ${EMAIL_WINDOW_SECONDS})`,
+        windowStart: sql`now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS})`,
       });
 
       await expect(admitEmail(tx, "auth", "a@example.com")).resolves.toEqual({
@@ -164,12 +164,12 @@ describe("admitEmail", () => {
 
 describe("pruneEmailLimits", () => {
   it("deletes one bounded batch of expired rows, and only those", async () => {
-    const expiredCount = EMAIL_PRUNE_BATCH + 5;
+    const expiredCount = EMAIL_LIMIT_PRUNE_BATCH + 5;
     await db.insert(emailLimit).values(
       Array.from({ length: expiredCount }, (_, i) => ({
         key: `auth:stale${i}@example.com`,
         count: 1,
-        windowStart: sql`now() - make_interval(secs => ${EMAIL_WINDOW_SECONDS + 1})`,
+        windowStart: sql`now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS + 1})`,
       })),
     );
     await admitEmail(db, "auth", "current@example.com");
@@ -177,7 +177,7 @@ describe("pruneEmailLimits", () => {
     await pruneEmailLimits(db);
 
     const rows = await db.select().from(emailLimit);
-    expect(rows).toHaveLength(expiredCount - EMAIL_PRUNE_BATCH + 1);
+    expect(rows).toHaveLength(expiredCount - EMAIL_LIMIT_PRUNE_BATCH + 1);
     expect(rows.map((row) => row.key)).toContain("auth:current@example.com");
   });
 });
@@ -241,7 +241,10 @@ describe("auth email limit", () => {
     "rejects the send past the limit until the window ends (%ss left)",
     async (secondsLeft, wait) => {
       const admitted = await sendOtpTimes("a@example.com", EMAIL_LIMITS.auth);
-      await backdateWindow("a@example.com", EMAIL_WINDOW_SECONDS - secondsLeft);
+      await backdateWindow(
+        "a@example.com",
+        EMAIL_LIMIT_WINDOW_SECONDS - secondsLeft,
+      );
 
       const rejected = await sendOtp("a@example.com");
 

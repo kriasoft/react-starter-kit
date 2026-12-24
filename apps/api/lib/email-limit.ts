@@ -25,7 +25,7 @@ export const EMAIL_LIMITS = {
 export type EmailLimitKind = keyof typeof EMAIL_LIMITS;
 
 /** Fixed window, anchored at the first request after the previous one expired. */
-export const EMAIL_WINDOW_SECONDS = 60 * 60;
+export const EMAIL_LIMIT_WINDOW_SECONDS = 60 * 60;
 
 /**
  * Better Auth endpoints that email a code or link to `body.email`.
@@ -54,7 +54,7 @@ export type EmailAdmission =
  * to embed safely.
  */
 const windowCutoff = () =>
-  sql`(now() - make_interval(secs => ${EMAIL_WINDOW_SECONDS}))`;
+  sql`(now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS}))`;
 
 /**
  * Counts one email request for `subject`, an already lowercased address or a user
@@ -98,10 +98,10 @@ export async function admitEmail(
 }
 
 /** Rows one `pruneEmailLimits` call deletes at most. */
-export const EMAIL_PRUNE_BATCH = 100;
+export const EMAIL_LIMIT_PRUNE_BATCH = 100;
 
 /**
- * Deletes up to `EMAIL_PRUNE_BATCH` rows whose window has expired; they
+ * Deletes up to `EMAIL_LIMIT_PRUNE_BATCH` rows whose window has expired; they
  * hold addresses of people who may never have signed up. Called when a window
  * opens, so retention is best effort: expired rows may remain during
  * inactivity or failures.
@@ -111,7 +111,7 @@ export async function pruneEmailLimits(db: Database): Promise<void> {
     .select({ key: emailLimit.key })
     .from(emailLimit)
     .where(lt(emailLimit.windowStart, windowCutoff()))
-    .limit(EMAIL_PRUNE_BATCH);
+    .limit(EMAIL_LIMIT_PRUNE_BATCH);
 
   // Rechecked on the target: a window renewed after the subquery's snapshot
   // must survive.

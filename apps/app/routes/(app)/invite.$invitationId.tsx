@@ -90,7 +90,7 @@ function Invitation({
   );
 
   // The buttons are gone after an answer, and the focus with them.
-  const hasAnswered = !accept.isIdle || !reject.isIdle;
+  const hasTriedToAnswer = !accept.isIdle || !reject.isIdle;
 
   if (reject.isSuccess) {
     return (
@@ -133,12 +133,12 @@ function Invitation({
       );
     }
     if (getErrorStatus(shownError) === 400) {
-      return <InvalidInvitation focusTitle={hasAnswered} />;
+      return <InvalidInvitation focusTitle={hasTriedToAnswer} />;
     }
     // Even with a loaded invitation: it may be the previous account's, or used.
     return (
       <Notice
-        focusTitle={hasAnswered}
+        focusTitle={hasTriedToAnswer}
         title="Could not load the invitation"
         description={shownError.message || "Something went wrong."}
       >

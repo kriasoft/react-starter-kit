@@ -32,7 +32,7 @@ import { formatError, redactSqlParams } from "./format-error";
 import {
   authorizeInvite,
   INVITATION_EXPIRES_IN_DAYS,
-  INVITE_PATH,
+  INVITE_MEMBER_PATH,
   invitationHooks,
   cancelUnusableInvitations,
 } from "./invitations";
@@ -402,7 +402,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path === INVITE_PATH) {
+        if (ctx.path === INVITE_MEMBER_PATH) {
           const invite = await authorizeInvite(db, ctx);
           const email = getRecipient(ctx);
           if (!invite || !email) return;

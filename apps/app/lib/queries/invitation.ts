@@ -196,7 +196,7 @@ export function useAcceptInvitation(
         if (activated.error) throw activated.error;
       }
     },
-    onSuccess: async (_, joined) => {
+    onSuccess: async (_, invitation) => {
       // Before the session, which would otherwise name an organization that the
       // switcher does not know yet. Canceled first, because an initial load still
       // under way would be joined rather than repeated.
@@ -206,11 +206,13 @@ export function useAcceptInvitation(
         organizationsQueryOptions(userId).queryKey,
         (organizations) =>
           organizations && [
-            ...organizations.filter(({ id }) => id !== joined.organizationId),
+            ...organizations.filter(
+              ({ id }) => id !== invitation.organizationId,
+            ),
             {
-              id: joined.organizationId,
-              name: joined.organizationName,
-              slug: joined.organizationSlug,
+              id: invitation.organizationId,
+              name: invitation.organizationName,
+              slug: invitation.organizationSlug,
             },
           ],
       );
@@ -226,7 +228,7 @@ export function useAcceptInvitation(
         // used invitation.
         const isStillThere = router.state.matches.some(
           ({ params }) =>
-            "invitationId" in params && params.invitationId === joined.id,
+            "invitationId" in params && params.invitationId === invitation.id,
         );
         if (isStillThere) {
           await router.navigate({ to: "/members", replace: true });
@@ -234,7 +236,7 @@ export function useAcceptInvitation(
       } finally {
         // Once no page shows it, or going back would offer it again
         queryClient.removeQueries({
-          queryKey: invitationQueryOptions(joined.id, userId).queryKey,
+          queryKey: invitationQueryOptions(invitation.id, userId).queryKey,
         });
       }
     },

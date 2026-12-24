@@ -213,7 +213,7 @@ Multi-tenancy via Better Auth's [organization plugin](https://www.better-auth.co
 Key constraints:
 
 - `member(userId, organizationId)` is unique – one membership per user per org
-- `invitation(organizationId, email)` is unique among `pending` rows – one open [invitation](/auth/organizations#invitations) per email per org
+- `invitation(organizationId, email)` is unique among `pending` rows – one pending [invitation](/auth/organizations#invitations) per email per org
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design)
 - `organization.metadata` is `text`, not JSONB – Better Auth serializes it as a string
 

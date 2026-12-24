@@ -47,8 +47,8 @@ export const invitation = pgTable(
       .notNull(),
   },
   (table) => [
-    // One pending invitation per address, so concurrent invites cannot both
-    // land. Past ones are history: Better Auth adds a row for each new invite.
+    // One pending invitation per organization and address, so concurrent invites
+    // cannot both land. Past ones are history: Better Auth adds a row for each new invite.
     // Expiry leaves a row pending, so apps/api/lib/invitations.ts cancels it
     // before a re-invite. See docs/adr/0012-organization-invitations.md.
     uniqueIndex("invitation_pending_org_email_unique")

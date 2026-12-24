@@ -23,7 +23,7 @@ import {
 } from "drizzle-orm";
 
 /** Creates invitations, and resends them with `resend: true`. */
-export const INVITE_PATH = "/organization/invite-member";
+export const INVITE_MEMBER_PATH = "/organization/invite-member";
 
 export const INVITATION_EXPIRES_IN_DAYS = 7;
 

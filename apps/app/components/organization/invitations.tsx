@@ -58,7 +58,7 @@ export function Invitations({
   const pendingEmail = invite.isPending ? invite.variables.email : undefined;
   const isInviting = invite.isPending && !invite.variables.resend;
   // An error of a row must not be read out as one of the form's field.
-  const inviteError = invite.variables?.resend ? null : invite.error;
+  const formError = invite.variables?.resend ? null : invite.error;
   const rowError = invite.variables?.resend ? invite.error : cancel.error;
 
   const rowAlert = rowError && (
@@ -130,15 +130,15 @@ export function Invitations({
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
-                  if (inviteError) invite.reset(); // It was about the old address
+                  if (formError) invite.reset(); // It was about the old address
                 }}
                 readOnly={isBusy}
                 placeholder="jane@example.com"
                 autoComplete="off"
                 required
                 // Not for a failure that another address would not fix
-                aria-invalid={getErrorStatus(inviteError) === 400}
-                aria-describedby={inviteError ? `${id}-error` : undefined}
+                aria-invalid={getErrorStatus(formError) === 400}
+                aria-describedby={formError ? `${id}-error` : undefined}
               />
               <Button
                 type="submit"
@@ -150,13 +150,13 @@ export function Invitations({
                 {isInviting ? "Inviting..." : "Invite"}
               </Button>
             </div>
-            {inviteError && (
+            {formError && (
               <p
                 id={`${id}-error`}
                 role="alert"
                 className="text-sm text-destructive"
               >
-                {inviteError.message || "Something went wrong."}
+                {formError.message || "Something went wrong."}
               </p>
             )}
           </form>

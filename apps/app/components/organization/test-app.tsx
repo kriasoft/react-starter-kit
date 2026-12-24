@@ -76,7 +76,7 @@ export interface PendingInvitation {
   isUsable: boolean;
 }
 
-/** An invitation to Harbor, which none of the users is in yet. */
+/** The organization that `/invite/harbor` is for. No user is in it yet. */
 export const harbor: Organization = {
   id: "org_h1a2r3b4o5r6c7o8",
   name: "Harbor Co",

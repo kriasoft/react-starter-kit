@@ -24,7 +24,7 @@ const requestsTo = (path: string) =>
     .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
 
 describe("on the Members page", () => {
-  it("invites as a member, without claiming that the email was sent", async () => {
+  it("invites someone as a member, without claiming that the email was sent", async () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });
     await user.type(input, " Jane@Example.com{Enter}");
@@ -181,12 +181,12 @@ describe("on the Members page", () => {
     ];
     const { user } = await renderApp();
     const button = await screen.findByRole("button", { name: /^Resend/ });
-    const answer = Promise.withResolvers<Response>();
+    const response = Promise.withResolvers<Response>();
     server.override = (path) =>
-      path === "/organization/invite-member" ? answer.promise : undefined;
+      path === "/organization/invite-member" ? response.promise : undefined;
     await user.click(button);
     expect(button).toHaveTextContent("Resending...");
-    answer.resolve(failure(400));
+    response.resolve(failure(400));
     const alert = await screen.findByRole("alert");
     expect(
       screen.getByRole("heading", { name: "Pending invitations" })
@@ -405,10 +405,10 @@ describe("the invitation page", () => {
   ])("keeps the focus on “$name” when it fails", async (action) => {
     const { user } = await renderApp(link);
     const button = await screen.findByRole("button", { name: action.name });
-    const answer = Promise.withResolvers<Response>();
+    const response = Promise.withResolvers<Response>();
     server.override = (path) =>
       path === `/organization/${action.path}-invitation`
-        ? answer.promise
+        ? response.promise
         : undefined;
     await user.click(button);
     expect(button).toHaveTextContent(action.pending);
@@ -417,7 +417,7 @@ describe("the invitation page", () => {
       screen.getByRole("button", { name: /^(Accept|Decline$)/ }),
     );
     await user.click(button);
-    answer.resolve(failure(500));
+    response.resolve(failure(500));
     await screen.findByRole("alert");
     expect(button).toHaveFocus();
     expect([
@@ -432,12 +432,12 @@ describe("the invitation page", () => {
     const button = await screen.findByRole("button", {
       name: "Use another account",
     });
-    const answer = Promise.withResolvers<Response>();
+    const response = Promise.withResolvers<Response>();
     server.override = (path) =>
-      path === "/sign-out" ? answer.promise : undefined;
+      path === "/sign-out" ? response.promise : undefined;
     await user.click(button);
     expect(button).toHaveTextContent("Signing out...");
-    answer.resolve(failure(500));
+    response.resolve(failure(500));
     await screen.findByText(/^Could not sign out/);
     expect(button).toHaveFocus();
   });
@@ -458,7 +458,7 @@ describe("the invitation page", () => {
     await findAccept();
   });
 
-  it("leaves a link with a trailing slash after joining", async () => {
+  it("opens Members after joining from a link with a trailing slash", async () => {
     const { user, router } = await renderApp(`${link}/`);
     await user.click(await findAccept());
     await waitFor(() =>
@@ -466,7 +466,7 @@ describe("the invitation page", () => {
     );
   });
 
-  it("shows a dead end for a link that cannot be used", async () => {
+  it("says so when the invitation is not valid", async () => {
     server.invitedEmail = null;
     await renderApp(link);
     await screen.findByRole("heading", {
@@ -476,7 +476,7 @@ describe("the invitation page", () => {
     expect(requestsTo("/get-invitation?id=inv_harbor")).toHaveLength(1);
   });
 
-  it("shows the dead end when the invitation is canceled meanwhile", async () => {
+  it("says so when the invitation is canceled meanwhile", async () => {
     const { user } = await renderApp(link);
     const accept = await findAccept();
     server.invitedEmail = null;
@@ -560,7 +560,7 @@ describe("the invitation page", () => {
     });
   });
 
-  it("treats an invitation for another role as a dead end", async () => {
+  it("treats an invitation for another role as not valid", async () => {
     server.invitedRole = "admin";
     await renderApp(link);
     await screen.findByRole("heading", {

@@ -208,7 +208,7 @@ describe("inviting", () => {
         });
         const before = await db.select().from(invitation);
 
-        const answer = await api.invite(orgId, "new@example.com", {
+        const response = await api.invite(orgId, "new@example.com", {
           ...extra,
           ...overrides,
         });
@@ -216,7 +216,7 @@ describe("inviting", () => {
         expect(sendInvitationEmail).not.toHaveBeenCalled();
         expect(await db.select().from(invitation)).toEqual(before);
         expect(await db.select().from(emailLimit)).toEqual([]);
-        return answer;
+        return response;
       }
 
       it("refuses an unverified owner", async () => {
@@ -304,16 +304,16 @@ describe("inviting", () => {
     const admin = await signUp("admin@example.com");
     await join(orgId, admin.id, "admin");
 
-    const answers = await Promise.all(
+    const responses = await Promise.all(
       [owner, admin, owner, admin].map((api) =>
         api.invite(orgId, "new@example.com"),
       ),
     );
 
-    expect(answers.map(({ status }) => status).toSorted()).toEqual([
+    expect(responses.map(({ status }) => status).toSorted()).toEqual([
       200, 400, 400, 400,
     ]);
-    for (const { status, body } of answers) {
+    for (const { status, body } of responses) {
       if (status !== 200) {
         expect(body.code).toBe("USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION");
       }
@@ -342,11 +342,11 @@ describe("inviting again", () => {
     const { owner, invitee, orgId } = await setup();
     const { body } = await owner.invite(orgId, invitee.email);
     const actor = action === "cancel" ? owner : invitee;
-    const answer = await actor.request(
+    const response = await actor.request(
       `/auth/organization/${action}-invitation`,
       { invitationId: body.id },
     );
-    expect(answer.status).toBe(200);
+    expect(response.status).toBe(200);
 
     expect((await owner.invite(orgId, invitee.email)).status).toBe(200);
     expect(await statuses()).toEqual([`${action}ed`, "pending"]);
@@ -413,7 +413,7 @@ describe("answering", () => {
     expect((await accept()).body.code).toBe("INVITATION_NOT_FOUND");
   });
 
-  it("refuses another account, an unverified address and a dead link", async () => {
+  it("refuses another account, an unverified address and an expired invitation", async () => {
     const { owner, invitee, orgId } = await setup();
     const { body } = await owner.invite(orgId, invitee.email);
     const other = await signUp("other@example.com");
@@ -484,7 +484,7 @@ describe("answering", () => {
       const { owner, invitee, orgId } = await setup();
       const { body } = await owner.invite(orgId, invitee.email);
       const actor = action === "cancel" ? owner : invitee;
-      const answers = await Promise.all([
+      const responses = await Promise.all([
         invitee.request("/auth/organization/accept-invitation", {
           invitationId: body.id,
         }),
@@ -493,11 +493,11 @@ describe("answering", () => {
         }),
       ]);
 
-      expect(answers.map(({ status }) => status).toSorted()).toEqual([
+      expect(responses.map(({ status }) => status).toSorted()).toEqual([
         200, 400,
       ]);
       const members = await db.select().from(member);
-      const accepted = answers[0].status === 200;
+      const accepted = responses[0].status === 200;
       expect(await statuses()).toEqual([accepted ? "accepted" : `${action}ed`]);
       expect(members).toHaveLength(accepted ? 2 : 1);
     },
