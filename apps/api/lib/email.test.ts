@@ -85,10 +85,10 @@ describe("sendInvitationEmail", () => {
     email: "user@example.com",
     inviterEmail: "owner@example.com",
     organizationName: "Acme",
-    invitationId: "inv_1",
+    invitationId: "inv_abc123",
     expiresInDays: 7,
   };
-  const printed = "Invitation link for user@example.com: /invite/inv_1";
+  const printed = "Invitation link for user@example.com: /invite/abc123";
 
   it("prints the link without sending email in development without a key", async () => {
     await sendInvitationEmail(env, invitation);
@@ -124,7 +124,8 @@ describe("sendInvitationEmail", () => {
       error: {
         name: "validation_error",
         statusCode: 422,
-        message: "Blocked: user@example.com http://localhost:5173/invite/inv_1",
+        message:
+          "Blocked: user@example.com http://localhost:5173/invite/abc123",
       },
     });
     const error = await sendInvitationEmail(
@@ -134,7 +135,7 @@ describe("sendInvitationEmail", () => {
 
     const logged = formatError(error);
     expect(logged).toContain("Failed to send email: validation_error (422)");
-    expect(logged).not.toMatch(/user@example|inv_1/);
+    expect(logged).not.toMatch(/user@example|abc123/);
     expect(log).not.toHaveBeenCalled();
   });
 

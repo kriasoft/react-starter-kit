@@ -236,7 +236,7 @@ An invitation that has expired, whose inviter has left the organization, or that
 
 ### The Invitation Link
 
-The email links to `/invite/<invitation-id>`, a protected page: a signed-out recipient logs in or signs up first, and `returnTo` leads back. The page offers **Accept invitation** and **Decline**.
+The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is protected: a signed-out recipient logs in or signs up first, and `returnTo` leads back. The page offers **Accept invitation** and **Decline**.
 
 | Problem | The page offers |
 | --- | --- |

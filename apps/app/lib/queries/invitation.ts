@@ -224,7 +224,11 @@ export function useAcceptInvitation(
         onJoined();
         // Unless the user has moved on. Replaced, so that Back does not lead to a
         // used invitation.
-        if (router.state.location.pathname === `/invite/${joined.id}`) {
+        const { pathname } = router.buildLocation({
+          to: "/invite/$invitationId",
+          params: { invitationId: joined.id },
+        });
+        if (router.state.location.pathname === pathname) {
           await router.navigate({ to: "/members", replace: true });
         }
       } finally {

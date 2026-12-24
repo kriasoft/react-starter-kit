@@ -26,6 +26,13 @@ import { useSessionQuery } from "#lib/queries/session";
 // Behind the layout's guard: a signed-out recipient logs in or signs up first,
 // and `returnTo` leads back here.
 export const Route = createFileRoute("/(app)/invite/$invitationId")({
+  // The URL already says what the ID is of, so it leaves out the prefix.
+  params: {
+    parse: ({ invitationId }) => ({ invitationId: `inv_${invitationId}` }),
+    stringify: ({ invitationId }) => ({
+      invitationId: invitationId.replace(/^inv_/, ""),
+    }),
+  },
   component: Invite,
 });
 

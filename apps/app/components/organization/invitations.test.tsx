@@ -230,7 +230,7 @@ describe("on the Members page", () => {
 });
 
 describe("the invitation page", () => {
-  const link = "/invite/inv_harbor";
+  const link = "/invite/harbor";
   const findAccept = () =>
     screen.findByRole("button", { name: "Accept invitation" });
 
@@ -361,7 +361,8 @@ describe("the invitation page", () => {
     await screen.findByRole("heading", {
       name: "This invitation is no longer valid",
     });
-    expect(requestsTo("/get-invitation")).toHaveLength(1);
+    // The API gets the full ID
+    expect(requestsTo("/get-invitation?id=inv_harbor")).toHaveLength(1);
   });
 
   it("shows the dead end when the invitation is canceled meanwhile", async () => {

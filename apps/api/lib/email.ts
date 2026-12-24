@@ -172,7 +172,8 @@ export async function sendInvitationEmail(
     expiresInDays: number;
   },
 ) {
-  const path = `/invite/${options.invitationId}`;
+  // Without the prefix, which the route in the app restores
+  const path = `/invite/${options.invitationId.replace(/^inv_/, "")}`;
 
   if (env.ENVIRONMENT === "development") {
     // Without the origin: CodeQL reports logging any value from the environment.

@@ -93,7 +93,7 @@ export const server = {
   organizations: [] as Organization[],
   /** Pending invitations of the organization the user manages. */
   pending: [] as PendingInvitation[],
-  /** Address that `/invite/inv_harbor` was sent to, or `null` once it is used. */
+  /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
   invitedEmail: null as string | null,
   invitedRole: "member",
   /** Where a creation breaks off, after the writes that come before it */
