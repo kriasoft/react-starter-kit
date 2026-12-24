@@ -182,7 +182,7 @@ export function Invitations({
           <section className="border-t pt-4">
             <h3
               id={`${id}-pending`}
-              className="mb-1 text-sm font-medium text-muted-foreground"
+              className="mb-2 text-sm font-medium text-muted-foreground"
             >
               Pending invitations
             </h3>

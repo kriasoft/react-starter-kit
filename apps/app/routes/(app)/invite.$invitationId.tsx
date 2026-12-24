@@ -142,16 +142,19 @@ function Invitation({
         title="Could not load the invitation"
         description={shownError.message || "Something went wrong."}
       >
-        <Button
-          size="lg"
-          className="max-sm:h-11 aria-disabled:opacity-50"
-          aria-disabled={isFetching} // Keeps the focus, unlike `disabled`
-          onClick={() => {
-            if (!isFetching) void refetch();
-          }}
-        >
-          {isFetching ? "Loading..." : "Try again"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="lg"
+            className="max-sm:h-11 aria-disabled:opacity-50"
+            aria-disabled={isFetching} // Keeps the focus, unlike `disabled`
+            onClick={() => {
+              if (!isFetching) void refetch();
+            }}
+          >
+            {isFetching ? "Loading..." : "Try again"}
+          </Button>
+          <DashboardLink variant="outline" />
+        </div>
       </Notice>
     );
   }
@@ -168,7 +171,9 @@ function Invitation({
   // The API refuses to accept it.
   if (invitation.role !== "member") return <DeadEnd />;
 
-  const isLocked = reject.isPending || isSwitching; // Accepting switches
+  // Accepting switches. Shown with `aria-disabled`, because `disabled` would drop
+  // the focus, and a failure leaves the buttons in place.
+  const isLocked = reject.isPending || isSwitching;
   const failure = accept.error ?? reject.error;
 
   return (
@@ -182,9 +187,10 @@ function Invitation({
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
-          className="max-sm:h-11"
-          disabled={isLocked}
+          className="max-sm:h-11 aria-disabled:opacity-50"
+          aria-disabled={isLocked}
           onClick={() => {
+            if (isLocked) return;
             reject.reset();
             accept.mutate(invitation);
           }}
@@ -194,9 +200,10 @@ function Invitation({
         <Button
           variant="outline"
           size="lg"
-          className="max-sm:h-11"
-          disabled={isLocked}
+          className="max-sm:h-11 aria-disabled:opacity-50"
+          aria-disabled={isLocked}
           onClick={() => {
+            if (isLocked) return;
             accept.reset();
             reject.mutate(invitation);
           }}

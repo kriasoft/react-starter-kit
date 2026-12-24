@@ -399,6 +399,49 @@ describe("the invitation page", () => {
     });
   });
 
+  it.each([
+    { name: "Accept invitation", pending: "Joining...", path: "accept" },
+    { name: "Decline", pending: "Declining...", path: "reject" },
+  ])("keeps the focus on “$name” when it fails", async (action) => {
+    const { user } = await renderApp(link);
+    const button = await screen.findByRole("button", { name: action.name });
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === `/organization/${action.path}-invitation`
+        ? answer.promise
+        : undefined;
+    await user.click(button);
+    expect(button).toHaveTextContent(action.pending);
+    // Neither answer can be given while one is under way
+    await user.click(
+      screen.getByRole("button", { name: /^(Accept|Decline$)/ }),
+    );
+    await user.click(button);
+    answer.resolve(failure(500));
+    await screen.findByRole("alert");
+    expect(button).toHaveFocus();
+    expect([
+      ...requestsTo("/accept-invitation"),
+      ...requestsTo("/reject-invitation"),
+    ]).toHaveLength(1);
+  });
+
+  it("keeps the focus when signing out fails", async () => {
+    server.user = sam;
+    const { user } = await renderApp(link);
+    const button = await screen.findByRole("button", {
+      name: "Use another account",
+    });
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === "/sign-out" ? answer.promise : undefined;
+    await user.click(button);
+    expect(button).toHaveTextContent("Signing out...");
+    answer.resolve(failure(500));
+    await screen.findByText(/^Could not sign out/);
+    expect(button).toHaveFocus();
+  });
+
   it("keeps the notice and the focus while trying again", async () => {
     server.override = (path) =>
       path === "/organization/get-invitation" ? failure(403) : undefined;

@@ -23,11 +23,13 @@ export function SignInAgain({
     <div className="flex flex-wrap gap-2">
       <Button
         size="lg"
-        className="max-sm:h-11"
-        disabled={signOut.isPending}
-        onClick={() => signOut.mutate({ returnTo: href })}
+        className="max-sm:h-11 aria-disabled:opacity-50"
+        aria-disabled={signOut.isPending} // Keeps the focus, unlike `disabled`
+        onClick={() => {
+          if (!signOut.isPending) signOut.mutate({ returnTo: href });
+        }}
       >
-        {label}
+        {signOut.isPending ? "Signing out..." : label}
       </Button>
       {children}
       {signOut.error && (
