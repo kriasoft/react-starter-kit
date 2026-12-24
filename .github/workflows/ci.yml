@@ -179,10 +179,8 @@ jobs:
           curl -sSf --cookie-jar jar --output /dev/null -X POST \
             -H "Origin: http://localhost:8080" --json '{}' \
             localhost:8080/api/auth/sign-in/anonymous
-          curl -sSf --cookie jar --get \
-            --data-urlencode 'input={"organizationId":null}' \
-            localhost:8080/api/trpc/billing.subscription |
-            jq -e '.result.data.plan == "free"'
+          curl -sSf --cookie jar localhost:8080/api/trpc/invitation.listReceived |
+            jq -e '.result.data == []'
 
       - name: Exit with status 0 on SIGTERM
         run: |
