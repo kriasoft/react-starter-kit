@@ -264,6 +264,27 @@ it("retries activating an organization that was created", async () => {
   expect(countNamed("Harbor Studio")).toBe(1);
 });
 
+it("is not stuck with an organization that got no owner", async () => {
+  const { user } = await renderApp();
+  server.createFailsAt = "membership";
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  await screen.findByText("Server error");
+
+  // The slug is taken. While the lookup fails, that can be by the user
+  server.createFailsAt = undefined;
+  server.override = (path) =>
+    path === "/organization/list" ? failure(503, undefined, "Down") : undefined;
+  await user.keyboard("{Enter}");
+  await screen.findByText("Down");
+  server.override = undefined;
+  await user.keyboard("{Enter}");
+  await screen.findByText("Already exists");
+
+  await user.keyboard("{Enter}");
+  await findTrigger("Harbor Studio");
+  expect(countNamed("Harbor Studio")).toBe(1);
+});
+
 it("does not take one organization for another when the name was changed", async () => {
   const { user } = await renderApp();
   server.createFailsAt = "activation";

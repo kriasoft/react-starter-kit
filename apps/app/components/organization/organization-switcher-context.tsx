@@ -206,8 +206,12 @@ function useSwitcherState(session: SessionData | undefined) {
         onError: () => setAnnouncement(""),
       });
     },
-    createOrganization(input: CreateOrganizationInput) {
+    createOrganization(
+      input: CreateOrganizationInput,
+      onError: (error: Error) => void,
+    ) {
       createMutation.mutate(input, {
+        onError,
         onSuccess: (created) => {
           setIsCreateDialogOpen(false);
           dismissFailedSwitch();

@@ -151,7 +151,7 @@ Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 chara
 
 The header menu opens a dialog mounted in the layout. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
-A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate. The [onboarding](#onboarding) form keeps one slug for all its attempts.
+A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate. The [onboarding](#onboarding) form keeps one slug for all its attempts. Both generate a new one only after a lookup shows that the slug belongs to an organization the user is not in.
 
 ### Page Actions
 

@@ -16,7 +16,10 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
 import { hasOrganizationNamed } from "#lib/organization-names";
-import { generateOrganizationSlug } from "#lib/queries/organization";
+import {
+  generateOrganizationSlug,
+  isSlugTakenError,
+} from "#lib/queries/organization";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
@@ -102,7 +105,11 @@ function CreateOrganizationForm({
         const slug =
           slugsRef.current.get(trimmed) ?? generateOrganizationSlug(trimmed);
         slugsRef.current.set(trimmed, slug);
-        createOrganization({ name: trimmed, slug });
+        createOrganization({ name: trimmed, slug }, (error) => {
+          // Better Auth creates an organization before its owner, and the second
+          // write can fail.
+          if (isSlugTakenError(error)) slugsRef.current.delete(trimmed);
+        });
       }}
     >
       <div className="grid gap-1.5">
