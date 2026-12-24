@@ -15,6 +15,7 @@ import {
   returnToTab,
   sam,
   server,
+  settle,
 } from "./test-app";
 
 const requestsTo = (path: string) =>
@@ -421,6 +422,31 @@ describe("the invitation page", () => {
     act(() => router.history.back());
     await screen.findByText("Loading invitation...");
     expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull();
+  });
+
+  it("does not cancel the first requests of someone who signed in while joining", async () => {
+    const { user, router } = await renderApp(link);
+    const accept = await findAccept();
+    const accepted = Promise.withResolvers<Response>();
+    const list = Promise.withResolvers<undefined>();
+    server.override = (path) =>
+      path === "/organization/accept-invitation"
+        ? accepted.promise
+        : path === "/organization/list"
+          ? list.promise
+          : undefined;
+    await user.click(accept);
+    server.user = sam;
+    returnToTab();
+    await screen.findByText(sam.email);
+    act(() => void router.navigate({ to: "/settings" }));
+    await settle();
+
+    accepted.resolve(Response.json({ invitation: { id: "inv_harbor" } }));
+    await settle();
+    list.resolve(undefined);
+    await findTrigger("Acme Inc");
+    expect(router.state.location.pathname).toBe("/settings");
   });
 
   it("does not redirect someone who signed in while joining", async () => {

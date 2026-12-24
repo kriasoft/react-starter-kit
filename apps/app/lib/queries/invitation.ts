@@ -182,14 +182,15 @@ export function invitationQueryOptions(
  */
 async function removeReceivedInvitation(
   queryClient: QueryClient,
+  userId: string | undefined,
   invitationId: string,
 ) {
-  const filters = { queryKey: receivedInvitationsQueryKey };
-  await queryClient.cancelQueries(filters);
-  queryClient.setQueriesData<{ id: string }[]>(filters, (invitations) =>
+  const queryKey = [...receivedInvitationsQueryKey, userId] as const;
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData<{ id: string }[]>(queryKey, (invitations) =>
     invitations?.filter(({ id }) => id !== invitationId),
   );
-  void queryClient.invalidateQueries(filters);
+  void queryClient.invalidateQueries({ queryKey });
 }
 
 interface InvitationSummary {
@@ -257,11 +258,13 @@ export function useAcceptInvitation(
     onSuccess: async (_, invitation, invitationHref) => {
       // Before the session, which would otherwise name an organization that the
       // switcher does not know yet. Canceled first, because an initial load still
-      // under way would be joined rather than repeated.
-      await queryClient.cancelQueries({ queryKey: organizationsQueryKey });
+      // under way would be joined rather than repeated. Only this user's, because
+      // the guard of someone who signed in since can be waiting for theirs.
+      const { queryKey } = organizationsQueryOptions(userId);
+      await queryClient.cancelQueries({ queryKey });
       // The refetch can fail
       queryClient.setQueryData(
-        organizationsQueryOptions(userId).queryKey,
+        queryKey,
         (organizations) =>
           organizations && [
             ...organizations.filter(
@@ -274,7 +277,7 @@ export function useAcceptInvitation(
             },
           ],
       );
-      await queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
+      await queryClient.invalidateQueries({ queryKey });
       try {
         if (isCurrentUser(queryClient, userId)) {
           await revalidateSession(queryClient, router);
@@ -316,7 +319,7 @@ export function useAcceptInvitation(
         queryClient.removeQueries({
           queryKey: invitationQueryOptions(invitation.id, userId).queryKey,
         });
-        await removeReceivedInvitation(queryClient, invitation.id);
+        await removeReceivedInvitation(queryClient, userId, invitation.id);
       }
     },
     // The user may have joined all the same.
@@ -359,7 +362,7 @@ export function useRejectInvitation(
     },
     // Not only refetched, or going back meanwhile would offer it again
     onSuccess: async () => {
-      await removeReceivedInvitation(queryClient, invitationId);
+      await removeReceivedInvitation(queryClient, userId, invitationId);
       return queryClient.resetQueries({
         queryKey: invitationQueryOptions(invitationId, userId).queryKey,
       });
