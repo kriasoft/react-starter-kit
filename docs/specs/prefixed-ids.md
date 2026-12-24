@@ -9,7 +9,7 @@ Entity tables use application-generated, prefixed random identifiers: `usr_ght4k
  └──3──┘ └─16─┘        20 chars total, lowercase a-z0-9
 ```
 
-- **Prefix:** 3 lowercase letters, unique across entity types. Uniqueness matters where a column references more than one type: `subscription.referenceId` holds a user or an organization ID.
+- **Prefix:** 3 lowercase letters, unique across entity types. Uniqueness matters where a column can reference more than one type: the Stripe plugin allows a user or an organization ID in `subscription.referenceId`, although this app stores only organization IDs.
 - **Body:** 16 characters from `0-9a-z`, drawn by Nano ID's `customAlphabet` from the platform CSPRNG (Web Crypto).
 - **Storage:** Entity tables use application-generated `text` primary keys by default. Inserts that bypass Drizzle must supply IDs explicitly, because `$defaultFn()` runs in Drizzle, not PostgreSQL.
 

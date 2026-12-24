@@ -12,7 +12,7 @@ Settings calls `useUpgradeSubscription({ userId, organizationId })` from `apps/a
 
 `auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe redirects back to `successUrl`. The subscription is activated asynchronously via [webhook](./webhooks).
 
-For the Pro plan, if `STRIPE_PRO_ANNUAL_PRICE_ID` is configured, Stripe Checkout shows both monthly and annual options automatically.
+Each checkout is for one price. Settings always requests the regular one. To request the Pro plan's annual price, configure `STRIPE_PRO_ANNUAL_PRICE_ID` and pass `annual: true` to `auth.subscription.upgrade()`.
 
 ## Customer Portal
 
@@ -26,7 +26,7 @@ Only an organization's owners and admins can upgrade or manage its subscription.
 
 ## Billing UI
 
-The `BillingCard` component in `apps/app/routes/(app)/settings.tsx` handles all billing states. Without Stripe configuration it renders nothing. Only callers with `canManage` get buttons, which are disabled during a redirect to Stripe and while the user switches or creates an organization.
+The `BillingCard` component in `apps/app/routes/(app)/settings.tsx` handles all billing states. Without Stripe configuration it renders nothing. Only callers with `canManage` get buttons, which are disabled during a redirect to Stripe and while the active organization is changing.
 
 | State | UI |
 | --- | --- |

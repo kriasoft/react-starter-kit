@@ -23,4 +23,4 @@ Primary keys of entity tables are application-generated `text` IDs: a 3-letter l
 
 ## Consequences
 
-Random IDs insert in random index order, which is fine at starter scale. A high-volume, append-only table (events, audit logs) may use native PostgreSQL `uuidv7()` (PostgreSQL 18+) or a `bigint` identity column instead. Human-friendly URLs use a separate, mutable slug column, never a shorter ID. Prefixes must stay unique across entity types, because polymorphic columns such as `subscription.referenceId` rely on them.
+Random IDs insert in random index order, which is fine at starter scale. A high-volume, append-only table (events, audit logs) may use native PostgreSQL `uuidv7()` (PostgreSQL 18+) or a `bigint` identity column instead. Human-friendly URLs use a separate, mutable slug column, never a shorter ID. Prefixes must stay unique across entity types, because a column can hold IDs of several types, as the Stripe plugin allows in `subscription.referenceId`.

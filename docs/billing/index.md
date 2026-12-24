@@ -49,7 +49,13 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The settings page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
 
-Authorization is enforced twice, by two different owners:
+::: warning
+
+The app cannot show or manage subscriptions whose `referenceId` is a user ID. Stripe can still charge for them.
+
+:::
+
+Authorization is enforced in two places:
 
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It verifies membership itself before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.

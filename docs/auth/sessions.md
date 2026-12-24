@@ -188,19 +188,21 @@ export function useSignOut() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_: { returnTo: string } | void) => {
       const { error } = await auth.signOut();
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, options) => {
       queryClient.setQueryData(sessionQueryKey, null);
-      window.location.href = "/login";
+      window.location.href = options
+        ? `/login?returnTo=${encodeURIComponent(options.returnTo)}`
+        : "/login";
     },
   });
 }
 ```
 
-Everything local happens in `onSuccess`, never unconditionally. Better Auth resolves with `{ error }` rather than throwing, so a discarded error would clear the session locally while the server still honours it – and the login guard would find that session and send the user straight back into the app. `UserMenu` renders `signOut.error` for the same reason.
+Pass `returnTo` for a user who has to change accounts to use the page. Everything local happens in `onSuccess`, never unconditionally. Better Auth resolves with `{ error }` rather than throwing, so a discarded error would clear the session locally while the server still honours it – and the login guard would find that session and send the user straight back into the app. `UserMenu` renders `signOut.error` for the same reason.
 
 The hard redirect drops all in-memory state – Jotai atoms, component state, TanStack Query cache – so nothing carries over to the next user. `setQueryData(null)` beats `invalidateQueries` because a session is binary state: there is nothing worth refetching.
 
