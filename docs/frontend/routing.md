@@ -87,7 +87,7 @@ The `(app)/route.tsx` layout guards every page under it, so a new page is protec
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
   beforeLoad: async (args) => {
-    if (!(await checkActiveOrganization(args))) {
+    if (!(await canEnterApp(args))) {
       throw redirect({
         to: "/onboarding",
         search: { returnTo: args.location.href },

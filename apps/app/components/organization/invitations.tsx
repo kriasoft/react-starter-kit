@@ -224,44 +224,46 @@ export function Invitations({
                         </p>
                       )}
                     </div>
-                    {canInvite && (
+                    <div className="flex shrink-0 gap-2">
+                      {canInvite && (
+                        <Button
+                          variant="outline"
+                          className="max-sm:h-11 aria-disabled:opacity-50"
+                          aria-label={`${isResending ? "Resending" : "Resend"} invitation to ${invitation.email}`}
+                          aria-disabled={isBusy}
+                          disabled={isSwitching}
+                          onClick={() => send(invitation.email, true)}
+                        >
+                          {isResending ? "Resending..." : "Resend"}
+                        </Button>
+                      )}
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         className="max-sm:h-11 aria-disabled:opacity-50"
-                        aria-label={`${isResending ? "Resending" : "Resend"} invitation to ${invitation.email}`}
+                        aria-label={`${isCanceling ? "Canceling" : "Cancel"} invitation to ${invitation.email}`}
                         aria-disabled={isBusy}
                         disabled={isSwitching}
-                        onClick={() => send(invitation.email, true)}
+                        onClick={({ currentTarget }) => {
+                          if (!start()) return;
+                          cancel.mutate(invitation, {
+                            onSuccess: () => {
+                              setAnnouncement(
+                                `Invitation to ${invitation.email} canceled.`,
+                              );
+                              // The button goes with its row. Leave a focus that has moved on.
+                              if (
+                                document.activeElement === currentTarget ||
+                                document.activeElement === document.body
+                              ) {
+                                headingRef.current?.focus();
+                              }
+                            },
+                          });
+                        }}
                       >
-                        {isResending ? "Resending..." : "Resend"}
+                        {isCanceling ? "Canceling..." : "Cancel"}
                       </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      className="max-sm:h-11 aria-disabled:opacity-50"
-                      aria-label={`${isCanceling ? "Canceling" : "Cancel"} invitation to ${invitation.email}`}
-                      aria-disabled={isBusy}
-                      disabled={isSwitching}
-                      onClick={({ currentTarget }) => {
-                        if (!start()) return;
-                        cancel.mutate(invitation, {
-                          onSuccess: () => {
-                            setAnnouncement(
-                              `Invitation to ${invitation.email} canceled.`,
-                            );
-                            // The button goes with its row. Leave a focus that has moved on.
-                            if (
-                              document.activeElement === currentTarget ||
-                              document.activeElement === document.body
-                            ) {
-                              headingRef.current?.focus();
-                            }
-                          },
-                        });
-                      }}
-                    >
-                      {isCanceling ? "Canceling..." : "Cancel"}
-                    </Button>
+                    </div>
                   </li>
                 );
               })}

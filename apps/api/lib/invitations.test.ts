@@ -786,8 +786,16 @@ describe("received invitations", () => {
     await owner.invite(orgId, "someone-else@example.com");
 
     expect(await listReceived(invitee)).toEqual([
-      { id: second.body.id, organizationName: "globex" },
-      { id: first.body.id, organizationName: "acme" },
+      {
+        id: second.body.id,
+        organizationId: otherOrgId,
+        organizationName: "globex",
+      },
+      {
+        id: first.body.id,
+        organizationId: orgId,
+        organizationName: "acme",
+      },
     ]);
   });
 

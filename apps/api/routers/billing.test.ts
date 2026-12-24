@@ -31,7 +31,7 @@ async function insertOrganization(slug: string) {
   return row.id;
 }
 
-async function insertMembership(userId: string, role = "owner") {
+async function insertOrganizationWithMember(userId: string, role = "owner") {
   const organizationId = await insertOrganization("acme");
   await db.insert(member).values({ userId, organizationId, role });
   return organizationId;
@@ -83,7 +83,7 @@ function testCtx({
 describe("billing.subscription", () => {
   it("returns free plan defaults when no subscription exists", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await expect(
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
@@ -100,7 +100,7 @@ describe("billing.subscription", () => {
 
   it("returns the active subscription with its plan limits", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
     const periodEnd = new Date("2025-03-01T00:00:00.000Z");
 
     await db.insert(subscription).values({
@@ -126,7 +126,7 @@ describe("billing.subscription", () => {
 
   it("reports billing disabled without Stripe configuration", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
       referenceId: orgId,
@@ -149,7 +149,7 @@ describe("billing.subscription", () => {
 
   it("treats a trialing subscription as active", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
       referenceId: orgId,
@@ -172,7 +172,7 @@ describe("billing.subscription", () => {
     "ignores a %s subscription",
     async (status) => {
       const userId = await insertUser();
-      const orgId = await insertMembership(userId);
+      const orgId = await insertOrganizationWithMember(userId);
 
       await db
         .insert(subscription)
@@ -188,7 +188,7 @@ describe("billing.subscription", () => {
 
   it("maps the cancelAtPeriodEnd flag", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db.insert(subscription).values({
       referenceId: orgId,
@@ -206,7 +206,7 @@ describe("billing.subscription", () => {
   // served as an unlimited one.
   it("throws on an unknown plan name", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db
       .insert(subscription)
@@ -240,7 +240,7 @@ describe("billing.subscription scoping", () => {
   // Only an organization's subscription raises its limits.
   it("does not use a subscription under the caller's user ID", async () => {
     const userId = await insertUser();
-    const orgId = await insertMembership(userId);
+    const orgId = await insertOrganizationWithMember(userId);
 
     await db
       .insert(subscription)

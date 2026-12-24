@@ -97,7 +97,11 @@ export const server = {
   invitedEmail: null as string | null,
   invitedRole: "member",
   /** Invitations shown on the onboarding page */
-  received: [] as { id: string; organizationName: string }[],
+  received: [] as {
+    id: string;
+    organizationId: string;
+    organizationName: string;
+  }[],
   /** Where a creation breaks off, after the writes that come before it */
   createFailsAt: undefined as
     | "membership"

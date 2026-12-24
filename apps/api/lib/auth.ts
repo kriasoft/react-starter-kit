@@ -192,7 +192,7 @@ function requireOrganizationCustomer(ctx: GenericEndpointContext) {
     ctx.body?.customerType || ctx.query?.customerType;
   if (customerType !== "organization") {
     throw new APIError("BAD_REQUEST", {
-      code: "ORGANIZATION_REQUIRED",
+      code: "ORGANIZATION_CUSTOMER_REQUIRED",
       message: "Only organizations can have a subscription",
     });
   }

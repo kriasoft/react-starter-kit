@@ -47,9 +47,7 @@ export async function requireSession(
  * data can deny it, because another tab can have created or joined the
  * organization. A failed request throws: it does not mean that there is none.
  */
-export async function checkActiveOrganization(
-  args: GuardArgs,
-): Promise<boolean> {
+export async function canEnterApp(args: GuardArgs): Promise<boolean> {
   const { queryClient } = args.context;
   const session = await requireSession(args);
   const options = organizationsQueryOptions(session.user.id);

@@ -61,7 +61,11 @@ export const invitationRouter = router({
     if (!ctx.user.emailVerified) return [];
 
     return ctx.db
-      .select({ id: invitation.id, organizationName: organization.name })
+      .select({
+        id: invitation.id,
+        organizationId: invitation.organizationId,
+        organizationName: organization.name,
+      })
       .from(invitation)
       .innerJoin(organization, eq(organization.id, invitation.organizationId))
       .leftJoin(

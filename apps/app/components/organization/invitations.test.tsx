@@ -654,10 +654,8 @@ describe("the invitation page", () => {
   it("does not offer a declined invitation again on the way back", async () => {
     const { user, router } = await renderApp(link);
     await user.click(await screen.findByRole("button", { name: "Decline" }));
-    await user.click(
-      await screen.findByRole("link", { name: "Go to dashboard" }),
-    );
-    await screen.findByRole("heading", { name: /^Welcome back/ });
+    await user.click(await screen.findByRole("link", { name: "Continue" }));
+    await screen.findByRole("heading", { name: /^Welcome/ });
     const release = hold("/organization/get-invitation");
     act(() => router.history.back());
     await screen.findByText("Loading invitation...");

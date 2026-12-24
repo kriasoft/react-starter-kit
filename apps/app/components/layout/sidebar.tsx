@@ -51,7 +51,9 @@ export function Sidebar({ ref, isOpen, onClose, onNavigate }: SidebarProps) {
             </Button>
           </div>
           <SidebarNav items={sidebarItems} onNavigate={onNavigate} />
-          <UserMenu />
+          <div className="border-t p-4">
+            <UserMenu />
+          </div>
         </div>
       </aside>
       {/* The backdrop of the drawer, for the pointer only: the keyboard has Escape

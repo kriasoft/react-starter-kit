@@ -15,25 +15,32 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
 import { authConfig, returnToSearchSchema } from "#lib/auth-config";
-import { checkActiveOrganization } from "#lib/guards";
+import { canEnterApp } from "#lib/guards";
 import {
   getOrganizationLabel,
   type OrganizationSummary,
 } from "#lib/organization-names";
+import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
-  useIsAcceptingInvitation,
-  useReceivedInvitationsQuery,
-} from "#lib/queries/invitation";
-import {
+  activateOrganizationMutationKey,
   generateOrganizationSlug,
   hasActiveOrganization,
   isSlugTakenError,
   useCreateOrganization,
+  useIsActivatingOrganization,
   useOrganizationsQuery,
   useSwitchOrganization,
 } from "#lib/queries/organization";
@@ -49,7 +56,7 @@ import {
 export const Route = createFileRoute("/(setup)/onboarding")({
   validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, location, search }) => {
-    if (await checkActiveOrganization({ context, location })) {
+    if (await canEnterApp({ context, location })) {
       throw redirect({ href: search.returnTo ?? "/" });
     }
   },
@@ -62,12 +69,12 @@ function Onboarding() {
     session?.user.id,
   );
   const router = useRouter();
-  const isDone = hasActiveOrganization(session, organizations);
+  const canLeave = hasActiveOrganization(session, organizations);
 
   // Another tab was faster, or a refetch found that a failed attempt had worked.
   useEffect(() => {
-    if (isDone) void router.invalidate();
-  }, [isDone, router]);
+    if (canLeave) void router.invalidate();
+  }, [canLeave, router]);
 
   // Another tab changed the account, and the new list did not load.
   if (error && !organizations) throw error;
@@ -76,7 +83,7 @@ function Onboarding() {
 
   // Keyed, so that a draft does not outlive its user.
   return (
-    <Setup
+    <OnboardingOptions
       key={session.user.id}
       user={session.user}
       organizations={organizations}
@@ -84,7 +91,7 @@ function Onboarding() {
   );
 }
 
-function Setup({
+function OnboardingOptions({
   user,
   organizations,
 }: {
@@ -94,13 +101,21 @@ function Setup({
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
   const invitations = invitationsQuery.data ?? [];
   const switchOrganization = useSwitchOrganization(user.id);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  // Left with Back: it still makes its organization active when it ends.
-  const isAccepting = useIsAcceptingInvitation();
+  const organizationsQuery = useOrganizationsQuery(user.id);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const isActivating = useIsActivatingOrganization(user.id);
 
   // Not while retrying, which would drop a draft.
   const isLoading =
     invitationsQuery.isPending && invitationsQuery.errorUpdateCount === 0;
+  // All that are named here, to tell apart equal names
+  const knownOrganizations = [
+    ...organizations,
+    ...invitations.map(({ organizationId, organizationName }) => ({
+      id: organizationId,
+      name: organizationName,
+    })),
+  ];
   const hasChoices = organizations.length > 0 || invitations.length > 0;
   // Once open it stays open, so that a refetch cannot drop a draft.
   const [form, setForm] = useState<"closed" | "open" | "requested">("closed");
@@ -108,11 +123,13 @@ function Setup({
 
   if (isLoading) return <Loading />;
 
-  const isBusy = switchOrganization.isPending || isSubmitting || isAccepting;
-
   return (
     <div className="space-y-4">
-      <h1 className="mb-6 text-center text-2xl font-bold">
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="mb-6 text-center text-2xl font-bold outline-none"
+      >
         Welcome to {import.meta.env.VITE_APP_NAME}
       </h1>
 
@@ -128,18 +145,28 @@ function Setup({
                   variant="outline"
                   size="lg"
                   className="h-auto min-h-11 w-full justify-start py-2 text-left wrap-anywhere whitespace-normal aria-disabled:opacity-50"
-                  aria-disabled={isBusy} // Keeps the focus, unlike `disabled`
+                  aria-disabled={isActivating} // Keeps the focus, unlike `disabled`
                   onClick={() => {
-                    if (!isBusy) switchOrganization.mutate(organization);
+                    if (!isActivating) switchOrganization.mutate(organization);
                   }}
                 >
-                  {getOrganizationLabel(organization, organizations)}
+                  {getOrganizationLabel(organization, knownOrganizations)}
                 </Button>
               </li>
             ))}
           </ul>
-          <ErrorMessage error={switchOrganization.error} />
         </Section>
+      )}
+      {/* Outside the section, which goes with the last organization. */}
+      <ErrorMessage error={switchOrganization.error} />
+      {organizationsQuery.isError && (
+        <RetryNotice
+          query={organizationsQuery}
+          label="Retry loading organizations"
+          headingRef={headingRef}
+        >
+          Couldn’t refresh your organizations.
+        </RetryNotice>
       )}
 
       {invitations.length > 0 && (
@@ -148,10 +175,13 @@ function Setup({
           description="Open an invitation to join its organization."
         >
           <ul className="space-y-2">
-            {invitations.map(({ id, organizationName }) => (
+            {invitations.map(({ id, organizationId, organizationName }) => (
               <li key={id}>
-                <InvitationLink id={id} disabled={isBusy}>
-                  {organizationName}
+                <InvitationLink id={id} disabled={isActivating}>
+                  {getOrganizationLabel(
+                    { id: organizationId, name: organizationName },
+                    knownOrganizations,
+                  )}
                 </InvitationLink>
               </li>
             ))}
@@ -160,23 +190,15 @@ function Setup({
       )}
 
       {/* Not in the way of the form, because an invitation is optional. */}
-      {invitationsQuery.isPending || invitationsQuery.isError ? (
-        <div className="flex items-center gap-3 text-sm">
-          <p role="alert" className="flex-1 text-destructive">
-            Couldn’t check for invitations.
-          </p>
-          <Button
-            variant="outline"
-            className="max-sm:h-11 aria-disabled:opacity-50"
-            aria-disabled={invitationsQuery.isFetching}
-            onClick={() => {
-              if (!invitationsQuery.isFetching) void invitationsQuery.refetch();
-            }}
-          >
-            Retry
-          </Button>
-        </div>
-      ) : null}
+      {(invitationsQuery.isPending || invitationsQuery.isError) && (
+        <RetryNotice
+          query={invitationsQuery}
+          label="Retry checking for invitations"
+          headingRef={headingRef}
+        >
+          Couldn’t check for invitations.
+        </RetryNotice>
+      )}
 
       {form === "closed" ? (
         <Button
@@ -190,8 +212,7 @@ function Setup({
       ) : (
         <CreateForm
           user={user}
-          isLocked={isBusy}
-          onPendingChange={setIsSubmitting}
+          isLocked={isActivating}
           // The button that had the focus is gone.
           focusOnMount={form === "requested"}
         />
@@ -203,12 +224,10 @@ function Setup({
 function CreateForm({
   user,
   isLocked,
-  onPendingChange,
   focusOnMount,
 }: {
   user: User;
   isLocked: boolean;
-  onPendingChange: (isPending: boolean) => void;
   focusOnMount: boolean;
 }) {
   const id = useId();
@@ -224,6 +243,7 @@ function CreateForm({
   const { mutateAsync: createOrganization } = useCreateOrganization(user.id);
 
   const submit = useMutation({
+    mutationKey: activateOrganizationMutationKey(user.id), // Locks while saving the name too
     mutationFn: async (input: { name: string; organizationName: string }) => {
       // First, so that a reload after a failure still has it. Also when it looks
       // unchanged: the session can predate the name saved by a failed attempt.
@@ -234,7 +254,6 @@ function CreateForm({
         slug: slugRef.current,
       });
     },
-    onMutate: () => onPendingChange(true),
     onError: (error) => {
       // Better Auth creates an organization before its owner, and the second write
       // can fail.
@@ -242,11 +261,7 @@ function CreateForm({
       // The name can be refused because another tab changed the account.
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
     },
-    onSettled: () => onPendingChange(false),
   });
-
-  const canSubmit =
-    !isLocked && name.trim() !== "" && organizationName.trim() !== "";
 
   return (
     <Section
@@ -257,7 +272,7 @@ function CreateForm({
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!canSubmit) return;
+          if (isLocked) return;
           submit.mutate({
             name: name.trim(),
             organizationName: organizationName.trim(),
@@ -274,7 +289,7 @@ function CreateForm({
             autoComplete="name"
             // oxlint-disable-next-line jsx-a11y/no-autofocus
             autoFocus={focusOnMount}
-            required
+            {...notBlank}
           />
         </div>
         <div className="grid gap-1.5">
@@ -286,7 +301,7 @@ function CreateForm({
             onChange={(event) => setOrganizationName(event.target.value)}
             placeholder="Acme Inc"
             autoComplete="organization"
-            required
+            {...notBlank}
           />
         </div>
         <ErrorMessage error={submit.error} />
@@ -294,7 +309,7 @@ function CreateForm({
           type="submit"
           size="lg"
           className="max-sm:h-11 aria-disabled:opacity-50"
-          aria-disabled={!canSubmit} // Keeps the focus, unlike `disabled`
+          aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
         >
           {submit.isPending ? "Creating..." : "Continue"}
         </Button>
@@ -302,6 +317,13 @@ function CreateForm({
     </Section>
   );
 }
+
+// `required` alone accepts spaces. The browser says what is wrong.
+const notBlank = {
+  required: true,
+  pattern: ".*\\S.*",
+  title: "Enter at least one non-space character.",
+};
 
 function InvitationLink({
   id,
@@ -329,6 +351,7 @@ function InvitationLink({
         disabled={disabled}
       >
         {children}
+        <ChevronRight className="ml-auto text-muted-foreground" />
       </Link>
     </Button>
   );
@@ -349,6 +372,54 @@ function GuestNotice() {
 
 function Loading() {
   return <p className="text-sm text-muted-foreground">Loading...</p>;
+}
+
+function RetryNotice({
+  query,
+  label,
+  headingRef,
+  children,
+}: {
+  query: {
+    isFetching: boolean;
+    refetch: () => Promise<{ isError: boolean }>;
+  };
+  label: string;
+  headingRef: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}) {
+  const queryClient = useQueryClient();
+
+  async function retry(button: HTMLElement) {
+    // The API refuses requests for a user who is no longer the one signed in,
+    // which only the session can tell.
+    void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    const { isError } = await query.refetch();
+    // The button goes with the notice. Leave a focus that has moved on.
+    const { activeElement, body } = document;
+    if (!isError && (activeElement === button || activeElement === body)) {
+      headingRef.current?.focus();
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <p role="alert" className="flex-1 text-destructive">
+        {children}
+      </p>
+      <Button
+        variant="outline"
+        className="max-sm:h-11 aria-disabled:opacity-50"
+        aria-label={label}
+        aria-disabled={query.isFetching}
+        onClick={({ currentTarget }) => {
+          if (!query.isFetching) void retry(currentTarget);
+        }}
+      >
+        Retry
+      </Button>
+    </div>
+  );
 }
 
 function ErrorMessage({ error }: { error: Error | null }) {

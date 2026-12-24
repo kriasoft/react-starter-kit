@@ -325,7 +325,9 @@ function OtpStep({
         <h1 className="text-2xl font-bold">Enter your code</h1>
         <p className="text-muted-foreground mt-1">
           Use the 6-digit email code for{" "}
-          <strong className="wrap-anywhere">{email}</strong>
+          <strong className="inline-block max-w-full wrap-anywhere">
+            {email}
+          </strong>
         </p>
       </div>
 

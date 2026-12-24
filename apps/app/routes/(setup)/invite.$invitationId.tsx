@@ -22,7 +22,10 @@ import {
   useIsRejectingInvitation,
   useRejectInvitation,
 } from "#lib/queries/invitation";
-import { useOrganizationsQuery } from "#lib/queries/organization";
+import {
+  useIsActivatingOrganization,
+  useOrganizationsQuery,
+} from "#lib/queries/organization";
 import { useSessionQuery } from "#lib/queries/session";
 
 // Behind the layout's guard: a signed-out recipient logs in or signs up first,
@@ -65,9 +68,10 @@ function Invitation({
   userEmail: string | undefined;
 }) {
   const reject = useRejectInvitation(userId, invitationId);
-  const isRejecting = useIsRejectingInvitation(invitationId);
+  const isRejecting = useIsRejectingInvitation(userId, invitationId);
   const [wasRejecting] = useState(isRejecting); // When the page was opened
-  const isAccepting = useIsAcceptingInvitation();
+  const isAccepting = useIsAcceptingInvitation(userId);
+  const isActivating = useIsActivatingOrganization(userId);
   const { returnTo } = Route.useSearch();
   const { data: organizations = [] } = useOrganizationsQuery(userId);
   const {
@@ -108,7 +112,7 @@ function Invitation({
         title="Invitation declined"
         description={`You declined to join ${organizationLabel}.`}
       >
-        <DashboardLink />
+        <ContinueLink />
       </Notice>
     );
   }
@@ -127,7 +131,7 @@ function Invitation({
           description={`You’re signed in as ${userEmail}. Log in with the email address that received the invitation.`}
         >
           <SignInAgain label="Use another account">
-            <DashboardLink variant="outline" />
+            <ContinueLink variant="outline" />
           </SignInAgain>
         </Notice>
       );
@@ -142,7 +146,7 @@ function Invitation({
           description={`To open this invitation, log in again and choose “Continue with email”. The code sent to ${userEmail} verifies your address.`}
         >
           <SignInAgain label="Log in again">
-            <DashboardLink variant="outline" />
+            <ContinueLink variant="outline" />
           </SignInAgain>
         </Notice>
       );
@@ -168,7 +172,7 @@ function Invitation({
           >
             {isFetching ? "Loading..." : "Try again"}
           </Button>
-          <DashboardLink variant="outline" />
+          <ContinueLink variant="outline" />
         </div>
       </Notice>
     );
@@ -188,7 +192,7 @@ function Invitation({
 
   // Shown with `aria-disabled`, because `disabled` would drop the focus, and a
   // failure leaves the buttons in place.
-  const isLocked = isRejecting || isAccepting;
+  const isLocked = isRejecting || isActivating;
   const failure = accept.error ?? reject.error;
 
   return (
@@ -197,7 +201,8 @@ function Invitation({
       description={`${invitation.inviterEmail} invited you to join as a member.`}
     >
       <p className="text-sm wrap-anywhere text-muted-foreground">
-        You’re signed in as {userEmail}.
+        You’re signed in as{" "}
+        <span className="inline-block max-w-full">{userEmail}</span>.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -242,7 +247,7 @@ function InvalidInvitation({ focusTitle }: { focusTitle?: boolean }) {
       title="This invitation is no longer valid"
       description="It has expired, was canceled or has already been used. If you still need access, ask for a new one."
     >
-      <DashboardLink />
+      <ContinueLink />
     </Notice>
   );
 }
@@ -282,13 +287,13 @@ function Notice({
 }
 
 /** Through the onboarding page, which lets users with an organization pass. */
-function DashboardLink({ variant }: { variant?: "outline" }) {
+function ContinueLink({ variant }: { variant?: "outline" }) {
   const { returnTo } = Route.useSearch();
 
   return (
     <Button asChild size="lg" variant={variant} className="max-sm:h-11">
       <Link to="/onboarding" search={{ returnTo }}>
-        Go to dashboard
+        Continue
       </Link>
     </Button>
   );

@@ -10,6 +10,7 @@ import {
   type QueryClient,
   queryOptions,
   skipToken,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -126,6 +127,26 @@ export function isCurrentUser(
 }
 
 /**
+ * Of every mutation that ends with another active organization. Keyed by user,
+ * because one left pending must not lock the page of the next user.
+ */
+export const activateOrganizationMutationKey = (userId: string | undefined) =>
+  ["organization", "activate", userId ?? null] as const;
+
+/**
+ * Whether the active organization is about to change. Lock what would compete
+ * with that, or the last answer wins. Read from the cache, because the mutation
+ * goes on after its page is left.
+ */
+export function useIsActivatingOrganization(
+  userId: string | undefined,
+): boolean {
+  return (
+    useIsMutating({ mutationKey: activateOrganizationMutationKey(userId) }) > 0
+  );
+}
+
+/**
  * Makes an organization active.
  *
  * A failure is reported only after refetching the session, which it can have
@@ -140,6 +161,7 @@ export function useSwitchOrganization(userId: string | undefined) {
   const router = useRouter();
 
   return useMutation({
+    mutationKey: activateOrganizationMutationKey(userId),
     mutationFn: async ({ id: organizationId }: OrganizationSummary) => {
       try {
         const { error } = await auth.organization.setActive({
@@ -196,6 +218,7 @@ export function useCreateOrganization(userId: string | undefined) {
   const router = useRouter();
 
   return useMutation({
+    mutationKey: activateOrganizationMutationKey(userId),
     mutationFn: (input: CreateOrganizationInput) =>
       createOrganization(userId, input),
     // Awaited, or the dialog would close while the page still shows the old

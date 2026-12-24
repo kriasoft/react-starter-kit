@@ -22,7 +22,7 @@ import {
 
 const newUser = { ...alex, name: "" };
 
-function startWithout(options: Partial<typeof server> = {}) {
+function startWithoutActiveOrganization(options: Partial<typeof server> = {}) {
   Object.assign(server, {
     user: newUser,
     activeId: null,
@@ -44,7 +44,7 @@ describe("the guard", () => {
   it.each(["/", "/members", "/settings"])(
     "sends a user without an organization from %s to onboarding",
     async (path) => {
-      startWithout();
+      startWithoutActiveOrganization();
       const { router } = await renderApp(path);
       expect(router.state.location.pathname).toBe("/onboarding");
       expect(await nameField()).toBeVisible();
@@ -153,7 +153,7 @@ describe("the guard", () => {
 
 describe("a new user", () => {
   it("confirms the names and opens the dashboard", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     const { user, router } = await renderApp("/");
     await user.type(await nameField(), "Alex Kim");
     expect(await organizationField()).toHaveValue("Alex Kim’s organization");
@@ -163,7 +163,7 @@ describe("a new user", () => {
     await findTrigger("Harbor");
     expect(router.state.location.href).toBe("/");
     expect(
-      await screen.findByRole("heading", { name: "Welcome back, Alex Kim" }),
+      await screen.findByRole("heading", { name: "Welcome, Alex Kim" }),
     ).toBeVisible();
     expect(server.organizations).toMatchObject([
       { name: "Harbor", role: "owner" },
@@ -171,7 +171,7 @@ describe("a new user", () => {
   });
 
   it("only has to confirm what is known, and returns to the page asked for", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user, router } = await renderApp("/settings?tab=billing");
     expect(await nameField()).toHaveValue("Alex Kim");
     await user.click(submitButton());
@@ -182,7 +182,7 @@ describe("a new user", () => {
   it.each(["activation", "response"] as const)(
     "gets one organization when the first attempt fails at the %s",
     async (createFailsAt) => {
-      startWithout({ createFailsAt });
+      startWithoutActiveOrganization({ createFailsAt });
       // Neither the creation nor looking for its result gets through
       const { user } = await renderApp("/");
       await user.type(await nameField(), "Alex");
@@ -206,7 +206,7 @@ describe("a new user", () => {
   );
 
   it("is offered the organization of a failed attempt after a reload", async () => {
-    startWithout({
+    startWithoutActiveOrganization({
       user: alex,
       organizations: [{ ...acme, colleague: undefined }],
     });
@@ -217,7 +217,7 @@ describe("a new user", () => {
   });
 
   it("keeps the name, and what was typed, when the creation fails", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     const { user } = await renderApp("/");
     await user.type(await nameField(), "Alex Kim");
     server.override = (path) =>
@@ -233,7 +233,7 @@ describe("a new user", () => {
   });
 
   it("does not create an organization when saving the name fails", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     const { user } = await renderApp("/");
     await user.type(await nameField(), "Alex Kim");
     server.override = (path) =>
@@ -244,7 +244,7 @@ describe("a new user", () => {
   });
 
   it("does not take a taken slug for someone else's while the lookup fails", async () => {
-    startWithout({ user: alex, createFailsAt: "activation" });
+    startWithoutActiveOrganization({ user: alex, createFailsAt: "activation" });
     const { user } = await renderApp("/");
     await nameField();
     server.override = (path) =>
@@ -266,7 +266,7 @@ describe("a new user", () => {
   });
 
   it("saves the name of the last attempt, even if it is the original one", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
     await user.type(await nameField(), " Jr");
     // The name is saved, but the session does not show it
@@ -287,7 +287,7 @@ describe("a new user", () => {
   });
 
   it("is not stuck with an organization that got no owner", async () => {
-    startWithout({ user: alex, createFailsAt: "membership" });
+    startWithoutActiveOrganization({ user: alex, createFailsAt: "membership" });
     const { user } = await renderApp("/");
     await nameField();
     await user.click(submitButton());
@@ -300,7 +300,7 @@ describe("a new user", () => {
   });
 
   it("sees a retry when the session cannot be read after the creation", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
     await nameField();
     server.override = (path) =>
@@ -317,7 +317,7 @@ describe("a new user", () => {
   });
 
   it("can retry when only the guard of onboarding fails", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     const { user, router } = await renderApp("/invite/harbor");
     await screen.findByRole("heading", { name: /no longer valid/ });
     server.override = (path) =>
@@ -331,7 +331,7 @@ describe("a new user", () => {
   });
 
   it("can retry when the organizations of the next user do not load", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
     await nameField();
     server.user = { ...sam, name: "" };
@@ -346,8 +346,100 @@ describe("a new user", () => {
     expect(screen.getByText(sam.email)).toBeVisible();
   });
 
+  it("can retry when refreshing the organizations fails", async () => {
+    startWithoutActiveOrganization();
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "Alex");
+    // Another tab joined one
+    Object.assign(server, { organizations: [acme], activeId: acme.id });
+    server.override = (path) =>
+      path === "/organization/list" ? failure(503) : undefined;
+    returnToTab();
+    await screen.findByText(/^Couldn’t refresh/);
+    expect(await nameField()).toHaveValue("Alex");
+    server.override = undefined;
+    await user.click(
+      screen.getByRole("button", { name: "Retry loading organizations" }),
+    );
+    await findTrigger("Acme Inc");
+  });
+
+  it("recovers when only the session missed another tab’s sign-in", async () => {
+    startWithoutActiveOrganization({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.user = sam;
+    server.override = (path) =>
+      path === "/get-session" ? failure(503) : undefined;
+    returnToTab();
+    const retry = await screen.findByRole("button", {
+      name: "Retry loading organizations",
+    });
+    await settle();
+    server.override = undefined;
+    await user.click(retry);
+    expect(await screen.findByText(sam.email)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("is not locked by what the previous user left behind", async () => {
+    startWithoutActiveOrganization({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    const release = hold("/update-user");
+    await user.click(submitButton());
+    await screen.findByRole("button", { name: "Creating..." });
+    server.user = sam;
+    server.override = undefined;
+    returnToTab();
+    await screen.findByText(sam.email);
+    await nameField();
+    await user.click(submitButton());
+    await findTrigger("Sam Lee’s organization");
+    release();
+    await settle();
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("keeps the focus on the page after a successful retry", async () => {
+    startWithoutActiveOrganization();
+    const { user } = await renderApp("/");
+    await nameField();
+    server.override = (path) =>
+      path === "/organization/list" ? failure(503) : undefined;
+    returnToTab();
+    const retry = await screen.findByRole("button", {
+      name: "Retry loading organizations",
+    });
+    server.override = undefined;
+    await user.click(retry);
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("learns why the last organization is gone", async () => {
+    startWithoutActiveOrganization({ organizations: [acme] });
+    const { user } = await renderApp("/");
+    const option = await screen.findByRole("button", { name: "Acme Inc" });
+    server.organizations = [];
+    await user.click(option);
+    expect(await nameField()).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Server error");
+  });
+
+  it("does not accept blank names", async () => {
+    startWithoutActiveOrganization();
+    const { user } = await renderApp("/");
+    await user.type(await nameField(), "   ");
+    expect(await nameField()).toBeInvalid();
+    await user.click(submitButton());
+    expect(requestsTo("/update-user")).toHaveLength(0);
+  });
+
   it("does not submit twice", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
     await nameField();
     const release = hold("/organization/create");
@@ -361,7 +453,7 @@ describe("a new user", () => {
   });
 
   it("does not leave a draft to the next user, or create anything for them", async () => {
-    startWithout({ user: alex });
+    startWithoutActiveOrganization({ user: alex });
     const { user } = await renderApp("/");
     await nameField();
     server.user = { ...sam, name: "" };
@@ -373,7 +465,7 @@ describe("a new user", () => {
   });
 
   it("leaves when another tab has finished", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     await renderApp("/members");
     await nameField();
     server.organizations = [acme];
@@ -385,8 +477,15 @@ describe("a new user", () => {
 });
 
 describe("an invited user", () => {
-  const received = [{ id: "inv_harbor", organizationName: harbor.name }];
-  const invited = () => startWithout({ received, invitedEmail: alex.email });
+  const received = [
+    {
+      id: "inv_harbor",
+      organizationId: harbor.id,
+      organizationName: harbor.name,
+    },
+  ];
+  const invited = () =>
+    startWithoutActiveOrganization({ received, invitedEmail: alex.email });
 
   it("sees the invitation first, and returns to the page asked for", async () => {
     invited();
@@ -405,7 +504,7 @@ describe("an invited user", () => {
   });
 
   it("opens an invitation link without passing through onboarding", async () => {
-    startWithout({ invitedEmail: alex.email });
+    startWithoutActiveOrganization({ invitedEmail: alex.email });
     const { user, router } = await renderApp("/invite/harbor");
     await user.click(
       await screen.findByRole("button", { name: "Accept invitation" }),
@@ -420,9 +519,7 @@ describe("an invited user", () => {
     const { user } = await renderApp("/settings");
     await user.click(await screen.findByRole("link", { name: "Harbor Co" }));
     await user.click(await screen.findByRole("button", { name: "Decline" }));
-    await user.click(
-      await screen.findByRole("link", { name: "Go to dashboard" }),
-    );
+    await user.click(await screen.findByRole("link", { name: "Continue" }));
     await user.type(await nameField(), "Alex");
     expect(screen.queryByText("Harbor Co")).not.toBeInTheDocument();
     await user.click(submitButton());
@@ -499,6 +596,153 @@ describe("an invited user", () => {
     },
   );
 
+  it("cannot accept or create again while a creation left behind goes on", async () => {
+    invited();
+    const { user, router } = await renderApp("/onboarding");
+    await user.click(await screen.findByRole("link", { name: "Harbor Co" }));
+    await screen.findByRole("button", { name: "Accept invitation" });
+    await act(async () => router.history.back());
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new organization" }),
+    );
+    const release = hold("/organization/create");
+    await user.keyboard("Alex{Enter}");
+    await screen.findByRole("button", { name: "Creating..." });
+
+    await act(async () => router.history.forward());
+    await user.click(
+      await screen.findByRole("button", { name: "Accept invitation" }),
+    );
+    await act(async () => router.history.back());
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new organization" }),
+    );
+    await user.keyboard("{Enter}");
+    await settle();
+    expect(requestsTo("/organization/accept-invitation")).toHaveLength(0);
+    expect(requestsTo("/organization/create")).toHaveLength(1);
+
+    release();
+    await findTrigger("Alex’s organization");
+    expect(server.organizations).toHaveLength(1);
+  });
+
+  it("gets to the page asked for when the session fails after joining", async () => {
+    invited();
+    const { user, router } = await renderApp(
+      "/invite/harbor?returnTo=%2Fsettings",
+    );
+    const accept = await screen.findByRole("button", {
+      name: "Accept invitation",
+    });
+    server.override = (path) =>
+      path === "/get-session" ? failure(503) : undefined;
+    await user.click(accept);
+    await screen.findByRole("heading", { name: "Something went wrong" });
+    await settle();
+    server.override = undefined;
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    await findTrigger("Harbor Co");
+    expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("gets to the page asked for when the session ends after joining", async () => {
+    invited();
+    const { user, router } = await renderApp(
+      "/invite/harbor?returnTo=%2Fsettings",
+    );
+    const accept = await screen.findByRole("button", {
+      name: "Accept invitation",
+    });
+    server.override = (path) =>
+      path === "/get-session" ? Response.json(null) : undefined;
+    await user.click(accept);
+    await waitFor(() =>
+      expect(router.state.location.href).toBe("/login?returnTo=%2Fsettings"),
+    );
+  });
+
+  it.each(["/organization/list", "/organization/accept-invitation"])(
+    "gets to the page asked for when the session ends during %s",
+    async (path) => {
+      invited();
+      const { user, router } = await renderApp(
+        "/invite/harbor?returnTo=%2Fsettings",
+      );
+      const accept = await screen.findByRole("button", {
+        name: "Accept invitation",
+      });
+      const release = hold(path);
+      await user.click(accept);
+      await waitFor(() => expect(requestsTo(path)).not.toHaveLength(0));
+      await settle();
+      const held = server.override;
+      server.override = (requested) =>
+        requested === "/get-session" ? Response.json(null) : held?.(requested);
+      returnToTab();
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/login"),
+      );
+      release();
+      await waitFor(() =>
+        expect(router.state.location.href).toBe("/login?returnTo=%2Fsettings"),
+      );
+    },
+  );
+
+  it("keeps the return link of another page when the session ends after joining", async () => {
+    invited();
+    const { user, router } = await renderApp(
+      "/invite/harbor?returnTo=%2Fsettings",
+    );
+    const accept = await screen.findByRole("button", {
+      name: "Accept invitation",
+    });
+    const release = hold("/organization/accept-invitation");
+    await user.click(accept);
+    await act(() => router.navigate({ to: "/onboarding" }));
+    const held = server.override;
+    server.override = (path) =>
+      path === "/get-session" ? Response.json(null) : held?.(path);
+    returnToTab();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    release();
+    await settle();
+    expect(router.state.location.href).toBe("/login?returnTo=%2Fonboarding");
+  });
+
+  it.each(["accept", "reject"])(
+    "is not held back when the previous user’s %s is still under way",
+    async (answer) => {
+      invited();
+      const { user } = await renderApp("/invite/harbor");
+      const release = hold(`/organization/${answer}-invitation`);
+      await user.click(
+        await screen.findByRole("button", {
+          name: answer === "accept" ? "Accept invitation" : "Decline",
+        }),
+      );
+      server.user = sam;
+      returnToTab();
+      await screen.findByRole("heading", {
+        name: "This invitation is for another account",
+      });
+      release();
+      await settle();
+    },
+  );
+
+  it("can tell apart organizations with the same name", async () => {
+    invited();
+    server.organizations = [{ ...acme, name: harbor.name }];
+    await renderApp("/onboarding");
+    const suffix = (id: string) => `Harbor Co (${id.slice(-6)})`;
+    expect(
+      await screen.findByRole("link", { name: suffix(harbor.id) }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: suffix(acme.id) })).toBeVisible();
+  });
+
   it("is not offered an invitation declined just before coming back", async () => {
     invited();
     const { user, router } = await renderApp("/onboarding");
@@ -513,7 +757,7 @@ describe("an invited user", () => {
   });
 
   it("learns that a later check for invitations failed", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     await renderApp("/");
     await nameField();
     server.override = (path) =>
@@ -524,12 +768,12 @@ describe("an invited user", () => {
   });
 
   it("can create an organization when the invitation is not valid", async () => {
-    startWithout();
+    startWithoutActiveOrganization();
     const { user } = await renderApp("/invite/harbor");
     await screen.findByRole("heading", {
       name: "This invitation is no longer valid",
     });
-    await user.click(screen.getByRole("link", { name: "Go to dashboard" }));
+    await user.click(screen.getByRole("link", { name: "Continue" }));
     expect(await nameField()).toBeVisible();
   });
 
@@ -542,7 +786,9 @@ describe("an invited user", () => {
     expect(await screen.findByText(/^Couldn’t check/)).toBeVisible();
 
     server.override = undefined;
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(
+      screen.getByRole("button", { name: "Retry checking for invitations" }),
+    );
     await screen.findByRole("link", { name: "Harbor Co" });
     // What was typed stays
     expect(await nameField()).toHaveValue("Alex");
@@ -552,14 +798,14 @@ describe("an invited user", () => {
 });
 
 it("asks a guest to sign in instead of offering a form the API refuses", async () => {
-  startWithout({ user: { ...alex, isAnonymous: true } });
+  startWithoutActiveOrganization({ user: { ...alex, isAnonymous: true } });
   await renderApp("/");
   await screen.findByRole("heading", { name: "Create an account to continue" });
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
 it("settles after a redirect instead of asking again and again", async () => {
-  startWithout();
+  startWithoutActiveOrganization();
   await renderApp("/");
   await nameField();
   await settle();

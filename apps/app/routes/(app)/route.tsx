@@ -3,7 +3,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AuthErrorBoundary, RouteError, SessionGate } from "#components/auth";
 import { Layout } from "#components/layout";
 import { OrganizationGate } from "#components/organization";
-import { checkActiveOrganization } from "#lib/guards";
+import { canEnterApp } from "#lib/guards";
 
 // Pages of an organization. A page for users without one goes in `(setup)`.
 export const Route = createFileRoute("/(app)")({
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/(app)")({
   // single source of truth for the mounted tree, and a copy taken here would go
   // stale the moment the session is revalidated.
   beforeLoad: async (args) => {
-    if (!(await checkActiveOrganization(args))) {
+    if (!(await canEnterApp(args))) {
       throw redirect({
         to: "/onboarding",
         search: { returnTo: args.location.href },

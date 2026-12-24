@@ -77,7 +77,7 @@ The `(app)/route.tsx` layout route requires a session and an [active organizatio
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
   beforeLoad: async (args) => {
-    if (!(await checkActiveOrganization(args))) {
+    if (!(await canEnterApp(args))) {
       throw redirect({
         to: "/onboarding",
         search: { returnTo: args.location.href },
@@ -92,7 +92,7 @@ export const Route = createFileRoute("/(app)")({
 Both checks live in `apps/app/lib/guards.ts`:
 
 - `requireSession()` redirects to `/login` with `returnTo`, so users land back after login. It is all the `(setup)` group asks for.
-- `checkActiveOrganization()` calls it, then compares the session with the organization list. Both are read from the cache, so navigation is instant. Before it denies entry it fetches both again, because another tab can have created or joined an organization.
+- `canEnterApp()` calls it, then compares the session with the organization list. Both are read from the cache, so navigation is instant. Before it denies entry it fetches both again, because another tab can have created or joined an organization.
 
 A failed request is not an answer: `RouteError` offers a retry instead of sending the user to onboarding.
 

@@ -23,9 +23,9 @@ function SetupLayout() {
           <Outlet />
         </SessionGate>
       </main>
-      <div className="mt-6 w-full max-w-md">
+      <footer className="mt-6 w-full max-w-md">
         <UserMenu />
-      </div>
+      </footer>
     </div>
   );
 }

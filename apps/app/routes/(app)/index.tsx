@@ -29,7 +29,7 @@ function Dashboard() {
     <div className="@container p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold wrap-anywhere">
-          Welcome back{session?.user.name ? `, ${session.user.name}` : ""}
+          Welcome{session?.user.name ? `, ${session.user.name}` : ""}
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
           Signed in as {session?.user.email}.

@@ -1,4 +1,4 @@
-/** @file Data and billing belong to an organization with a real owner (ADR-0013). */
+/** @file Only organizations are billed, and each has a real owner (ADR-0013). */
 
 import { member, organization, subscription, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
@@ -164,7 +164,7 @@ describe("subscription endpoints", () => {
         const response = await call(alex, params);
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({
-          code: "ORGANIZATION_REQUIRED",
+          code: "ORGANIZATION_CUSTOMER_REQUIRED",
         });
       }
       // The user's own ID is not an organization either
@@ -201,7 +201,7 @@ describe("subscription endpoints", () => {
         );
         expect(response.status).toBe(400);
         expect(await response.json()).toMatchObject({
-          code: "ORGANIZATION_REQUIRED",
+          code: "ORGANIZATION_CUSTOMER_REQUIRED",
         });
       });
     }
