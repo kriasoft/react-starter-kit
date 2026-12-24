@@ -39,7 +39,7 @@ export const invitationQueryKey = ["invitation", "detail"] as const;
 
 /**
  * Pending invitations of the organization in scope, and whether the user may
- * invite. For a member who may not, the list is empty.
+ * manage them. For a member who may not, the list is empty.
  */
 export function usePendingInvitationsQuery({
   userId,
@@ -139,7 +139,7 @@ export function invitationQueryOptions(
   });
 }
 
-interface InvitationToAnswer {
+interface InvitationSummary {
   id: string;
   organizationId: string;
   organizationName: string;
@@ -175,7 +175,7 @@ export function useAcceptInvitation(
 
   return useMutation({
     mutationKey: acceptMutationKey,
-    mutationFn: async (invitation: InvitationToAnswer) => {
+    mutationFn: async (invitation: InvitationSummary) => {
       const { organizationId } = invitation;
       const fetchOptions = { headers: forUser(userId) };
       try {
@@ -251,7 +251,7 @@ export function useRejectInvitation(userId: string | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id }: InvitationToAnswer) => {
+    mutationFn: async ({ id }: InvitationSummary) => {
       const { error } = await auth.organization.rejectInvitation({
         invitationId: id,
         fetchOptions: { headers: forUser(userId) },

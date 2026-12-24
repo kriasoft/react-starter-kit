@@ -34,7 +34,7 @@ import {
   INVITATION_EXPIRES_IN_DAYS,
   INVITE_PATH,
   invitationHooks,
-  retireDeadInvitations,
+  cancelUnusableInvitations,
 } from "./invitations";
 import { canManageOrgBilling, planLimits } from "./plans";
 
@@ -217,7 +217,7 @@ function getRecipient(ctx: HookContext): string | undefined {
 }
 
 /** Counts one email request against a limit (`./email-limit`), or refuses it. */
-async function limitEmails(
+async function enforceEmailLimit(
   db: Database,
   ctx: HookContext,
   kind: EmailLimitKind,
@@ -409,10 +409,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           if (enforceLimits) {
             // The sender first: once over their limit, they must not use up the
             // recipient's, which would block invitations from others.
-            await limitEmails(db, ctx, "invite-from", invite.senderId);
-            await limitEmails(db, ctx, "invite-to", email);
+            await enforceEmailLimit(db, ctx, "invite-from", invite.senderId);
+            await enforceEmailLimit(db, ctx, "invite-to", email);
           }
-          await retireDeadInvitations(db, invite.organizationId, email);
+          await cancelUnusableInvitations(db, invite.organizationId, email);
         } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
           // Must run before the endpoint: issuing an OTP rotates the code and
           // resets its attempt counter even if the email is never sent.
@@ -421,7 +421,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           // address (`/send-verification-email` rejects one that differs from
           // the session's).
           const email = getRecipient(ctx);
-          if (email) await limitEmails(db, ctx, "auth", email);
+          if (email) await enforceEmailLimit(db, ctx, "auth", email);
         }
       }),
 

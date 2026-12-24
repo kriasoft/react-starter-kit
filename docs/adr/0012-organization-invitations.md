@@ -1,4 +1,4 @@
-# ADR-0012 Guard organization invitations in front of Better Auth
+# ADR-0012 Close the gaps in Better Auth's organization invitations
 
 ## Context
 

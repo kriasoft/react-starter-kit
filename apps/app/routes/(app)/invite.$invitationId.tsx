@@ -133,7 +133,7 @@ function Invitation({
       );
     }
     if (getErrorStatus(shownError) === 400) {
-      return <DeadEnd focusTitle={hasAnswered} />;
+      return <InvalidInvitation focusTitle={hasAnswered} />;
     }
     // Even with a loaded invitation: it may be the previous account's, or used.
     return (
@@ -169,7 +169,7 @@ function Invitation({
   }
 
   // The API refuses to accept it.
-  if (invitation.role !== "member") return <DeadEnd />;
+  if (invitation.role !== "member") return <InvalidInvitation />;
 
   // Accepting switches. Shown with `aria-disabled`, because `disabled` would drop
   // the focus, and a failure leaves the buttons in place.
@@ -220,7 +220,7 @@ function Invitation({
   );
 }
 
-function DeadEnd({ focusTitle }: { focusTitle?: boolean }) {
+function InvalidInvitation({ focusTitle }: { focusTitle?: boolean }) {
   return (
     <Notice
       focusTitle={focusTitle}

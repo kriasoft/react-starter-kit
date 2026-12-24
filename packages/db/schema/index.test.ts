@@ -187,7 +187,7 @@ describe("uniqueness", () => {
     await db.insert(invitation).values(values);
 
     await expect(db.insert(invitation).values(values)).rejects.toMatchObject({
-      cause: { constraint: "invitation_pending_unique" },
+      cause: { constraint: "invitation_pending_org_email_unique" },
     });
   });
 

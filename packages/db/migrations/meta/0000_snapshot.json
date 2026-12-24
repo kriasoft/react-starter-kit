@@ -265,8 +265,8 @@
         }
       },
       "indexes": {
-        "invitation_pending_unique": {
-          "name": "invitation_pending_unique",
+        "invitation_pending_org_email_unique": {
+          "name": "invitation_pending_org_email_unique",
           "columns": [
             {
               "expression": "organization_id",

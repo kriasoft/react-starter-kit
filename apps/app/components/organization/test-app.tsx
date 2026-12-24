@@ -206,14 +206,14 @@ async function respond(
           { status: 403 },
         );
       }
-      const canInvite = role !== "member";
-      const invitations = canInvite
+      const canManage = role !== "member";
+      const invitations = canManage
         ? server.pending.map((invitation) => ({
             ...invitation,
             expiresAt: "2030-01-05T12:00:00.000Z",
           }))
         : [];
-      return Response.json([{ result: { data: { canInvite, invitations } } }]);
+      return Response.json([{ result: { data: { canManage, invitations } } }]);
     }
     case "/organization/invite-member": {
       const { email, resend } = body as { email: string; resend: boolean };

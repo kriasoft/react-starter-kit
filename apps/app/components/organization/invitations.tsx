@@ -49,9 +49,9 @@ export function Invitations({
       </p>
     );
   }
-  if (!data?.canInvite) return null;
+  if (!data?.canManage) return null;
 
-  const mayInvite = user.emailVerified && !user.isAnonymous;
+  const canInvite = user.emailVerified && !user.isAnonymous;
 
   // Shown with `aria-disabled`, because `disabled` would drop the focus.
   const isBusy = invite.isPending || cancel.isPending;
@@ -104,7 +104,7 @@ export function Invitations({
           </h2>
         </CardTitle>
         <CardDescription>
-          {mayInvite
+          {canInvite
             ? "Invite people by email. They join as members."
             : user.isAnonymous
               ? "Guests cannot invite people."
@@ -112,7 +112,7 @@ export function Invitations({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {mayInvite ? (
+        {canInvite ? (
           <form
             className="grid gap-1.5"
             onSubmit={(event) => {
@@ -215,11 +215,11 @@ export function Invitations({
                       ) : (
                         <p className="text-xs text-destructive">
                           The link no longer works.
-                          {mayInvite && " Resend the invitation to renew it."}
+                          {canInvite && " Resend the invitation to renew it."}
                         </p>
                       )}
                     </div>
-                    {mayInvite && (
+                    {canInvite && (
                       <Button
                         variant="outline"
                         className="max-sm:h-11 aria-disabled:opacity-50"

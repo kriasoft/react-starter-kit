@@ -14,7 +14,7 @@ import { configRouter } from "../routers/config.js";
 import { invitationRouter } from "../routers/invitation.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
-import { isDuplicateInvitation } from "./invitations.js";
+import { isDuplicateInvitationError } from "./invitations.js";
 import {
   accessLog,
   errorHandler,
@@ -64,7 +64,7 @@ routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
   try {
     return await c.get("auth").handler(c.req.raw);
   } catch (error) {
-    if (!isDuplicateInvitation(error)) throw error;
+    if (!isDuplicateInvitationError(error)) throw error;
     // Better Auth's own answer when the other invite came first
     const code = "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION";
     const message = "User is already invited to this organization";

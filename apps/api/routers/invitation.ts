@@ -4,9 +4,9 @@ import { and, desc, eq, not } from "drizzle-orm";
 import { z } from "zod";
 
 import {
-  canInvite,
+  canManageInvitations,
   findMemberRole,
-  isDeadInvitation,
+  unusableInvitationCondition,
 } from "../lib/invitations.js";
 import { protectedProcedure, router } from "../lib/trpc.js";
 
@@ -26,8 +26,10 @@ export const invitationRouter = router({
       }
 
       // Members get an answer rather than an error, because every member's page
-      // asks. It is also how the UI knows whether to offer inviting.
-      if (!canInvite(role)) return { canInvite: false, invitations: [] };
+      // asks. It is also how the UI knows whether to show the invitations.
+      if (!canManageInvitations(role)) {
+        return { canManage: false, invitations: [] };
+      }
 
       const invitations = await ctx.db
         .select({
@@ -35,7 +37,7 @@ export const invitationRouter = router({
           email: invitation.email,
           expiresAt: invitation.expiresAt,
           /** False if the link no longer works, and only a resend can help. */
-          isUsable: not(isDeadInvitation(ctx.db)).mapWith(Boolean),
+          isUsable: not(unusableInvitationCondition(ctx.db)).mapWith(Boolean),
         })
         .from(invitation)
         .where(
@@ -46,6 +48,6 @@ export const invitationRouter = router({
         )
         .orderBy(desc(invitation.createdAt), desc(invitation.id));
 
-      return { canInvite: true, invitations };
+      return { canManage: true, invitations };
     }),
 });

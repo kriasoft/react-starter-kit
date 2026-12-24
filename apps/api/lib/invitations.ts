@@ -35,7 +35,7 @@ type OrganizationHooks = NonNullable<
   NonNullable<Parameters<typeof organization>[0]>["organizationHooks"]
 >;
 
-export function canInvite(role: string | undefined): boolean {
+export function canManageInvitations(role: string | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
@@ -53,10 +53,10 @@ export async function findMemberRole(
 }
 
 /**
- * A pending invitation that cannot be accepted at the given time: it has
- * expired, its inviter has left, or it grants another role.
+ * SQL condition for a pending invitation that cannot be accepted at the given
+ * time: it has expired, its inviter has left, or it grants another role.
  */
-export function isDeadInvitation(db: Database, at = new Date()) {
+export function unusableInvitationCondition(db: Database, at = new Date()) {
   const inviter = db
     .select({ id: member.id })
     .from(member)
@@ -102,7 +102,11 @@ export async function authorizeInvite(db: Database, ctx: HookContext) {
   if (typeof organizationId !== "string") return undefined;
 
   // Before the limits, so that outsiders cannot use them up.
-  if (!canInvite(await findMemberRole(db, organizationId, session.user.id))) {
+  if (
+    !canManageInvitations(
+      await findMemberRole(db, organizationId, session.user.id),
+    )
+  ) {
     throw new APIError("FORBIDDEN", {
       code: "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION",
       message: "You are not allowed to invite users to this organization",
@@ -123,7 +127,7 @@ export async function authorizeInvite(db: Database, ctx: HookContext) {
  * Makes room for a new invitation. Expiry leaves the row pending, and resending
  * one whose inviter has left would extend an invitation nobody can accept.
  */
-export async function retireDeadInvitations(
+export async function cancelUnusableInvitations(
   db: Database,
   organizationId: string,
   email: string,
@@ -139,7 +143,7 @@ export async function retireDeadInvitations(
         eq(invitation.organizationId, organizationId),
         eq(invitation.email, email),
         eq(invitation.status, "pending"),
-        isDeadInvitation(db, soon),
+        unusableInvitationCondition(db, soon),
       ),
     );
 }
@@ -216,11 +220,11 @@ export function invitationHooks(db: Database): OrganizationHooks {
  * Whether the error is the loser of two concurrent invites to one address. Both
  * passed Better Auth's check, and only the index stopped the second.
  */
-export function isDuplicateInvitation(error: unknown): boolean {
+export function isDuplicateInvitationError(error: unknown): boolean {
   return (
     error instanceof DrizzleQueryError &&
     error.cause !== undefined &&
     "constraint" in error.cause &&
-    error.cause.constraint === "invitation_pending_unique"
+    error.cause.constraint === "invitation_pending_org_email_unique"
   );
 }
