@@ -39,6 +39,7 @@ import {
   INVITATION_EXPIRES_IN_DAYS,
   invitationHooks,
   INVITE_MEMBER_PATH,
+  requirePendingInvitation,
 } from "./invitations";
 import { findMemberRole } from "./membership";
 import { canManageOrgBilling, planLimits } from "./plans";
@@ -327,10 +328,22 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
         organizationHooks: invitationHooks(db),
         // Better Auth logs a failure and still reports success.
-        sendInvitationEmail: async ({ id, email, organization, inviter }) => {
+        sendInvitationEmail: async ({
+          id,
+          email,
+          organization,
+          inviter,
+          invitation,
+        }) => {
+          // On a resend, `inviter` is whoever resent it. The invitation page
+          // names the original inviter, so the email has to as well.
+          const original = await db.query.user.findFirst({
+            columns: { email: true },
+            where: (u, { eq }) => eq(u.id, invitation.inviterId),
+          });
           await sendInvitationEmail(env, {
             email,
-            inviterEmail: inviter.user.email,
+            inviterEmail: original?.email ?? inviter.user.email,
             organizationName: organization.name,
             invitationId: id,
             expiresInDays: INVITATION_EXPIRES_IN_DAYS,
@@ -402,6 +415,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           const invite = await authorizeInvite(db, ctx);
           const email = getRecipient(ctx);
           if (!invite || !email) return;
+          if (ctx.body.resend) {
+            await requirePendingInvitation(db, invite.organizationId, email);
+          }
           if (enforceLimits) {
             // The sender first: once over their limit, they must not use up the
             // recipient's, which would block invitations from others.

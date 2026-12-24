@@ -232,6 +232,9 @@ async function respond(
           "User is already invited to this organization",
         );
       }
+      if (!found && resend) {
+        return failure(400, "INVITATION_NOT_FOUND", "No longer pending");
+      }
       const invitation = {
         id: `inv_${email}`,
         email,

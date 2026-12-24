@@ -112,6 +112,36 @@ export async function authorizeInvite(
 }
 
 /**
+ * Refuses to resend when nothing is pending, for which Better Auth would create a
+ * new invitation. A manager with an outdated list would then invite again someone
+ * who has declined, or whose invitation was canceled.
+ *
+ * The address is enough to find it: an organization has one pending invitation
+ * per address, expired ones included.
+ */
+export async function requirePendingInvitation(
+  db: Database,
+  organizationId: string,
+  email: string,
+): Promise<void> {
+  const pending = await db.query.invitation.findFirst({
+    columns: { id: true },
+    where: (i, { and, eq }) =>
+      and(
+        eq(i.organizationId, organizationId),
+        eq(i.email, email),
+        eq(i.status, "pending"),
+      ),
+  });
+  if (!pending) {
+    throw new APIError("BAD_REQUEST", {
+      code: ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND.code,
+      message: `The invitation to ${email} is no longer pending`,
+    });
+  }
+}
+
+/**
  * Makes room for a new invitation. Expiry leaves the row pending, and resending
  * one whose inviter has left would extend an invitation nobody can accept.
  */

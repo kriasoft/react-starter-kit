@@ -79,6 +79,22 @@ describe("on the Members page", () => {
     ]);
   });
 
+  it("does not invite again from an outdated list", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const button = await screen.findByRole("button", { name: /^Resend/ });
+    server.pending = []; // Declined, or canceled by someone else
+    await user.click(button);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No longer pending",
+    );
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(server.pending).toEqual([]);
+  });
+
   it("cancels an invitation and moves the focus off the removed row", async () => {
     server.pending = [
       { id: "inv_1", email: "jane@example.com", isUsable: true },
@@ -311,7 +327,10 @@ describe("on the Members page", () => {
       { id: "inv_1", email: "jane@example.com", isUsable: true },
     ];
     await renderApp();
-    await screen.findByText(/^Verify your email address to invite people/);
+    // A user of several organizations, as a new session can start in another one
+    expect(
+      await screen.findByText(/^Verify your email address to invite people/),
+    ).toHaveTextContent(/switch back to this organization/);
     expect(screen.getByRole("button", { name: "Log in again" })).toBeVisible();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(

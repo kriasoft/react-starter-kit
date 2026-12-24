@@ -33,7 +33,7 @@ export function Invitations({
   const { data, error } = usePendingInvitationsQuery(scope);
   const invite = useInviteMember(scope);
   const cancel = useCancelInvitation(scope);
-  const { isSwitching } = useOrganizationSwitcher();
+  const { isSwitching, organizations } = useOrganizationSwitcher();
   const [email, setEmail] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -108,7 +108,12 @@ export function Invitations({
             ? "Invite people by email. They join as members."
             : user.isAnonymous
               ? "Guests cannot invite people."
-              : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
+              : `Verify your email address to invite people: log in again with a code sent to ${user.email}.${
+                  // A new session starts in the oldest membership
+                  organizations.length > 1
+                    ? " You may have to switch back to this organization."
+                    : ""
+                }`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

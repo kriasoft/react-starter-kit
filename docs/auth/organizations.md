@@ -18,14 +18,8 @@ organization({
   requireEmailVerificationOnInvitation: true,
   invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
   organizationHooks: invitationHooks(db),
-  sendInvitationEmail: async ({ id, email, organization, inviter }) => {
-    await sendInvitationEmail(env, {
-      email,
-      inviterEmail: inviter.user.email,
-      organizationName: organization.name,
-      invitationId: id,
-      expiresInDays: INVITATION_EXPIRES_IN_DAYS,
-    });
+  sendInvitationEmail: async ({ id, email, organization, invitation }) => {
+    // Emails the link, naming the original inviter
   },
 }),
 ```
@@ -224,13 +218,15 @@ The pending list comes from the `invitation.listPending` tRPC query, because the
 
 ### Resending
 
-`inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter. In its last minute it is replaced instead, like an expired one.
+`inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter, whom the email names too. In its last minute it is replaced instead, like an expired one.
 
 An invitation that has expired, whose inviter has left the organization, or that grants another role can no longer be accepted. The next invite or resend to that address cancels it and creates a new one, with a new link. Expiry alone leaves the status `pending`.
 
+Once an invitation is canceled, declined or accepted, the API refuses to resend it. Invite the address again instead.
+
 ### The Invitation Link
 
-The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is protected: a signed-out recipient logs in or signs up first, and `returnTo` leads back. The page offers **Accept invitation** and **Decline**.
+The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is protected: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation** and **Decline**.
 
 | Problem | The page offers |
 | --- | --- |

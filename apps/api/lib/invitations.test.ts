@@ -371,6 +371,47 @@ describe("inviting again", () => {
     expect((await accept(again.body.id)).status).toBe(200);
   });
 
+  it.each(["cancel", "reject"])(
+    "refuses to resend after a %s",
+    async (action) => {
+      const { owner, invitee, orgId } = await setup("staging");
+      const { body } = await owner.invite(orgId, invitee.email);
+      const actor = action === "cancel" ? owner : invitee;
+      await actor.request(`/auth/organization/${action}-invitation`, {
+        invitationId: body.id,
+      });
+      const counted = await db.select().from(emailLimit);
+
+      expect(
+        await owner.invite(orgId, invitee.email, { resend: true }),
+      ).toMatchObject({ status: 400, body: { code: "INVITATION_NOT_FOUND" } });
+      expect(await statuses()).toEqual([`${action}ed`]);
+      expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
+      expect(await db.select().from(emailLimit)).toEqual(counted);
+    },
+  );
+
+  it("names the original inviter when someone else resends", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const admin = await signUp("admin@example.com");
+    await join(orgId, admin.id, "admin");
+    const { body } = await owner.invite(orgId, invitee.email);
+
+    await admin.invite(orgId, invitee.email, { resend: true });
+
+    const page = await invitee.request(
+      `/auth/organization/get-invitation?id=${body.id}`,
+    );
+    expect(page.body).toMatchObject({ inviterEmail: owner.email });
+    expect(sendInvitationEmail).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        invitationId: body.id,
+        inviterEmail: owner.email,
+      }),
+    );
+  });
+
   // Better Auth keeps the inviter on a resend, and refuses to show an
   // invitation whose inviter has left.
   it("replaces an invitation whose inviter has left", async () => {
@@ -642,19 +683,22 @@ describe("limits", () => {
 
   it("caps invitations and resends to one address, and leaves its sign-in codes alone", async () => {
     const { owner, invitee, orgId } = await setup("staging");
-    const invite = (email: string) =>
-      owner.invite(orgId, email, { resend: true });
 
     for (let i = 0; i < EMAIL_LIMITS["invite-to"]; i++) {
-      expect((await invite(invitee.email)).status).toBe(200);
+      const { status } = await owner.invite(orgId, invitee.email, {
+        resend: i > 0,
+      });
+      expect(status).toBe(200);
     }
-    const refused = await invite("INVITEE@example.com");
+    const refused = await owner.invite(orgId, "INVITEE@example.com", {
+      resend: true,
+    });
     expect(refused.status).toBe(429);
     expect(refused.headers.get("retry-after")).toMatch(/^\d+$/);
     expect(sendInvitationEmail).toHaveBeenCalledTimes(
       EMAIL_LIMITS["invite-to"],
     );
-    expect((await invite("new@example.com")).status).toBe(200);
+    expect((await owner.invite(orgId, "new@example.com")).status).toBe(200);
 
     for (let i = 0; i < EMAIL_LIMITS.auth; i++) {
       const { status } = await invitee.request(

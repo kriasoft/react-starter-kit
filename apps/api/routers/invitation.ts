@@ -31,6 +31,8 @@ export const invitationRouter = router({
         return { canManage: false, invitations: [] };
       }
 
+      // Not paginated: Better Auth limits the live ones, and an expired one stays
+      // listed so that a manager can resend or cancel it.
       const invitations = await ctx.db
         .select({
           id: invitation.id,
