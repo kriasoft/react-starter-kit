@@ -37,7 +37,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)` | Checks before accepting, canceling and rejecting, and cancels the pending invitation of a removed member, see [Invitations](#invitations) |
+| `organizationHooks` | `invitationHooks(db)` | Checks before accepting, canceling and rejecting, and cancels the invitations of a removed member, see [Invitations](#invitations) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
@@ -230,7 +230,7 @@ The pending list comes from the `invitation.listPending` tRPC query, because the
 
 ### Resending
 
-`inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter.
+`inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter. In its last minute it is replaced instead, like an expired one.
 
 An invitation that has expired, whose inviter has left the organization, or that grants another role can no longer be accepted. The next invite or resend to that address cancels it and creates a new one, with a new link. Expiry alone leaves the status `pending`.
 

@@ -180,6 +180,8 @@ function useSwitcherState(session: SessionData | undefined) {
     isMenuOpen,
     isCreateDialogOpen,
     announcement,
+    /** Tells screen readers about a switch made elsewhere, such as by joining. */
+    announce: setAnnouncement,
     triggerRef,
 
     openMenu(opener?: HTMLElement) {

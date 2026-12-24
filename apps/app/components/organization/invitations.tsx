@@ -55,7 +55,11 @@ export function Invitations({
 
   // Shown with `aria-disabled`, because `disabled` would drop the focus.
   const isBusy = invite.isPending || cancel.isPending;
-  const failure = invite.error ?? cancel.error;
+  const pendingEmail = invite.isPending ? invite.variables.email : undefined;
+  const isInviting = invite.isPending && !invite.variables.resend;
+  // An error of a row must not be read out as one of the form's field.
+  const inviteError = invite.variables?.resend ? null : invite.error;
+  const rowError = invite.variables?.resend ? invite.error : cancel.error;
 
   function start() {
     if (isBusy || isSwitching) return false;
@@ -71,7 +75,8 @@ export function Invitations({
       { email: recipient, resend },
       {
         onSuccess: () => {
-          if (!resend) setEmail("");
+          // A resend also settles a draft refused as already invited.
+          if (normalizeEmail(email) === recipient) setEmail("");
           // Does not say "sent": the API reports success even when delivery
           // fails, or is skipped in local development.
           setAnnouncement(
@@ -106,7 +111,7 @@ export function Invitations({
             className="grid gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
-              const recipient = email.trim().toLowerCase();
+              const recipient = normalizeEmail(email);
               if (recipient) send(recipient, false);
             }}
           >
@@ -117,12 +122,17 @@ export function Invitations({
                 type="email"
                 className="h-11 sm:h-10"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (inviteError) invite.reset(); // It was about the old address
+                }}
                 readOnly={isBusy}
                 placeholder="jane@example.com"
                 autoComplete="off"
                 required
-                aria-describedby={failure ? `${id}-error` : undefined}
+                // Not for a failure that another address would not fix
+                aria-invalid={getErrorStatus(inviteError) === 400}
+                aria-describedby={inviteError ? `${id}-error` : undefined}
               />
               <Button
                 type="submit"
@@ -131,9 +141,18 @@ export function Invitations({
                 aria-disabled={isBusy}
                 disabled={isSwitching}
               >
-                Invite
+                {isInviting ? "Inviting..." : "Invite"}
               </Button>
             </div>
+            {inviteError && (
+              <p
+                id={`${id}-error`}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {inviteError.message || "Something went wrong."}
+              </p>
+            )}
           </form>
         ) : (
           // Signing out would lose a guest's organization.
@@ -142,76 +161,106 @@ export function Invitations({
           )
         )}
 
-        {failure && (
-          <p
-            id={`${id}-error`}
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {failure.message || "Something went wrong."}
+        {rowError && (
+          <p role="alert" className="text-sm text-destructive">
+            {rowError.message || "Something went wrong."}
           </p>
         )}
-        <output className="block min-h-5 text-sm wrap-anywhere text-muted-foreground">
+        {/* Always mounted, or its first message is not announced. */}
+        <output
+          className={
+            announcement
+              ? "block text-sm wrap-anywhere text-muted-foreground"
+              : "sr-only"
+          }
+        >
           {announcement}
         </output>
 
         {data.invitations.length > 0 && (
-          <ul className="divide-y" aria-label="Pending invitations">
-            {data.invitations.map((invitation) => (
-              <li
-                // Unique among pending ones. Resending can replace the row, and
-                // must not take the focus with it.
-                key={invitation.email}
-                className="flex flex-wrap items-center gap-2 py-3"
-              >
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="text-sm font-medium wrap-anywhere">
-                    {invitation.email}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {invitation.isUsable
-                      ? `Pending. Expires on ${new Date(invitation.expiresAt).toLocaleDateString()}`
-                      : "The link no longer works. Resend the invitation to renew it."}
-                  </p>
-                </div>
-                {mayInvite && (
-                  <Button
-                    variant="outline"
-                    className="max-sm:h-11 aria-disabled:opacity-50"
-                    aria-label={`Resend invitation to ${invitation.email}`}
-                    aria-disabled={isBusy}
-                    disabled={isSwitching}
-                    onClick={() => send(invitation.email, true)}
+          <section className="border-t pt-4">
+            <h3 id={`${id}-pending`} className="text-sm font-medium">
+              Pending invitations
+            </h3>
+            <ul className="divide-y" aria-labelledby={`${id}-pending`}>
+              {data.invitations.map((invitation) => {
+                const isResending =
+                  pendingEmail === invitation.email && !isInviting;
+                const isCanceling =
+                  cancel.isPending && cancel.variables.id === invitation.id;
+                return (
+                  <li
+                    // Unique among pending ones. Resending can replace the row, and
+                    // must not take the focus with it.
+                    key={invitation.email}
+                    className="flex flex-wrap items-center gap-2 py-3"
                   >
-                    Resend
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  className="max-sm:h-11 aria-disabled:opacity-50"
-                  aria-label={`Cancel invitation to ${invitation.email}`}
-                  aria-disabled={isBusy}
-                  disabled={isSwitching}
-                  onClick={() => {
-                    if (!start()) return;
-                    cancel.mutate(invitation, {
-                      onSuccess: () => {
-                        setAnnouncement(
-                          `Invitation to ${invitation.email} canceled.`,
-                        );
-                        // The button is gone with its row.
-                        headingRef.current?.focus();
-                      },
-                    });
-                  }}
-                >
-                  Cancel
-                </Button>
-              </li>
-            ))}
-          </ul>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="text-sm font-medium wrap-anywhere">
+                        {invitation.email}
+                      </p>
+                      {invitation.isUsable ? (
+                        <p className="text-xs text-muted-foreground">
+                          Expires on{" "}
+                          {new Date(invitation.expiresAt).toLocaleDateString(
+                            undefined,
+                            { dateStyle: "medium" },
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-destructive">
+                          The link no longer works.
+                          {mayInvite && " Resend the invitation to renew it."}
+                        </p>
+                      )}
+                    </div>
+                    {mayInvite && (
+                      <Button
+                        variant="outline"
+                        className="max-sm:h-11 aria-disabled:opacity-50"
+                        aria-label={`${isResending ? "Resending..." : "Resend"} invitation to ${invitation.email}`}
+                        aria-disabled={isBusy}
+                        disabled={isSwitching}
+                        onClick={() => send(invitation.email, true)}
+                      >
+                        {isResending ? "Resending..." : "Resend"}
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      className="max-sm:h-11 aria-disabled:opacity-50"
+                      aria-label={`${isCanceling ? "Canceling..." : "Cancel"} invitation to ${invitation.email}`}
+                      aria-disabled={isBusy}
+                      disabled={isSwitching}
+                      onClick={({ currentTarget }) => {
+                        if (!start()) return;
+                        cancel.mutate(invitation, {
+                          onSuccess: () => {
+                            setAnnouncement(
+                              `Invitation to ${invitation.email} canceled.`,
+                            );
+                            // The button goes with its row. Leave a focus that has moved on.
+                            if (
+                              document.activeElement === currentTarget ||
+                              document.activeElement === document.body
+                            ) {
+                              headingRef.current?.focus();
+                            }
+                          },
+                        });
+                      }}
+                    >
+                      {isCanceling ? "Canceling..." : "Cancel"}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
       </CardContent>
     </Card>
   );
 }
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();

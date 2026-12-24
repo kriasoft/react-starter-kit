@@ -55,15 +55,17 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
+  const isAccepting = useIsAcceptingInvitation();
+  const { isSwitching, labelOf, announce } = useOrganizationSwitcher();
   const {
     data: invitation,
     error,
     refetch,
-  } = useQuery(invitationQueryOptions(invitationId, userId));
-  const accept = useAcceptInvitation(userId);
-  const reject = useRejectInvitation(userId);
-  const isAccepting = useIsAcceptingInvitation();
-  const { isSwitching, labelOf } = useOrganizationSwitcher();
+  } = useQuery({
+    ...invitationQueryOptions(invitationId, userId),
+    // The page remounts while joining, when the invitation is already used up.
+    enabled: !isAccepting,
+  });
 
   const organizationLabel = invitation
     ? labelOf({
@@ -71,6 +73,11 @@ function Invitation({
         name: invitation.organizationName,
       })
     : "the organization";
+
+  const accept = useAcceptInvitation(userId, () =>
+    announce(`Joined ${organizationLabel}`),
+  );
+  const reject = useRejectInvitation(userId);
 
   // The buttons are gone after an answer, and the focus with them.
   const hasAnswered = !accept.isIdle || !reject.isIdle;
@@ -97,7 +104,10 @@ function Invitation({
           title="This invitation is for another account"
           description={`You’re signed in as ${userEmail}. Log in with the email address that received the invitation.`}
         >
-          <SignInAgainButton>Use another account</SignInAgainButton>
+          <div className="flex flex-wrap gap-2">
+            <SignInAgainButton>Use another account</SignInAgainButton>
+            <DashboardLink variant="outline" />
+          </div>
         </Notice>
       );
     }
@@ -146,8 +156,11 @@ function Invitation({
   return (
     <Notice
       title={`Join ${organizationLabel}`}
-      description={`${invitation.inviterEmail} invited you to join as a member. You’re signed in as ${userEmail}.`}
+      description={`${invitation.inviterEmail} invited you to join as a member.`}
     >
+      <p className="text-sm wrap-anywhere text-muted-foreground">
+        You’re signed in as {userEmail}.
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button
           size="lg"
@@ -228,9 +241,9 @@ function Notice({
   );
 }
 
-function DashboardLink() {
+function DashboardLink({ variant }: { variant?: "outline" }) {
   return (
-    <Button asChild size="lg" className="max-sm:h-11">
+    <Button asChild size="lg" variant={variant} className="max-sm:h-11">
       <Link to="/">Go to dashboard</Link>
     </Button>
   );

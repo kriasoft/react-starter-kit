@@ -31,7 +31,7 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   for (const email of recipients) {
     const result = emailSchema.safeParse(email);
     if (!result.success) {
-      throw new Error(`Invalid email address: ${email}`);
+      throw new Error("Invalid email address");
     }
   }
 
@@ -47,28 +47,23 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   // requests, and a module-level client would outlive the env it was built from.
   const resend = new Resend(env.RESEND_API_KEY);
 
-  try {
-    const result = await resend.emails.send({
-      from: options.from || env.RESEND_EMAIL_FROM,
-      to: options.to,
-      subject: options.subject,
-      html: options.html,
-      text: options.text,
-    });
+  const { data, error } = await resend.emails.send({
+    from: options.from || env.RESEND_EMAIL_FROM,
+    to: options.to,
+    subject: options.subject,
+    html: options.html,
+    text: options.text,
+  });
 
-    if (result.error) {
-      throw new Error(
-        `Resend API error: ${result.error.message || result.error.name || "Unknown error"}`,
-      );
-    }
-
-    return result;
-  } catch (error) {
+  if (error) {
+    // Without the provider's message: this is logged, and the message can quote
+    // the address or the content. Resend's dashboard has the details.
     throw new Error(
-      `Failed to send email: ${error instanceof Error ? error.message : "Unknown error"}`,
-      { cause: error },
+      `Failed to send email: ${error.name} (${error.statusCode ?? "no response"})`,
     );
   }
+
+  return data;
 }
 
 /** `url` must carry a signed, time-limited token. */

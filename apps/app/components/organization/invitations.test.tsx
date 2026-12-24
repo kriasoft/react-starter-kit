@@ -5,6 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
   alex,
+  expectAnnouncement,
   failure,
   fetchMock,
   findTrigger,
@@ -66,7 +67,7 @@ describe("on the Members page", () => {
     });
     await user.click(button);
 
-    await screen.findByText(/^Pending. Expires on/);
+    await screen.findByText(/^Expires on/);
     expect(button).toHaveFocus();
     expect(requestsTo("/invite-member")).toMatchObject([
       { email: "jane@example.com", resend: true },
@@ -130,6 +131,62 @@ describe("on the Members page", () => {
     await waitFor(() =>
       expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
     );
+  });
+
+  it("marks the field for a refused address, and clears it once resent", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    await user.type(input, "jane@example.com{Enter}");
+    await screen.findByRole("alert");
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription();
+
+    await user.type(input, "x");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    await user.type(input, "{Backspace}{Enter}");
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("button", { name: /^Resend/ }));
+    await screen.findByText(/renewed/);
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("leaves the focus alone if it moved on while canceling", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const button = await screen.findByRole("button", { name: /^Cancel/ });
+    const release = hold("/organization/cancel-invitation");
+    await user.click(button);
+    const input = screen.getByRole("textbox", { name: "Email address" });
+    await user.click(input);
+    release();
+    await screen.findByText("Invitation to jane@example.com canceled.");
+    expect(input).toHaveFocus();
+  });
+
+  it("does not blame the field for a failed resend", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    const { user } = await renderApp();
+    const button = await screen.findByRole("button", { name: /^Resend/ });
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === "/organization/invite-member" ? answer.promise : undefined;
+    await user.click(button);
+    expect(button).toHaveTextContent("Resending...");
+    answer.resolve(failure(400));
+    await screen.findByRole("alert");
+    const input = screen.getByRole("textbox", { name: "Email address" });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(input).not.toHaveAccessibleDescription();
   });
 
   it("does not leave a canceled invitation when the list cannot be refreshed", async () => {
@@ -210,7 +267,9 @@ describe("the invitation page", () => {
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     release();
     await findTrigger("Harbor Co");
+    await expectAnnouncement("Joined Harbor Co");
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+    expect(requestsTo("/get-invitation")).toHaveLength(1);
   });
 
   it("names the new organization even if the list cannot be refreshed", async () => {
@@ -242,9 +301,34 @@ describe("the invitation page", () => {
     await user.click(screen.getByRole("link", { name: "Settings" }));
     release();
     await findTrigger("Harbor Co");
+    await expectAnnouncement("Joined Harbor Co");
+    expect(router.state.location.pathname).toBe("/settings");
+
+    // Nor offers the used invitation again, even before the server answers
+    hold("/organization/get-invitation");
+    act(() => router.history.back());
+    await screen.findByText("Loading invitation...");
+    expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull();
+  });
+
+  it("does not redirect someone who signed in while joining", async () => {
+    const { user, router, queryClient } = await renderApp(link);
+    const accept = await findAccept();
+    const release = hold("/get-session");
+    await user.click(accept);
+    await waitFor(() => expect(server.activeId).toBe(harbor.id));
+    server.user = sam;
+    release();
+    await screen.findByText(sam.email);
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/settings"),
+      expect(screen.queryByText("Joining...")).not.toBeInTheDocument(),
     );
+    expect(router.state.location.pathname).toBe(link);
+    // Nor is it offered again when they switch back
+    const cached = queryClient.getQueriesData({
+      queryKey: ["invitation", "detail"],
+    });
+    expect(cached.filter(([, data]) => data)).toEqual([]);
   });
 
   it("recovers when the answer to an acceptance is lost", async () => {

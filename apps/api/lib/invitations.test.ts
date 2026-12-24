@@ -15,6 +15,7 @@ import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
 import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
+import { invitationHooks } from "./invitations";
 
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
@@ -501,11 +502,35 @@ describe("answering", () => {
   );
 });
 
+// Requests cannot be paused between the plugin's read and its write, so this
+// calls the hooks with what the plugin would have read.
+it.each(["beforeCancelInvitation", "beforeRejectInvitation"] as const)(
+  "%s refuses an invitation accepted since it was read",
+  async (name) => {
+    const { owner, guest, orgId } = await setup();
+    const { body } = await owner.invite(orgId, guest.email);
+    const read = await db.query.invitation.findFirst();
+    await guest.request("/auth/organization/accept-invitation", {
+      invitationId: body.id,
+    });
+
+    const hook = invitationHooks(db)[name] as (data: object) => Promise<void>;
+    await expect(hook({ invitation: read })).rejects.toThrow(
+      "Invitation not found",
+    );
+    expect(await statuses()).toEqual(["accepted"]);
+  },
+);
+
 describe("removing a member", () => {
   it("cancels their pending invitation, and nobody else's", async () => {
     const { owner, guest, orgId } = await setup();
     const { body } = await owner.invite(orgId, guest.email);
     await owner.invite(orgId, "new@example.com");
+    const other = await signUp("other@example.com");
+    const otherOrgId = await createOrganization("other");
+    await join(otherOrgId, other.id, "owner");
+    await other.invite(otherOrgId, guest.email);
     // As if created while they accepted an earlier one
     await join(orgId, guest.id, "member");
     const accept = () =>
@@ -521,8 +546,25 @@ describe("removing a member", () => {
       organizationId: orgId,
     });
     expect(removed.status).toBe(200);
-    expect(await statuses()).toEqual(["canceled", "pending"]);
+    expect(await statuses()).toEqual(["canceled", "pending", "pending"]);
     expect((await accept()).body.code).toBe("INVITATION_NOT_FOUND");
+  });
+
+  // Accepting claims the invitation before it adds the member, and on a failure
+  // the plugin puts back one that is still accepted.
+  it("cancels an accepted invitation too, so that a failing acceptance cannot revive it", async () => {
+    const { owner, guest, orgId } = await setup();
+    const { body } = await owner.invite(orgId, guest.email);
+    await guest.request("/auth/organization/accept-invitation", {
+      invitationId: body.id,
+    });
+    await owner.request("/auth/organization/remove-member", {
+      memberIdOrEmail: guest.email,
+      organizationId: orgId,
+    });
+    expect(await statuses()).toEqual(["canceled"]);
+
+    expect((await owner.invite(orgId, guest.email)).status).toBe(200);
   });
 });
 
@@ -543,6 +585,10 @@ describe("listing", () => {
       .update(invitation)
       .set({ expiresAt: new Date(Date.now() + 30_000) })
       .where(eq(invitation.id, live.body.id));
+
+    const otherOrgId = await createOrganization("other");
+    await join(otherOrgId, other.id, "owner");
+    await other.invite(otherOrgId, "live@example.com");
 
     expect(await owner.listPending(orgId)).toMatchObject({
       canInvite: true,

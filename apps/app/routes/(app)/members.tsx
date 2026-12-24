@@ -33,7 +33,7 @@ function Members() {
   const organizationLabel = useActiveOrganizationLabel();
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="max-w-4xl p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Members</h1>
         {organizationId && (
@@ -81,7 +81,9 @@ function MemberList({ scope }: { scope: TenantScope }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Team</CardTitle>
+        <CardTitle>
+          <h2>Team</h2>
+        </CardTitle>
         <CardDescription>
           {memberCount(data.members.length, data.total)}
         </CardDescription>

@@ -166,7 +166,10 @@ export function useIsAcceptingInvitation(): boolean {
  * the organization, and activate it if it is there: the invitation is used up,
  * and a retry could only fail.
  */
-export function useAcceptInvitation(userId: string | undefined) {
+export function useAcceptInvitation(
+  userId: string | undefined,
+  onJoined: () => void,
+) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -212,12 +215,24 @@ export function useAcceptInvitation(userId: string | undefined) {
           ],
       );
       await queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
-      if (!isCurrentUser(queryClient, userId)) return;
-      await revalidateSession(queryClient, router);
-      // Unless the user has moved on
-      if (router.state.location.pathname !== `/invite/${joined.id}`) return;
-      // Replaced, so that Back does not lead to a used invitation.
-      await router.navigate({ to: "/members", replace: true });
+      try {
+        if (!isCurrentUser(queryClient, userId)) return;
+        await revalidateSession(queryClient, router);
+        // Another tab can sign in as someone else in the meantime
+        if (!isCurrentUser(queryClient, userId)) return;
+        // Not a callback of `mutate()`, which the remount would drop
+        onJoined();
+        // Unless the user has moved on. Replaced, so that Back does not lead to a
+        // used invitation.
+        if (router.state.location.pathname === `/invite/${joined.id}`) {
+          await router.navigate({ to: "/members", replace: true });
+        }
+      } finally {
+        // Once no page shows it, or going back would offer it again
+        queryClient.removeQueries({
+          queryKey: invitationQueryOptions(joined.id, userId).queryKey,
+        });
+      }
     },
     // The user may have joined all the same.
     onError: () => {

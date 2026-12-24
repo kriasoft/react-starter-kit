@@ -11,6 +11,7 @@ import {
 } from "better-auth/api";
 import type { organization } from "better-auth/plugins";
 import {
+  inArray,
   and,
   DrizzleQueryError,
   eq,
@@ -193,8 +194,9 @@ export function invitationHooks(db: Database): OrganizationHooks {
       claimPending(db, invitation.id, "canceled"),
     beforeRejectInvitation: ({ invitation }) =>
       claimPending(db, invitation.id, "rejected"),
-    // A member can have a pending invitation, see ADR-0012. It must not let them
-    // back in.
+    // A member can have a pending invitation, see ADR-0012, which must not let them
+    // back in. Nor must one being accepted right now: if that fails, the plugin
+    // makes it pending again, but only while it is still `accepted`.
     beforeRemoveMember: async ({ user, organization }) => {
       await db
         .update(invitation)
@@ -203,7 +205,7 @@ export function invitationHooks(db: Database): OrganizationHooks {
           and(
             eq(invitation.organizationId, organization.id),
             eq(invitation.email, user.email),
-            eq(invitation.status, "pending"),
+            inArray(invitation.status, ["pending", "accepted"]),
           ),
         );
     },

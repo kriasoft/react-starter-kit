@@ -9,6 +9,7 @@ import {
   sendOTPEmail,
   sendPasswordResetEmail,
 } from "./email";
+import { formatError } from "./format-error";
 
 const send = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ data: { id: "email" }, error: null }),
@@ -116,6 +117,26 @@ describe("sendInvitationEmail", () => {
       expect(log).not.toHaveBeenCalled();
     },
   );
+
+  it("reports a failed delivery without quoting the provider", async () => {
+    send.mockResolvedValueOnce({
+      data: null,
+      error: {
+        name: "validation_error",
+        statusCode: 422,
+        message: "Blocked: user@example.com http://localhost:5173/invite/inv_1",
+      },
+    });
+    const error = await sendInvitationEmail(
+      { ...env, ENVIRONMENT: "production", RESEND_API_KEY: "re_test" },
+      invitation,
+    ).catch((reason) => reason);
+
+    const logged = formatError(error);
+    expect(logged).toContain("Failed to send email: validation_error (422)");
+    expect(logged).not.toMatch(/user@example|inv_1/);
+    expect(log).not.toHaveBeenCalled();
+  });
 
   it("keeps the organization name out of the subject", async () => {
     await sendInvitationEmail(

@@ -30,7 +30,7 @@ Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/inv
 
 Success of an invite means that the invitation exists, not that the email was sent: the plugin only logs a failed delivery. The UI must not claim otherwise, and resending is the way to recover.
 
-A new member can still have a pending invitation: one created while they accepted an earlier one, or their own if making the organization active failed, since the plugin then restores it without a transaction. It grants a member nothing, and removing them cancels it, or it would let them back in.
+A new member can still have a pending invitation: one created while they accepted an earlier one, or their own if making the organization active failed, since the plugin then restores it without a transaction. It grants a member nothing, and removing them cancels their invitations, or one could let them back in.
 
 An unverified owner can still list and cancel pending invitations, because neither sends anything or gives access.
 
