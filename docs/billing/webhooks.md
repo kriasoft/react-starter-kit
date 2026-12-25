@@ -42,12 +42,6 @@ The CLI prints a webhook signing secret (`whsec_...`) – copy it to your `.env.
 STRIPE_WEBHOOK_SECRET=whsec_...
 ```
 
-::: warning
-
-The local signing secret changes each time you restart `stripe listen`. Update `.env.local` and restart the dev server if webhook verification fails.
-
-:::
-
 ## Raw Body Handling
 
 Stripe webhook verification requires the raw (unparsed) request body. The plugin reads the body via `request.text()` before Hono's body parser runs, so no special middleware configuration is needed.

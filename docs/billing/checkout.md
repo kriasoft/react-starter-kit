@@ -25,7 +25,7 @@ Changing the plan of an active or trialing subscription opens no checkout, so it
 
 ::: warning
 
-Two upgrade requests at the same moment can still open one checkout each. To narrow that gap, let Stripe [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions), in its Checkout settings. Stripe's list of the statuses this covers does not include trials.
+Two upgrade requests at the same moment can still open one checkout each. To narrow that gap, let Stripe [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions), in its Checkout settings. Stripe's list of the statuses this covers does not include trials. Send customers to **Your website**, with the URL of `/settings/billing`, rather than to the **Customer portal**: that option needs Stripe's login link, which lets in whoever has the customer's email address, even after they left the organization.
 
 :::
 
@@ -35,7 +35,7 @@ Existing subscribers manage their subscription (cancel, change payment method, p
 
 Configure the portal appearance and allowed actions in the [Stripe Dashboard → Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
 
-- **Switch plan** is [off by default](https://docs.stripe.com/customer-management/configure-portal). Turn it on and add the products and prices of your plans. The plugin's own plan change needs those prices there too: it opens the portal when someone upgrades an active or trialing subscription.
+- **Switch plan** is [off by default](https://docs.stripe.com/customer-management/configure-portal). Turn it on and add the products and prices of your plans. The plugin's own plan change needs those prices there too: it opens the portal when someone upgrades an active or trialing subscription. By default, a change during a trial [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management); to continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` in the portal configuration.
 - Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
 
 ## Authorization

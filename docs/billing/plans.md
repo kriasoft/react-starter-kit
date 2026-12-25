@@ -100,5 +100,9 @@ Nothing in the starter enforces the member limit: [invitations](/auth/organizati
 1. **Update limits** – edit `planLimits` in `apps/api/lib/plans.ts`
 2. **Update auth config** – add/edit the plan entry in `apps/api/lib/auth.ts`
 3. **Create Stripe product** – add the product and price in the Stripe Dashboard
-4. **Set env var** – add the new `STRIPE_*_PRICE_ID` to `.env.local` and Cloudflare secrets
+4. **Set env var** – add the new `STRIPE_*_PRICE_ID` to `.env.local` and Cloudflare secrets, and to `envSchema` (`apps/api/lib/env.ts`) and `AuthEnv` (`apps/api/lib/auth.ts`), or the API never sees it
 5. **Offer it** – add the plan to `offers` in `apps/api/routers/billing.ts`
+
+Require the new price in both checks that billing is configured, `stripePlugin()` in `apps/api/lib/auth.ts` and `enabled` in `apps/api/routers/billing.ts`. Otherwise a missing one fails only when someone clicks **Upgrade**.
+
+Keep the name of a plan that has subscribers, or migrate their `subscription` rows with it: the rows store the name, and `findOrganizationPlan()` throws on one that `planLimits` does not have.
