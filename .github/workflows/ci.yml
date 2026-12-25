@@ -252,7 +252,9 @@ jobs:
 
   deploy-production:
     name: "Deploy"
-    needs: [build]
+    # E2E gates production only: a broken sign-up flow would reach users, and
+    # staging is the place to find it.
+    needs: [build, e2e]
     # The dispatch UI offers a branch picker, so pin production to `main`
     # rather than trusting whatever ref the run was started from.
     if: >-

@@ -4,7 +4,7 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 ## Pipeline Overview
 
-`ci.yml` runs a **build** job, followed by the applicable deploy job, beside it a **container** job that checks the [container image](/deployment/container), and an **e2e** job that runs the browser tests. Deploys wait only for the build, so a failing e2e job does not stop a release. Pull requests are verified but never deployed:
+`ci.yml` runs a **build** job, followed by the applicable deploy job, beside it a **container** job that checks the [container image](/deployment/container), and an **e2e** job that runs the browser tests. Staging deploys wait only for the build, so a failing e2e job does not stop it. Production waits for the e2e job too, so a broken sign-up or invitation flow cannot reach users. Pull requests are verified but never deployed:
 
 | Trigger | Condition | Deploys to |
 | --- | --- | --- |
