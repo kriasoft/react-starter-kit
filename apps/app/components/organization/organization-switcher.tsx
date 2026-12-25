@@ -11,39 +11,32 @@ import {
   DropdownMenuTrigger,
   Skeleton,
 } from "@repo/ui";
-import { Check, ChevronsUpDown, LoaderCircle, Plus } from "lucide-react";
-import type { FocusEvent, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Check, ChevronsUpDown, LoaderCircle, Plus, Users } from "lucide-react";
+import { type FocusEvent, type ReactNode, useEffect } from "react";
 
+import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
+import { navigatesInPlace } from "#lib/link-click";
 import { getOrganizationIdSuffix } from "#lib/organization-names";
 
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
-// The highlight alone is too faint to show the keyboard focus, and so is `ring`
-// on top of it.
-const ITEM_FOCUS_RING =
-  "focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:ring-inset";
-
-export function OrganizationSwitcher() {
-  const { announcement } = useOrganizationSwitcher();
-
-  return (
-    <>
-      <Switcher />
-      {/* Always mounted, or its first message is not announced. `aria-live`
-          repeats what the role implies, because it is what keeps Radix from
-          hiding the element while the create dialog closes. */}
-      <output aria-live="polite" className="sr-only">
-        {announcement}
-      </output>
-    </>
-  );
+interface OrganizationSwitcherProps {
+  /** False in a closed sidebar, which must not leave the open menu behind. */
+  isReachable: boolean;
+  /** Something was picked, as opposed to the menu being dismissed. */
+  onPick: () => void;
 }
 
-function Switcher() {
+/** Mount one at a time: its state and its trigger are shared. */
+export function OrganizationSwitcher({
+  isReachable,
+  onPick,
+}: OrganizationSwitcherProps) {
   const {
     organizations,
-    activeId,
+    active,
     labelOf,
     isSwitching,
     isMenuOpen,
@@ -56,18 +49,20 @@ function Switcher() {
     switchTo,
   } = useOrganizationSwitcher();
 
+  // An effect, because the state belongs to the provider
+  useEffect(() => {
+    if (isMenuOpen && !isReachable) closeMenu();
+  });
+
   // While the pages are held back too, see `OrganizationGate`
-  const active = organizations.find(({ id }) => id === activeId);
   if (!active) {
     return (
-      <div className="flex items-center gap-2 px-2">
+      <div className="flex h-10 items-center gap-2 px-2">
         <Skeleton className="size-6" />
         <Skeleton className="h-3.5 w-28" />
       </div>
     );
   }
-
-  const activeIdSuffix = getOrganizationIdSuffix(active, organizations);
 
   const sorted = organizations.toSorted(
     (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
@@ -85,33 +80,30 @@ function Switcher() {
           ref={triggerRef}
           variant="ghost"
           size="lg"
-          className="min-w-0 shrink justify-start px-2 font-semibold has-[>svg]:px-2 aria-expanded:bg-accent max-sm:h-11 sm:max-w-70"
+          className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
           aria-label={`Switch organization, current: ${labelOf(active)}`}
           aria-disabled={isSwitching || undefined}
         >
-          <OrganizationAvatar name={active.name} isCurrent />
-          <bdi dir="auto" className="truncate">
-            {active.name}
-          </bdi>
-          {activeIdSuffix && <IdSuffix>{activeIdSuffix}</IdSuffix>}
+          <OrganizationName />
           {isSwitching ? (
-            <LoaderCircle className="animate-spin text-muted-foreground motion-reduce:animate-none" />
+            <LoaderCircle className="ml-auto animate-spin text-muted-foreground motion-reduce:animate-none" />
           ) : (
-            <ChevronsUpDown className="text-muted-foreground" />
+            <ChevronsUpDown className="ml-auto text-muted-foreground" />
           )}
         </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="start"
-        collisionPadding={12} // The header's `px-3` on phones
+        collisionPadding={8} // The sidebar's `px-2`
         loop
         onFocus={focusCheckedItem}
         onKeyDown={(event) => {
           // Radix ignores Tab. `restoreFocus` moves the focus on close.
           if (event.key === "Tab") closeMenu();
         }}
-        className="w-78 max-w-(--radix-dropdown-menu-content-available-width) sm:w-70"
+        // As wide as the sidebar inside its padding. The trigger can be narrower.
+        className="w-68 max-w-(--radix-dropdown-menu-content-available-width) md:w-60"
         // "Create organization" hands focus to the dialog instead.
         onCloseAutoFocus={(event) =>
           isCreateDialogOpen ? event.preventDefault() : restoreFocus(event)
@@ -121,7 +113,9 @@ function Switcher() {
           value={active.id}
           onValueChange={(value) => {
             const target = organizations.find(({ id }) => id === value);
-            if (target) switchTo(target);
+            if (!target || target.id === active.id) return;
+            switchTo(target);
+            onPick();
           }}
         >
           <DropdownMenuLabel className="text-xs text-muted-foreground">
@@ -141,7 +135,7 @@ function Switcher() {
                 >
                   <OrganizationAvatar
                     name={organization.name}
-                    isCurrent={organization.id === activeId}
+                    isCurrent={organization.id === active.id}
                   />
                   <bdi dir="auto" className="min-w-0 wrap-anywhere">
                     {organization.name}
@@ -154,8 +148,27 @@ function Switcher() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className={cn("min-h-11 sm:min-h-10", ITEM_FOCUS_RING)}
-          onSelect={() => openCreateDialog()}
+          asChild
+          className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
+        >
+          <Link
+            to="/settings/members"
+            onClick={(event) => {
+              if (navigatesInPlace(event)) onPick();
+            }}
+          >
+            <span className="flex w-6 justify-center">
+              <Users />
+            </span>
+            Members
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
+          onSelect={() => {
+            openCreateDialog();
+            onPick();
+          }}
         >
           <span className="flex w-6 justify-center">
             <Plus />
@@ -164,6 +177,37 @@ function Switcher() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Where the user is, when the sidebar with the switcher is closed. */
+export function ActiveOrganization() {
+  const { active, isSwitching } = useOrganizationSwitcher();
+  if (!active) return null;
+
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+      <OrganizationName />
+      {isSwitching && (
+        <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
+      )}
+    </span>
+  );
+}
+
+function OrganizationName() {
+  const { active, organizations } = useOrganizationSwitcher();
+  if (!active) return null;
+  const idSuffix = getOrganizationIdSuffix(active, organizations);
+
+  return (
+    <>
+      <OrganizationAvatar name={active.name} isCurrent />
+      <bdi dir="auto" className="truncate" title={active.name}>
+        {active.name}
+      </bdi>
+      {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
+    </>
   );
 }
 
@@ -195,8 +239,8 @@ function SwitcherItem({
       textValue={textValue}
       // The component draws a dot on the left. Hide it for a check on the right.
       className={cn(
-        "group min-h-11 pl-2 sm:min-h-10 [&>span:first-child]:hidden",
-        ITEM_FOCUS_RING,
+        "group min-h-11 pl-2 md:min-h-10 [&>span:first-child]:hidden",
+        MENU_ITEM_FOCUS_RING,
       )}
     >
       {children}

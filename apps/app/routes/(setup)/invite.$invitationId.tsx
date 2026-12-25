@@ -32,6 +32,7 @@ import { useSessionQuery } from "#lib/queries/session";
 // and `returnTo` leads back here. Not in `(app)`, because the recipient may have
 // no organization yet. This page's own `returnTo` is where to go afterwards.
 export const Route = createFileRoute("/(setup)/invite/$invitationId")({
+  staticData: { title: "Invitation" },
   // The URL already says what the ID is of, so it leaves out the prefix.
   params: {
     parse: ({ invitationId }) => ({ invitationId: `inv_${invitationId}` }),

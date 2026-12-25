@@ -1,11 +1,11 @@
 ---
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  buttonVariants,
 } from "@repo/ui";
 
 import BaseLayout from "#layouts/BaseLayout.astro";
@@ -20,7 +20,7 @@ const features = [
   },
   {
     title: "🎨 Modern UI",
-    description: "Beautiful components with ShadCN UI and Tailwind CSS",
+    description: "Beautiful components with shadcn/ui and Tailwind CSS",
     content:
       "Pre-built components following modern design principles and accessibility standards.",
   },
@@ -40,7 +40,7 @@ const features = [
     title: "🔧 Configurable",
     description: "Monorepo structure with workspace management",
     content:
-      "Organized codebase with separate app, API, edge, and database workspaces.",
+      "Organized codebase with separate app, API, site, and database workspaces.",
   },
   {
     title: "☁️ Serverless Ready",
@@ -55,7 +55,7 @@ const technologies = [
   "TypeScript",
   "Astro",
   "TanStack Router",
-  "ShadCN UI",
+  "shadcn/ui",
   "Tailwind CSS",
   "Bun",
   "Hono",
@@ -79,24 +79,17 @@ const technologies = [
         latest web technologies.
       </p>
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <Button size="lg" asChild>
-          <a
-            href="https://github.com/kriasoft/react-starter-kit"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Get Started
-          </a>
-        </Button>
-        <Button variant="outline" size="lg" asChild>
-          <a
-            href="https://github.com/kriasoft/react-starter-kit"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View on GitHub
-          </a>
-        </Button>
+        <a href="/signup" class={buttonVariants({ size: "lg" })}>
+          Try the Demo
+        </a>
+        <a
+          href="https://github.com/kriasoft/react-starter-kit"
+          target="_blank"
+          rel="noopener noreferrer"
+          class={buttonVariants({ variant: "outline", size: "lg" })}
+        >
+          View on GitHub
+        </a>
       </div>
     </div>
   </section>
@@ -162,24 +155,22 @@ const technologies = [
       </p>
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <Button size="lg" asChild>
-          <a
-            href="https://github.com/kriasoft/react-starter-kit"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Clone Repository
-          </a>
-        </Button>
-        <Button variant="outline" size="lg" asChild>
-          <a
-            href="https://github.com/kriasoft/react-starter-kit#readme"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read Documentation
-          </a>
-        </Button>
+        <a
+          href="https://github.com/kriasoft/react-starter-kit"
+          target="_blank"
+          rel="noopener noreferrer"
+          class={buttonVariants({ size: "lg" })}
+        >
+          Clone Repository
+        </a>
+        <a
+          href="https://reactstarter.com/getting-started/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class={buttonVariants({ variant: "outline", size: "lg" })}
+        >
+          Read Documentation
+        </a>
       </div>
     </div>
   </section>

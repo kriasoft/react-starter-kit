@@ -1,43 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import {
-  Invitations,
-  MemberList,
-  useTenantScope,
-} from "#components/organization";
-import { useActiveOrganizationLabel } from "#lib/queries/organization";
-import { useSessionQuery } from "#lib/queries/session";
-
+// For bookmarks
 export const Route = createFileRoute("/(app)/members")({
-  component: Members,
+  beforeLoad: () => {
+    throw redirect({ to: "/settings/members", replace: true });
+  },
 });
-
-function Members() {
-  const { data: session } = useSessionQuery();
-  const scope = useTenantScope();
-  const organizationLabel = useActiveOrganizationLabel();
-
-  return (
-    <div className="max-w-4xl p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Members</h1>
-        <p className="wrap-anywhere text-muted-foreground">
-          People with access to {organizationLabel}.
-        </p>
-      </div>
-
-      {/* Keyed, so that a draft or a message does not outlive its organization
-          or user. */}
-      <Fragment key={`${scope.userId}:${scope.organizationId}`}>
-        <MemberList scope={scope} />
-        {session && (
-          <Invitations
-            user={session.user}
-            organizationId={scope.organizationId}
-          />
-        )}
-      </Fragment>
-    </div>
-  );
-}

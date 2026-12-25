@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   alex,
   failure,
-  findTrigger,
+  findSwitcher,
   harbor,
   hold,
   northwind,
@@ -16,7 +16,7 @@ import {
   sam,
   server,
   settle,
-} from "./test-app";
+} from "#components/test-app";
 
 describe("on the Members page", () => {
   it("invites someone as a member, without claiming that the email was sent", async () => {
@@ -205,7 +205,9 @@ describe("on the Members page", () => {
     ).toContainElement(alert);
     const input = screen.getByRole("textbox", { name: "Email address" });
     expect(input).toHaveAttribute("aria-invalid", "false");
-    expect(input).not.toHaveAccessibleDescription();
+    expect(input).toHaveAccessibleDescription(
+      /^Invite people to .+ as members\.$/,
+    );
   });
 
   it("does not leave a canceled invitation when the list cannot be refreshed", async () => {
@@ -269,7 +271,7 @@ describe("on the Members page", () => {
     };
     returnToTab(); // Refetches the list
     await user.click(cancel);
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await user.click(screen.getByRole("link", { name: "Account" }));
     await waitFor(() => expect(cancel).not.toBeInTheDocument());
     canceling.resolve(undefined);
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -292,7 +294,7 @@ describe("on the Members page", () => {
     const cancel = await screen.findByRole("button", { name: /^Cancel.*jane/ });
     const release = hold("/organization/cancel-invitation");
     await user.click(cancel);
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await user.click(screen.getByRole("link", { name: "Account" }));
     await waitFor(() => expect(cancel).not.toBeInTheDocument());
     release();
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -347,15 +349,15 @@ describe("the invitation page", () => {
 
     await user.click(await findAccept());
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/members"),
+      expect(router.state.location.pathname).toBe("/settings/members"),
     );
     expect(requestsTo("/accept-invitation")).toEqual([
       { invitationId: "inv_harbor" },
     ]);
-    await findTrigger("Harbor Co");
+    await findSwitcher("Harbor Co");
     expect(await screen.findByText("Mia Wolf")).toBeVisible();
 
-    await user.click(screen.getByRole("link", { name: "Settings" }));
+    await user.click(await screen.findByRole("link", { name: "Billing" }));
     await screen.findByText(
       "Only owners and admins of Harbor Co can manage billing.",
     );
@@ -371,7 +373,7 @@ describe("the invitation page", () => {
     returnToTab();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     release();
-    await findTrigger("Harbor Co");
+    await findSwitcher("Harbor Co");
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     expect(requestsTo("/get-invitation")).toHaveLength(1);
   });
@@ -382,7 +384,7 @@ describe("the invitation page", () => {
     server.override = (path) =>
       path === "/organization/list" ? failure(403) : undefined;
     await user.click(accept);
-    await findTrigger("Harbor Co");
+    await findSwitcher("Harbor Co");
   });
 
   it("hides the invitation once another tab changed the account", async () => {
@@ -402,15 +404,15 @@ describe("the invitation page", () => {
     const release = hold("/organization/accept-invitation");
     await user.click(accept);
     // The page has no links of its own
-    await act(() => router.navigate({ to: "/settings" }));
+    await act(() => router.navigate({ to: "/settings/billing" }));
     // Two switches at once would leave the winner to chance.
-    expect(await findTrigger("Acme Inc")).toHaveAttribute(
+    expect(await findSwitcher("Acme Inc")).toHaveAttribute(
       "aria-disabled",
       "true",
     );
     release();
-    await findTrigger("Harbor Co");
-    expect(router.state.location.pathname).toBe("/settings");
+    await findSwitcher("Harbor Co");
+    expect(router.state.location.pathname).toBe("/settings/billing");
 
     // Nor offers the used invitation again, even before the server answers
     hold("/organization/get-invitation");
@@ -434,14 +436,14 @@ describe("the invitation page", () => {
     server.user = sam;
     returnToTab();
     await screen.findByText(sam.email);
-    act(() => void router.navigate({ to: "/settings" }));
+    act(() => void router.navigate({ to: "/settings/billing" }));
     await settle();
 
     accepted.resolve(Response.json({ invitation: { id: "inv_harbor" } }));
     await settle();
     list.resolve(undefined);
-    await findTrigger("Acme Inc");
-    expect(router.state.location.pathname).toBe("/settings");
+    await findSwitcher("Acme Inc");
+    expect(router.state.location.pathname).toBe("/settings/billing");
   });
 
   it("does not redirect someone who signed in while joining", async () => {
@@ -475,7 +477,7 @@ describe("the invitation page", () => {
       return failure(500);
     };
     await user.click(accept);
-    await findTrigger("Harbor Co");
+    await findSwitcher("Harbor Co");
     expect(server.activeId).toBe(harbor.id);
   });
 
@@ -497,7 +499,7 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await act(() => router.navigate({ to: "/settings" }));
+    await act(() => router.navigate({ to: "/settings/billing" }));
     release();
     await waitFor(() => expect(server.invitedEmail).toBeNull());
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -512,7 +514,7 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await act(() => router.navigate({ to: "/settings" }));
+    await act(() => router.navigate({ to: "/settings/billing" }));
     act(() => router.history.back());
     // Neither answer can be given again meanwhile
     await user.click(await findAccept());
@@ -590,7 +592,7 @@ describe("the invitation page", () => {
     const { user, router } = await renderApp(`${link}/`);
     await user.click(await findAccept());
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/members"),
+      expect(router.state.location.pathname).toBe("/settings/members"),
     );
   });
 
@@ -706,6 +708,6 @@ describe("the invitation page", () => {
     await user.click(await findAccept());
     await waitFor(() => expect(server.activeId).toBe(harbor.id));
     gate.resolve(before);
-    await findTrigger("Harbor Co");
+    await findSwitcher("Harbor Co");
   });
 });

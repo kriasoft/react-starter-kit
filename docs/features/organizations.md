@@ -4,34 +4,43 @@ outline: [2, 3]
 
 # Organizations & Membership
 
-✓ Included · ◐ Partial or API only · ○ Missing or disabled
+✓ Included · ◐ Partial, or API only (works, but has no screen) · ○ Missing or disabled
 
 ## Organizations
 
-- ✓ Join multiple organizations and switch between them in the header
-- ✓ Choose an organization, accept an invitation or create one during onboarding
-- ✓ Create an organization as its owner with a non-guest account, while you belong to fewer than five — the five-membership limit does not apply to accepting an invitation
-- ✓ Access and billing are per organization — with Stripe configured, owners and admins manage the subscription
-- ◐ Rename or delete an organization — API only, no app screen
-- ○ Subscription plan member limits — not enforced
-- ○ [Teams](/recipes/teams) — a recipe, not in the app
+- ✓ Belong to several organizations and switch between them without leaving the page
+- ✓ Signing in opens the organization you joined first
+- ✓ Onboarding, when none is active: pick an organization, open an invitation or create one
+- ✓ Create an organization and become its owner — not for guests, or once you belong to five
+- ◐ Rename (owners and admins) or delete (owners) an organization — API only
+- ○ Teams — available as a [recipe](/recipes/teams)
 
 ## Members
 
-- ◐ Roster shows the first 100 members — viewers beyond that list get no member controls
+**Settings → Members** (`/settings/members`) shows the active organization's members and, to owners and admins, its pending invitations.
+
 - ✓ Owners change roles and remove other members, including other owners
-- ✓ Admins change roles between admin and member and remove non-owners
-- ✓ Anyone can leave unless they are the sole owner
+- ✓ Admins do the same for non-owners, but cannot make anyone an owner
+- ✓ Anyone can leave, except the sole owner, who also cannot step down
+- ◐ Up to 100 members, Better Auth's default — the roster also loads only 100, so a higher limit means changing both
 - ○ Custom roles, or several roles per member
 
 ## Invitations
 
-- ✓ Owners and admins view and cancel pending invitations
-- ✓ Owners and admins with a verified email send and resend invitations
-- ✓ Recipients accept or decline using the verified email address that received the invitation
-- ◐ Received invitations appear in onboarding only, though email links work for active users
-- ✓ Invitations expire after seven days
-- ◐ Invitations grant member only — promote after joining
-- ✓ Acceptance is refused once an organization has 100 members, the plugin default
+- ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address
+- ✓ Recipients accept or decline, signed in with the invited address, which must be verified
+- ✓ An invitation stops working after seven days, or when its sender leaves
+- ✓ Accepting is not subject to the limit of five organizations
+- ◐ Invitations grant only the member role — promote after joining
+- ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email
+
+## Billing
+
+**Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](/billing/).
+
+- ✓ Every member sees the plan
+- ✓ Owners and admins upgrade from Free to Starter or Pro through Stripe Checkout, then manage the subscription in Stripe's customer portal
+- ◐ Annual price for Pro — [API only](/billing/checkout)
+- ○ Member limits per plan — defined in `apps/api/lib/plans.ts`, but not enforced
 
 [Organizations guide](/auth/organizations) · [ADR-0012](/adr/0012-organization-invitations)

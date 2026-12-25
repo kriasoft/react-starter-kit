@@ -54,6 +54,7 @@ import {
 // The page never opens the app itself: whatever makes an organization active also
 // re-runs the guard, which applies the same rule as the one of `(app)`.
 export const Route = createFileRoute("/(setup)/onboarding")({
+  staticData: { title: "Get started" },
   validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, location, search }) => {
     if (await canEnterApp({ context, location })) {

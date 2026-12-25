@@ -292,7 +292,7 @@ export function useAcceptInvitation(
           ({ params }) =>
             "invitationId" in params && params.invitationId === invitation.id,
         );
-        const destination = returnTo ?? "/members";
+        const destination = returnTo ?? "/settings/members";
 
         const session = getCachedSession(queryClient);
         if (session === null) {

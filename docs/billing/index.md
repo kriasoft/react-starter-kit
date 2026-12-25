@@ -6,7 +6,7 @@ outline: [2, 3]
 
 Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. The auth system manages the full subscription lifecycle – customer creation, checkout, webhooks, and status tracking – so billing state lives alongside sessions and organizations in the same database.
 
-Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query reports the free plan with `enabled: false`, and the settings page hides billing controls. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
+Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query reports the free plan with `enabled: false`, and a production build has no link to the billing page. In development the link stays, and the page says how to set billing up. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
 
 ## What's Included
 
@@ -26,7 +26,7 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 ┌─────────────┐     POST /api/auth/subscription/upgrade      ┌───────────────┐
 │   Browser   │ ──────────────────────────────────────────→  │  API Worker   │
 │    (app)    │                                              │    (Hono)     │
-│             │  ←── 302 redirect                            │               │
+│             │  ←── Checkout URL (JSON)                     │               │
 │             │──→ Stripe Checkout (hosted)                  │  Better Auth  │
 │             │                                              │  + stripe()   │
 │             │    POST /api/auth/stripe/webhook             │  plugin       │
@@ -47,7 +47,7 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 ## Billing Reference
 
-Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The settings page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
+Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
 
 ::: warning
 
@@ -96,4 +96,4 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
-| UI | Billing card in `apps/app/routes/(app)/settings.tsx` |
+| UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx` |

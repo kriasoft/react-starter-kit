@@ -2,20 +2,21 @@
 
 # React Starter Kit
 
-<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f" height="20"></a> <a href="https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_Claude-D97757?logo=claude&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
+<a href="https://reactstarter.com/getting-started/"><img src="https://img.shields.io/badge/Docs-007ec6" height="20"></a> <a href="https://demo.reactstarter.com"><img src="https://img.shields.io/badge/Live_Demo-6366f1" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit?sponsor=1"><img src="https://img.shields.io/badge/-GitHub-%23555.svg?logo=github-sponsors" height="20"></a> <a href="https://discord.gg/2nKEnKq"><img src="https://img.shields.io/discord/643523529131950086?label=Chat" height="20"></a> <a href="https://chatgpt.com/?prompt=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_ChatGPT-10a37f" height="20"></a> <a href="https://claude.ai/new?q=Read%20https%3A%2F%2Freactstarter.com%2Fgetting-started%2F%20and%20https%3A%2F%2Fgithub.com%2Fkriasoft%2Freact-starter-kit.%20Give%20me%20a%20short%20overview%20of%20React%20Starter%20Kit%2C%20then%20ask%20what%20I%20want%20to%20build."><img src="https://img.shields.io/badge/Ask_Claude-D97757?logo=claude&logoColor=white" height="20"></a> <a href="https://github.com/kriasoft/react-starter-kit/stargazers"><img src="https://img.shields.io/github/stars/kriasoft/react-starter-kit.svg?style=social&label=Star&maxAge=3600" height="20"></a> <a href="https://x.com/ReactStarter"><img src="https://img.shields.io/twitter/follow/ReactStarter.svg?style=social&label=Follow&maxAge=3600" height="20"></a>
 
 </div>
 
-A full-stack monorepo template for building SaaS applications with React 19, tRPC, and Cloudflare Workers. Type-safe from database to UI, deployable to the edge in minutes.
+A full-stack React template for multi-tenant SaaS with sign-in, organizations, and Stripe subscriptions. It is built with TypeScript, tRPC, Drizzle ORM, PostgreSQL, and shadcn/ui, and runs on Cloudflare Workers. Each Git worktree gets [its own database and ports](https://reactstarter.com/getting-started/worktrees), so you can run AI coding agents in parallel. See the [live demo](https://demo.reactstarter.com).
 
 ## Highlights
 
-- **Type-safe full stack** – TypeScript, tRPC, and Drizzle ORM create a single type contract from database to UI
-- **Edge-native** – Three Cloudflare Workers (site, app, api) connected via service bindings
-- **Auth + billing included** – Better Auth with email OTP, passkey, Google OAuth, organizations, and Stripe subscriptions
-- **Modern React** – React 19, TanStack Router (file-based), TanStack Query, Jotai, Tailwind CSS v4, shadcn/ui
-- **Database ready** – Drizzle ORM with Neon PostgreSQL, migrations, and seed data
-- **Fast DX** – Bun toolchain, Vite, Vitest, Oxlint, Oxfmt, and pre-configured VS Code settings
+- **Sign-in** – Email codes, passkeys, and Google OAuth through Better Auth
+- **Organizations** – Switch between organizations, invite members by email, and manage owner, admin, and member roles
+- **Billing** – Free, Starter, and Pro plans per organization, with Stripe Checkout and the customer portal
+- **Typed end to end** – Drizzle types the database queries, and the React app infers its API types from the tRPC router, with no client to generate
+- **One domain** – A single public Worker serves the Astro marketing site and routes to the app and API
+- **Parallel development** – Each worktree also keeps its own sign-in sessions, and [`AGENTS.md`](./AGENTS.md) gives coding agents the project's commands and conventions
+- **Tests and CI** – Database tests run on in-process PostgreSQL, and GitHub Actions runs the sign-up, organization, and invitation flows in a real browser
 
 React Starter Kit is proudly supported by these amazing sponsors:
 
@@ -26,11 +27,11 @@ React Starter Kit is proudly supported by these amazing sponsors:
 | Layer | Technologies |
 | --- | --- |
 | **Runtime** | [Cloudflare Workers](https://workers.cloudflare.com/) |
-| **Frontend** | [React 19](https://react.dev/), [TanStack Router](https://tanstack.com/router), [Tailwind CSS v4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [Jotai](https://jotai.org/) |
+| **Frontend** | [React 19](https://react.dev/), [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), [Tailwind CSS v4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [Jotai](https://jotai.org/) |
 | **Marketing** | [Astro](https://astro.build/) |
 | **Backend** | [Hono](https://hono.dev/), [tRPC](https://trpc.io/), [Better Auth](https://www.better-auth.com/), [Stripe](https://stripe.com/) |
 | **Database** | [Drizzle ORM](https://orm.drizzle.team/), [Neon PostgreSQL](https://get.neon.com/HD157BR) |
-| **Toolchain** | [Bun](https://bun.sh/), [TypeScript](https://www.typescriptlang.org/) 7.1, [Vite](https://vite.dev/), [Vitest](https://vitest.dev/), [Oxlint](https://oxc.rs/docs/guide/usage/linter), [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) |
+| **Toolchain** | [Bun](https://bun.sh/), [TypeScript](https://www.typescriptlang.org/) 7.1, [Vite](https://vite.dev/), [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), [Oxlint](https://oxc.rs/docs/guide/usage/linter), [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) |
 
 ## Monorepo Architecture
 
@@ -83,7 +84,7 @@ docker run -d --name example-db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-To use a different database, set `DATABASE_URL` in `.env.local`; the local API and the development `db:*` commands both use it. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
+To use a different database, set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
 Then install the dependencies, create the database and apply the migrations:
 
@@ -93,9 +94,9 @@ bun run setup
 
 Optionally, add sample data with `bun db:seed`.
 
-Put real credentials in `.env.local` too. It is git-ignored and overrides `.env`, which is committed and holds only shared defaults.
+Put any other credentials, such as Google or Stripe keys, in `.env.local` as well: `.env` is committed and holds only shared defaults.
 
-To browse the data, run `bun db:studio` in another terminal. See the [database guide](https://reactstarter.com/database/) for schema changes and other environments, and [`wrangler.jsonc`](./apps/api/wrangler.jsonc) for Worker configuration and bindings.
+To browse the data, run `bun db:studio` in another terminal. See the [database guide](https://reactstarter.com/database/) for schema changes and other environments, and [`apps/api/wrangler.jsonc`](./apps/api/wrangler.jsonc) for the API Worker's configuration and bindings.
 
 ### 3. Start Development
 

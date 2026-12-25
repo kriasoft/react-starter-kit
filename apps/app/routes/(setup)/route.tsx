@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { RouteError, SessionGate } from "#components/auth";
-import { UserMenu } from "#components/user-menu";
+import { SignedInUser } from "#components/signed-in-user";
 import { requireSession } from "#lib/guards";
+import { useSessionQuery } from "#lib/queries/session";
 
 // Pages for signed-in users who may not have an organization yet.
 export const Route = createFileRoute("/(setup)")({
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/(setup)")({
 });
 
 function SetupLayout() {
+  const { data: session } = useSessionQuery();
+
   return (
     <div className="flex min-h-svh flex-col items-center justify-center bg-muted/40 p-6">
       <main className="w-full max-w-md">
@@ -24,7 +27,8 @@ function SetupLayout() {
         </SessionGate>
       </main>
       <footer className="mt-6 w-full max-w-md">
-        <UserMenu />
+        {/* Keyed, so that a failed sign-out does not outlive its user */}
+        <SignedInUser key={session?.user.id} />
       </footer>
     </div>
   );

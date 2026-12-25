@@ -120,15 +120,15 @@ A guest session is asked to sign in instead.
 
 ## Organization Switcher
 
-The header menu lists the user's organizations sorted by name, and **Create organization**. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
+The menu at the top of the sidebar, or above the organization's sections in Settings, lists the user's organizations sorted by name, with **Members** and **Create organization** below. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
 
 ### Switching
 
-Switching keeps the user on the same page. `revalidateSession()` empties the session cache and reruns the route guards. Meanwhile the page shows its loading state, and the header keeps the previous name with a spinner.
+Switching keeps the user on the same page. `revalidateSession()` empties the session cache and reruns the route guards. Meanwhile the page shows its loading state, and the switcher keeps the previous name with a spinner.
 
 A failed switch can still have changed the session: Better Auth clears the active organization before it refuses a former member, and the response to a successful switch can get lost. After a failure `useSwitchOrganization()` therefore refetches the session and the list. If the session could be read, still belongs to the same user and shows the picked organization, the switch counts as successful.
 
-Otherwise a notice under the header names the organization the user could not switch to and, if known, the one they are in now. It offers **Try again** unless the user is no longer a member. It goes away when the user opens another page, or when another tab makes the same switch.
+Otherwise a notice above the page names the organization the user could not switch to and, if known, the one they are in now. It offers **Try again** unless the user is no longer a member. It goes away when the user opens another page, or when another tab makes the same switch.
 
 When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can switch and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
 
@@ -138,17 +138,17 @@ Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 chara
 
 ### Creating
 
-The header menu opens a dialog mounted in the layout. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
+**Create organization** opens a dialog mounted in the layout. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
 A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate. The [onboarding](#onboarding) form keeps one slug for all its attempts. Both generate a new one only after a lookup shows that the slug belongs to an organization the user is not in.
 
 ### Page Actions
 
-`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating or leaving an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
+`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating or leaving an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons do.
 
 ## Members Page
 
-`apps/app/routes/(app)/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
+`apps/app/routes/(app)/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
 Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving sends the user to onboarding, which offers the organizations they still belong to.
 
@@ -194,7 +194,7 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 ### Accepting
 
-Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
+Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/settings/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
 ::: warning
 

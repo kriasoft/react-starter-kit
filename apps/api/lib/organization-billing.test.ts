@@ -226,10 +226,12 @@ describe("subscription endpoints", () => {
     const alex = await signUp();
     const response = await alex.request(
       "GET",
-      "/subscription/success?callbackURL=%2Fsettings",
+      "/subscription/success?callbackURL=%2Fsettings%2Fbilling",
     );
     expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(`${env.APP_ORIGIN}/settings`);
+    expect(response.headers.get("location")).toBe(
+      `${env.APP_ORIGIN}/settings/billing`,
+    );
   });
 
   it("creates no Stripe customer for a new user", async () => {

@@ -11,6 +11,9 @@ hero:
       text: Getting Started
       link: /getting-started/
     - theme: alt
+      text: Live Demo
+      link: https://demo.reactstarter.com
+    - theme: alt
       text: View on GitHub
       link: https://github.com/kriasoft/react-starter-kit
     - theme: alt

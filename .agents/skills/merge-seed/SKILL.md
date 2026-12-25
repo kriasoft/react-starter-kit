@@ -21,17 +21,35 @@ When a hunk mixes both, take upstream's structure and reapply local values. **Ne
 
 ```bash
 git status --short   # must be clean
+git replace -l       # must be empty: stop and ask, an interrupted sync may have left a graft
 
 git remote get-url seed || git remote add seed https://github.com/kriasoft/react-starter-kit.git
 git fetch seed
 
-MB=$(git merge-base main seed/main)
+MB=$(git merge-base main seed/main); echo "$MB"
+```
+
+If that prints nothing, first rule out a shallow clone: if `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` and try again. Otherwise the project was probably generated with GitHub's "Use this template", which copies the files but not the history. Its first commit has the same tree as the upstream commit it was copied from, so graft one onto the other:
+
+```bash
+ROOT=$(git rev-list --max-parents=0 main); echo "$ROOT"
+MB=$(git log --format='%H %T' seed/main | awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }')
+git replace --graft "$ROOT" "$MB"
+```
+
+If the graft fails, stop and ask. Either `main` has several roots, or no upstream commit matched.
+
+Then merge:
+
+```bash
 git log --oneline "$MB..seed/main"   # read before resolving anything
 
-git switch -c "chore/merge-seed-$(git rev-parse --short seed/main)" main
-git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit --no-rerere-autoupdate seed/main
+git switch -c "chore/merge-seed-$(git rev-parse --short seed/main)" main &&
+  git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit --no-rerere-autoupdate seed/main
 git diff --name-only --diff-filter=U   # unresolved conflicts
 ```
+
+If you added a graft, remove it as soon as that command returns, even if it failed, or if you stop before it: `git replace -d "$ROOT"`, with the root printed above if the shell is a new one. Only the first sync needs it: the merge commit makes `seed/main` a real ancestor, unless it is squashed or rebased.
 
 `--no-commit` stops git auto-committing a clean merge, so the commit and its subject are always ours to write. `--no-rerere-autoupdate` keeps every conflict in that list even when `rerere` has a recorded resolution to replay. If the branch already exists, an earlier sync was left unfinished — inspect it and resume or delete it deliberately, never force-reset over it.
 

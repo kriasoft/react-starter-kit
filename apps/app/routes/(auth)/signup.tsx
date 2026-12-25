@@ -16,6 +16,7 @@ import {
 } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(auth)/signup")({
+  staticData: { title: "Sign up" },
   validateSearch: returnToSearchSchema,
   beforeLoad: async ({ context, search }) => {
     // Overlap this request with the session check, then render the form once.

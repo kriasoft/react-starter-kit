@@ -128,5 +128,5 @@ Checkout and webhook flows are not retested at app level – verified via `strip
 | Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
 | Router | `apps/api/routers/billing.ts`, registered in `apps/api/lib/app.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
-| UI | Billing card in `apps/app/routes/(app)/settings.tsx` |
+| UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx` |
 | Tests | `apps/api/routers/billing.test.ts`, `apps/api/lib/organization-billing.test.ts`, `apps/app/lib/queries/billing.test.ts` |

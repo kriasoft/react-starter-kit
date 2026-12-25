@@ -10,7 +10,7 @@ import {
   server,
   failure,
   renderApp,
-  findTrigger,
+  findSwitcher,
   expectAnnouncement,
   goOffline,
   goOnline,
@@ -20,11 +20,11 @@ import {
   settle,
   fetchMock,
   type Organization,
-} from "./test-app";
+} from "#components/test-app";
 
 it("creates an organization from the menu and focuses the switcher", async () => {
   const { user } = await renderApp();
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -57,7 +57,7 @@ it("creates an organization from the menu and focuses the switcher", async () =>
   expect(dialog).toBeInTheDocument();
 
   // The session request that follows, during which its cache is empty. By label,
-  // because the dialog hides the header from role queries.
+  // because the dialog hides the sidebar from role queries.
   const releaseSession = hold("/get-session");
   release();
   await screen.findByText("Loading...");
@@ -67,7 +67,7 @@ it("creates an organization from the menu and focuses the switcher", async () =>
 
   releaseSession();
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(await findTrigger("Harbor Studio")).toHaveFocus();
+  expect(await findSwitcher("Harbor Studio")).toHaveFocus();
   await expectAnnouncement("Created and switched to Harbor Studio");
   expect(
     await screen.findByText("People with access to Harbor Studio."),
@@ -76,7 +76,7 @@ it("creates an organization from the menu and focuses the switcher", async () =>
 
 it("returns focus to the switcher on cancel and on success", async () => {
   const { user } = await renderApp();
-  const trigger = await findTrigger("Acme Inc");
+  const trigger = await findSwitcher("Acme Inc");
   const open = async () => {
     await user.click(trigger);
     await user.click(
@@ -95,7 +95,7 @@ it("returns focus to the switcher on cancel and on success", async () => {
 
   await open();
   await user.type(await screen.findByRole("textbox"), "Harbor Studio{Enter}");
-  expect(await findTrigger("Harbor Studio")).toHaveFocus();
+  expect(await findSwitcher("Harbor Studio")).toHaveFocus();
 });
 
 it("only lets the user close the dialog at the organization limit", async () => {
@@ -107,7 +107,7 @@ it("only lets the user close the dialog at the organization limit", async () => 
   }));
   server.activeId = "org_0";
   const { user } = await renderApp();
-  await user.click(await findTrigger("Organization 0"));
+  await user.click(await findSwitcher("Organization 0"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -126,8 +126,8 @@ it("only lets the user close the dialog at the organization limit", async () => 
 
   // A fresh attempt starts clean
   await user.click(close);
-  expect(await findTrigger("Organization 0")).toHaveFocus();
-  await user.click(await findTrigger("Organization 0"));
+  expect(await findSwitcher("Organization 0")).toHaveFocus();
+  await user.click(await findSwitcher("Organization 0"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -137,7 +137,7 @@ it("only lets the user close the dialog at the organization limit", async () => 
 
 it("keeps the name for another try when creating fails", async () => {
   const { user } = await renderApp();
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -153,7 +153,7 @@ it("keeps the name for another try when creating fails", async () => {
 
   server.override = undefined;
   await user.keyboard("{Enter}");
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
 });
 
 /** Submits the create dialog, opened from the menu. */
@@ -162,7 +162,7 @@ async function submitCreateDialog(
   current: string,
   name: string,
 ) {
-  await user.click(await findTrigger(current));
+  await user.click(await findSwitcher(current));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -179,7 +179,7 @@ it.each(["activation", "response"] as const)(
     server.createFailsAt = step;
     await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
-    expect(await findTrigger("Harbor Studio")).toHaveFocus();
+    expect(await findSwitcher("Harbor Studio")).toHaveFocus();
     await expectAnnouncement("Created and switched to Harbor Studio");
     expect(
       await screen.findByText("People with access to Harbor Studio."),
@@ -220,9 +220,9 @@ it.each([
 
     await user.click(screen.getByRole("textbox"));
     await user.keyboard("{Enter}");
-    expect(await findTrigger("Harbor Studio")).toHaveFocus();
+    expect(await findSwitcher("Harbor Studio")).toHaveFocus();
     expect(countNamed("Harbor Studio")).toBe(1);
-    await user.click(await findTrigger("Harbor Studio"));
+    await user.click(await findSwitcher("Harbor Studio"));
     expect(
       screen.getAllByRole("menuitemradio", { name: "Harbor Studio" }),
     ).toHaveLength(1);
@@ -254,13 +254,13 @@ it("retries activating an organization that was created", async () => {
 
   // It exists, so the menu has it even if the user gives up
   await user.keyboard("{Escape}");
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await screen.findByRole("menuitemradio", { name: "Harbor Studio" });
   server.override = undefined;
   await user.click(
     screen.getByRole("menuitemradio", { name: "Harbor Studio" }),
   );
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
 });
 
@@ -281,7 +281,7 @@ it("is not stuck with an organization that got no owner", async () => {
   await screen.findByText("Already exists");
 
   await user.keyboard("{Enter}");
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
 });
 
@@ -299,7 +299,7 @@ it("does not take one organization for another when the name was changed", async
   await user.clear(input);
   await user.type(input, "大阪{Enter}");
 
-  await findTrigger("大阪");
+  await findSwitcher("大阪");
   expect(countNamed("大阪")).toBe(1);
   expect(server.organizations.find((o) => o.name === "大阪")?.id).toBe(
     server.activeId,
@@ -324,7 +324,7 @@ it("does not duplicate an organization when the user tries another name in betwe
   server.override = undefined;
   await user.clear(input);
   await user.type(input, "Harbor Studio{Enter}");
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
 });
 
@@ -340,12 +340,12 @@ it("shows where the user is when an activation changed the session and failed", 
   await screen.findByRole("alert");
   await user.keyboard("{Escape}");
 
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
 });
 
 it("lets the user leave the dialog after a creation submitted offline", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   goOffline();
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
@@ -362,7 +362,7 @@ it("lets the user leave the dialog after a creation submitted offline", async ()
 
 it("adds a new organization to the list of the user who created it", async () => {
   const { queryClient, user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   const gate = Promise.withResolvers<Response>();
   server.override = (path) =>
     path === "/organization/create" ? gate.promise : undefined;
@@ -394,7 +394,7 @@ it("adds a new organization to the list of the user who created it", async () =>
 
 it("does not activate the organization for the next user if the account changes during the lookup", async () => {
   const { queryClient, user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.createFailsAt = "activation";
   const lookup = Promise.withResolvers<Response>();
   server.override = (path) =>
@@ -420,7 +420,7 @@ it("does not claim to have switched when another tab does so during a creation",
   server.activeId = northwind.id;
   release();
 
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
   await expectAnnouncement("Created Harbor Studio");
   expect(announcements()).not.toContain(
     "Created and switched to Harbor Studio",
@@ -450,17 +450,17 @@ it("submits neither a blank name nor a second time", async () => {
   await settle();
   expect(countCreateRequests()).toBe(1);
   release();
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
 });
 
 it("names a new organization when the list cannot be refetched", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.override = (path) =>
     path === "/organization/list" ? failure(500) : undefined;
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
   expect(
     await screen.findByText("People with access to Harbor Studio."),
   ).toBeVisible();
@@ -468,16 +468,16 @@ it("names a new organization when the list cannot be refetched", async () => {
 
 it("keeps a new organization when an older list arrives after it", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   const before = server.organizations;
   const gate = Promise.withResolvers<Response>();
   server.override = (path) =>
     path === "/organization/list" ? gate.promise : undefined;
   returnToTab();
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
 
   gate.resolve(Response.json(before));
   await settle();
-  await findTrigger("Harbor Studio");
+  await findSwitcher("Harbor Studio");
 });

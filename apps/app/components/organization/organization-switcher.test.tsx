@@ -9,18 +9,18 @@ import {
   server,
   failure,
   renderApp,
-  findTrigger,
+  findSwitcher,
   expectAnnouncement,
   goOffline,
   goOnline,
   recordAnnouncements,
   hold,
-  pick,
+  pickOrganization,
   returnToTab,
   rosterOf,
   settle,
   fetchMock,
-} from "./test-app";
+} from "#components/test-app";
 
 /** The notice of a failed switch, saying nothing about where the user is. */
 async function findAlertWithoutLocation() {
@@ -35,7 +35,7 @@ async function findAlertWithoutLocation() {
 
 it("lists organizations by name, and checks the active one", async () => {
   const { user } = await renderApp();
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
 
   const items = screen.getAllByRole("menuitemradio");
   expect(items).toHaveLength(2);
@@ -54,7 +54,7 @@ it("lists organizations by name, and checks the active one", async () => {
 it("focuses the active organization when the menu opens", async () => {
   server.activeId = northwind.id;
   const { user } = await renderApp();
-  const button = await findTrigger("Northwind Labs");
+  const button = await findSwitcher("Northwind Labs");
 
   for (const open of [
     () => user.click(button),
@@ -77,13 +77,13 @@ it("keeps a compound emoji intact in the organization avatar", async () => {
   const name = "👩🏽‍💻 Studio";
   server.organizations = [{ ...acme, name }];
   await renderApp();
-  const trigger = await findTrigger(name);
+  const trigger = await findSwitcher(name);
   expect(within(trigger).getByText("👩🏽‍💻")).toBeInTheDocument();
 });
 
 it("keeps the organization when Enter is pressed twice", async () => {
   const { user } = await renderApp();
-  const button = await findTrigger("Acme Inc");
+  const button = await findSwitcher("Acme Inc");
   button.focus();
   await user.keyboard("{Enter}{Enter}");
 
@@ -101,7 +101,7 @@ it("keeps the organization when Enter is pressed twice", async () => {
 
 it("does not highlight the current organization when the pointer leaves an item", async () => {
   const { user } = await renderApp();
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   const item = screen.getByRole("menuitemradio", { name: "Northwind Labs" });
   await user.hover(item);
   expect(item).toHaveFocus();
@@ -111,7 +111,7 @@ it("does not highlight the current organization when the pointer leaves an item"
 
 it("finds an item by typing its name, and wraps the arrow keys", async () => {
   const { user } = await renderApp();
-  (await findTrigger("Acme Inc")).focus();
+  (await findSwitcher("Acme Inc")).focus();
   await user.keyboard("{Enter}");
   await screen.findByRole("menu");
 
@@ -135,10 +135,10 @@ it("switches to an organization, keeping the page and the old name meanwhile", a
   await screen.findByText("Priya Shah");
   // The session request that follows, during which its cache is empty
   const release = hold("/get-session");
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await screen.findByText("Loading...");
-  const button = await findTrigger("Acme Inc");
+  const button = await findSwitcher("Acme Inc");
   expect(button).toHaveAttribute("aria-disabled", "true");
   expect(button).toHaveFocus();
   await expectAnnouncement("Switching to Northwind Labs");
@@ -146,39 +146,39 @@ it("switches to an organization, keeping the page and the old name meanwhile", a
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
   release();
-  expect(await findTrigger("Northwind Labs")).toHaveFocus();
+  expect(await findSwitcher("Northwind Labs")).toHaveFocus();
   await expectAnnouncement("Switched to Northwind Labs");
   expect(
     await screen.findByText("People with access to Northwind Labs."),
   ).toBeVisible();
   expect(await screen.findByText("Dana Ortiz")).toBeVisible();
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
-  expect(router.state.location.pathname).toBe("/members");
+  expect(router.state.location.pathname).toBe("/settings/members");
 });
 
 it("stays in the current organization when a switch fails, and retries", async () => {
   const { user } = await renderApp();
   server.override = (path) =>
     path === "/organization/set-active" ? failure(500) : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(
     "Couldn’t switch to Northwind Labs. You’re in Acme Inc.",
   );
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   expect(screen.getByText("People with access to Acme Inc.")).toBeVisible();
 
   server.override = undefined;
   await user.click(within(alert).getByRole("button", { name: "Try again" }));
-  expect(await findTrigger("Northwind Labs")).toHaveFocus();
+  expect(await findSwitcher("Northwind Labs")).toHaveFocus();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("does not claim where the user is when the session is unreachable too", async () => {
   const { user } = await renderApp();
   server.override = () => failure(500);
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await findAlertWithoutLocation();
   expect(screen.getByRole("heading", { name: "Members" })).toBeVisible();
@@ -186,19 +186,21 @@ it("does not claim where the user is when the session is unreachable too", async
 
 it("leaves for onboarding when access to the picked organization is gone, and comes back", async () => {
   const { user, router } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.organizations = [acme];
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await screen.findByRole("heading", { name: "Choose an organization" });
-  expect(router.state.location.search).toEqual({ returnTo: "/members" });
+  expect(router.state.location.search).toEqual({
+    returnTo: "/settings/members",
+  });
   expect(
     screen.queryByRole("button", { name: "Northwind Labs" }),
   ).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Acme Inc" }));
-  await findTrigger("Acme Inc");
-  expect(router.state.location.pathname).toBe("/members");
+  await findSwitcher("Acme Inc");
+  expect(router.state.location.pathname).toBe("/settings/members");
 });
 
 // The notice belongs to the page it appeared on
@@ -206,10 +208,10 @@ it("drops the failure notice when the user leaves the page", async () => {
   const { user } = await renderApp();
   server.override = (path) =>
     path === "/organization/set-active" ? failure(500) : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   const alert = await screen.findByRole("alert");
 
-  await user.click(screen.getByRole("link", { name: "Settings" }));
+  await user.click(screen.getByRole("link", { name: "Account" }));
   await waitFor(() => expect(alert).not.toBeInTheDocument());
 });
 
@@ -230,7 +232,7 @@ it("offers a retry when the organization list is refused, and does not retry by 
 
   server.override = undefined;
   await user.click(screen.getByRole("button", { name: "Try Again" }));
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
 });
 
 it("tells apart organizations with ambiguous names", async () => {
@@ -249,7 +251,13 @@ it("tells apart organizations with ambiguous names", async () => {
   expect(
     await screen.findByText("People with access to Acme Inc (tz7a1c)."),
   ).toBeVisible();
-  await user.click(await findTrigger("Acme Inc (tz7a1c)"));
+  // Next to the field too: the heading can be scrolled away
+  expect(
+    await screen.findByRole("textbox", { name: "Email address" }),
+  ).toHaveAccessibleDescription(
+    "Invite people to Acme Inc (tz7a1c) as members.",
+  );
+  await user.click(await findSwitcher("Acme Inc (tz7a1c)"));
   for (const name of ["Acme Inc tz7a1c", "acme inc 8e8rv0", "Northwind Labs"]) {
     expect(screen.getByRole("menuitemradio", { name })).toBeVisible();
   }
@@ -257,7 +265,7 @@ it("tells apart organizations with ambiguous names", async () => {
 
 it("returns focus to the switcher however the menu is dismissed", async () => {
   const { user } = await renderApp();
-  const trigger = await findTrigger("Acme Inc");
+  const trigger = await findSwitcher("Acme Inc");
   expect(trigger).toHaveAttribute("aria-haspopup", "menu");
   for (const keys of ["{Escape}", "{Tab}", "{Shift>}{Tab}{/Shift}"]) {
     await user.click(trigger);
@@ -272,9 +280,9 @@ it("returns focus to the switcher however the menu is dismissed", async () => {
 
 it("does not claim where the user is while offline", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   goOffline();
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   const alert = await findAlertWithoutLocation();
   goOnline();
@@ -291,12 +299,12 @@ it.each([
     const response = Promise.withResolvers<Response>();
     server.override = (path) =>
       path === "/organization/set-active" ? response.promise : undefined;
-    await pick(user, "Acme Inc", "Northwind Labs");
+    await pickOrganization(user, "Acme Inc", "Northwind Labs");
     if (madeByAnotherTab) {
       server.activeId = northwind.id;
       returnToTab();
     }
-    await findTrigger(cached);
+    await findSwitcher(cached);
     goOffline();
     response.resolve(failure(503));
     await findAlertWithoutLocation();
@@ -327,10 +335,10 @@ it.each([
 it("does not stay in a refused organization that another tab had just picked", async () => {
   const { user } = await renderApp();
   const release = hold("/organization/set-active");
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   server.activeId = northwind.id;
   returnToTab();
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
   server.organizations = [acme];
   release();
 
@@ -345,11 +353,11 @@ it("does not take a cached session for proof that a failed switch worked", async
   const refusal = Promise.withResolvers<Response>();
   server.override = (path) =>
     path === "/organization/set-active" ? refusal.promise : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   // Another tab makes the same switch, and then everything fails
   server.activeId = northwind.id;
   returnToTab();
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
   server.override = () => failure(503);
   refusal.resolve(failure(503));
 
@@ -357,8 +365,9 @@ it("does not take a cached session for proof that a failed switch worked", async
   await settle();
   expect(screen.getByRole("alert")).toBeVisible();
 
+  // Retrying works too, although the cached session is already there
   server.override = undefined;
-  returnToTab();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
   );
@@ -366,7 +375,7 @@ it("does not take a cached session for proof that a failed switch worked", async
 
 it("does not offer a refused organization when the session fails as well", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.organizations = [acme];
   server.override = (path) => {
     if (path === "/get-session") return failure(503);
@@ -374,12 +383,12 @@ it("does not offer a refused organization when the session fails as well", async
       ? failure(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION")
       : undefined;
   };
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /^You no longer have access to Northwind Labs\.$/,
   );
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   expect(screen.getByRole("menuitemradio", { name: "Acme Inc" })).toBeVisible();
   expect(
     screen.queryByRole("menuitemradio", { name: "Northwind Labs" }),
@@ -388,7 +397,7 @@ it("does not offer a refused organization when the session fails as well", async
 
 it("does not offer a refused organization when the list fails as well", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.organizations = [acme];
   server.override = (path) => {
     if (path === "/organization/list") return failure(503);
@@ -397,12 +406,12 @@ it("does not offer a refused organization when the list fails as well", async ()
     server.activeId = acme.id;
     return failure(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION");
   };
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "You no longer have access to Northwind Labs. You’re in Acme Inc.",
   );
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   expect(screen.getByRole("menuitemradio", { name: "Acme Inc" })).toBeVisible();
   expect(
     screen.queryByRole("menuitemradio", { name: "Northwind Labs" }),
@@ -414,7 +423,7 @@ it("does not reset the next user's session when a switch completes late", async 
   const response = Promise.withResolvers<Response>();
   server.override = (path) =>
     path === "/organization/set-active" ? response.promise : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   server.user = sam;
   returnToTab();
@@ -433,9 +442,9 @@ it("gives the next user neither the draft nor the failed switch of the previous 
   const { user } = await renderApp();
   server.override = (path) =>
     path === "/organization/set-active" ? failure(500) : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByRole("alert");
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -453,7 +462,7 @@ it("gives the next user neither the draft nor the failed switch of the previous 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(document.body).not.toHaveTextContent("Couldn’t switch");
 
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -462,7 +471,7 @@ it("gives the next user neither the draft nor the failed switch of the previous 
 
 it("announces where the user is when another tab wins the switch", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   const announcements = recordAnnouncements();
   let sawSwitchRequest = false;
   server.override = (path) => {
@@ -471,7 +480,7 @@ it("announces where the user is when another tab wins the switch", async () => {
       server.activeId = acme.id;
     return undefined;
   };
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await expectAnnouncement("Now in Acme Inc");
   expect(announcements()).not.toContain("Switched to Northwind Labs");
@@ -484,7 +493,7 @@ it("does not bring a failed switch back after another tab made it", async () => 
   const { user } = await renderApp();
   server.override = (path) =>
     path === "/organization/set-active" ? failure(500) : undefined;
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   const alert = await screen.findByRole("alert");
   within(alert).getByRole("button", { name: "Try again" }).focus();
 
@@ -498,13 +507,13 @@ it("does not bring a failed switch back after another tab made it", async () => 
 
   server.activeId = northwind.id;
   returnToTab();
-  const button = await findTrigger("Northwind Labs");
+  const button = await findSwitcher("Northwind Labs");
   expect(alert).not.toBeInTheDocument();
   await waitFor(() => expect(button).toHaveFocus());
 
   server.activeId = "org_c";
   returnToTab();
-  await findTrigger("Cedar");
+  await findSwitcher("Cedar");
   await settle();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
@@ -520,7 +529,7 @@ it("shows no organization once the user turns out to be signed out", async () =>
     // Keeps the page up, because the login page loads this first
     return path.startsWith("/api/trpc/config") ? login.promise : undefined;
   };
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await waitFor(() =>
     expect(
@@ -551,10 +560,10 @@ it("completes a switch whose response was lost, without another session request"
     }
     return undefined;
   };
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   await expectAnnouncement("Switched to Northwind Labs");
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
   expect(
     await screen.findByText("People with access to Northwind Labs."),
   ).toBeVisible();
@@ -569,14 +578,14 @@ it("names the organization the page shows, even while a switch is pending", asyn
   ];
   const { user } = await renderApp();
   const release = hold("/organization/set-active");
-  await pick(user, "Acme Inc", "Cedar");
+  await pickOrganization(user, "Acme Inc", "Cedar");
 
   // Another tab switches in the meantime
   server.activeId = northwind.id;
   returnToTab();
   await screen.findByText("People with access to Northwind Labs.");
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
 
   release();
-  await findTrigger("Cedar");
+  await findSwitcher("Cedar");
 });

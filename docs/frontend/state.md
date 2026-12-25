@@ -95,7 +95,7 @@ Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Be
 
 ## Reading a Query in a Component
 
-Handle `error` and `isPending` before reading `data`, so a failed request never renders as a known answer. Without those guards `BillingCard` (`apps/app/routes/(app)/settings.tsx`) would tell a paying customer they are on the free plan:
+Handle `error` and `isPending` before reading `data`, so a failed request never renders as a known answer. Without those guards `BillingCard` (`apps/app/routes/(app)/settings/billing.tsx`) would tell a paying customer they are on the free plan:
 
 ```tsx
 function BillingCard({ scope }: { scope: TenantScope }) {
@@ -105,13 +105,13 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     return (
       <BillingNotice>
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another one in the header."
+          ? "You don’t have access to this organization. Switch to another one in the sidebar."
           : "Could not load billing."}
       </BillingNotice>
     );
   }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
-  if (!billing.enabled) return null;
+  if (!billing.enabled) return <BillingNotSetUp />;
 
   // `billing` is known from here on
 }
@@ -141,7 +141,7 @@ For session changes, call `revalidateSession(queryClient, router)`. It uses `res
 
 A global Jotai store is set up in `apps/app/lib/store.ts` and wired into the app via `StoreProvider`. Reach for it only when client state genuinely crosses a component or route boundary – TanStack Query owns server state, and `useState` handles the rest. The sidebar stays local in `components/layout/index.tsx` for exactly that reason: nothing outside that subtree reads it.
 
-Theme is the shipped case, in `apps/app/lib/theme.tsx` – an inline script, the settings page, and every component that renders differently in dark mode all read the same value:
+Theme is the shipped case, in `apps/app/lib/theme.tsx` – an inline script, the account page, the account menu, and every component that renders differently in dark mode all read the same value:
 
 ```tsx
 import { atom, useAtomValue } from "jotai";

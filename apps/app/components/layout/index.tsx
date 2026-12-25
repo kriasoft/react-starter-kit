@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 
 import {
@@ -6,102 +12,156 @@ import {
   OrganizationSwitcherProvider,
   OrganizationSwitchAlert,
 } from "#components/organization";
+import { SignOutAlert } from "#components/sign-out-alert";
+import { useSignOut } from "#lib/queries/session";
+import { usePathChange } from "#lib/use-path-change";
 
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
-// Tailwind's `sm`. Below it the sidebar is a drawer over the page.
-const WIDE_MEDIA_QUERY = "(min-width: 40rem)";
+// Tailwind's `md`. Below it the sidebar is a drawer over the page.
+const WIDE_MEDIA_QUERY = "(min-width: 48rem)";
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 export function Layout({ children }: LayoutProps) {
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    // Above the pages, which unmount when `revalidateSession()` empties the
+    // session cache: a switch and the create dialog have to outlive that. Above
+    // the shell too, which must not show the next user a failed sign-out.
+    <OrganizationSwitcherProvider fallbackFocusRef={openButtonRef}>
+      <Shell openButtonRef={openButtonRef}>{children}</Shell>
+      <CreateOrganizationDialog />
+    </OrganizationSwitcherProvider>
+  );
+}
+
+interface ShellProps extends LayoutProps {
+  openButtonRef: RefObject<HTMLButtonElement | null>;
+}
+
+function Shell({ openButtonRef, children }: ShellProps) {
   const [isWide, setIsWide] = useState(
     () => window.matchMedia(WIDE_MEDIA_QUERY).matches,
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(isWide);
+  // Here, so that a failure shows on whichever side is in reach when it arrives.
+  const signOut = useSignOut();
   const sidebarRef = useRef<HTMLElement>(null);
-  const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   // An open drawer covers the page, which must not take the focus meanwhile.
   const isDrawerOpen = isSidebarOpen && !isWide;
 
-  function closeDrawer() {
-    // Rendered first: the toggle is inert, and cannot take the focus, until then.
-    flushSync(() => setIsSidebarOpen(false));
-    sidebarToggleRef.current?.focus();
+  // The button that opens the sidebar and the one that closes it hand each other
+  // the focus. Rendered first: until then the other one is inert or missing.
+  function openSidebar() {
+    flushSync(() => setIsSidebarOpen(true));
+    // Scrolling to an element that is still sliding in could shift the layout.
+    closeButtonRef.current?.focus({ preventScroll: true });
   }
+
+  function closeSidebar() {
+    flushSync(() => setIsSidebarOpen(false));
+    openButtonRef.current?.focus();
+  }
+
+  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick
+  usePathChange("leave", () => {
+    if (isDrawerOpen) closeSidebar();
+  });
+
+  // The link that led here may be gone with its page, and the focus with it. After
+  // the sidebar has had its turn, see `handOverFocus()`.
+  usePathChange("arrive", () =>
+    queueMicrotask(() => {
+      if (document.activeElement !== document.body) return;
+      const main = mainRef.current;
+      // Back restores the scroll position, and the heading can then be out of
+      // sight, where Tab would jump to.
+      if (!main || main.scrollTop > 0) return;
+      const heading = main.querySelector("h1");
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus();
+    }),
+  );
 
   useEffect(() => {
     const wide = window.matchMedia(WIDE_MEDIA_QUERY);
     function handleChange() {
-      setIsWide(wide.matches);
-      if (wide.matches) return;
-      // A closed sidebar is inert, which would drop the focus.
-      if (sidebarRef.current?.contains(document.activeElement)) {
-        sidebarToggleRef.current?.focus();
-      }
-      setIsSidebarOpen(false);
+      const hadFocus = sidebarRef.current?.contains(document.activeElement);
+      flushSync(() => {
+        setIsWide(wide.matches);
+        if (!wide.matches) setIsSidebarOpen(false);
+      });
+      // A closed sidebar is inert, which drops the focus.
+      if (!wide.matches && hadFocus) openButtonRef.current?.focus();
     }
     wide.addEventListener("change", handleChange);
     return () => wide.removeEventListener("change", handleChange);
-  }, []);
+  }, [openButtonRef]);
 
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // Menus and dialogs prevent the default of an Escape that is theirs
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    closeSidebar();
+  });
   useEffect(() => {
     if (!isDrawerOpen) return;
 
-    // The toggle that had the focus is inert now. Scrolling to an element that is
-    // still sliding in could shift the layout.
-    sidebarRef.current
-      ?.querySelector<HTMLElement>("a[href], button")
-      ?.focus({ preventScroll: true });
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      // Elsewhere, as in a dialog, Escape is not meant for the sidebar.
-      const focused = document.activeElement;
-      if (focused !== document.body && !sidebarRef.current?.contains(focused)) {
-        return;
-      }
-      closeDrawer();
-    }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isDrawerOpen]);
 
   return (
-    // Above the pages, which unmount when `revalidateSession()` empties the
-    // session cache: a switch and the create dialog have to outlive that.
-    <OrganizationSwitcherProvider>
-      <div className="h-dvh flex overflow-x-clip bg-background">
-        <Sidebar
-          ref={sidebarRef}
-          isOpen={isSidebarOpen}
-          onClose={closeDrawer}
-          onNavigate={() => {
-            if (!isWide) closeDrawer();
-          }}
-        />
+    <div className="h-dvh flex overflow-x-clip bg-background">
+      <Sidebar
+        ref={sidebarRef}
+        closeButtonRef={closeButtonRef}
+        fallbackFocusRef={openButtonRef}
+        isOpen={isSidebarOpen}
+        signOut={signOut}
+        onClose={closeSidebar}
+        // Whatever the user picks in the drawer shows on the page under it, a
+        // failed switch included.
+        onPick={() => {
+          if (isDrawerOpen) closeSidebar();
+        }}
+      />
 
-        <div
-          inert={isDrawerOpen}
-          className="flex-1 flex flex-col overflow-hidden"
-        >
+      <div
+        inert={isDrawerOpen}
+        className="min-w-0 flex-1 flex flex-col overflow-hidden"
+      >
+        {!(isWide && isSidebarOpen) && (
           <Header
-            sidebarToggleRef={sidebarToggleRef}
+            openButtonRef={openButtonRef}
             isSidebarOpen={isSidebarOpen}
-            onSidebarToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+            onSidebarOpen={openSidebar}
           />
-          <OrganizationSwitchAlert />
+        )}
+        {!isSidebarOpen && signOut.error && (
+          <SignOutAlert error={signOut.error} className="px-4 py-2" />
+        )}
+        <OrganizationSwitchAlert />
 
-          <main className="flex-1 overflow-auto">
-            <div className="h-full">{children}</div>
-          </main>
-        </div>
+        {/* Scrolls instead of the window, see `createRouter()`. `relative`
+            contains the `sr-only` elements, which are `absolute` and would
+            lengthen the document. */}
+        <main
+          ref={mainRef}
+          data-scroll-restoration-id="main"
+          className="relative flex-1 overflow-auto [&_h1]:outline-none"
+        >
+          <div className="h-full">{children}</div>
+        </main>
       </div>
-      <CreateOrganizationDialog />
-    </OrganizationSwitcherProvider>
+    </div>
   );
 }

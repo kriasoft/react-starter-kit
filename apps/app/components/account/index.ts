@@ -1,1 +1,6 @@
-export { PasskeysCard, ProfileCard, SessionsCard } from "./account-cards";
+export {
+  AppearanceCard,
+  PasskeysCard,
+  ProfileCard,
+  SessionsCard,
+} from "./account-cards";

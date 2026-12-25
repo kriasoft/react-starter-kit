@@ -107,6 +107,7 @@ export default defineConfig({
     nav: [
       { text: "Home", link: "/" },
       { text: "Docs", link: "/getting-started/" },
+      { text: "Demo", link: "https://demo.reactstarter.com" },
     ],
 
     search: {

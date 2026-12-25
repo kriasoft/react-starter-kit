@@ -1,14 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   use,
   useEffect,
   useRef,
   useState,
 } from "react";
 
+import { focusFirstReachable } from "#lib/focus";
 import {
   getOrganizationLabel,
   type OrganizationSummary,
@@ -27,6 +28,7 @@ import {
   type SessionData,
   useSessionQuery,
 } from "#lib/queries/session";
+import { usePathChange } from "#lib/use-path-change";
 
 type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 
@@ -40,8 +42,11 @@ export function useOrganizationSwitcher(): SwitcherContextValue {
 }
 
 export function OrganizationSwitcherProvider({
+  fallbackFocusRef,
   children,
 }: {
+  /** Takes the focus while the switcher is in a closed sidebar. */
+  fallbackFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   // Kept while `revalidateSession()` empties the cache, or the name would flicker.
@@ -59,6 +64,7 @@ export function OrganizationSwitcherProvider({
     <SwitcherStateProvider
       key={session?.user.id ?? "signed-out"}
       session={session}
+      fallbackFocusRef={fallbackFocusRef}
     >
       {children}
     </SwitcherStateProvider>
@@ -67,18 +73,37 @@ export function OrganizationSwitcherProvider({
 
 function SwitcherStateProvider({
   session,
+  fallbackFocusRef,
   children,
 }: {
   session: SessionData | undefined;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
-  const switcher = useSwitcherState(session);
+  const switcher = useSwitcherState(session, fallbackFocusRef);
 
-  return <SwitcherContext value={switcher}>{children}</SwitcherContext>;
+  return (
+    <SwitcherContext value={switcher}>
+      {children}
+      {/* Here, not in the switcher, which a closed sidebar makes inert and so
+          silent. Always mounted, or its first message is not announced.
+          `aria-live` repeats what the role implies, because it is what keeps Radix
+          from hiding the element while the create dialog closes. */}
+      <output
+        aria-live="polite"
+        data-slot="organization-announcement"
+        className="sr-only"
+      >
+        {switcher.announcement}
+      </output>
+    </SwitcherContext>
+  );
 }
 
-function useSwitcherState(session: SessionData | undefined) {
-  const router = useRouter();
+function useSwitcherState(
+  session: SessionData | undefined,
+  fallbackFocusRef: RefObject<HTMLElement | null>,
+) {
   const queryClient = useQueryClient();
   const { data: current, isError, fetchStatus } = useSessionQuery();
   // Not `isPaused`: a paused refetch that resumes on reconnect has not answered
@@ -93,6 +118,8 @@ function useSwitcherState(session: SessionData | undefined) {
   const { data: organizations = [] } = useOrganizationsQuery(userId);
   const activeId = session?.session.activeOrganizationId ?? null;
 
+  const active = organizations.find(({ id }) => id === activeId);
+
   const labelOf = (organization: OrganizationSummary) =>
     getOrganizationLabel(organization, organizations);
 
@@ -101,16 +128,18 @@ function useSwitcherState(session: SessionData | undefined) {
   const [announcement, setAnnouncement] = useState("");
 
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusTrigger = () =>
+    focusFirstReachable(triggerRef.current, fallbackFocusRef.current);
+
+  // The next page can have another switcher, which would take the open menu over
+  usePathChange("leave", () => setIsMenuOpen(false));
 
   // A failure notice belongs to the page it appeared on.
   const { isError: hasSwitchFailed, reset: dismissFailedSwitch } =
     switchMutation;
-  useEffect(() => {
-    if (!hasSwitchFailed) return;
-    return router.subscribe("onBeforeLoad", ({ pathChanged }) => {
-      if (pathChanged) dismissFailedSwitch();
-    });
-  }, [hasSwitchFailed, dismissFailedSwitch, router]);
+  usePathChange("leave", () => {
+    if (hasSwitchFailed) dismissFailedSwitch();
+  });
 
   // Another tab has since made the same switch. Dismissed rather than hidden, or
   // the notice would return with the next switch. Read from the query, because
@@ -150,7 +179,12 @@ function useSwitcherState(session: SessionData | undefined) {
 
   return {
     organizations,
-    activeId,
+    active,
+    /**
+     * For the sidebar, which is outside `OrganizationGate`. Pages take theirs from
+     * `useTenantScope()`, which is never null.
+     */
+    scope: userId && active ? { userId, organizationId: active.id } : null,
     labelOf,
     // Only the state of the mutations. Calling them directly would bypass the
     // focus and the announcements below.
@@ -169,6 +203,7 @@ function useSwitcherState(session: SessionData | undefined) {
     isCreateDialogOpen,
     announcement,
     triggerRef,
+    focusTrigger,
 
     openMenu() {
       if (!isSwitching) setIsMenuOpen(true);
@@ -188,11 +223,11 @@ function useSwitcherState(session: SessionData | undefined) {
     /** `onCloseAutoFocus` of the menu and the dialog. */
     restoreFocus(event: Event) {
       event.preventDefault();
-      triggerRef.current?.focus();
+      focusTrigger();
     },
 
     switchTo(target: OrganizationSummary) {
-      if (isSwitching || target.id === activeId) return;
+      if (isSwitching) return;
 
       setAnnouncement(`Switching to ${labelOf(target)}`);
       switchMutation.mutate(target, {
