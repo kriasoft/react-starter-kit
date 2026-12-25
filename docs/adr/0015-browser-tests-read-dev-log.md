@@ -2,19 +2,34 @@
 
 ## Context
 
-The browser tests sign in through the email code and accept invitations through the link the API sends. In development the API prints both, and sends no mail when `RESEND_API_KEY` is unset. A test can reach the code only through that output, and the API's own storage is not a contract a test should depend on.
+The browser tests sign up through the email verification code and accept an organization invitation through its link. In development, the API prints both values and skips sending the email when `RESEND_API_KEY` is unset. The tests need those values without depending on Better Auth's verification storage and without a sign-in bypass.
 
 ## Decision
 
-`apps/app/e2e/` runs against the API and app that `bun dev` starts, without the marketing site. Playwright's `webServer` starts them with their output in `.cache/e2e/dev.log`, and the tests read `OTP code for <email>: <code>` and `Invitation link for <email>: <path>` from that file, matching the whole address. The last value counts only once its line ends. The config reads the environment through `bun --print`, from the files the API loads, so it sees the values the API will use. It refuses to run while `RESEND_API_KEY` is set, so the test addresses never get real mail, it refuses a database that is not local, and it refuses an app or API origin that is not loopback, because the app proxies `/api` to `API_ORIGIN`. The main checkout skips `bun dev`'s own database check, so this guard is the only one there. `reuseExistingServer` is off, so a server already on the origin fails the run instead of being read from a log that is not its own. See `apps/app/playwright.config.ts` and `apps/app/e2e/dev-log.ts`.
+The browser tests get codes and invitation paths from the ordinary development output of the API that Playwright starts for the run. This exercises the real verification and invitation flows, without reading authentication storage, delivering mail or adding a test-only API path.
+
+Playwright's `webServer` runs the API and app development scripts, without the marketing site, which these tests never visit. Their output goes to `.cache/e2e/dev.log`. The tests read the latest `OTP code for <email>: <code>` or `Invitation link for <email>: <path>` line for their own address, and use its value only once the line ends. See `apps/app/e2e/dev-log.ts`.
+
+Playwright refuses to reuse an existing server, because it cannot establish that the server handling its requests writes to the log it reads. It checks `/api/health` through the app proxy, so both servers must answer. See `apps/app/playwright.config.ts`.
+
+Before starting, the config reads the root `.env` and `.env.local` through `bun --print`, naming both files as the API's `dev` script does. It refuses to run when `RESEND_API_KEY` is set, when `DATABASE_URL` is not local, or when `APP_ORIGIN` or `API_ORIGIN` is not `localhost` or `127.0.0.1`. The origin check matters because Vite proxies `/api` to `API_ORIGIN`. The main checkout skips `bun dev`'s worktree check, so the config must enforce database locality itself.
 
 ## Alternatives
 
-- **Read codes from the database** – ties the tests to how Better Auth stores and hashes them.
+- **Read codes from the database** – couples the tests to Better Auth's verification records, and would break if codes were stored hashed.
 - **A test-only sign-in route or fixed code** – a bypass that could reach production.
-- **Capture mail through a test transport in the API** – needs a hook in the API that exists only for tests.
-- **Read the log of a `bun dev` the developer already runs** – the log is not known, so it could be another server's.
+- **A test mail transport in the API** – needs a hook that exists only for tests.
+- **Reuse a developer's running server** – Playwright cannot establish that it writes to the log the tests read.
 
 ## Consequences
 
-The run needs a local database and a free origin, and a developer must stop their own `bun dev` first. Two runs in one worktree at once can truncate each other's log, so run one at a time. The codes stay in `.cache/e2e/dev.log` until the next run overwrites it, so the file must not be shared or uploaded. When `bun dev` exits unexpectedly, it prints the log to the terminal or CI output without the code lines. CI uploads only `.cache/e2e/results`, never the log. A screenshot or page snapshot of a failing step can show a code typed there. Anyone who can read the repository can download the artifact, including on a public repository, and it expires after seven days. The exposure is limited to throwaway `@example.com` accounts in CI's own database. Playwright's own error messages can echo a typed value, which the server-log filter does not cover. If the API stops printing these lines, the tests fail with the missing text named.
+- The run needs a migrated local database and free app and API ports. A developer stops their own `bun dev` first.
+- The tests leave users, organizations and invitations in the database. Each run uses fresh names and addresses.
+- A worktree has one server log, so two runs in the same worktree can truncate each other's log. Use separate worktrees for concurrent runs.
+- Codes stay in `.cache/e2e/dev.log` until the next run overwrites it, so the file must not be shared.
+- The development log format is a contract between the API, the reader and the diagnostic filters. The filters in the Playwright config, the CI job and the manual instructions in `AGENTS.md` repeat the prefixes. A missing or changed prefix makes the reader time out and name the expected prefix. A changed prefix can also let codes past the filters, so change them together.
+- On failure, CI prints the server log with code lines removed, and uploads `.cache/e2e/results`. The raw log is never uploaded. Screenshots, page snapshots and Playwright error messages can still show a typed code, because the log filters do not cover them.
+- Anyone who can read the repository can download the artifact, including on a public repository. The exposure is limited to generated `@example.com` accounts in a database local to the CI job, and artifacts expire after seven days.
+- These checks catch configuration mistakes. They assume the API has no other source of mail credentials, and that a local connection does not forward to a remote database.
+
+Moving credential retrieval to the database, a test endpoint, a mail transport or a separately managed server changes this decision. Changing the log file name or the polling timeout does not.
