@@ -28,6 +28,18 @@ const fetchMock = vi.hoisted(() => {
 // Vitest does not allow `export const` on a hoisted variable
 export { fetchMock };
 
+/** The bodies of the requests whose URL contains `path`. */
+export const requestsTo = (path: string) =>
+  fetchMock.mock.calls
+    .filter(([input]) => String(input).includes(path))
+    .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
+
+/** The `X-User-Id` header of each request whose URL contains `path`. */
+export const userIdsTo = (path: string) =>
+  fetchMock.mock.calls
+    .filter(([input]) => String(input).includes(path))
+    .map(([, init]) => new Headers(init?.headers).get("X-User-Id"));
+
 // Needs a real browser
 vi.mock(import("#components/devtools"), () => ({ Devtools: () => null }));
 

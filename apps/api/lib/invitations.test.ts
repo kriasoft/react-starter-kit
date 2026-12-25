@@ -708,6 +708,30 @@ describe("leaving", () => {
     expect(await statusFor(orgId, "new@example.com")).toEqual(["pending"]);
   });
 
+  // Accepting claims the invitation first. Leaving leaves it alone: a failed
+  // acceptance can restore it, see ADR-0012.
+  it("keeps an accepted invitation when leaving", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    await db.insert(invitation).values({
+      organizationId: orgId,
+      inviterId: owner.id,
+      email: invitee.email,
+      role: "member",
+      status: "accepted",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    expect(
+      (
+        await invitee.request("/auth/organization/leave", {
+          organizationId: orgId,
+        })
+      ).status,
+    ).toBe(200);
+    expect(await statusFor(orgId, invitee.email)).toEqual(["accepted"]);
+  });
+
   // Anyone can sign up with an address they don't own.
   it("does not let someone outside the organization cancel an invitation", async () => {
     const { owner, invitee, orgId } = await setup();

@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
   Dialog,
   DialogClose,
   DialogContent,
@@ -14,8 +15,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@repo/ui";
-import { useRef, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 
 import { getErrorStatus } from "#lib/errors";
 import {
@@ -86,14 +92,33 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const viewerRole = data.members.find(
     ({ userId }) => userId === scope.userId,
   )?.role;
-  // Not from a partial list, which can lack the other owner
-  const hasOneOwner =
-    data.members.length === data.total &&
-    data.members.filter(({ role }) => role === "owner").length === 1;
+  // Owners in a partial list are a lower bound: two of them rule out the viewer
+  const ownerCount = data.members.filter(({ role }) =>
+    hasRole(role, "owner"),
+  ).length;
+  const mayBeLastOwner = ownerCount <= 1;
 
-  // Shown with `aria-disabled`, because `disabled` would drop the focus.
+  // aria-disabled, not disabled, so that focus stays: see RoleSelect
   const isBusy = updateRole.isPending || remove.isPending || leave.isPending;
   const failure = updateRole.error ?? remove.error ?? leave.error;
+
+  const rows = data.members.map((member) => {
+    const isSelf = member.userId === scope.userId;
+    return {
+      member,
+      isSelf,
+      roles: assignableRoles(viewerRole, member.role, isSelf && mayBeLastOwner),
+      canRemove:
+        !isSelf &&
+        canManage(viewerRole) &&
+        (!hasRole(member.role, "owner") || hasRole(viewerRole, "owner")),
+      canLeave: isSelf && !(hasRole(member.role, "owner") && mayBeLastOwner),
+    };
+  });
+  // Reserved only when some row has a button, so a list of none has no gap
+  const hasActions = rows.some(
+    ({ canRemove, canLeave }) => canRemove || canLeave,
+  );
 
   function start() {
     if (isBusy || isSwitching) return false;
@@ -111,7 +136,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     setIsConfirming(true);
   }
 
-  /** The control goes with its row or role. Leaves a focus that has moved on. */
+  /** Moves focus to the heading, unless the user has already moved it elsewhere. */
   function focusHeadingFrom(control: HTMLElement) {
     if (
       document.activeElement === control ||
@@ -122,7 +147,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   }
 
   function changeRole(control: HTMLElement, member: Member, role: string) {
-    const name = getName(member);
+    const label = labelOf(member);
     const isSelf = member.userId === scope.userId;
     const save = () =>
       updateRole.mutate(
@@ -130,7 +155,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         {
           onSuccess: () => {
             setAnnouncement(
-              `${isSelf ? "Your role" : `The role of ${name}`} is now ${ROLE_LABELS[role]}.`,
+              `${isSelf ? "Your role" : `The role of ${label}`} is now ${ROLE_LABELS[role]}.`,
             );
             if (isSelf) focusHeadingFrom(control);
           },
@@ -160,9 +185,9 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   }
 
   function confirmRemoval(control: HTMLElement, member: Member) {
-    const name = getName(member);
+    const label = labelOf(member);
     confirm(control, {
-      title: `Remove ${name}?`,
+      title: `Remove ${label}?`,
       description: `${member.user.email} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
       confirmLabel: "Remove",
       isDestructive: true,
@@ -171,7 +196,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           { memberId: member.id },
           {
             onSuccess: () => {
-              setAnnouncement(`${name} removed.`);
+              setAnnouncement(`${label} removed.`);
               focusHeadingFrom(control);
             },
           },
@@ -216,23 +241,10 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {announcement}
         </output>
         <ul className="divide-y">
-          {data.members.map((member) => {
+          {rows.map(({ member, isSelf, roles, canRemove, canLeave }) => {
             const { email } = member.user;
             const name = getName(member);
-            // Names can repeat
-            const label = name === email ? email : `${name} (${email})`;
-            const isSelf = member.userId === scope.userId;
-            const roles = assignableRoles(
-              viewerRole,
-              member.role,
-              isSelf && hasOneOwner,
-            );
-            const canRemove =
-              !isSelf &&
-              canManage(viewerRole) &&
-              (member.role !== "owner" || viewerRole === "owner");
-            const canLeave =
-              isSelf && !(member.role === "owner" && hasOneOwner);
+            const label = labelOf(member);
             const isUpdating =
               updateRole.isPending &&
               updateRole.variables.memberId === member.id;
@@ -242,76 +254,92 @@ export function MemberList({ scope }: { scope: TenantScope }) {
             return (
               <li
                 key={member.id}
-                className="flex flex-wrap items-center gap-3 py-3"
+                className="flex items-start gap-3 py-3 sm:items-center"
               >
                 <Avatar aria-hidden>
                   <AvatarFallback>
                     {Array.from(name)[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1 basis-40">
-                  <p className="text-sm font-medium wrap-anywhere">
-                    {name}
-                    {isSelf && " (you)"}
-                  </p>
-                  {name !== email && (
-                    <p className="text-xs wrap-anywhere text-muted-foreground">
-                      {email}
+                {/* Wraps the controls under the name, not under the avatar */}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="min-w-0 flex-1 basis-40">
+                    <p className="text-sm font-medium wrap-anywhere">
+                      {name}
+                      {isSelf && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          (you)
+                        </span>
+                      )}
                     </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {roles.length > 0 ? (
-                    <select
-                      aria-label={`Role of ${label}`}
-                      className="h-9 rounded-md border bg-background px-2 text-sm disabled:opacity-50 aria-disabled:opacity-50 max-sm:h-11"
-                      value={
-                        isUpdating ? updateRole.variables.role : member.role
-                      }
-                      aria-disabled={isBusy}
-                      disabled={isSwitching}
-                      onChange={({ currentTarget }) =>
-                        changeRole(currentTarget, member, currentTarget.value)
-                      }
+                    {name !== email && (
+                      <p className="text-xs wrap-anywhere text-muted-foreground">
+                        {email}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    {/* Fixed widths keep the columns aligned across rows */}
+                    <div
+                      className={cn("shrink-0", hasActions && "w-26 sm:w-28")}
                     >
-                      {roles.map((role) => (
-                        <option key={role} value={role}>
-                          {ROLE_LABELS[role]}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {ROLE_LABELS[member.role] ?? member.role}
-                    </span>
-                  )}
-                  {canRemove && (
-                    <Button
-                      variant="ghost"
-                      className="max-sm:h-11 aria-disabled:opacity-50"
-                      aria-label={`${isRemoving ? "Removing" : "Remove"} ${label}`}
-                      aria-disabled={isBusy}
-                      disabled={isSwitching}
-                      onClick={({ currentTarget }) =>
-                        confirmRemoval(currentTarget, member)
-                      }
-                    >
-                      {isRemoving ? "Removing..." : "Remove"}
-                    </Button>
-                  )}
-                  {canLeave && (
-                    <Button
-                      variant="outline"
-                      className="max-sm:h-11 aria-disabled:opacity-50"
-                      aria-disabled={isBusy}
-                      disabled={isSwitching}
-                      onClick={({ currentTarget }) =>
-                        confirmLeave(currentTarget)
-                      }
-                    >
-                      {leave.isPending ? "Leaving..." : "Leave"}
-                    </Button>
-                  )}
+                      {roles.length > 0 ? (
+                        <RoleSelect
+                          label={label}
+                          role={
+                            isUpdating ? updateRole.variables.role : member.role
+                          }
+                          roles={roles}
+                          disabled={isSwitching}
+                          isBusy={isBusy}
+                          onChange={(role, trigger) =>
+                            changeRole(trigger, member, role)
+                          }
+                        />
+                      ) : (
+                        <span
+                          className={cn(
+                            "block py-2 text-sm text-muted-foreground",
+                            hasActions && "sm:px-3",
+                          )}
+                        >
+                          {ROLE_LABELS[member.role] ?? member.role}
+                        </span>
+                      )}
+                    </div>
+                    {hasActions && (
+                      <div className="flex items-center justify-end sm:min-w-22">
+                        {canRemove && (
+                          <Button
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
+                            aria-label={`${isRemoving ? "Removing" : "Remove"} ${label}`}
+                            aria-disabled={isBusy}
+                            disabled={isSwitching}
+                            onClick={({ currentTarget }) =>
+                              confirmRemoval(currentTarget, member)
+                            }
+                          >
+                            {isRemoving ? "Removing..." : "Remove"}
+                          </Button>
+                        )}
+                        {canLeave && (
+                          <Button
+                            variant="outline"
+                            className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
+                            aria-disabled={isBusy}
+                            disabled={isSwitching}
+                            onClick={({ currentTarget }) =>
+                              confirmLeave(currentTarget)
+                            }
+                          >
+                            {leave.isPending ? "Leaving..." : "Leave"}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </li>
             );
@@ -321,7 +349,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
       <Dialog open={isConfirming} onOpenChange={setIsConfirming}>
         <DialogContent
-          className="sm:max-w-md"
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -348,6 +376,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
               variant={confirmation?.isDestructive ? "destructive" : "default"}
               size="lg"
               className="max-sm:h-11"
+              disabled={isSwitching}
               onClick={() => {
                 if (!isConfirming) return; // A double click, while animating out
                 setIsConfirming(false);
@@ -365,8 +394,89 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
 const getName = ({ user }: Member) => user.name?.trim() || user.email;
 
+/** The name, with the email where names repeat: controls and announcements must tell members apart. */
+const labelOf = (member: Member) => {
+  const { email } = member.user;
+  const name = getName(member);
+  return name === email ? email : `${name} (${email})`;
+};
+
+/** Better Auth stores roles as a comma-separated list, and the plugin reads it so. */
+const hasRole = (role: string | undefined, name: string) =>
+  role?.split(",").some((part) => part.trim() === name) ?? false;
+
+/** A typed character that Radix matches against the options, not Space or a shortcut. */
+const isTypeahead = (event: KeyboardEvent) =>
+  event.key.length === 1 &&
+  event.key !== " " &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  !event.altKey;
+
+/**
+ * The role picker. Shown with `aria-disabled` while busy, because `disabled`
+ * would drop the focus; while busy it does not open.
+ */
+function RoleSelect({
+  label,
+  role,
+  roles,
+  disabled,
+  isBusy,
+  onChange,
+}: {
+  label: string;
+  role: string;
+  roles: string[];
+  disabled: boolean;
+  isBusy: boolean;
+  onChange: (role: string, trigger: HTMLElement) => void;
+}) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Select
+      value={role}
+      open={open}
+      // Refused while busy, but the trigger stays enabled so that it keeps focus
+      onOpenChange={(next) => setOpen(next && !isBusy)}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (triggerRef.current) onChange(next, triggerRef.current);
+      }}
+    >
+      <SelectTrigger
+        ref={triggerRef}
+        aria-label={`Role of ${label}`}
+        aria-disabled={isBusy}
+        // Radix chooses on a letter typed at the closed picker, which would grant a
+        // role without the menu opening. Inside the open menu, letters still match.
+        onKeyDown={(event) => {
+          if (!open && isTypeahead(event)) event.preventDefault();
+        }}
+        className="w-full max-sm:data-[size=default]:h-11 focus-visible:ring-foreground/50 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      {/* At least as wide as the trigger, aligned to its left edge */}
+      <SelectContent
+        position="popper"
+        align="start"
+        className="min-w-(--radix-select-trigger-width)"
+      >
+        {roles.map((option) => (
+          <SelectItem key={option} value={option} className="max-sm:min-h-11">
+            {ROLE_LABELS[option]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 const canManage = (role: string | undefined) =>
-  role === "owner" || role === "admin";
+  hasRole(role, "owner") || hasRole(role, "admin");
 
 /**
  * Roles the viewer may give a member, or none. Only an owner may change an owner
@@ -378,10 +488,12 @@ function assignableRoles(
   isLastOwner: boolean,
 ): string[] {
   if (!canManage(viewerRole)) return [];
-  if (viewerRole === "owner") {
-    return role === "owner" && isLastOwner ? [] : ["owner", "admin", "member"];
+  if (hasRole(viewerRole, "owner")) {
+    return hasRole(role, "owner") && isLastOwner
+      ? []
+      : ["owner", "admin", "member"];
   }
-  return role === "owner" ? [] : ["admin", "member"];
+  return hasRole(role, "owner") ? [] : ["admin", "member"];
 }
 
 /** The query fetches one page, so say so rather than a count the list can't back up. */

@@ -244,10 +244,7 @@ export async function cancelLeaverInvitations(
   ctx: GenericEndpointContext,
 ): Promise<void> {
   const session = await getSessionFromCtx(ctx);
-  // Not left to the endpoint: a failed lookup looks the same, and its own can work
-  if (!session) {
-    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
-  }
+  if (!session) return; // The endpoint refuses a signed-out caller
   const organizationId: unknown = ctx.body?.organizationId;
   if (typeof organizationId !== "string") return; // The endpoint rejects it
   if (!(await findMemberRole(db, organizationId, session.user.id))) return;

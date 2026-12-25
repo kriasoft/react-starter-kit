@@ -1,26 +1,22 @@
 /** @file Changing and removing members, and leaving, on the Members page. */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
   acme,
   alex,
   failure,
-  fetchMock,
   hold,
   northwind,
   pick,
   renderApp,
+  requestsTo,
+  userIdsTo,
   returnToTab,
   type FakeMember,
   server,
 } from "./test-app";
-
-const requestsTo = (path: string) =>
-  fetchMock.mock.calls
-    .filter(([input]) => String(input).includes(path))
-    .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
 
 const rowsOf = (name: string) =>
   screen
@@ -45,11 +41,26 @@ function setRole(userId: string, role: string) {
 
 const addMember = (member: FakeMember) => server.members[acme.id].push(member);
 
+type User = Awaited<ReturnType<typeof renderApp>>["user"];
+
+/** Opens a role picker and picks the option with this label. */
+async function chooseRole(user: User, picker: HTMLElement, label: string) {
+  await user.click(picker);
+  await user.click(await screen.findByRole("option", { name: label }));
+}
+
+/** The labels a role picker offers, read from its open list. */
+async function roleOptions(user: User, picker: HTMLElement) {
+  await user.click(picker);
+  const labels = (await screen.findAllByRole("option")).map(
+    (option) => option.textContent,
+  );
+  await user.keyboard("{Escape}");
+  return labels;
+}
+
 /** Answers the open confirmation. */
-async function confirm(
-  user: Awaited<ReturnType<typeof renderApp>>["user"],
-  label: string,
-) {
+async function confirm(user: User, label: string) {
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: label }));
 }
@@ -68,13 +79,13 @@ describe("changing a role", () => {
     const select = await screen.findByRole("combobox", {
       name: /^Role of Priya Shah/,
     });
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Owner", "Admin", "Member"]);
+    expect(await roleOptions(user, select)).toEqual([
+      "Owner",
+      "Admin",
+      "Member",
+    ]);
 
-    await user.selectOptions(select, "admin");
+    await chooseRole(user, select, "Admin");
 
     expect(requestsTo("/update-member-role")).toMatchObject([
       {
@@ -83,9 +94,12 @@ describe("changing a role", () => {
         organizationId: acme.id,
       },
     ]);
-    await waitFor(() => expect(select).toHaveValue("admin"));
+    expect(userIdsTo("/update-member-role")).toEqual([alex.id]);
+    await waitFor(() => expect(select).toHaveTextContent("Admin"));
     expect(
-      await screen.findByText("The role of Priya Shah is now Admin."),
+      await screen.findByText(
+        "The role of Priya Shah (colleague@acme.example.com) is now Admin.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -98,15 +112,15 @@ describe("changing a role", () => {
       path === "/organization/update-member-role"
         ? failure(500, undefined, "Try later")
         : undefined;
-    await user.selectOptions(select, "admin");
+    await chooseRole(user, select, "Admin");
     expect(await screen.findByText("Try later")).toBeVisible();
-    expect(select).toHaveValue("member");
+    expect(select).toHaveTextContent("Member");
 
     server.override = undefined;
     const release = hold("/organization/update-member-role");
-    await user.selectOptions(select, "admin");
+    await chooseRole(user, select, "Admin");
 
-    expect(select).toHaveValue("admin");
+    expect(select).toHaveTextContent("Admin");
     expect(screen.queryByText("Try later")).not.toBeInTheDocument();
     release();
   });
@@ -117,14 +131,14 @@ describe("changing a role", () => {
       name: /^Role of Priya Shah/,
     });
 
-    await user.selectOptions(select, "owner");
+    await chooseRole(user, select, "Owner");
     await confirm(user, "Cancel");
 
     expect(requestsTo("/update-member-role")).toEqual([]);
-    expect(select).toHaveValue("member");
+    expect(select).toHaveTextContent("Member");
     await waitFor(() => expect(select).toHaveFocus());
 
-    await user.selectOptions(select, "owner");
+    await chooseRole(user, select, "Owner");
     await confirm(user, "Make owner");
 
     expect(requestsTo("/update-member-role")).toMatchObject([
@@ -136,16 +150,12 @@ describe("changing a role", () => {
     addMember(olga);
     setRole(alex.id, "admin");
     server.organizations = [{ ...acme, role: "admin" }, northwind];
-    await renderApp();
+    const { user } = await renderApp();
 
     const select = await screen.findByRole("combobox", {
       name: /^Role of Priya Shah/,
     });
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Admin", "Member"]);
+    expect(await roleOptions(user, select)).toEqual(["Admin", "Member"]);
     const owner = await rowOf("Olga Owner");
     expect(within(owner).queryByRole("combobox")).not.toBeInTheDocument();
     expect(
@@ -177,9 +187,14 @@ describe("removing a member", () => {
     expect(requestsTo("/remove-member")).toMatchObject([
       { memberIdOrEmail: `mem_${acme.slug}_2`, organizationId: acme.id },
     ]);
+    expect(userIdsTo("/remove-member")).toEqual([alex.id]);
     expect(await screen.findByText("1 member")).toBeVisible();
     expect(rowsOf("Priya Shah")).toEqual([]);
-    expect(await screen.findByText("Priya Shah removed.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Priya Shah (colleague@acme.example.com) removed.",
+      ),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Team" })).toHaveFocus(),
     );
@@ -218,10 +233,17 @@ describe("leaving", () => {
     expect(requestsTo("/organization/leave")).toMatchObject([
       { organizationId: northwind.id },
     ]);
+    expect(userIdsTo("/organization/leave")).toEqual([alex.id]);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/onboarding"),
     );
     expect(server.organizations.map(({ id }) => id)).toEqual([acme.id]);
+    expect(
+      await screen.findByRole("button", { name: "Acme Inc" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Northwind Labs" }),
+    ).not.toBeInTheDocument();
   });
 
   it("moves on when the leave worked but its response was lost", async () => {
@@ -255,6 +277,31 @@ describe("leaving", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hides leaving and stepping down while the member list is partial", async () => {
+    server.override = (path) =>
+      path === "/organization/list-members"
+        ? Response.json({
+            members: [
+              {
+                id: "mem_1",
+                role: "owner",
+                userId: alex.id,
+                organizationId: acme.id,
+                user: { id: alex.id, name: alex.name, email: alex.email },
+              },
+            ],
+            total: 150,
+          })
+        : undefined;
+    await renderApp();
+    await screen.findByText("Showing 1 of 150");
+
+    expect(
+      screen.queryByRole("button", { name: "Leave" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("offers to leave once another owner remains", async () => {
     addMember(olga);
     const { user } = await renderApp();
@@ -273,9 +320,10 @@ describe("leaving", () => {
     server.organizations = [{ ...acme, role: "admin" }, northwind];
     const { user } = await renderApp();
 
-    await user.selectOptions(
+    await chooseRole(
+      user,
       await screen.findByRole("combobox", { name: /^Role of Alex Kim/ }),
-      "member",
+      "Member",
     );
     await confirm(user, "Change role");
 
@@ -323,4 +371,60 @@ describe("while switching", () => {
     ).toBeDisabled();
     release();
   });
+});
+
+describe("keyboard", () => {
+  async function focusPicker(name: RegExp) {
+    const picker = await screen.findByRole("combobox", { name });
+    act(() => picker.focus());
+    return picker;
+  }
+
+  it("does not choose a role for a letter typed at the closed picker", async () => {
+    const { user } = await renderApp();
+    const picker = await focusPicker(/^Role of Priya Shah/);
+
+    await user.keyboard("a");
+
+    expect(requestsTo("/update-member-role")).toEqual([]);
+    expect(picker).toHaveTextContent("Member");
+  });
+
+  it.each(["{Enter}", " "])("opens the picker on %s", async (key) => {
+    const { user } = await renderApp();
+    await focusPicker(/^Role of Priya Shah/);
+
+    await user.keyboard(key);
+
+    expect(await screen.findByRole("listbox")).toBeVisible();
+    expect(requestsTo("/update-member-role")).toEqual([]);
+  });
+
+  it("still matches a letter typed inside the open picker", async () => {
+    const { user } = await renderApp();
+    const picker = await focusPicker(/^Role of Priya Shah/);
+    await user.keyboard("{Enter}");
+
+    await user.keyboard("a{Enter}");
+
+    expect(requestsTo("/update-member-role")).toMatchObject([
+      { memberId: `mem_${acme.slug}_2`, role: "admin" },
+    ]);
+    expect(userIdsTo("/update-member-role")).toEqual([alex.id]);
+    await waitFor(() => expect(picker).toHaveTextContent("Admin"));
+  });
+});
+
+it("does not open the role picker while a change is saved", async () => {
+  const { user } = await renderApp();
+  const picker = await screen.findByRole("combobox", {
+    name: /^Role of Priya Shah/,
+  });
+  const release = hold("/organization/update-member-role");
+  await chooseRole(user, picker, "Admin");
+
+  await user.click(picker);
+
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  release();
 });

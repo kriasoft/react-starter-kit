@@ -97,7 +97,13 @@ export function useActiveOrganizationLabel(): string {
 
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
-    query: { organizationId, limit: MEMBERS_PAGE_SIZE },
+    // Stable order: unordered rows can move on update, and a moved row loses focus.
+    query: {
+      organizationId,
+      limit: MEMBERS_PAGE_SIZE,
+      sortBy: "createdAt",
+      sortDirection: "asc",
+    },
     fetchOptions: { headers: forUser(userId) },
   });
   if (response.error) throw response.error;
