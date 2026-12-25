@@ -1,42 +1,55 @@
 import { Button } from "@repo/ui";
-import { Menu, X } from "lucide-react";
+import { PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
 
-import { OrganizationSwitcher } from "#components/organization";
+import { ActiveOrganization } from "#components/organization";
 
 import { SIDEBAR_ID } from "./constants";
+import { useSettingsScope } from "./use-settings-scope";
 
 interface HeaderProps {
-  sidebarToggleRef: Ref<HTMLButtonElement>;
+  openButtonRef: Ref<HTMLButtonElement>;
   isSidebarOpen: boolean;
-  onSidebarToggle: () => void;
+  onSidebarOpen: () => void;
 }
 
+/** Stands in for a closed sidebar: opens it, and says where the user is. */
 export function Header({
-  sidebarToggleRef,
+  openButtonRef,
   isSidebarOpen,
-  onSidebarToggle,
+  onSidebarOpen,
 }: HeaderProps) {
+  const settingsScope = useSettingsScope();
+
   return (
-    <header className="h-14 border-b bg-background flex shrink-0 items-center gap-1 px-3 sm:gap-2 sm:px-4">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:h-12">
       <Button
-        ref={sidebarToggleRef}
+        ref={openButtonRef}
         variant="ghost"
         size="icon"
-        onClick={onSidebarToggle}
-        className="size-11 sm:size-9"
-        aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+        onClick={onSidebarOpen}
+        className="max-md:size-11"
+        title="Open sidebar"
+        aria-label="Open sidebar"
         aria-expanded={isSidebarOpen}
         aria-controls={SIDEBAR_ID}
       >
-        {isSidebarOpen ? (
-          <X className="h-5 w-5" />
-        ) : (
-          <Menu className="h-5 w-5" />
-        )}
+        <PanelLeftOpen />
       </Button>
-
-      <OrganizationSwitcher />
+      {/* An organization's name here would claim the personal settings for it */}
+      {settingsScope === "personal" ? (
+        <span className="text-sm font-semibold">Settings</span>
+      ) : (
+        <ActiveOrganization />
+      )}
+      {settingsScope === "organization" && (
+        <span className="shrink-0 text-sm text-muted-foreground">
+          <span aria-hidden className="mr-2">
+            /
+          </span>
+          Settings
+        </span>
+      )}
     </header>
   );
 }

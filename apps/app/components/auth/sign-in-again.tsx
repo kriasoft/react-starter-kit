@@ -2,6 +2,7 @@ import { Button } from "@repo/ui";
 import { useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { SignOutAlert } from "#components/sign-out-alert";
 import { useSignOut } from "#lib/queries/session";
 
 /**
@@ -33,9 +34,7 @@ export function SignInAgain({
       </Button>
       {children}
       {signOut.error && (
-        <p role="alert" className="basis-full text-sm text-destructive">
-          Could not sign out: {signOut.error.message}
-        </p>
+        <SignOutAlert error={signOut.error} className="basis-full" />
       )}
     </div>
   );

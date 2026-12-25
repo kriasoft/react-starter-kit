@@ -7,17 +7,21 @@ import {
   CardTitle,
   Input,
   Label,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   KeyRound,
   type LucideIcon,
   MonitorSmartphone,
+  Palette,
   UserRound,
 } from "lucide-react";
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
+import { THEME_OPTIONS } from "#components/theme-options";
 import type { User } from "#lib/auth";
 import {
   isSessionNotFreshError,
@@ -32,6 +36,7 @@ import {
   sessionQueryKey,
   updateUserName,
 } from "#lib/queries/session";
+import { useTheme } from "#lib/theme";
 
 function CardFrame({
   icon: Icon,
@@ -50,7 +55,7 @@ function CardFrame({
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Icon className="h-5 w-5" />
+          <Icon className="size-5" />
           <CardTitle>
             <h2
               ref={headingRef}
@@ -203,7 +208,7 @@ export function PasskeysCard({ user }: { user: User }) {
       ) : passkeys.length === 0 ? (
         <p className="text-sm text-muted-foreground">No passkeys yet.</p>
       ) : (
-        <ul className="divide-y">
+        <ul role="list" className="divide-y">
           {passkeys.map((passkey) => {
             const label = passkey.name || "Unnamed passkey";
             const addedText = `added ${new Date(passkey.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
@@ -345,6 +350,58 @@ export function SessionsCard({ user }: { user: User }) {
       <LiveStatus>
         {revoke.isSuccess ? "Other sessions are signed out." : ""}
       </LiveStatus>
+    </CardFrame>
+  );
+}
+
+export function AppearanceCard() {
+  const { preference, setPreference } = useTheme();
+  const themeLabelId = useId();
+
+  return (
+    <CardFrame
+      icon={Palette}
+      title="Appearance"
+      description="Saved in this browser only."
+    >
+      <div className="@container">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col gap-0.5">
+            {/* Not a <label>: it names a radiogroup, which htmlFor can't target. */}
+            <Label asChild>
+              <span id={themeLabelId}>Theme</span>
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Choose light, dark, or follow your OS setting.
+            </p>
+          </div>
+          {/* type="single" brings radiogroup semantics and arrow keys, so no
+              keyboard handling here. It emits "" when the active item is
+              toggled off, which the lookup below ignores. */}
+          <ToggleGroup
+            type="single"
+            spacing={1}
+            value={preference}
+            onValueChange={(value) => {
+              const option = THEME_OPTIONS.find((o) => o.value === value);
+              if (option) setPreference(option.value);
+            }}
+            aria-labelledby={themeLabelId}
+            className="shrink-0 rounded-lg border bg-muted p-1"
+          >
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                className="gap-1.5 max-sm:h-11 data-[state=on]:bg-background data-[state=on]:shadow-sm"
+              >
+                <Icon className="@max-3xs:hidden" />
+                {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      </div>
     </CardFrame>
   );
 }

@@ -20,6 +20,7 @@ import {
   generateOrganizationSlug,
   isSlugTakenError,
 } from "#lib/queries/organization";
+import { usePathChange } from "#lib/use-path-change";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
@@ -60,13 +61,19 @@ function CreateOrganizationForm({
 }: {
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
-  const { creation, organizations, createOrganization } =
+  const { closeCreateDialog, creation, organizations, createOrganization } =
     useOrganizationSwitcher();
   const [name, setName] = useState("");
   const slugsRef = useRef(new Map<string, string>());
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  // Back closes an untouched dialog, as it closes a menu, but must not lose a typed
+  // name, which a pending creation always has.
+  usePathChange("leave", () => {
+    if (name === "") closeCreateDialog();
+  });
 
   const { error, isPending, isSuccess } = creation;
   const isLimitReached =
@@ -117,7 +124,7 @@ function CreateOrganizationForm({
         <Input
           ref={inputRef}
           id={`${id}-name`}
-          className="h-11 sm:h-10"
+          className="h-11 md:h-10"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Acme Inc"
@@ -146,14 +153,15 @@ function CreateOrganizationForm({
         </p>
       )}
 
-      <DialogFooter>
+      {/* In a row sooner than by default, or it does not fit a phone on its side */}
+      <DialogFooter className="min-[30rem]:flex-row min-[30rem]:justify-end">
         <DialogClose asChild>
           <Button
             ref={closeRef}
             type="button"
             variant="outline"
             size="lg"
-            className="max-sm:h-11"
+            className="max-md:h-11"
             disabled={isLocked}
           >
             {isLimitReached ? "Close" : "Cancel"}
@@ -163,7 +171,7 @@ function CreateOrganizationForm({
           <Button
             type="submit"
             size="lg"
-            className="max-sm:h-11"
+            className="max-md:h-11"
             disabled={!canSubmit}
           >
             {isLocked ? "Creating..." : "Create organization"}

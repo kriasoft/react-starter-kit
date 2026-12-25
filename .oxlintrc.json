@@ -33,6 +33,10 @@
     // with the module system. Oxlint files this under `restriction`.
     "typescript/no-require-imports": "error",
 
+    // Not redundant here: Tailwind's reset removes the list style, and Safari then
+    // no longer announces a list.
+    "jsx-a11y/no-redundant-roles": ["error", { "ul": ["list"] }],
+
     "no-unused-vars": [
       "error",
       {

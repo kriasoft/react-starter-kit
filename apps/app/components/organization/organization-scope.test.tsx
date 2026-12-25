@@ -2,7 +2,7 @@
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 
 import {
   acme,
@@ -12,15 +12,16 @@ import {
   server,
   failure,
   renderApp,
-  findTrigger,
+  findSwitcher,
   hold,
-  pick,
+  pickOrganization,
+  requestsTo,
   returnToTab,
   fetchMock,
-} from "./test-app";
+} from "#components/test-app";
 
 it("shows lost access to billing when the user returns to the tab", async () => {
-  await renderApp("/settings");
+  await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   server.organizations = [northwind];
   returnToTab();
@@ -28,13 +29,13 @@ it("shows lost access to billing when the user returns to the tab", async () => 
 });
 
 it.each([
-  { path: "/settings", plan: "starter", names: ["Manage Billing"] },
+  { path: "/settings/billing", plan: "starter", names: ["Manage Billing"] },
   {
-    path: "/settings",
+    path: "/settings/billing",
     plan: undefined,
     names: ["Upgrade to Starter", "Upgrade to Pro"],
   },
-  { path: "/members", plan: "starter", names: ["Invite"] },
+  { path: "/settings/members", plan: "starter", names: ["Invite"] },
 ])(
   "locks $names on $path while the user is switching organizations",
   async ({ path, plan, names }) => {
@@ -46,7 +47,7 @@ it.each([
     const gate = Promise.withResolvers<Response>();
     server.override = (requested) =>
       requested === "/organization/set-active" ? gate.promise : undefined;
-    await pick(user, "Acme Inc", "Northwind Labs");
+    await pickOrganization(user, "Acme Inc", "Northwind Labs");
     for (const button of buttons) expect(button).toBeDisabled();
 
     gate.resolve(failure(500));
@@ -55,7 +56,7 @@ it.each([
   },
 );
 
-it("updates both dashboard cards on a switch", async () => {
+it("updates the member count and the plan on a switch", async () => {
   // Without a colleague, so that the counts differ
   server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
   const { user } = await renderApp("/");
@@ -64,19 +65,19 @@ it("updates both dashboard cards on a switch", async () => {
   await screen.findByText("starter");
   expect(await findCard("People in Acme Inc")).toHaveTextContent("2");
 
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText("pro");
   const members = await findCard("People in Northwind Labs");
   await waitFor(() => expect(members).toHaveTextContent("1"));
 });
 
 it("says whose subscription the billing card shows", async () => {
-  const { user } = await renderApp("/settings");
+  const { user } = await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   expect(screen.getByText("starter")).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage Billing" })).toBeVisible();
 
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText(
     "Only owners and admins of Northwind Labs can manage billing.",
   );
@@ -88,7 +89,7 @@ it("says whose subscription the billing card shows", async () => {
 
 it("drops a failed portal redirect when another tab switches the organization", async () => {
   server.organizations = [acme, { ...northwind, role: "owner" }];
-  const { user } = await renderApp("/settings");
+  const { user } = await renderApp("/settings/billing");
   server.override = (path) =>
     path === "/subscription/billing-portal"
       ? failure(500, undefined, "Stripe is down")
@@ -106,7 +107,7 @@ it("drops a failed portal redirect when another tab switches the organization", 
 
 it("leaves for the login page when the user turns out to be signed out", async () => {
   const { router } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
 
   server.user = null;
   // The login page loads this
@@ -117,7 +118,9 @@ it("leaves for the login page when the user turns out to be signed out", async (
   returnToTab();
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
-  expect(router.state.location.search).toEqual({ returnTo: "/members" });
+  expect(router.state.location.search).toEqual({
+    returnTo: "/settings/members",
+  });
 });
 
 it("does not show the next user the roster the previous one loaded", async () => {
@@ -152,7 +155,7 @@ it.each([503, 401])(
   async (status) => {
     server.organizations = [acme];
     const { user, queryClient } = await renderApp();
-    await findTrigger("Acme Inc");
+    await findSwitcher("Acme Inc");
 
     server.user = sam;
     server.organizations = [northwind];
@@ -177,7 +180,7 @@ it.each([503, 401])(
     else returnToTab();
     // The stale roster and the account menu both show the email
     await screen.findAllByText("alex@example.com");
-    await user.click(await findTrigger("Acme Inc"));
+    await user.click(await findSwitcher("Acme Inc"));
     expect(
       screen.getByRole("menuitemradio", { name: "Acme Inc" }),
     ).toBeVisible();
@@ -189,7 +192,7 @@ it.each([503, 401])(
 
 it("does not show or act on the billing of the next user", async () => {
   server.organizations = [{ ...acme, plan: undefined }];
-  const { user } = await renderApp("/settings");
+  const { user } = await renderApp("/settings/billing");
   const upgrade = await screen.findByRole("button", { name: "Upgrade to Pro" });
   server.user = sam;
 
@@ -206,8 +209,43 @@ it("does not show or act on the billing of the next user", async () => {
   expect(await screen.findByText("Free plan")).toBeVisible();
 });
 
+it.each([
+  {
+    button: "Upgrade to Pro",
+    plan: undefined,
+    path: "/subscription/upgrade",
+    urls: ["successUrl", "cancelUrl"],
+  },
+  {
+    button: "Manage Billing",
+    plan: "starter",
+    path: "/subscription/billing-portal",
+    urls: ["returnUrl"],
+  },
+])(
+  "returns from Stripe to the billing page after $button",
+  async ({ button, plan, path, urls }) => {
+    // The test router keeps its history in memory
+    const before = window.location.href;
+    window.history.replaceState(null, "", "/settings/billing");
+    onTestFinished(() => window.history.replaceState(null, "", before));
+    server.organizations = [northwind, { ...acme, plan }];
+    const { user } = await renderApp("/settings/billing");
+    server.override = (requested) =>
+      requested === path ? failure(500, undefined, "No Stripe") : undefined;
+    await user.click(await screen.findByRole("button", { name: button }));
+    await screen.findByText("No Stripe");
+
+    const [body] = requestsTo(path);
+    expect(body).toMatchObject({ referenceId: acme.id });
+    for (const url of urls) {
+      expect(body[url]).toBe(`${window.location.origin}/settings/billing`);
+    }
+  },
+);
+
 it("does not open the billing portal of the next user", async () => {
-  const { user } = await renderApp("/settings");
+  const { user } = await renderApp("/settings/billing");
   const manage = await screen.findByRole("button", { name: "Manage Billing" });
   server.user = sam;
   await user.click(manage);
@@ -230,15 +268,15 @@ it("does not show the next user's view of the members", async () => {
 
 it("does not switch or create an organization for the next user", async () => {
   const { user } = await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
   server.user = sam;
   // Who is signed in comes to light only after the refusal
-  await pick(user, "Acme Inc", "Northwind Labs");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText("sam@example.com");
   expect(server.activeId).toBe(acme.id);
 
   server.user = alex;
-  await user.click(await findTrigger("Acme Inc"));
+  await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
@@ -256,7 +294,7 @@ it.each([
     action: "switch",
     path: "/organization/set-active",
     prepare: async (user: UserEvent) => {
-      await user.click(await findTrigger("Acme Inc"));
+      await user.click(await findSwitcher("Acme Inc"));
       return screen.findByRole("menuitemradio", { name: "Northwind Labs" });
     },
   },
@@ -264,7 +302,7 @@ it.each([
     action: "creation",
     path: "/organization/create",
     prepare: async (user: UserEvent) => {
-      await user.click(await findTrigger("Acme Inc"));
+      await user.click(await findSwitcher("Acme Inc"));
       await user.click(
         screen.getByRole("menuitem", { name: "Create organization" }),
       );
@@ -315,8 +353,8 @@ it("drops the roster of an organization the user was removed from, without retry
 it("asks for the roster again when the user comes back to the page", async () => {
   const { user } = await renderApp();
   await screen.findByText("Priya Shah");
-  await user.click(screen.getByRole("link", { name: "Settings" }));
-  await screen.findByRole("heading", { name: "Settings" });
+  await user.click(screen.getByRole("link", { name: "Account" }));
+  await screen.findByRole("heading", { name: "Account" });
 
   server.organizations = [northwind];
   await user.click(screen.getByRole("link", { name: "Members" }));
@@ -328,11 +366,11 @@ it("asks for the roster again when the user comes back to the page", async () =>
 
 it("follows another tab's switch when visible again, but not a failed refetch", async () => {
   await renderApp();
-  await findTrigger("Acme Inc");
+  await findSwitcher("Acme Inc");
 
   server.activeId = northwind.id;
   returnToTab();
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
 
   const requests = () =>
     fetchMock.mock.calls.filter(([input]) =>
@@ -344,6 +382,6 @@ it("follows another tab's switch when visible again, but not a failed refetch", 
   // The first attempt and three retries
   await waitFor(() => expect(requests()).toBe(before + 4));
   await act(async () => {});
-  await findTrigger("Northwind Labs");
+  await findSwitcher("Northwind Labs");
   expect(screen.getByRole("heading", { name: "Members" })).toBeVisible();
 });

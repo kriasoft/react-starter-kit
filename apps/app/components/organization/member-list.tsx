@@ -79,7 +79,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const forbidden = getErrorStatus(error) === 403;
   const errorMessage = error
     ? forbidden
-      ? "You don’t have access to this organization. Switch to another one in the header."
+      ? "You don’t have access to this organization. Switch to another one in the sidebar."
       : `Could not load members: ${error.message}`
     : undefined;
 
@@ -247,7 +247,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         <output aria-live="polite" className="sr-only">
           {announcement}
         </output>
-        <ul className="divide-y">
+        <ul role="list" className="@container divide-y">
           {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
             const { email } = member.user;
             const name = getName(member);
@@ -261,7 +261,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
             return (
               <li
                 key={member.id}
-                className="flex items-start gap-3 py-3 sm:items-center"
+                className="flex items-start gap-3 py-3 @lg:items-center"
               >
                 <Avatar aria-hidden>
                   <AvatarFallback>
@@ -270,7 +270,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                 </Avatar>
                 {/* Wraps the controls under the name, not under the avatar */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <div className="min-w-0 flex-1 basis-40">
+                  <div className="min-w-0 flex-1 basis-56">
                     <p className="text-sm font-medium wrap-anywhere">
                       {name}
                       {isSelf && (
@@ -307,7 +307,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                       ) : (
                         <span
                           className={cn(
-                            "block py-2 text-sm text-muted-foreground",
+                            "block text-sm text-muted-foreground",
                             hasActions && "sm:px-3",
                           )}
                         >

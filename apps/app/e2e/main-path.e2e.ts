@@ -100,7 +100,7 @@ test.describe.serial("main path", () => {
   });
 
   test("a recipient signs up and joins the organization", async ({ page }) => {
-    await ownerPage.goto("/members");
+    await ownerPage.goto("/settings/members");
     await invite(ownerPage, recipientEmail);
 
     await page.goto(await waitForInvitationPath(recipientEmail));
@@ -133,7 +133,7 @@ test.describe.serial("main path", () => {
     await switchOrganization(ownerPage, acmeName);
 
     const otherTab = await ownerContext.newPage();
-    await otherTab.goto("/members");
+    await otherTab.goto("/settings/members");
     await switchOrganization(otherTab, betaName);
     // The precondition of the test: the session names Beta while ownerPage shows Acme.
     expect((await getSession(ownerPage)).session.activeOrganizationId).toBe(
@@ -165,5 +165,63 @@ test.describe.serial("main path", () => {
     await expect(otherTab.getByText("1 member", { exact: true })).toBeVisible();
     await expect(otherTab.getByLabel("Email address")).toBeVisible();
     await expect(otherTab.getByText(pendingEmail)).toBeHidden();
+  });
+
+  // Only a real browser refuses to focus what is inert, such as a closed sidebar.
+  test("the sidebar works by keyboard, beside the page and as a drawer", async () => {
+    const page = ownerPage;
+    const press = (key: string) => page.keyboard.press(key);
+    const openButton = page.getByRole("button", { name: "Open sidebar" });
+    const closeButton = page.getByRole("button", { name: "Close sidebar" });
+    const settingsLink = page.getByRole("link", { name: "Settings" });
+    const accountMenu = page.getByRole("button", { name: /^Account menu/ });
+
+    await page.goto("/");
+    await closeButton.press("Enter");
+    await expect(openButton).toBeFocused();
+    await press("Enter");
+    await expect(closeButton).toBeFocused();
+    await expect(openButton).toBeHidden();
+    await settingsLink.press("Enter");
+    await expect(page).toHaveURL(/\/settings\/account$/);
+    await expect(page.getByRole("link", { name: "Account" })).toBeFocused();
+
+    await page.goto("/members");
+    await expect(page).toHaveURL(/\/settings\/members$/);
+    await switchOrganization(page, betaName);
+    await expect(page).toHaveURL(/\/settings\/members$/);
+    await expect(page.getByText(`access to ${betaName}`)).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Off screen rather than hidden, so that it can slide in
+    await expect(page.locator("#app-sidebar")).toHaveAttribute("inert");
+    await openButton.press("Enter");
+    await expect(closeButton).toBeFocused();
+    // Escape closes one layer at a time
+    await accountMenu.press("Enter");
+    await expect(page.getByRole("menu")).toBeVisible();
+    await press("Escape");
+    await expect(accountMenu).toBeFocused();
+    await press("Escape");
+    await expect(openButton).toBeFocused();
+
+    // A pick closes the drawer, and the focus does not get lost in it
+    await press("Enter");
+    await organizationSwitcher(page, betaName).press("Enter");
+    await page.getByRole("menuitemradio", { name: acmeName }).press("Enter");
+    await expect(
+      page.getByRole("banner").getByText(acmeName, { exact: true }),
+    ).toBeVisible();
+    await expect(openButton).toBeFocused();
+
+    await press("Enter");
+    await organizationSwitcher(page, acmeName).press("Enter");
+    await page
+      .getByRole("menuitem", { name: "Create organization" })
+      .press("Enter");
+    await expect(page.getByLabel("Organization name")).toBeFocused();
+    await press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(openButton).toBeFocused();
   });
 });

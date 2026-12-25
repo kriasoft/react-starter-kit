@@ -90,7 +90,7 @@ return {
 };
 ```
 
-Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the settings page omits billing controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
+Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the billing page has no controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
 
 ::: warning
 
@@ -104,4 +104,4 @@ Nothing in the starter enforces the member limit: [invitations](/auth/organizati
 2. **Update auth config** – add/edit the plan entry in `apps/api/lib/auth.ts`
 3. **Create Stripe product** – add the product and price in the Stripe Dashboard
 4. **Set env var** – add the new `STRIPE_*_PRICE_ID` to `.env.local` and Cloudflare secrets
-5. **Update UI** – add the plan option to the billing card in `apps/app/routes/(app)/settings.tsx`
+5. **Update UI** – add the plan option to the billing card in `apps/app/routes/(app)/settings/billing.tsx`

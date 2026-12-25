@@ -14,6 +14,7 @@ apps/app/routes/(app)/projects.tsx
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/(app)/projects")({
+  staticData: { title: "Projects" }, // The document title
   component: Projects,
 });
 
@@ -50,17 +51,14 @@ Skip this and the page works when you click a link but 404s on direct load or re
 
 ## 3. Add navigation
 
-Open the sidebar or header component and add a link:
+Add a link to `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`:
 
 ```tsx
-import { Link } from "@tanstack/react-router";
-
-<Link to="/projects" className="...">
-  Projects
-</Link>;
+<NavLink to="/" icon={Home} label="Dashboard" onPick={onPick} />
+<NavLink to="/projects" icon={Folder} label="Projects" onPick={onPick} /> // [!code ++]
 ```
 
-`<Link>` is type-safe – TypeScript will error if the route doesn't exist.
+`to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `routes/(app)/settings/` and `SettingsNav` instead, and needs no new entry in `APP_PATHS`.
 
 ## 4. Fetch data
 

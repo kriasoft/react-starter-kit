@@ -1,11 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { MouseEventHandler, ReactNode } from "react";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 
 import { Layout } from ".";
 
-// The sidebar alone is under test
+// The sidebar alone is under test. `app-shell.test.tsx` has the whole app.
 vi.mock(
   import("#components/organization"),
   () =>
@@ -14,14 +14,21 @@ vi.mock(
         children,
       CreateOrganizationDialog: () => null,
       OrganizationSwitcher: () => null,
+      ActiveOrganization: () => null,
       OrganizationSwitchAlert: () => null,
     }) as never,
 );
-vi.mock(import("#components/user-menu"), () => ({ UserMenu: () => null }));
+vi.mock(
+  import("#lib/queries/session"),
+  () => ({ useSignOut: () => ({}) }) as never,
+);
+vi.mock(import("./account-menu"), () => ({ AccountMenu: () => null }) as never);
 vi.mock(
   import("@tanstack/react-router"),
   () =>
     ({
+      useMatches: () => undefined, // No settings page
+      useRouter: () => ({ subscribe: () => () => {} }),
       Link: ({
         children,
         onClick,
@@ -46,42 +53,64 @@ beforeEach(() => {
   onTestFinished(() => resizeTo(initialWidth));
 });
 
-// The sidebar has a close button of its own
-const getToggle = (name: "Open sidebar" | "Close sidebar") =>
-  within(screen.getByRole("banner")).getByRole("button", { name });
+const getOpenButton = () =>
+  screen.getByRole("button", { name: "Open sidebar" });
 const getCloseButton = () =>
-  within(screen.getByRole("complementary")).getByRole("button", {
-    name: "Close sidebar",
-  });
+  screen.getByRole("button", { name: "Close sidebar" });
+const getSidebar = () => screen.getByRole("complementary");
+const expectSidebarOpen = (isOpen: boolean) =>
+  expect(getSidebar().closest("[inert]") === null).toBe(isOpen);
 
-it("starts closed on a narrow screen", () => {
-  resizeTo(390);
+it("starts closed below `md`, where it is a drawer, and open from there on", () => {
+  resizeTo(767);
+  const { unmount } = render(<Layout>Page</Layout>);
+  expect(getOpenButton()).toBeVisible();
+  expectSidebarOpen(false);
+  unmount();
+
+  resizeTo(768);
   render(<Layout>Page</Layout>);
-  expect(getToggle("Open sidebar")).toBeVisible();
+  expectSidebarOpen(true);
+});
+
+it("has no header while the sidebar is beside the page", async () => {
+  const user = userEvent.setup();
+  render(<Layout>Page</Layout>);
+  expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+
+  // Each button takes the focus from the other, by keyboard as well
+  getCloseButton().focus();
+  await user.keyboard("{Enter}");
+  expect(getOpenButton()).toHaveFocus();
+  expectSidebarOpen(false);
+  await user.keyboard("{Enter}");
+  expect(getCloseButton()).toHaveFocus();
+  expectSidebarOpen(true);
+  expect(screen.queryByRole("banner")).not.toBeInTheDocument();
 });
 
 it("closes the sidebar when the window becomes narrow, but does not reopen it", () => {
   render(<Layout>Page</Layout>);
   resizeTo(1281); // Happy DOM reports a change only from its second resize on
-  screen.getByRole("button", { name: "Members" }).focus();
+  screen.getByRole("button", { name: "Dashboard" }).focus();
 
   resizeTo(390);
-  expect(getToggle("Open sidebar")).toHaveFocus();
+  expect(getOpenButton()).toHaveFocus();
   resizeTo(1280);
-  expect(getToggle("Open sidebar")).toBeVisible();
+  expect(getOpenButton()).toBeVisible();
 });
 
 it("closes the sidebar when a link is clicked, on a narrow window only", async () => {
   const user = userEvent.setup();
   render(<Layout>Page</Layout>);
-  await user.click(screen.getByRole("button", { name: "Members" }));
-  expect(getToggle("Close sidebar")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Dashboard" }));
+  expectSidebarOpen(true);
 
   resizeTo(1281);
   resizeTo(390);
-  await user.click(getToggle("Open sidebar"));
-  await user.click(screen.getByRole("button", { name: "Members" }));
-  expect(getToggle("Open sidebar")).toHaveFocus();
+  await user.click(getOpenButton());
+  await user.click(screen.getByRole("button", { name: "Dashboard" }));
+  expect(getOpenButton()).toHaveFocus();
 });
 
 it.each(["Meta", "Control"])(
@@ -91,10 +120,10 @@ it.each(["Meta", "Control"])(
     render(<Layout>Page</Layout>);
     resizeTo(1281);
     resizeTo(390);
-    await user.click(getToggle("Open sidebar"));
+    await user.click(getOpenButton());
     await user.keyboard(`{${key}>}`);
-    await user.click(screen.getByRole("button", { name: "Members" }));
-    expect(getToggle("Close sidebar")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expectSidebarOpen(true);
   },
 );
 
@@ -103,7 +132,7 @@ async function renderWithOpenDrawer() {
   render(<Layout>Page</Layout>);
   resizeTo(1281);
   resizeTo(390);
-  await user.click(getToggle("Open sidebar"));
+  await user.click(getOpenButton());
   return user;
 }
 
@@ -140,14 +169,14 @@ it.each([
 ])("closes the drawer with $way", async ({ close }) => {
   const user = await renderWithOpenDrawer();
   // Browsers do not focus an inert element, but Happy DOM does
-  const toggle = getToggle("Close sidebar");
+  const toggle = getOpenButton();
   const recordInertOnFocus = vi.fn();
   toggle.addEventListener("focus", () =>
     recordInertOnFocus(toggle.closest("[inert]") !== null),
   );
 
   await close(user);
-  expect(getToggle("Open sidebar")).toHaveFocus();
+  expect(getOpenButton()).toHaveFocus();
   expect(recordInertOnFocus.mock.calls).toEqual([[false]]);
   expectPageInert(false);
 });
@@ -155,8 +184,8 @@ it.each([
 it("gives the page back when the window becomes wide", async () => {
   await renderWithOpenDrawer();
   resizeTo(1280);
-  expect(getToggle("Close sidebar")).toBeVisible();
-  expectPageInert(false);
+  expectSidebarOpen(true);
+  expect(screen.getByText("Page").closest("[inert]")).toBeNull();
 });
 
 it("leaves Escape to whatever has already handled it", async () => {
@@ -165,5 +194,5 @@ it("leaves Escape to whatever has already handled it", async () => {
     event.preventDefault(),
   );
   await user.keyboard("{Escape}");
-  expect(getToggle("Close sidebar")).toBeVisible();
+  expectSidebarOpen(true);
 });

@@ -1,12 +1,6 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui";
+import { Card } from "@repo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CreditCard, type LucideIcon, Users } from "lucide-react";
+import { ChevronRight, CreditCard, type LucideIcon, Users } from "lucide-react";
 
 import { useTenantScope } from "#components/organization";
 import { useBillingQuery } from "#lib/queries/billing";
@@ -18,6 +12,7 @@ import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 import type { FileRoutesByTo } from "#lib/routeTree.gen";
 
 export const Route = createFileRoute("/(app)/")({
+  staticData: { title: "Dashboard" },
   component: Dashboard,
 });
 
@@ -26,33 +21,35 @@ function Dashboard() {
   const scope = useTenantScope();
 
   return (
-    <div className="@container max-w-4xl p-6 space-y-6">
+    <div className="flex max-w-2xl flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl font-bold wrap-anywhere">
           Welcome{session?.user.name ? `, ${session.user.name}` : ""}
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          Signed in as {session?.user.email}.
+          Signed in as {session?.user.email}
         </p>
       </div>
 
-      {/* Each card owns its query so one failing request degrades a single
-          card instead of the page. */}
-      <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">
-        <MembersCard scope={scope} />
-        <PlanCard scope={scope} />
-      </div>
+      {/* Each row owns its query so one failing request degrades a single row
+          instead of the page. */}
+      <Card className="overflow-hidden py-0">
+        <ul role="list" className="divide-y">
+          <MembersRow scope={scope} />
+          <PlanRow scope={scope} />
+        </ul>
+      </Card>
     </div>
   );
 }
 
-function MembersCard({ scope }: { scope: TenantScope }) {
+function MembersRow({ scope }: { scope: TenantScope }) {
   const { data: members, error } = useMembersQuery(scope);
   const organizationLabel = useActiveOrganizationLabel();
 
   return (
-    <SummaryCard
-      to="/members"
+    <SummaryRow
+      to="/settings/members"
       icon={Users}
       title="Members"
       // A failed request must not read as a resolved count, so it says so
@@ -65,13 +62,13 @@ function MembersCard({ scope }: { scope: TenantScope }) {
   );
 }
 
-function PlanCard({ scope }: { scope: TenantScope }) {
+function PlanRow({ scope }: { scope: TenantScope }) {
   const { data: billing, error } = useBillingQuery(scope);
 
   if (error) {
     return (
-      <SummaryCard
-        to="/settings"
+      <SummaryRow
+        to="/settings/billing"
         icon={CreditCard}
         title="Plan"
         value="Unavailable"
@@ -86,8 +83,8 @@ function PlanCard({ scope }: { scope: TenantScope }) {
   if (!billing?.enabled) return null;
 
   return (
-    <SummaryCard
-      to="/settings"
+    <SummaryRow
+      to="/settings/billing"
       icon={CreditCard}
       title="Plan"
       value={billing.plan}
@@ -98,7 +95,7 @@ function PlanCard({ scope }: { scope: TenantScope }) {
   );
 }
 
-function SummaryCard({
+function SummaryRow({
   to,
   icon: Icon,
   title,
@@ -112,19 +109,21 @@ function SummaryCard({
   description: string;
 }) {
   return (
-    <Link to={to} className="rounded-xl outline-offset-2">
-      <Card className="h-full transition-colors hover:bg-accent/50">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Icon className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold capitalize">{value}</div>
-          <CardDescription className="wrap-anywhere">
+    <li>
+      <Link
+        to={to}
+        className="flex items-center gap-4 px-4 py-4 outline-hidden transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6"
+      >
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{title}</span>
+          <span className="block text-sm wrap-anywhere text-muted-foreground">
             {description}
-          </CardDescription>
-        </CardContent>
-      </Card>
-    </Link>
+          </span>
+        </span>
+        <span className="font-semibold capitalize">{value}</span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      </Link>
+    </li>
   );
 }

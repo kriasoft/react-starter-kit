@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { RouteError, SessionGate } from "#components/auth";
-import { UserMenu } from "#components/user-menu";
+import { SignedInUser } from "#components/signed-in-user";
 import { requireSession } from "#lib/guards";
 
 // Pages for signed-in users who may not have an organization yet.
@@ -24,7 +24,7 @@ function SetupLayout() {
         </SessionGate>
       </main>
       <footer className="mt-6 w-full max-w-md">
-        <UserMenu />
+        <SignedInUser />
       </footer>
     </div>
   );

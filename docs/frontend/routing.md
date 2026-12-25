@@ -19,11 +19,15 @@ apps/app/routes/
 └── (app)/
     ├── route.tsx           → Layout for all (app) routes
     ├── index.tsx           → / (dashboard)
-    ├── members.tsx         → /members
-    └── settings.tsx        → /settings
+    ├── members.tsx         → /members (redirects to /settings/members)
+    └── settings/
+        ├── index.tsx       → /settings (redirects to /settings/account)
+        ├── account.tsx     → /settings/account
+        ├── billing.tsx     → /settings/billing
+        └── members.tsx     → /settings/members
 ```
 
-Parenthesized directories like `(app)` and `(auth)` are **route groups** – they create layout boundaries without affecting the URL. `/settings` is the URL, not `/(app)/settings`.
+Parenthesized directories like `(app)` and `(auth)` are **route groups** – they create layout boundaries without affecting the URL. `/settings/account` is the URL, not `/(app)/settings/account`.
 
 The generated route tree lives at `apps/app/lib/routeTree.gen.ts`. Don't edit it – run `bun app:dev` and TanStack Router regenerates it on file changes.
 
@@ -138,7 +142,7 @@ export const returnToSearchSchema = z.object({
 });
 ```
 
-An explicit `/` is kept, because not every page defaults to it: an accepted invitation opens `/members`.
+An explicit `/` is kept, because not every page defaults to it: an accepted invitation opens `/settings/members`.
 
 Access validated search params in the component:
 
@@ -156,18 +160,18 @@ Use the `<Link>` component for type-safe navigation:
 ```tsx
 import { Link } from "@tanstack/react-router";
 
-<Link to="/settings">Settings</Link>
+<Link to="/settings/account">Settings</Link>
 
 // Active styling
 <Link
-  to="/settings"
+  to="/settings/account"
   activeProps={{ className: "font-bold text-primary" }}
 >
   Settings
 </Link>
 
 // With search params
-<Link to="/login" search={{ returnTo: "/settings" }}>
+<Link to="/login" search={{ returnTo: "/settings/account" }}>
   Log in
 </Link>
 ```
@@ -176,7 +180,7 @@ For programmatic navigation:
 
 ```tsx
 const router = useRouter();
-await router.navigate({ to: "/settings" });
+await router.navigate({ to: "/settings/account" });
 ```
 
 ## Adding a New Route
@@ -204,6 +208,6 @@ function Projects() {
 
 3. Add `projects` to `APP_PATHS` in `apps/site/worker.ts`. The site worker forwards only the paths listed there, so an unlisted route reaches the app on client-side navigation but 404s on direct load. The path must not collide with a marketing page in `apps/site/pages/` – `apps/app/lib/edge-routing.test.ts` fails on either mistake.
 
-4. Add navigation in the sidebar or header as needed. See [State & Data Fetching](./state.md) for loading data in your new route.
+4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](/adr/0016-settings-in-the-app-shell)). See [State & Data Fetching](./state.md) for loading data in your new route.
 
 For more on TanStack Router, see the [official docs](https://tanstack.com/router/latest/docs/framework/react/overview).

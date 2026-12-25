@@ -75,7 +75,7 @@ import type { Database } from "../index";
 import { project } from "../schema";
 
 export async function seedProjects(db: Database) {
-  // Create an organization at /members, then copy its ID from `bun db:studio`
+  // Create an organization in the app, then copy its ID from `bun db:studio`
   const organizationId = "org_...";
   // Fixed IDs, so that a second run conflicts instead of adding copies
   const projects = [

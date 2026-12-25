@@ -6,7 +6,12 @@
  * checkout session, the organization authorization check, and the redirect.
  */
 
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
@@ -38,6 +43,27 @@ export function billingQueryOptions({ userId, organizationId }: TenantScope) {
 
 export function useBillingQuery(scope: TenantScope) {
   return useQuery(billingQueryOptions(scope));
+}
+
+/**
+ * Whether to link to the billing page. Not until the API confirms billing, but also
+ * when the request fails, since only an answer proves that there is none. The page
+ * then shows the error.
+ *
+ * Billing is on or off for the whole deployment, so the previous organization's
+ * answer holds while the next one loads, and the link does not blink on a switch.
+ *
+ * Always in development, or nothing in the app would tell a developer that billing
+ * exists. The page then says how to set it up. In production that link would be a
+ * dead end for customers.
+ */
+export function useIsBillingLinkVisible(scope: TenantScope): boolean {
+  const { data: isEnabled, isError } = useQuery({
+    ...billingQueryOptions(scope),
+    placeholderData: keepPreviousData,
+    select: ({ enabled }) => enabled,
+  });
+  return import.meta.env.DEV || (isEnabled ?? isError);
 }
 
 /**

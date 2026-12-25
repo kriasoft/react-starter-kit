@@ -15,6 +15,9 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: "intent",
+  // The app shell scrolls its `<main>`, which stays mounted between pages
+  scrollRestoration: true,
+  scrollToTopSelectors: ["main"],
   defaultNotFoundComponent: NotFound,
 });
 

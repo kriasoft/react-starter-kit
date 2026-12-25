@@ -7,11 +7,10 @@ import { useOrganizationSwitcher } from "./organization-switcher-context";
 export function OrganizationSwitchAlert() {
   const {
     failedSwitch,
-    organizations,
-    activeId,
+    active,
     labelOf,
     isSessionUnconfirmed,
-    triggerRef,
+    focusTrigger,
     switchTo,
   } = useOrganizationSwitcher();
 
@@ -28,7 +27,6 @@ export function OrganizationSwitchAlert() {
     // The failed switch may have changed the session, so say nothing about it
     // until a refetch succeeds.
     if (isSessionUnconfirmed) return "";
-    const active = organizations.find(({ id }) => id === activeId);
     return active ? ` You’re in ${labelOf(active)}.` : "";
   }
 
@@ -39,7 +37,7 @@ export function OrganizationSwitchAlert() {
         if (!notice?.contains(document.activeElement)) return;
         queueMicrotask(() => {
           // Also runs on a re-render, which removes nothing
-          if (!notice.isConnected) triggerRef.current?.focus();
+          if (!notice.isConnected) focusTrigger();
         });
       }}
       role="alert"
@@ -60,7 +58,7 @@ export function OrganizationSwitchAlert() {
       {!isRevoked && (
         <Button
           variant="outline"
-          className="max-sm:h-11"
+          className="max-md:h-11"
           onClick={() => switchTo(target)}
         >
           Try again

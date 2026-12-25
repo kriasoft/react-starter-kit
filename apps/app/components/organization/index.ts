@@ -6,5 +6,8 @@ export {
   OrganizationSwitcherProvider,
   useOrganizationSwitcher,
 } from "./organization-switcher-context";
-export { OrganizationSwitcher } from "./organization-switcher";
+export {
+  ActiveOrganization,
+  OrganizationSwitcher,
+} from "./organization-switcher";
 export { OrganizationSwitchAlert } from "./organization-switch-alert";

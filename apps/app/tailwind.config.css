@@ -17,6 +17,9 @@
 /* Custom dark mode variant */
 @custom-variant dark (&:is(.dark *));
 
+/* A phone on its side, where the sidebar and its menus have to be denser */
+@custom-variant short (@media (max-height: 30rem));
+
 /* Theme configuration */
 @theme inline {
   /* Border radius values */

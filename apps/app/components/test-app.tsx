@@ -132,6 +132,7 @@ export const server = {
     | undefined,
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
+  isBillingEnabled: true,
   /** Answers instead of the server, by path; `undefined` falls through. */
   override: undefined as
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
@@ -430,8 +431,8 @@ async function respond(
         );
       }
       const data = {
-        enabled: true,
-        canManage: found.role === "owner",
+        enabled: server.isBillingEnabled,
+        canManage: server.isBillingEnabled && found.role === "owner",
         plan: found.plan ?? "free",
         status: found.plan ? "active" : null,
         periodEnd: null,
@@ -442,6 +443,33 @@ async function respond(
     }
   }
   throw new Error(`Unexpected request: ${url}`);
+}
+
+/** tRPC sends the queries of one render together. Each is answered on its own. */
+async function respondToBatch(url: URL, headers: Headers): Promise<Response> {
+  const prefix = "/api/trpc/";
+  const input = JSON.parse(url.searchParams.get("input") ?? "{}");
+  const responses = await Promise.all(
+    url.pathname
+      .slice(prefix.length)
+      .split(",")
+      .map((procedure, index) => {
+        const single = new URL(`${prefix}${procedure}`, url);
+        single.searchParams.set("input", JSON.stringify({ 0: input[index] }));
+        return respond(single, headers, undefined);
+      }),
+  );
+  const results: unknown[] = [];
+  for (const response of responses) {
+    const body: unknown = await response.clone().json();
+    // The server failed as a whole, so there are no results to combine
+    if (!Array.isArray(body)) return response;
+    results.push(...body);
+  }
+  const statuses = new Set(responses.map(({ status }) => status));
+  return Response.json(results, {
+    status: statuses.size === 1 ? responses[0].status : 207,
+  });
 }
 
 const consoleError = console.error;
@@ -461,6 +489,7 @@ beforeEach(() => {
     received: [],
     createFailsAt: undefined,
     ownerlessSlugs: [],
+    isBillingEnabled: true,
     override: undefined,
   });
   fetchMock.mockImplementation(async (input, init) => {
@@ -468,9 +497,11 @@ beforeEach(() => {
       input instanceof Request ? input.url : input,
       window.location.origin,
     );
+    const headers = new Headers(init?.headers);
+    if (url.pathname.includes(",")) return respondToBatch(url, headers);
     return respond(
       url,
-      new Headers(init?.headers),
+      headers,
       init?.body ? JSON.parse(String(init.body)) : undefined,
     );
   });
@@ -480,7 +511,7 @@ beforeEach(() => {
   });
 });
 
-export async function renderApp(path = "/members") {
+export async function renderApp(path = "/settings/members") {
   const defaults = appQueryClient.getDefaultOptions();
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -503,7 +534,7 @@ export async function renderApp(path = "/members") {
   return { queryClient, router, user: userEvent.setup() };
 }
 
-export const findTrigger = (current: string) =>
+export const findSwitcher = (current: string) =>
   screen.findByRole("button", {
     name: `Switch organization, current: ${current}`,
   });
@@ -532,7 +563,9 @@ export function goOnline() {
 export function recordAnnouncements() {
   const texts: string[] = [];
   const observer = new MutationObserver(() => {
-    const region = document.querySelector("header output");
+    const region = document.querySelector(
+      '[data-slot="organization-announcement"]',
+    );
     if (region?.textContent) texts.push(region.textContent);
   });
   observer.observe(document.body, {
@@ -552,12 +585,12 @@ export function hold(path: string) {
   return () => gate.resolve(undefined);
 }
 
-export async function pick(
+export async function pickOrganization(
   user: ReturnType<typeof userEvent.setup>,
   current: string,
   item: string,
 ) {
-  await user.click(await findTrigger(current));
+  await user.click(await findSwitcher(current));
   await user.click(await screen.findByRole("menuitemradio", { name: item }));
 }
 

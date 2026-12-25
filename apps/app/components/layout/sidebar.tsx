@@ -1,58 +1,97 @@
-import { Button } from "@repo/ui";
-import { X } from "lucide-react";
-import type { Ref } from "react";
+import { Button, cn } from "@repo/ui";
+import { PanelLeftClose, X } from "lucide-react";
+import type { Ref, RefObject } from "react";
 
-import { UserMenu } from "#components/user-menu";
+import { SignOutAlert } from "#components/sign-out-alert";
+import type { useSignOut } from "#lib/queries/session";
 
-import { SIDEBAR_ID, sidebarItems } from "./constants";
-import { SidebarNav } from "./sidebar-nav";
+import { AccountMenu } from "./account-menu";
+import { SIDEBAR_ID } from "./constants";
+import { ProductNav, SettingsNav } from "./sidebar-nav";
+import { useSettingsScope } from "./use-settings-scope";
 
 interface SidebarProps {
   ref: Ref<HTMLElement>;
+  closeButtonRef: Ref<HTMLButtonElement>;
+  fallbackFocusRef: RefObject<HTMLElement | null>;
   isOpen: boolean;
+  signOut: ReturnType<typeof useSignOut>;
   onClose: () => void;
-  onNavigate: () => void;
+  /** Something was picked that shows on the page. */
+  onPick: () => void;
 }
 
-export function Sidebar({ ref, isOpen, onClose, onNavigate }: SidebarProps) {
+export function Sidebar({
+  ref,
+  closeButtonRef,
+  fallbackFocusRef,
+  isOpen,
+  signOut,
+  onClose,
+  onPick,
+}: SidebarProps) {
+  const isSettings = useSettingsScope() !== undefined;
+  const Nav = isSettings ? SettingsNav : ProductNav;
+
   return (
     <>
-      {/* A drawer over the page below `sm`, a column beside it above. Closing
-          keeps the sidebar mounted so the transition can run, which leaves its
-          links focusable and readable by screen readers while invisible. `inert`
-          takes the whole subtree out of the tab order.
+      {/* A drawer over the page below `sm`, a column beside it above. It stays
+          mounted for the transition, so `inert` keeps the keyboard and screen
+          readers out while it is closed.
 
-          `motion-safe`, because Tailwind puts `sm:` after `motion-reduce:`, which
+          `motion-safe`, because Tailwind puts `md:` after `motion-reduce:`, which
           would then not override the transitions. The duration needs it too: alone,
           it animates every property, the CSS default. */}
       <aside
         ref={ref}
         id={SIDEBAR_ID}
+        aria-label="Sidebar"
         inert={!isOpen}
-        className={`${
+        className={cn(
+          // For the buttons, avatars and skeletons in it, which know only these
+          "[--accent:var(--sidebar-accent)] [--muted:var(--sidebar-accent)]",
+          "shrink-0 overflow-hidden bg-sidebar text-sidebar-foreground ease-in-out motion-safe:duration-200",
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-72 motion-safe:max-md:transition-transform",
+          "motion-safe:md:transition-[width]",
           isOpen
-            ? "max-sm:translate-x-0 sm:w-64 border-r"
-            : "max-sm:-translate-x-full sm:w-0"
-        } max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-40 max-sm:w-64 shrink-0 motion-safe:max-sm:transition-transform motion-safe:sm:transition-[width] motion-safe:duration-300 ease-in-out bg-background sm:bg-muted/50 overflow-hidden`}
+            ? "border-r border-sidebar-border max-md:translate-x-0 md:w-64"
+            : "max-md:-translate-x-full md:w-0",
+        )}
       >
-        <div className="h-full flex flex-col">
-          <div className="h-14 flex shrink-0 items-center px-4 border-b">
-            <span className="truncate text-lg font-semibold">
-              {import.meta.env.VITE_APP_NAME}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="-mr-2 ml-auto size-11 sm:hidden"
-              aria-label="Close sidebar"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
-          <SidebarNav items={sidebarItems} onNavigate={onNavigate} />
-          <div className="border-t p-4">
-            <UserMenu />
+        {/* Fixed width, so that the content does not reflow while the column
+            closes. */}
+        <div className="flex h-full flex-col max-md:w-72 md:w-64">
+          <Nav
+            // Remounts with the mode, and hands the next one the focus it had.
+            key={isSettings ? "settings" : "product"}
+            ref={handOverFocus}
+            isSidebarOpen={isOpen}
+            onPick={onPick}
+            closeButton={
+              <Button
+                ref={closeButtonRef}
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                className="shrink-0 text-muted-foreground hover:bg-accent/50 max-md:size-11"
+                title="Close sidebar"
+                aria-label="Close sidebar"
+              >
+                <PanelLeftClose className="max-md:hidden" />
+                <X className="size-5 md:hidden" />
+              </Button>
+            }
+          />
+          {isOpen && signOut.error && (
+            <SignOutAlert error={signOut.error} className="px-4 py-2" />
+          )}
+          <div className="border-t border-sidebar-border p-2">
+            <AccountMenu
+              signOut={signOut}
+              isReachable={isOpen}
+              fallbackFocusRef={fallbackFocusRef}
+              onPick={onPick}
+            />
           </div>
         </div>
       </aside>
@@ -61,10 +100,25 @@ export function Sidebar({ ref, isOpen, onClose, onNavigate }: SidebarProps) {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 z-30 bg-black/50 transition-opacity duration-300 motion-reduce:transition-none sm:hidden ${
-          isOpen ? "" : "pointer-events-none opacity-0"
-        }`}
+        className={cn(
+          "fixed inset-0 z-30 bg-black/50 transition-opacity duration-200 motion-reduce:transition-none md:hidden",
+          !isOpen && "pointer-events-none opacity-0",
+        )}
       />
     </>
   );
+}
+
+/** "Settings" and "Back to app" disappear when followed, with the focus on them. */
+function handOverFocus(nav: HTMLElement | null) {
+  return () => {
+    if (!nav?.contains(document.activeElement)) return;
+    queueMicrotask(() => {
+      if (nav.isConnected) return;
+      document
+        .getElementById(SIDEBAR_ID)
+        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.focus();
+    });
+  };
 }

@@ -8,7 +8,7 @@ There are two homes for components, and the split matters:
 
 |  | `packages/ui/components/` | `apps/app/components/` |
 | --- | --- | --- |
-| What | shadcn/ui primitives – `Button`, `Card` | Product parts – `AuthForm`, `UserMenu` |
+| What | shadcn/ui primitives – `Button`, `Card` | Product parts – `AuthForm`, `AccountMenu` |
 | Knows about | React, Radix, and styling utilities | Routes, queries, session, product rules |
 | Maintained by | The shadcn CLI (`bun ui:add`) | You |
 | Imported from | `@repo/ui` | `#components/...` |

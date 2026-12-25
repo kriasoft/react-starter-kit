@@ -33,7 +33,9 @@ export function Invitations({
   const { data, error } = usePendingInvitationsQuery(scope);
   const invite = useInviteMember(scope);
   const cancel = useCancelInvitation(scope);
-  const { isSwitching, organizations } = useOrganizationSwitcher();
+  const { isSwitching, labelOf, organizations } = useOrganizationSwitcher();
+  // The one people are invited to, even if another tab has switched meanwhile
+  const organization = organizations.find(({ id }) => id === organizationId);
   const [email, setEmail] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -103,9 +105,10 @@ export function Invitations({
             Invitations
           </h2>
         </CardTitle>
-        <CardDescription>
+        {/* Names the organization, because the page heading can be out of view */}
+        <CardDescription id={`${id}-description`} className="wrap-anywhere">
           {canInvite
-            ? "Invite people by email. They join as members."
+            ? `Invite people to ${organization ? labelOf(organization) : "this organization"} as members.`
             : user.isAnonymous
               ? "Guests cannot invite people."
               : `Verify your email address to invite people: log in again with a code sent to ${user.email}.${
@@ -119,7 +122,7 @@ export function Invitations({
       <CardContent className="flex flex-col gap-4">
         {canInvite ? (
           <form
-            className="grid gap-1.5"
+            className="@container grid gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
               const recipient = normalizeEmail(email);
@@ -127,7 +130,7 @@ export function Invitations({
             }}
           >
             <Label htmlFor={`${id}-email`}>Email address</Label>
-            <div className="flex gap-2 max-sm:flex-col">
+            <div className="flex flex-col gap-2 @md:flex-row">
               <Input
                 id={`${id}-email`}
                 type="email"
@@ -143,7 +146,11 @@ export function Invitations({
                 required
                 // Not for a failure that another address would not fix
                 aria-invalid={getErrorStatus(formError) === 400}
-                aria-describedby={formError ? `${id}-error` : undefined}
+                aria-describedby={
+                  formError
+                    ? `${id}-description ${id}-error`
+                    : `${id}-description`
+                }
               />
               <Button
                 type="submit"
@@ -192,7 +199,11 @@ export function Invitations({
               Pending invitations
             </h3>
             {rowAlert}
-            <ul className="divide-y" aria-labelledby={`${id}-pending`}>
+            <ul
+              role="list"
+              className="divide-y"
+              aria-labelledby={`${id}-pending`}
+            >
               {data.invitations.map((invitation) => {
                 const isResending =
                   pendingEmail === invitation.email && !isInviting;

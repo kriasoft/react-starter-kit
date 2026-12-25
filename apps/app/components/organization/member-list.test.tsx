@@ -10,14 +10,14 @@ import {
   fetchMock,
   hold,
   northwind,
-  pick,
+  pickOrganization,
   renderApp,
   requestsTo,
   userIdHeadersTo,
   returnToTab,
   type FakeMember,
   server,
-} from "./test-app";
+} from "#components/test-app";
 
 const rowsOf = (name: string) =>
   screen
@@ -25,7 +25,7 @@ const rowsOf = (name: string) =>
     .map((element) => element.closest("li"))
     .filter((item) => item !== null);
 
-/** The team row whose name starts with `name`. The header also shows names. */
+/** The team row whose name starts with `name`. The sidebar also shows names. */
 async function rowOf(name: string): Promise<HTMLElement> {
   await screen.findByRole("list");
   const [row] = rowsOf(name);
@@ -458,7 +458,7 @@ describe("while switching", () => {
     await screen.findByText(/^Priya Shah/);
     const release = hold("/organization/set-active");
 
-    await pick(user, "Acme Inc", "Northwind Labs");
+    await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
     expect(
       screen.getByRole("combobox", { name: /^Role of Priya Shah/ }),
