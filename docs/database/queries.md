@@ -20,7 +20,7 @@ export const productRouter = router({
 });
 ```
 
-Scope by `ctx.organizationId`, not the input: a `.input()` added later can overwrite a field with the same name, such as `organizationId`, but never the verified organization.
+Scope by `ctx.organizationId`, not the input: a `.input()` added later can overwrite the `organizationId` input, but not the verified context value.
 
 ::: warning
 

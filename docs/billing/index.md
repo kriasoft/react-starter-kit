@@ -58,9 +58,9 @@ The app cannot show or manage subscriptions whose `referenceId` is a user ID. St
 Authorization is enforced in two places:
 
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
-- **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It verifies membership itself before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
+- **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It is an `organizationProcedure`, which checks membership before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
-That same membership lookup returns the caller's role, which the response carries as `canManage`. Every member sees the plan, and the card names the organization it belongs to; only an owner or admin sees the upgrade and portal buttons, because those are exactly the callers `authorizeReference` would accept.
+The same check supplies the caller's role, which the response carries as `canManage`. Every member sees the plan, and the card names the organization it belongs to; only an owner or admin sees the upgrade and portal buttons, because those are exactly the callers `authorizeReference` would accept.
 
 The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](/frontend/state#query-modules) explains why.
 

@@ -52,7 +52,7 @@ export const projectRouter = router({
 });
 ```
 
-An authenticated user is not an authorized tenant. `billing.subscription` and `invitation.listPending` are the shipped examples. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries) for why the check cannot be skipped.
+Being signed in does not make a user a member, so `protectedProcedure` alone is not enough for tenant data. `billing.subscription` and `invitation.listPending` are the shipped examples. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries) for why the check cannot be skipped.
 
 ## Router Files
 

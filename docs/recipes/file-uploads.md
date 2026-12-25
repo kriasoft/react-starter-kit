@@ -145,7 +145,7 @@ Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` 
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
-Every key starts with the ID of the organization that owns the file. Take that ID from the request, never from the session's `activeOrganizationId`: another tab can switch it before the request arrives, and the user may have left the organization. `createUrl` takes it as input through `organizationProcedure`, which checks membership and puts the verified `ctx.organizationId` in the key. `confirm` and the download route get only the key, so they read the organization from it and check membership with `findMemberRole()`.
+Every key starts with the ID of the organization that owns the file, taken from the request and never from the session's `activeOrganizationId`: another tab can switch it, and the user may have left the organization. `createUrl` takes the ID through `organizationProcedure`, which checks membership and puts the verified `ctx.organizationId` in the key. `confirm` and the download route get only the key, so they read the organization from its prefix and check membership with `findMemberRole()`.
 
 Then add a router that generates presigned PUT URLs and confirms uploads:
 

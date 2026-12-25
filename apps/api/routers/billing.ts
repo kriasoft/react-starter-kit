@@ -27,9 +27,8 @@ export const billingRouter = router({
       };
     }
 
-    // The role rides along: every member may see the plan, but only owners and
-    // admins may change it, and the UI has no other way to know that before
-    // Better Auth rejects the checkout.
+    // `canManage` tells the UI whether to offer changes. Every member sees the
+    // plan, but only owners and admins may change it.
     const sub = await ctx.db.query.subscription.findFirst({
       where: (s, { eq, and, inArray }) =>
         and(
