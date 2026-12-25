@@ -43,7 +43,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 3. User completes payment – Stripe sends webhook to `/api/auth/stripe/webhook`
 4. Plugin verifies signature, updates `subscription` table – client refetches via tRPC
 
-**Why tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off with `disabledPaths`, because it deletes the row of a subscription that Stripe reports as neither active nor trialing.
+**Why tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off with `disabledPaths`, because it deletes the row of a subscription that is neither active nor trialing, which hides one that still exists or forgets a used trial.
 
 ## Billing Reference
 
@@ -124,7 +124,7 @@ The plugin tests its own internals (webhooks, checkout, subscription lifecycle, 
 - **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, and after a refused checkout
 - **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card across switches: account, plan, permissions, locked actions, lost access
 
-Checkout and webhook flows are not retested at app level – verified via `stripe listen` during development.
+Checkout tests call the real endpoint with a stubbed Stripe client. Webhooks have no app tests; check them with `stripe listen` during development.
 
 ## File Map
 
@@ -135,4 +135,3 @@ Checkout and webhook flows are not retested at app level – verified via `strip
 | Router | `apps/api/routers/billing.ts`, registered in `apps/api/lib/app.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
 | UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx` |
-| Tests | `apps/api/routers/billing.test.ts`, `apps/api/lib/plans.test.ts`, `apps/api/lib/organization-billing.test.ts`, `apps/app/lib/queries/billing.test.ts`, `apps/app/components/billing.test.tsx` |

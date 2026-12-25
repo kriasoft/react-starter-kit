@@ -466,7 +466,7 @@ describe("starting a checkout", () => {
     ["list the subscriptions", "GET", "status=all"],
   ])("is refused when Stripe does not %s", async (_, method, url) => {
     const upgrade = await setup([{ status: "incomplete" }]);
-    stubStripe({ openSessions: ["cs_old"] });
+    const requests = stubStripe({ openSessions: ["cs_old"] });
     const answer = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) =>
       init?.method === method && String(input).includes(url)
@@ -475,13 +475,7 @@ describe("starting a checkout", () => {
     );
     const response = await upgrade();
     expect(response.ok).toBe(false);
-    expect(
-      fetchMock.mock.calls.filter(
-        ([input, init]) =>
-          init?.method === "POST" &&
-          String(input).endsWith("/v1/checkout/sessions"),
-      ),
-    ).toEqual([]);
+    expect(requests).not.toContain("POST /checkout/sessions");
   });
 
   it("works after the previous subscriptions ended", async () => {

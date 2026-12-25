@@ -15,7 +15,7 @@ export const PRO_TRIAL_DAYS = 14;
 export type PlanName = keyof typeof planLimits;
 
 // `in` would also accept inherited keys such as "constructor".
-export function isPlanName(plan: string): plan is PlanName {
+function isPlanName(plan: string): plan is PlanName {
   return Object.hasOwn(planLimits, plan);
 }
 
@@ -31,7 +31,7 @@ const LIVE_STATUSES = [
   "paused",
 ] as const;
 
-export type LiveStatus = (typeof LIVE_STATUSES)[number];
+type LiveStatus = (typeof LIVE_STATUSES)[number];
 
 /**
  * The plan an organization is entitled to, and the subscription that decides

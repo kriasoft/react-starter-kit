@@ -170,8 +170,9 @@ function stripePlugin(db: Database, env: AuthEnv) {
         // Runs after authorization, and only when the plugin is about to open a
         // new checkout: changing the plan of a subscription returns earlier.
         getCheckoutSessionParams: async ({ subscription }, _, ctx) => {
-          // One that is not active, or the plugin would change its plan. It can
-          // name another customer than the one checked below.
+          // The plugin changes the plan of an active or trialing subscription
+          // before this point. Any other named one can belong to an earlier
+          // Stripe customer, which the check below would miss.
           if (ctx.body.subscriptionId) {
             throw new APIError("BAD_REQUEST", {
               code: "SUBSCRIPTION_NOT_ACTIVE",
@@ -192,15 +193,12 @@ function stripePlugin(db: Database, env: AuthEnv) {
 }
 
 /**
- * Keeps an organization from paying twice. The plugin overlooks a subscription
- * that is neither active nor trialing, such as one whose payment failed, and one
- * that the database does not know yet, and would open a checkout for a second.
+ * Keeps an organization from paying twice. The plugin opens a second checkout if
+ * the existing subscription is neither active nor trialing, or if its webhook has
+ * not arrived. This function therefore asks Stripe, and a failed request aborts
+ * the checkout.
  *
- * Asks Stripe, because rows can lag behind or miss a webhook. A failed request
- * also refuses.
- *
- * Two requests at the same moment can still open one checkout each. Stripe can
- * close most of that gap, see "One subscription per organization" in
+ * Two requests at the same moment can still open one checkout each, see
  * docs/billing/checkout.md.
  */
 async function refuseSecondSubscription(
@@ -208,8 +206,8 @@ async function refuseSecondSubscription(
   stripeClient: Stripe,
   organizationId: string,
 ) {
-  // The customer the checkout is for. The one on the subscription row can be
-  // older, as the plugin reuses the row of an abandoned checkout.
+  // The checkout is for the organization's customer. The subscription row can
+  // name an older one, because the plugin reuses the row of an abandoned checkout.
   const organization = await db.query.organization.findFirst({
     columns: { stripeCustomerId: true },
     where: (o, { eq }) => eq(o.id, organizationId),
@@ -217,8 +215,9 @@ async function refuseSecondSubscription(
   const customer = organization?.stripeCustomerId;
   if (!customer) throw new Error("Checkout without a Stripe customer");
 
-  // An open checkout can be paid for a day, also after a later one. Before the
-  // list, so that one paid just now is on it.
+  // An open checkout can be paid for a day, even after a newer one. Expire it
+  // before listing the subscriptions: if someone paid it in the meantime, the
+  // list must include its subscription.
   for await (const { id, mode } of stripeClient.checkout.sessions.list({
     customer,
     status: "open",
@@ -378,9 +377,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     },
     baseURL: `${env.APP_ORIGIN}/api/auth`,
     trustedOrigins: [env.APP_ORIGIN],
-    // Deletes the row of a subscription that Stripe reports as neither active nor
-    // trialing. An unpaid one would then read as the free plan, and a canceled
-    // one would no longer count as a used trial. The portal cancels instead.
+    // The plugin's cancel endpoint deletes the row of a subscription that is
+    // neither active nor trialing, which hides one that still exists or forgets a
+    // used trial. The portal cancels instead.
     disabledPaths: ["/subscription/cancel"],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
