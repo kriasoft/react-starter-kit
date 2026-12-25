@@ -1,32 +1,44 @@
 /** @file Only organizations are billed, and each has a real owner (ADR-0013). */
 
-import { member, organization, subscription, user } from "@repo/db";
+import {
+  member,
+  organization,
+  subscription,
+  user,
+  type NewSubscription,
+} from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import type Stripe from "stripe";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
 
 const { db, reset, close } = await createTestDatabase();
 
-// The Stripe client uses it too
-const fetchMock = vi.fn<typeof fetch>();
+const fetchMock = vi.hoisted(() => vi.fn<typeof fetch>());
+vi.stubGlobal("fetch", fetchMock);
+
+// Vitest loads Stripe's build for Node, which sends requests without `fetch`.
+// The one for Workers uses it, so tests must too, or they reach the network.
+vi.mock(import("stripe"), async (importOriginal) => {
+  const original = await importOriginal();
+  class FetchStripe extends original.default {
+    constructor(key: string, config?: Stripe.StripeConfig) {
+      super(key, {
+        ...config,
+        httpClient: original.default.createFetchHttpClient(fetchMock),
+      });
+    }
+  }
+  return { ...original, default: FetchStripe as typeof original.default };
+});
 
 afterAll(close);
-afterEach(() => vi.unstubAllGlobals());
 beforeEach(async () => {
   await reset();
   fetchMock.mockReset().mockRejectedValue(new Error("No network in tests"));
-  vi.stubGlobal("fetch", fetchMock);
 });
 
 const env: AuthEnv = {
@@ -240,4 +252,174 @@ describe("subscription endpoints", () => {
     const [row] = await db.select().from(user).where(eq(user.id, alex.id));
     expect(row.stripeCustomerId).toBeNull();
   });
+});
+
+describe("starting a checkout", () => {
+  /** Stripe with one customer, answering what the endpoint asks for. */
+  function stubStripe(stripe: {
+    subscriptions?: { id: string; status: string }[];
+    openSessions?: string[];
+  }) {
+    const requests: string[] = [];
+    let open = stripe.openSessions ?? [];
+    const list = (data: object[]) =>
+      Response.json({ object: "list", data, has_more: false });
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const request = `${init?.method} ${url.pathname.replace("/v1", "")}`;
+      requests.push(request);
+      const expired = /^POST \/checkout\/sessions\/(\w+)\/expire$/.exec(
+        request,
+      );
+      if (expired) {
+        open = open.filter((id) => id !== expired[1]);
+        return Response.json({ id: expired[1] });
+      }
+      switch (request) {
+        case "GET /subscriptions": {
+          // Stripe leaves out canceled ones unless asked for all
+          const all = url.searchParams.get("status") === "all";
+          return list(
+            (stripe.subscriptions ?? [])
+              .filter(({ status }) => all || status !== "canceled")
+              .map((subscription) => ({
+                ...subscription,
+                items: {
+                  data: [{ id: "si_1", price: { id: "price_starter" } }],
+                },
+              })),
+          );
+        }
+        case "GET /checkout/sessions":
+          return list(open.map((id) => ({ id })));
+        case "POST /checkout/sessions":
+          return Response.json({
+            id: "cs_new",
+            url: "https://stripe/checkout",
+          });
+        case "POST /billing_portal/sessions":
+          return Response.json({ id: "bps_1", url: "https://stripe/portal" });
+      }
+      return Response.json({ id: "price_pro", recurring: {} });
+    });
+    return requests;
+  }
+
+  async function setup(rows: Partial<NewSubscription>[] = []) {
+    const alex = await signUp();
+    const referenceId = await insertOrganizationWithMember(alex.id);
+    await db.update(organization).set({ stripeCustomerId: "cus_1" });
+    if (rows.length > 0) {
+      await db.insert(subscription).values(
+        rows.map((row) => ({
+          referenceId,
+          plan: "starter",
+          stripeCustomerId: "cus_1",
+          ...row,
+        })),
+      );
+    }
+    return (body: object = {}) =>
+      alex.request("POST", "/subscription/upgrade", {
+        plan: "pro",
+        customerType: "organization",
+        referenceId,
+        ...body,
+      });
+  }
+
+  it.each(["active", "trialing", "past_due", "unpaid", "paused", "incomplete"])(
+    "is refused while Stripe has a subscription that is %s, whatever is stored",
+    async (status) => {
+      const requests = stubStripe({ subscriptions: [{ id: "sub_1", status }] });
+      const upgrade = await setup();
+      const response = await upgrade();
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        code: "SUBSCRIPTION_EXISTS",
+      });
+      expect(requests).not.toContain("POST /checkout/sessions");
+    },
+  );
+
+  it("is refused when the request names the subscription that is past due", async () => {
+    const requests = stubStripe({
+      subscriptions: [{ id: "sub_1", status: "past_due" }],
+    });
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "past_due" },
+    ]);
+    const response = await upgrade({ subscriptionId: "sub_1" });
+    expect(response.status).toBe(409);
+    expect(requests).not.toContain("POST /checkout/sessions");
+  });
+
+  it("is refused when Stripe does not answer", async () => {
+    const upgrade = await setup([{ status: "incomplete" }]);
+    stubStripe({});
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (input, init) =>
+      String(input).includes("/v1/checkout/sessions?")
+        ? Response.json({ error: { message: "Down" } }, { status: 400 })
+        : answer!(input, init),
+    );
+    const response = await upgrade();
+    expect(response.ok).toBe(false);
+    expect(
+      fetchMock.mock.calls.filter(
+        ([input, init]) =>
+          init?.method === "POST" &&
+          String(input).endsWith("/v1/checkout/sessions"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("works after the previous subscriptions ended", async () => {
+    stubStripe({
+      subscriptions: [
+        { id: "sub_1", status: "canceled" },
+        { id: "sub_2", status: "incomplete_expired" },
+      ],
+    });
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "canceled" },
+    ]);
+    const response = await upgrade();
+    expect(await response.json()).toMatchObject({
+      url: "https://stripe/checkout",
+    });
+  });
+
+  it("replaces an abandoned checkout, which could otherwise still be paid", async () => {
+    const requests = stubStripe({ openSessions: ["cs_old", "cs_older"] });
+    const upgrade = await setup([{ status: "incomplete" }]);
+    const response = await upgrade();
+    expect(await response.json()).toMatchObject({
+      url: "https://stripe/checkout",
+    });
+    expect(requests.slice(-5)).toEqual([
+      "GET /checkout/sessions",
+      "POST /checkout/sessions/cs_old/expire",
+      "POST /checkout/sessions/cs_older/expire",
+      "GET /subscriptions",
+      "POST /checkout/sessions",
+    ]);
+    // Resumed, not added
+    expect(await db.query.subscription.findMany()).toMatchObject([
+      { plan: "pro", status: "incomplete" },
+    ]);
+  });
+
+  it.each(["active", "trialing"])(
+    "changes the plan of a subscription that is %s in the portal",
+    async (status) => {
+      const requests = stubStripe({ subscriptions: [{ id: "sub_1", status }] });
+      const upgrade = await setup([{ stripeSubscriptionId: "sub_1", status }]);
+      const response = await upgrade();
+      expect(await response.json()).toMatchObject({
+        url: "https://stripe/portal",
+      });
+      expect(requests).not.toContain("POST /checkout/sessions");
+    },
+  );
 });

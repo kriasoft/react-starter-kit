@@ -9,6 +9,9 @@ export const planLimits = {
   pro: { members: 50 },
 } as const;
 
+/** Free trial of the Pro plan, once per organization. */
+export const PRO_TRIAL_DAYS = 14;
+
 export type PlanName = keyof typeof planLimits;
 
 // `in` would also accept inherited keys such as "constructor".
@@ -69,4 +72,28 @@ export async function findOrganizationPlan(
   }
 
   return { plan: "free", subscription: undefined };
+}
+
+/**
+ * Whether the organization has ever had a trial, on any plan. The Stripe plugin
+ * gives no second one; this is its own rule (`hasReferenceEverTrialed`), so the
+ * page does not offer a trial that checkout would not grant.
+ */
+export async function hasUsedTrial(
+  db: Database,
+  organizationId: string,
+): Promise<boolean> {
+  const row = await db.query.subscription.findFirst({
+    columns: { id: true },
+    where: (s, { and, eq, isNotNull, or }) =>
+      and(
+        eq(s.referenceId, organizationId),
+        or(
+          isNotNull(s.trialStart),
+          isNotNull(s.trialEnd),
+          eq(s.status, "trialing"),
+        ),
+      ),
+  });
+  return row !== undefined;
 }

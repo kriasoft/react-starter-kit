@@ -43,7 +43,7 @@ import {
   LEAVE_ORGANIZATION_PATH,
 } from "./invitations";
 import { canManageOrgBilling, findMemberRole } from "./membership";
-import { planLimits } from "./plans";
+import { planLimits, PRO_TRIAL_DAYS } from "./plans";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
@@ -140,11 +140,13 @@ function stripePlugin(db: Database, env: AuthEnv) {
     );
   }
 
+  const stripeClient = new Stripe(secretKey, {
+    appInfo: { name: "React Starter Kit" },
+  });
+
   return [
     stripe({
-      stripeClient: new Stripe(secretKey, {
-        appInfo: { name: "React Starter Kit" },
-      }),
+      stripeClient,
       stripeWebhookSecret: webhookSecret,
       subscription: {
         enabled: true,
@@ -159,16 +161,69 @@ function stripePlugin(db: Database, env: AuthEnv) {
             priceId: proPriceId,
             annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
             limits: planLimits.pro,
-            freeTrial: { days: 14 },
+            freeTrial: { days: PRO_TRIAL_DAYS },
           },
         ],
         // Called only for organizations, see `requireOrganizationCustomer()`.
         authorizeReference: async ({ user, referenceId }) =>
           canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
+        // Runs after authorization, and only when the plugin is about to open a
+        // new checkout: changing the plan of a subscription returns earlier.
+        getCheckoutSessionParams: async ({ subscription }) => {
+          await refuseSecondSubscription(
+            stripeClient,
+            subscription.stripeCustomerId,
+          );
+          return {};
+        },
       },
       organization: { enabled: true },
     }),
   ];
+}
+
+/**
+ * Keeps an organization from paying twice. The plugin overlooks a subscription
+ * that is neither active nor trialing, such as one whose payment failed, and one
+ * that the database does not know yet, and would open a checkout for a second.
+ *
+ * Asks Stripe, because rows can lag behind or miss a webhook. A failed request
+ * also refuses.
+ *
+ * Two requests at the same moment can still open one checkout each. Stripe can
+ * close most of that gap, see "One subscription per organization" in
+ * docs/billing/checkout.md.
+ */
+async function refuseSecondSubscription(
+  stripeClient: Stripe,
+  customer: string | undefined,
+) {
+  if (!customer) throw new Error("Checkout without a Stripe customer");
+
+  // An open checkout can be paid for a day, also after a later one. Before the
+  // list, so that one paid just now is on it.
+  for await (const { id } of stripeClient.checkout.sessions.list({
+    customer,
+    status: "open",
+    limit: 100,
+  })) {
+    await stripeClient.checkout.sessions.expire(id);
+  }
+
+  for await (const { status } of stripeClient.subscriptions.list({
+    customer,
+    status: "all",
+    limit: 100,
+  })) {
+    // `incomplete` counts: its first payment can still succeed
+    if (status !== "canceled" && status !== "incomplete_expired") {
+      throw new APIError("CONFLICT", {
+        code: "SUBSCRIPTION_EXISTS",
+        message:
+          "This organization already has a subscription or a pending payment. Check the billing portal, or try again in a few minutes.",
+      });
+    }
+  }
 }
 
 /**
