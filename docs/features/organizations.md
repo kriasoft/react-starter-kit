@@ -8,8 +8,8 @@ outline: [2, 3]
 
 ## Organizations
 
-- ✓ Join multiple organizations and switch between them in the header
-- ✓ Choose an organization, accept an invitation or create one during onboarding
+- ✓ Join multiple organizations and switch between them
+- ✓ Pick, accept or create an organization when you have no active one
 - ✓ Create an organization as its owner with a non-guest account, while you belong to fewer than five — the five-membership limit does not apply to accepting an invitation
 - ✓ Access and billing are per organization — with Stripe configured, owners and admins manage the subscription
 - ◐ Rename or delete an organization — API only, no app screen
@@ -29,7 +29,7 @@ outline: [2, 3]
 - ✓ Owners and admins view and cancel pending invitations
 - ✓ Owners and admins with a verified email send and resend invitations
 - ✓ Recipients accept or decline using the verified email address that received the invitation
-- ◐ Received invitations appear in onboarding only, though email links work for active users
+- ◐ Received invitations are listed only in onboarding; email links work for active users
 - ✓ Invitations expire after seven days
 - ◐ Invitations grant member only — promote after joining
 - ✓ Acceptance is refused once an organization has 100 members, the plugin default
