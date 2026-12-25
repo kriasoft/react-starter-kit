@@ -234,11 +234,14 @@ function SubscriptionState({
   subscription: Subscription;
   canManage: boolean;
 }) {
+  const endDate = cancelAt && (
+    <p className="text-sm text-muted-foreground">
+      Ends on {formatDate(cancelAt)}
+    </p>
+  );
   const ending = cancelAt && (
     <>
-      <p className="text-sm text-muted-foreground">
-        Ends on {formatDate(cancelAt)}
-      </p>
+      {endDate}
       <p className="text-sm">
         {canManage
           ? "You can keep the subscription from the billing portal."
@@ -280,31 +283,33 @@ function SubscriptionState({
               : "Ask an owner or admin to update the payment method"}{" "}
             to keep the {formatPlan(plan)} plan.
           </p>
-          {cancelAt && (
-            <p className="text-sm text-muted-foreground">
-              Ends on {formatDate(cancelAt)}
-            </p>
-          )}
+          {endDate}
         </>
       );
     case "unpaid":
       return (
-        <p className="text-sm text-destructive">
-          The subscription is unpaid, so the limits of the Free plan apply.{" "}
-          {canManage
-            ? "Pay in the billing portal"
-            : "Ask an owner or admin to pay in the billing portal"}{" "}
-          to get the {formatPlan(plan)} plan back.
-        </p>
+        <>
+          <p className="text-sm text-destructive">
+            The subscription is unpaid, so the limits of the Free plan apply.{" "}
+            {canManage
+              ? "Pay in the billing portal"
+              : "Ask an owner or admin to pay in the billing portal"}{" "}
+            to get the {formatPlan(plan)} plan back.
+          </p>
+          {endDate}
+        </>
       );
     case "paused":
       return (
-        <p className="text-sm">
-          The subscription is paused, so the limits of the Free plan apply.{" "}
-          {canManage
-            ? "Check it in the billing portal."
-            : "Ask an owner or admin to check it in the billing portal."}
-        </p>
+        <>
+          <p className="text-sm">
+            The subscription is paused, so the limits of the Free plan apply.{" "}
+            {canManage
+              ? "Check it in the billing portal."
+              : "Ask an owner or admin to check it in the billing portal."}
+          </p>
+          {endDate}
+        </>
       );
   }
 }

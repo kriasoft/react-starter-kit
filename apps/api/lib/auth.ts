@@ -211,12 +211,14 @@ async function refuseSecondSubscription(
 
   // An open checkout can be paid for a day, also after a later one. Before the
   // list, so that one paid just now is on it.
-  for await (const { id } of stripeClient.checkout.sessions.list({
+  for await (const { id, mode } of stripeClient.checkout.sessions.list({
     customer,
     status: "open",
     limit: 100,
   })) {
-    await stripeClient.checkout.sessions.expire(id);
+    if (mode === "subscription") {
+      await stripeClient.checkout.sessions.expire(id);
+    }
   }
 
   for await (const { status } of stripeClient.subscriptions.list({
@@ -229,7 +231,7 @@ async function refuseSecondSubscription(
       throw new APIError("CONFLICT", {
         code: "SUBSCRIPTION_EXISTS",
         message:
-          "This organization already has a subscription or a pending payment. Check the billing portal, or try again in a few minutes.",
+          "This organization already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.",
       });
     }
   }

@@ -262,10 +262,19 @@ describe("starting a checkout", () => {
   }) {
     const requests: string[] = [];
     let open = stripe.openSessions ?? [];
-    const list = (data: object[]) =>
-      Response.json({ object: "list", data, has_more: false });
     fetchMock.mockImplementation(async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input);
+      // One item a page, as Stripe splits long lists
+      const list = (data: { id: string }[]) => {
+        const after = url.searchParams.get("starting_after");
+        const start = data.findIndex(({ id }) => id === after) + 1;
+        return Response.json({
+          object: "list",
+          url: url.pathname,
+          data: data.slice(start, start + 1),
+          has_more: start + 1 < data.length,
+        });
+      };
       const request = `${init?.method} ${url.pathname.replace("/v1", "")}`;
       requests.push(request);
       const expired = /^POST \/checkout\/sessions\/(\w+)\/expire$/.exec(
@@ -296,7 +305,7 @@ describe("starting a checkout", () => {
         case "GET /checkout/sessions":
           return list(
             isCustomer && url.searchParams.get("status") === "open"
-              ? open.map((id) => ({ id }))
+              ? open.map((id) => ({ id, mode: "subscription" }))
               : [],
           );
         case "POST /checkout/sessions":
@@ -361,6 +370,17 @@ describe("starting a checkout", () => {
     expect(requests).not.toContain("POST /checkout/sessions");
   });
 
+  it("finds a subscription behind those that ended", async () => {
+    stubStripe({
+      subscriptions: [
+        { id: "sub_1", status: "canceled" },
+        { id: "sub_2", status: "past_due" },
+      ],
+    });
+    const upgrade = await setup();
+    expect((await upgrade()).status).toBe(409);
+  });
+
   it("checks the organization's customer, not that of an abandoned checkout", async () => {
     stubStripe({ subscriptions: [{ id: "sub_1", status: "past_due" }] });
     const upgrade = await setup([
@@ -412,13 +432,15 @@ describe("starting a checkout", () => {
     expect(await response.json()).toMatchObject({
       url: "https://stripe/checkout",
     });
-    expect(requests.slice(-5)).toEqual([
-      "GET /checkout/sessions",
+    expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
       "POST /checkout/sessions/cs_old/expire",
       "POST /checkout/sessions/cs_older/expire",
-      "GET /subscriptions",
       "POST /checkout/sessions",
     ]);
+    // After the last one expired, so that one paid just now is found
+    expect(requests.lastIndexOf("GET /subscriptions")).toBeGreaterThan(
+      requests.indexOf("POST /checkout/sessions/cs_older/expire"),
+    );
     // Resumed, not added
     expect(await db.query.subscription.findMany()).toMatchObject([
       { plan: "pro", status: "incomplete" },

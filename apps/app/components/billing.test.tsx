@@ -110,6 +110,22 @@ it("shows what each plan includes before the user picks one", async () => {
   expect(buttons()).toEqual(["Upgrade to Starter", "Upgrade to Pro"]);
 });
 
+it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
+  // An admin, who may buy it as well as an owner
+  const { user } = await openBilling({ role: "admin", plan: undefined });
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(500, undefined, "No Stripe")
+      : undefined;
+  await user.click(
+    await screen.findByRole("button", { name: `Upgrade to ${plan}` }),
+  );
+  await screen.findByText("No Stripe");
+  expect(requestsTo("/subscription/upgrade")).toMatchObject([
+    { plan: plan.toLowerCase(), referenceId: acme.id },
+  ]);
+});
+
 it("promises no trial to an organization that had one", async () => {
   await openBilling({ plan: undefined, hasUsedTrial: true });
   await screen.findByRole("button", { name: "Upgrade to Pro" });
@@ -121,6 +137,19 @@ it("offers a member no plans", async () => {
   await screen.findByText("No subscription");
   expect(buttons()).toEqual([]);
 });
+
+it.each(["past_due", "unpaid", "paused"])(
+  "says when a subscription that is %s ends",
+  async (status) => {
+    await openBilling({
+      plan: "pro",
+      subscription: { status, cancelAt: date },
+    });
+    expect(screen.getByRole("main")).toHaveTextContent(
+      `Ends on ${format(date)}`,
+    );
+  },
+);
 
 it("shows both dates when a subscription ends after its trial", async () => {
   await openBilling({
@@ -135,28 +164,28 @@ it("shows both dates when a subscription ends after its trial", async () => {
 });
 
 // The second is the plugin's own, for an active subscription with the same plan
-it.each(["SUBSCRIPTION_EXISTS", "ALREADY_SUBSCRIBED_PLAN"])(
-  "replaces stale offers when the API answers %s",
-  async (code) => {
-    const { user } = await openBilling({ plan: undefined });
-    const upgrade = await screen.findByRole("button", {
-      name: "Upgrade to Pro",
-    });
-    // Another admin subscribed meanwhile
-    server.organizations = [{ ...acme, plan: "pro" }];
-    server.override = (path) =>
-      path === "/subscription/upgrade"
-        ? failure(409, code, "Already subscribed")
-        : undefined;
-    await user.click(upgrade);
+it.each([
+  [409, "SUBSCRIPTION_EXISTS"],
+  [400, "ALREADY_SUBSCRIBED_PLAN"],
+])("replaces stale offers when the API answers %i %s", async (status, code) => {
+  const { user } = await openBilling({ plan: undefined });
+  const upgrade = await screen.findByRole("button", {
+    name: "Upgrade to Pro",
+  });
+  // Another admin subscribed meanwhile
+  server.organizations = [{ ...acme, plan: "pro" }];
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(status, code, "Already subscribed")
+      : undefined;
+  await user.click(upgrade);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Already subscribed",
-    );
-    await screen.findByText("(Active)");
-    expect(buttons()).toEqual(["Manage Billing"]);
-  },
-);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Already subscribed",
+  );
+  await screen.findByText("(Active)");
+  expect(buttons()).toEqual(["Manage Billing"]);
+});
 
 it("leaves only the portal while just Stripe knows the subscription", async () => {
   const { user } = await openBilling({ plan: undefined });

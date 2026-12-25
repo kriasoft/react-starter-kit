@@ -58,7 +58,7 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 
 Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
 
-After a payment, Stripe returns through `/subscription/success`, which updates the subscription before the page loads. If that fails, the page shows the Free plan until the webhook arrives, and an upgrade is refused.
+After a payment, Stripe returns through `/subscription/success`, which updates the subscription before the page loads. If that fails, the page shows the Free plan until the webhook has arrived and the page asks again, and an upgrade is refused.
 
 The card's description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
 
