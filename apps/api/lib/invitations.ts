@@ -1,5 +1,5 @@
 /**
- * @file Rules for organization invitations that Better Auth's organization
+ * @file Rules for invitations and membership that Better Auth's organization
  * plugin does not enforce. See docs/adr/0012-organization-invitations.md.
  */
 
@@ -18,6 +18,7 @@ import {
   inArray,
   lte,
   ne,
+  not,
   notExists,
   or,
   sql,
@@ -199,14 +200,14 @@ export function invitationHooks(db: Database): OrganizationHooks {
       }
     },
     // The plugin's `get-invitation` refuses an invitation whose inviter has left, but
-    // its accept does not, so this hook does, and refuses one whose inviter rejoined.
-    // A resend keeps the stored role, so one stored before the role rule can still
+    // its accept does not. This applies the same rule as replacement, which also
+    // covers a stored role: a resend keeps it, so one from before the role rule can
     // grant more than `member`.
-    beforeAcceptInvitation: async ({ invitation, user }) => {
-      const { organizationId, role } = invitation;
-      if (role !== INVITED_ROLE || !(await inviterIsCurrent(db, invitation))) {
-        throw invitationNotFound();
-      }
+    beforeAcceptInvitation: async ({
+      invitation: { id, organizationId },
+      user,
+    }) => {
+      if (!(await isUsable(db, id))) throw invitationNotFound();
       // The plugin has no membership check. It would claim the invitation, fail to
       // add a second membership (one per user and organization), and restore the
       // invitation to pending, so the member could accept again.
@@ -290,32 +291,13 @@ async function cancelInvitationsTo(
     );
 }
 
-/**
- * Whether the inviter's current membership began no later than the invitation. A
- * rejoin is a new membership, so it does not revive what they sent before leaving.
- */
-async function inviterIsCurrent(
-  db: Database,
-  {
-    organizationId,
-    inviterId,
-    createdAt,
-  }: {
-    organizationId: string;
-    inviterId: string;
-    createdAt: Date;
-  },
-): Promise<boolean> {
+/** Whether the invitation can still be accepted, by the rule replacement uses. */
+async function isUsable(db: Database, id: string): Promise<boolean> {
   const [row] = await db
-    .select({ createdAt: member.createdAt })
-    .from(member)
-    .where(
-      and(
-        eq(member.organizationId, organizationId),
-        eq(member.userId, inviterId),
-      ),
-    );
-  return row !== undefined && row.createdAt <= createdAt;
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(and(eq(invitation.id, id), not(unusableInvitationCondition(db))));
+  return row !== undefined;
 }
 
 /**

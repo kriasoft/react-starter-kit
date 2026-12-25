@@ -175,7 +175,8 @@ it.each([503, 401])(
       path === "/organization/list" ? failure(503) : undefined;
     if (status === 401) await user.click(screen.getByText("Try Again"));
     else returnToTab();
-    await screen.findByText("alex@example.com");
+    // The stale roster and the account menu both show the email
+    await screen.findAllByText("alex@example.com");
     await user.click(await findTrigger("Acme Inc"));
     expect(
       screen.getByRole("menuitemradio", { name: "Acme Inc" }),

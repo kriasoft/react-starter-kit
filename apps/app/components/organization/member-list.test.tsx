@@ -7,6 +7,7 @@ import {
   acme,
   alex,
   failure,
+  fetchMock,
   hold,
   northwind,
   pick,
@@ -274,7 +275,7 @@ describe("naming a member in a confirmation", () => {
     await confirm(user, "Remove");
 
     const removing = await screen.findByRole("button", {
-      name: /^Removing Priya Shah/,
+      name: /^Remove Priya Shah.* \(removing\)$/,
     });
     expect(removing).toHaveTextContent(/^Remove$/);
     release();
@@ -287,6 +288,11 @@ describe("leaving", () => {
     server.activeId = northwind.id;
     const { user, router } = await renderApp();
 
+    const rosterRequests = () =>
+      fetchMock.mock.calls.filter(([input]) =>
+        String(input).includes("/list-members"),
+      ).length;
+    const before = rosterRequests();
     await user.click(
       within(await rowOf("Alex Kim")).getByRole("button", { name: "Leave" }),
     );
@@ -299,6 +305,8 @@ describe("leaving", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/onboarding"),
     );
+    // The roster of the organization just left is not asked for again
+    expect(rosterRequests()).toBe(before);
     expect(server.organizations.map(({ id }) => id)).toEqual([acme.id]);
     expect(
       await screen.findByRole("button", { name: "Acme Inc" }),
@@ -323,7 +331,7 @@ describe("leaving", () => {
     );
     await confirm(user, "Leave");
     const leaving = await screen.findByRole("button", {
-      name: /^Leaving /,
+      name: /^Leave .+ \(leaving\)$/,
     });
     expect(leaving).toHaveTextContent(/^Leave$/);
     expect(leaving).toBeDisabled();
@@ -516,4 +524,16 @@ it("does not open the role picker while a change is saved", async () => {
 
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   release();
+});
+
+it("keeps the roster when a refresh fails, and says so", async () => {
+  await renderApp();
+  await screen.findByText("Priya Shah");
+
+  server.override = (path) =>
+    path === "/organization/list-members" ? failure(500) : undefined;
+  returnToTab();
+
+  expect(await screen.findByText(/^Could not load members/)).toBeVisible();
+  expect(screen.getByText("Priya Shah")).toBeInTheDocument();
 });

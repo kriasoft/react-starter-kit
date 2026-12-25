@@ -9,7 +9,10 @@ import { useRouter } from "@tanstack/react-router";
 
 import { auth } from "../auth";
 import { forUser } from "../for-user";
-import { useInvalidateMembership } from "./invitation";
+import {
+  pendingInvitationsQueryKey,
+  useInvalidateMembership,
+} from "./invitation";
 import {
   activateOrganizationMutationKey,
   membersQueryKey,
@@ -55,7 +58,7 @@ export function useRemoveMember({ userId, organizationId }: TenantScope) {
       });
       if (error) throw error;
     },
-    // Also invitations: removal cancels the member's own
+    // Also invitations: removal cancels those sent to the member, and makes the ones they sent unusable
     onSettled: useInvalidateMembership(),
   });
 }
@@ -79,6 +82,9 @@ export function useLeaveOrganization(userId: string) {
       if (error) throw error;
     },
     onSuccess: async (_, organizationId) => {
+      // Dropped, not refetched: a later rejoin must not show this roster or its invitations
+      queryClient.removeQueries({ queryKey: membersQueryKey });
+      queryClient.removeQueries({ queryKey: pendingInvitationsQueryKey });
       const { queryKey } = organizationsQueryOptions(userId);
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, (organizations) =>

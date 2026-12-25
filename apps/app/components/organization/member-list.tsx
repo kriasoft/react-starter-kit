@@ -61,7 +61,7 @@ interface Confirmation {
  * confirmation. Other role changes do not.
  */
 export function MemberList({ scope }: { scope: TenantScope }) {
-  const { data, isPending, error } = useMembersQuery(scope);
+  const { data, error } = useMembersQuery(scope);
   const { isSwitching } = useOrganizationSwitcher();
   const organizationLabel = useActiveOrganizationLabel();
   const updateRole = useUpdateMemberRole(scope);
@@ -74,17 +74,22 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const confirmationTriggerRef = useRef<HTMLElement>(null);
 
-  if (isPending) {
-    return <p className="text-sm text-muted-foreground">Loading members...</p>;
-  }
+  // A failed refresh keeps the roster, so the focused control and the result of the
+  // last change stay in place. Losing access does not: the roster is not theirs to see
+  const forbidden = getErrorStatus(error) === 403;
+  const errorMessage = error
+    ? forbidden
+      ? "You don’t have access to this organization. Switch to another one in the header."
+      : `Could not load members: ${error.message}`
+    : undefined;
 
-  if (error) {
-    return (
+  if (!data || forbidden) {
+    return errorMessage ? (
       <p role="alert" className="text-sm text-destructive">
-        {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another one in the header."
-          : `Could not load members: ${error.message}`}
+        {errorMessage}
       </p>
+    ) : (
+      <p className="text-sm text-muted-foreground">Loading members...</p>
     );
   }
 
@@ -233,9 +238,9 @@ export function MemberList({ scope }: { scope: TenantScope }) {
       <CardContent>
         {/* Always mounted: a live region must exist before its text changes to be announced */}
         <div aria-live="assertive">
-          {failure && (
+          {(failure || errorMessage) && (
             <p className="mb-2 text-sm text-destructive">
-              {failure.message || "Something went wrong."}
+              {failure?.message || errorMessage || "Something went wrong."}
             </p>
           )}
         </div>
@@ -316,7 +321,8 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                           <Button
                             variant="ghost"
                             className="text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
-                            aria-label={`${isRemoving ? "Removing" : "Remove"} ${label}`}
+                            // The visible word stays first, so a voice user can still find the control
+                            aria-label={`Remove ${label}${isRemoving ? " (removing)" : ""}`}
                             aria-disabled={isBusy}
                             disabled={isSwitching}
                             onClick={({ currentTarget }) =>
@@ -333,7 +339,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
                             aria-label={
                               leave.isPending
-                                ? `Leaving ${organizationLabel}`
+                                ? `Leave ${organizationLabel} (leaving)`
                                 : undefined
                             }
                             aria-disabled={isBusy}

@@ -31,7 +31,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations) |
+| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, refuses a comma-separated role list, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
