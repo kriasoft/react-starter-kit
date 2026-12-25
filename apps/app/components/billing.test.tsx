@@ -276,6 +276,24 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   ]);
 });
 
+it("keeps the focus on the card when it moved to the other plan before the refusal", async () => {
+  const { user } = await openBilling({ plan: undefined });
+  const answer = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/subscription/upgrade" ? answer.promise : undefined;
+  const starter = await screen.findByRole("button", {
+    name: "Upgrade to Starter",
+  });
+  starter.focus();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Upgrade to Pro" })).toHaveFocus();
+
+  answer.resolve(failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed"));
+  await screen.findByRole("button", { name: "Manage billing" });
+  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
+});
+
 it("leaves a focus that moved on before the refusal", async () => {
   const { user } = await openBilling({ plan: undefined });
   const answer = Promise.withResolvers<Response>();

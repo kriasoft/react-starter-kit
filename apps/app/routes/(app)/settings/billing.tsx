@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import {
   useOrganizationSwitcher,
@@ -92,6 +92,18 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const { isSwitching } = useOrganizationSwitcher();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // By a subscription that may not have reached the database yet, so there is no
+  // telling what the plan is, and another upgrade would be refused too
+  const wasRefused = isSubscriptionExistsError(upgrade.error);
+
+  // A refusal removes the upgrade buttons, and the focus with them. After the
+  // commit, because any of them can have it by then. Leave a focus that is elsewhere.
+  useLayoutEffect(() => {
+    if (wasRefused && document.activeElement === document.body) {
+      headingRef.current?.focus();
+    }
+  }, [wasRefused]);
+
   // An unknown subscription must not fall through to the free-plan branch
   // below: that is how a paying customer gets told they have no plan.
   if (error) {
@@ -117,9 +129,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   // Until Better Auth answers. On success it then navigates to Stripe. Shown with
   // `aria-disabled`, because `disabled` would drop the focus.
   const isBusy = upgrade.isPending || portal.isPending;
-  // By a subscription that may not have reached the database yet, so there is no
-  // telling what the plan is, and another upgrade would be refused too
-  const wasRefused = isSubscriptionExistsError(upgrade.error);
 
   return (
     <Card>
@@ -186,20 +195,8 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                     size="lg"
                     variant="outline"
                     className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                    onClick={({ currentTarget }) => {
-                      if (isBusy) return;
-                      upgrade.mutate(plan, {
-                        onError: (error) => {
-                          // A refusal removes the button. Leave a focus that has moved on.
-                          if (
-                            isSubscriptionExistsError(error) &&
-                            (document.activeElement === currentTarget ||
-                              document.activeElement === document.body)
-                          ) {
-                            headingRef.current?.focus();
-                          }
-                        },
-                      });
+                    onClick={() => {
+                      if (!isBusy) upgrade.mutate(plan);
                     }}
                     aria-disabled={isBusy}
                     disabled={isSwitching}
