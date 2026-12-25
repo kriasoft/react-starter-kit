@@ -58,7 +58,7 @@ Add a link to `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`:
 <NavLink to="/projects" icon={Folder} label="Projects" onPick={onPick} /> // [!code ++]
 ```
 
-`to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `routes/(app)/settings/` and `SettingsNav` instead, and needs no new entry in `APP_PATHS`.
+`to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `routes/(app)/settings/` and `SettingsNav` instead, and needs no new entry in `APP_PATHS`. If it is about the account, also add it to `useSettingsScope()` in `apps/app/components/layout/use-settings-scope.ts`, or the header names the organization over it.
 
 ## 4. Fetch data
 

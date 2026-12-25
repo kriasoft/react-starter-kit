@@ -26,7 +26,7 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 ┌─────────────┐     POST /api/auth/subscription/upgrade      ┌───────────────┐
 │   Browser   │ ──────────────────────────────────────────→  │  API Worker   │
 │    (app)    │                                              │    (Hono)     │
-│             │  ←── 302 redirect                            │               │
+│             │  ←── Checkout URL (JSON)                     │               │
 │             │──→ Stripe Checkout (hosted)                  │  Better Auth  │
 │             │                                              │  + stripe()   │
 │             │    POST /api/auth/stripe/webhook             │  plugin       │

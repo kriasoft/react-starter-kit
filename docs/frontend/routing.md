@@ -43,27 +43,7 @@ The route groups differ in what they require:
 
 ## Root Route
 
-The root route (`__root.tsx`) creates the router context and wraps the outlet in an error boundary:
-
-```tsx
-// apps/app/routes/__root.tsx
-export const Route = createRootRouteWithContext<{
-  queryClient: QueryClient;
-}>()({
-  component: Root,
-});
-
-function Root() {
-  return (
-    <>
-      <AppErrorBoundary>
-        <Outlet />
-      </AppErrorBoundary>
-      <Devtools />
-    </>
-  );
-}
-```
+The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Beside it, `DocumentTitle` names the tab after the `staticData.title` of the open page.
 
 The `queryClient` in context is what makes `beforeLoad` guards possible – route guards can prefetch or read cached data before rendering.
 
@@ -192,13 +172,14 @@ await router.navigate({ to: "/settings/account" });
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/(app)/projects")({
+  staticData: { title: "Projects" }, // The document title
   component: Projects,
 });
 
 function Projects() {
   return (
     <div className="p-6">
-      <h2 className="text-2xl font-bold">Projects</h2>
+      <h1 className="text-2xl font-bold">Projects</h1>
     </div>
   );
 }
