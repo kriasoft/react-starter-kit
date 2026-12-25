@@ -8,7 +8,7 @@ Passkey authentication uses the [WebAuthn](https://webauthn.io/) standard to pro
 
 ::: info
 
-Passkeys are available for **login only** in the starter UI. Users must first create an account through email OTP or Google OAuth. Better Auth exposes the registration API, but this starter does not include passkey-management settings; add that authenticated UI before relying on passkeys as an end-user method. The sign-up form does not show the passkey option.
+Passkeys sign in on the login page only; the sign-up form does not offer one. A user first creates an account through email OTP or Google OAuth, then [adds a passkey in Settings](#managing-passkeys).
 
 :::
 
@@ -21,6 +21,10 @@ passkey({
   rpID,         // Domain name (e.g., "example.com" or "localhost")
   rpName: env.APP_NAME,  // Human-readable name shown in browser prompts
   origin: env.APP_ORIGIN,
+  authenticatorSelection: { residentKey: "required" },
+  registration: {
+    afterVerification: ({ context }) => (context ? { name: context } : undefined),
+  },
 }),
 ```
 
@@ -33,51 +37,27 @@ const rpID = appUrl.hostname;
 
 This means passkeys are bound to the domain – a passkey registered on `example.com` won't work on `staging.example.com`. The `rpName` appears in the browser's passkey dialog (e.g., "Sign in to My App").
 
+Login asks for no email, so it can only use a passkey the authenticator stores itself. `residentKey: "required"` refuses the rest, which login could never use.
+
 ### Database Table
 
 Passkey credentials are stored in `packages/db/schema/passkey.ts`:
 
-| Column         | Description                                             |
-| -------------- | ------------------------------------------------------- |
-| `publicKey`    | WebAuthn public key                                     |
-| `credentialID` | Unique credential identifier                            |
-| `counter`      | Signature counter (replay protection)                   |
-| `deviceType`   | `"singleDevice"` or `"multiDevice"`                     |
-| `backedUp`     | Whether the credential is synced across devices         |
-| `transports`   | Communication methods (USB, BLE, NFC, internal)         |
-| `lastUsedAt`   | Last successful use, for security review                |
-| `deviceName`   | User-friendly label (e.g., "MacBook Pro")               |
-| `platform`     | `"platform"` (built-in) or `"cross-platform"` (USB key) |
+| Column         | Description                                     |
+| -------------- | ----------------------------------------------- |
+| `name`         | Label the user gave it in Settings, if any      |
+| `publicKey`    | WebAuthn public key                             |
+| `credentialID` | Unique credential identifier                    |
+| `counter`      | Signature counter (replay protection)           |
+| `deviceType`   | `"singleDevice"` or `"multiDevice"`             |
+| `backedUp`     | Whether the credential is synced across devices |
+| `transports`   | Communication methods (USB, BLE, NFC, internal) |
+
+`lastUsedAt`, `deviceName` and `platform` are in the schema, but neither the plugin nor the app writes them.
 
 ## Client Component
 
-`PasskeyLogin` in `apps/app/components/auth/passkey-login.tsx` implements explicit passkey sign-in. Conditional mediation is deliberately not enabled:
-
-### Explicit Login
-
-When the user clicks "Log in with passkey", the component checks for WebAuthn support and triggers the browser's credential picker:
-
-```ts
-const handlePasskeyLogin = async () => {
-  if (!window.PublicKeyCredential) {
-    onError(authConfig.errors.passkeyNotSupported);
-    return;
-  }
-
-  const result = await auth.signIn.passkey();
-
-  if (result.data) {
-    onSuccess();
-  } else if (result.error) {
-    const errorCode = "code" in result.error ? result.error.code : undefined;
-    if (errorCode === "AUTH_CANCELLED") {
-      onError("Passkey authentication was cancelled.");
-    } else {
-      onError(result.error.message || authConfig.errors.genericError);
-    }
-  }
-};
-```
+`PasskeyLogin` in `apps/app/components/auth/passkey-login.tsx` implements explicit passkey sign-in: clicking "Log in with passkey" checks for WebAuthn support, then opens the browser's credential picker. Errors map to messages in [Error Handling](#error-handling). Conditional mediation is not enabled, see below.
 
 ### Conditional Mediation
 
@@ -85,13 +65,22 @@ Passkey autofill needs a mounted input whose `autocomplete` ends in `webauthn`, 
 
 To add it, put a persistent email field on the first step, mark it `autoComplete="email webauthn"`, and call `auth.signIn.passkey({ autoFill: true })` once `PublicKeyCredential.isConditionalMediationAvailable()` resolves true.
 
-WebAuthn behavior otherwise uses Better Auth's defaults; configure the plugin or client explicitly if your application needs different verification requirements.
+## Managing Passkeys
+
+`PasskeysCard` in `apps/app/components/account/account-cards.tsx` lists, adds and removes the user's passkeys in Settings, through `apps/app/lib/queries/passkey.ts`.
+
+The optional name is sent as the plugin's `context`, and `registration.afterVerification` in `apps/api/lib/auth.ts` stores it. Sent as `name`, it would also become the account name that the browser shows at login.
+
+Better Auth allows adding a passkey only within `session.freshAge`, a day by default. After that, the card asks the user to log in again, which returns them to Settings.
 
 ## Error Handling
 
+These are the errors of the login button.
+
 | Error | Cause | Behavior |
 | --- | --- | --- |
-| `AUTH_CANCELLED` | User dismissed the WebAuthn prompt or it timed out | Shows cancellation message |
+| `ERROR_CEREMONY_ABORTED`, `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` | User dismissed the WebAuthn prompt, or it timed out | Shows cancellation message |
+| `AUTH_CANCELLED`, other `ERROR_*` codes (e.g. `ERROR_INVALID_RP_ID`) | Unspecified failure, or an authenticator or configuration fault | Asks to try again |
 | `passkeyNotSupported` | `window.PublicKeyCredential` is undefined | Shows browser support message |
 | Network error | Offline or DNS failure | Shows network error message |
 | Server error | No passkey found, invalid credential | Shows server error message |

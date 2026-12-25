@@ -30,12 +30,16 @@ export function isUnauthenticatedError(error: unknown): boolean {
   return getErrorStatus(error) === 401;
 }
 
-// `retry` for queries: up to three times, except after a 401, 403 or 409. Those are
-// answers, and retrying only delays showing them. Queries infer their error type
-// from this, so `unknown` would stop `if (error)` from narrowing their data.
-export function retryUnlessDenied(failureCount: number, error: Error): boolean {
+// 401, 403 and 409 answer about access. Retrying cannot change that.
+export function isDeniedError(error: unknown): boolean {
   const status = getErrorStatus(error);
-  if (status === 401 || status === 403 || status === 409) return false;
+  return status === 401 || status === 403 || status === 409;
+}
+
+// `retry` for queries: up to three times, except after a denial. Queries infer their
+// error type from this, so `unknown` would stop `if (error)` from narrowing their data.
+export function retryUnlessDenied(failureCount: number, error: Error): boolean {
+  if (isDeniedError(error)) return false;
   return failureCount < 3;
 }
 

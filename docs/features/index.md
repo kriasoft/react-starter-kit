@@ -1,5 +1,4 @@
 # Features
 
-✓ Included · ◐ Partial or API only · ○ Missing or disabled
-
+- [Accounts & Sign-in](./accounts)
 - [Organizations & Membership](./organizations)

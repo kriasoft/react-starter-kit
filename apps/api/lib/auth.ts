@@ -388,6 +388,15 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         rpName: env.APP_NAME,
         // origin: URL where auth occurs (no trailing slash)
         origin: env.APP_ORIGIN,
+        // Login has no email to find a credential by, so it needs one that the
+        // authenticator stores. Other credentials could register but never sign in.
+        authenticatorSelection: { residentKey: "required" },
+        registration: {
+          // The label from Settings. As the client's `name` it would also become the
+          // account name that the browser shows at login.
+          afterVerification: ({ context }) =>
+            context ? { name: context } : undefined,
+        },
       }),
       emailOTP({
         async sendVerificationOTP({ email, otp, type }) {

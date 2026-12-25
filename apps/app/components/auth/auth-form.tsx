@@ -187,8 +187,6 @@ function MethodSelection({
 
         <Button
           type="button"
-          // Signup has no passkey, so email is its primary action. Login keeps passkey primary.
-          variant={isSignup ? "default" : "outline"}
           className="w-full max-sm:h-11"
           onClick={onEmailClick}
           disabled={isDisabled}

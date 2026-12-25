@@ -54,4 +54,4 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - `AppErrorBoundary` (root) shows generic error UI. `AuthErrorBoundary` (in the `(app)` layout) and `RouteError` (`errorComponent` of `(app)` and `(setup)`) show sign-in recovery UI on 401/UNAUTHORIZED; 403 falls through to the generic one. Only `RouteError` runs the guards again, so do not put a boundary inside `(setup)`, whose pages have guards of their own.
 - `Devtools` mounts as a sibling of `AppErrorBoundary`, not inside it, and carries its own silent boundary – neither can unmount the other.
-- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()`, and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.
+- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()`, `isDeniedError()` (401, 403 or 409), and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.

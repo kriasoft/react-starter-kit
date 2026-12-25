@@ -213,6 +213,34 @@ describe("createAuth", () => {
 
   // Better Auth joins both through Drizzle relations, looked up by name, so a
   // missing or renamed one fails here.
+  it("keeps the account name, not the passkey label, as the WebAuthn user name", async () => {
+    const auth = createAuth(db, env);
+    const signUp = await auth.handler(
+      new Request(`${env.APP_ORIGIN}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: env.APP_ORIGIN },
+        body: JSON.stringify({
+          email: "owner@example.com",
+          password: "test-password",
+          name: "Owner",
+        }),
+      }),
+    );
+    const cookie = signUp.headers.getSetCookie()[0].split(";")[0];
+
+    const response = await auth.handler(
+      new Request(
+        `${env.APP_ORIGIN}/api/auth/passkey/generate-register-options?context=Work+key`,
+        { headers: { origin: env.APP_ORIGIN, cookie } },
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      user: { name: "owner@example.com" },
+    });
+  });
+
   it("loads an organization with its members and invitations", async () => {
     const auth = createAuth(db, env);
     let cookie = "";
