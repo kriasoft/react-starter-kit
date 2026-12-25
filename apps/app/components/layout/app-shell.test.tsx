@@ -406,12 +406,14 @@ it("names each page, and focuses its heading when the link that led there is gon
   expect(link("Account")).toHaveFocus();
 });
 
-it.each(["/nope", "/settings/account/nope"])(
-  "names the 404 page at %s, not its parent",
+it.each(["/nope", "/settings/account/nope", "/onboarding/nope"])(
+  "shows the 404 page at %s on its own, not in its parent",
   async (path) => {
     await renderApp(path);
     await screen.findByRole("heading", { level: 1, name: "404" });
     await waitFor(() => expect(document.title).toMatch(/^Page not found – /));
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.queryByRole("navigation")).toBeNull();
   },
 );
 

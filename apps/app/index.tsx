@@ -19,6 +19,8 @@ const router = createRouter({
   scrollRestoration: true,
   scrollToTopSelectors: ["main"],
   defaultNotFoundComponent: NotFound,
+  // The 404 page brings its own `<main>`, so it must not render inside a layout
+  notFoundMode: "root",
 });
 
 const container = document.getElementById("root");

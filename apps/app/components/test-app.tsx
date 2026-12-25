@@ -527,6 +527,7 @@ export async function renderApp(path = "/settings/members") {
     routeTree,
     context: { queryClient },
     defaultNotFoundComponent: NotFound,
+    notFoundMode: "root",
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
