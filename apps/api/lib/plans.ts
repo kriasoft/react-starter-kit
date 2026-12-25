@@ -38,9 +38,8 @@ export type LiveStatus = (typeof LIVE_STATUSES)[number];
  * it, if any.
  *
  * `past_due` keeps the plan, because Stripe is still retrying the payment. With
- * `unpaid` it has given up, and `paused` is a trial that ended without a payment
- * method: the plan is `free`, but the subscription is returned, since the
- * organization has to deal with it before it can start another.
+ * `unpaid` it has given up, and while `paused` it bills nothing: the plan is
+ * `free`, but the subscription is returned, as it still prevents another.
  *
  * Reads only the database, so without Stripe configured it still reports what
  * is stored.

@@ -378,6 +378,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     },
     baseURL: `${env.APP_ORIGIN}/api/auth`,
     trustedOrigins: [env.APP_ORIGIN],
+    // Deletes the row of a subscription that Stripe reports as neither active nor
+    // trialing. An unpaid one would then read as the free plan, and a canceled
+    // one would no longer count as a used trial. The portal cancels instead.
+    disabledPaths: ["/subscription/cancel"],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "pg",

@@ -43,7 +43,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 3. User completes payment – Stripe sends webhook to `/api/auth/stripe/webhook`
 4. Plugin verifies signature, updates `subscription` table – client refetches via tRPC
 
-**Why tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal, not through a procedure of ours.
+**Why tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off with `disabledPaths`, because it deletes the row of a subscription that Stripe reports as neither active nor trialing.
 
 ## Billing Reference
 
@@ -119,7 +119,7 @@ The plugin tests its own internals (webhooks, checkout, subscription lifecycle, 
 
 - **Router** (`apps/api/routers/billing.test.ts`) – billing scope and membership, `canManage` per role, disabled integration, the plan, dates and offers in each status, trial eligibility, response shape
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, unknown plan rejection
-- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – all `/subscription/*` endpoints but `/subscription/success` refuse to bill a user, and refuse members who may not manage billing. A checkout is refused while Stripe has a subscription, and replaces an abandoned one
+- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – all served `/subscription/*` endpoints but `/subscription/success` refuse to bill a user, and refuse members who may not manage billing. A checkout is refused while Stripe has a subscription, and replaces an abandoned one. `/subscription/cancel` is not served
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
 - **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, and after a refused checkout
 - **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card across switches: account, plan, permissions, locked actions, lost access

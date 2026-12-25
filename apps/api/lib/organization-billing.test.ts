@@ -124,7 +124,9 @@ describe("subscription endpoints", () => {
       { path?: string; options?: { method: string } }
     >,
   ).flatMap(({ path, options }) =>
-    path?.startsWith("/subscription/") && path !== "/subscription/success"
+    path?.startsWith("/subscription/") &&
+    path !== "/subscription/success" &&
+    path !== "/subscription/cancel" // Disabled, see below
       ? [{ path, method: String(options?.method) }]
       : [],
   );
@@ -140,7 +142,6 @@ describe("subscription endpoints", () => {
   it("finds the endpoints", () => {
     expect(endpoints.map(({ path }) => path).toSorted()).toEqual([
       "/subscription/billing-portal",
-      "/subscription/cancel",
       "/subscription/list",
       "/subscription/restore",
       "/subscription/upgrade",
@@ -232,6 +233,29 @@ describe("subscription endpoints", () => {
     });
     const response = await alex.request("GET", `/subscription/list?${query}`);
     expect(await response.json()).toMatchObject([{ plan: "pro" }]);
+  });
+
+  it("does not serve the plugin's cancellation, which can delete the row", async () => {
+    const alex = await signUp();
+    const referenceId = await insertOrganizationWithMember(alex.id);
+    await db.insert(subscription).values({
+      referenceId,
+      plan: "pro",
+      status: "past_due",
+      stripeCustomerId: "cus_1",
+      stripeSubscriptionId: "sub_1",
+    });
+    fetchMock.mockImplementation(async () =>
+      Response.json({ id: "sub_1", status: "past_due" }),
+    );
+    const response = await alex.request("POST", "/subscription/cancel", {
+      customerType: "organization",
+      referenceId,
+      subscriptionId: "sub_1",
+      returnUrl: "/",
+    });
+    expect(response.status).toBe(404);
+    expect(await db.query.subscription.findMany()).toHaveLength(1);
   });
 
   it("lets Stripe return from checkout, whose URL has no customer type", async () => {
