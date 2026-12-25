@@ -207,6 +207,25 @@ it("removes a passkey and keeps the focus in the card", async () => {
   );
 });
 
+it("keeps the list when a refresh fails, without a passkey just removed", async () => {
+  const workKey = { ...macbook, id: "pk_2", name: "Work key" };
+  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
+    data: [macbook, workKey],
+    error: null,
+  });
+  auth.passkey.listUserPasskeys.mockResolvedValue({
+    data: null,
+    error: { message: "Forbidden", status: 403 }, // Not retried
+  });
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await findRemoveButton());
+
+  expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
+  expect(screen.getByText("Work key")).toBeVisible();
+  expect(screen.queryByText("MacBook Pro")).not.toBeInTheDocument();
+});
+
 it("signs out the other sessions", async () => {
   const { user } = renderCard(<SessionsCard user={alex} />);
 

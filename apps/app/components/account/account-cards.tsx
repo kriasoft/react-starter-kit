@@ -163,7 +163,7 @@ export function PasskeysCard({ user }: { user: User }) {
   const [name, setName] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { data: passkeys, error, isPending } = usePasskeysQuery(user.id);
+  const { data: passkeys, error } = usePasskeysQuery(user.id);
   const add = useAddPasskey(user.id);
   const remove = useDeletePasskey(user.id);
 
@@ -186,12 +186,14 @@ export function PasskeysCard({ user }: { user: User }) {
       headingRef={headingRef}
       description="Log in with your fingerprint, face, screen lock or security key instead of an email code."
     >
-      {isPending ? (
-        <p className="text-sm text-muted-foreground">Loading...</p>
-      ) : error ? (
+      {error && (
         <p role="alert" className="text-sm text-destructive">
           Could not load passkeys.
         </p>
+      )}
+      {/* A failed refresh keeps the list, and with it the focus */}
+      {!passkeys ? (
+        !error && <p className="text-sm text-muted-foreground">Loading...</p>
       ) : passkeys.length === 0 ? (
         <p className="text-sm text-muted-foreground">No passkeys yet.</p>
       ) : (

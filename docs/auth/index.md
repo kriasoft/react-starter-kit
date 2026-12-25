@@ -144,13 +144,13 @@ Do not use `auth.useSession()` directly. Session state is managed exclusively th
 Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Hono app alongside tRPC:
 
 ```
-/api/auth/sign-in/*        Sign-in endpoints (email, social, passkey)
+/api/auth/sign-in/*        Sign-in endpoints (email, social)
 /api/auth/sign-up/*        Sign-up endpoints
 /api/auth/sign-out         Session termination
 /api/auth/get-session      Current session data
 /api/auth/callback/*       OAuth callbacks
 /api/auth/email-otp/*      OTP send and verify
-/api/auth/passkey/*        WebAuthn registration and authentication
+/api/auth/passkey/*        Passkey login and management
 /api/auth/organization/*   Organization CRUD and membership
 ```
 

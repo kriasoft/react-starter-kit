@@ -72,6 +72,12 @@ export function useDeletePasskey(userId: string) {
       });
       if (error) throw error;
     },
+    // Not only refetched: that can fail, and the list would still show it
+    onSuccess: (_, { id }) =>
+      queryClient.setQueryData(
+        passkeysQueryOptions(userId).queryKey,
+        (passkeys) => passkeys?.filter((passkey) => passkey.id !== id),
+      ),
     // Also after a refusal, which can mean that another tab removed it
     onSettled: () =>
       queryClient.invalidateQueries(passkeysQueryOptions(userId)),
