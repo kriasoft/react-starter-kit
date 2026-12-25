@@ -14,6 +14,21 @@ The billing page, `/settings/billing`, calls `useUpgradeSubscription({ userId, o
 
 Each checkout is for one price. The page always requests the regular one. To request the Pro plan's annual price, configure `STRIPE_PRO_ANNUAL_PRICE_ID` and pass `annual: true` to `auth.subscription.upgrade()`.
 
+## One Subscription per Organization
+
+The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `refuseSecondSubscription()` in `apps/api/lib/auth.ts` prevents that. It runs each time the plugin is about to open a checkout:
+
+1. It expires the organization's open checkouts, which could otherwise be paid after the new one. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
+2. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It does not use the database, which a late or lost webhook leaves out of date.
+
+Changing the plan of an active or trialing subscription opens no checkout, so it is not affected.
+
+::: warning
+
+Two upgrade requests at the same moment can still open one checkout each. To narrow that gap, let Stripe [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions), in its Checkout settings. Stripe's list of the statuses this covers does not include trials.
+
+:::
+
 ## Customer Portal
 
 Existing subscribers manage their subscription (cancel, change payment method, switch plans) through Stripe's hosted portal, which `useBillingPortal({ userId, organizationId })` opens. Better Auth returns errors instead of throwing them, so both hooks throw them for the page to show.
@@ -33,11 +48,19 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 | Loading | Loading text |
 | Access lost (403) | Says so, and points to the switcher in the sidebar |
 | Other error | Says that billing could not be loaded, never that there is no plan |
-| Free plan | Upgrade buttons |
-| Active/trialing | Plan name, status, renewal date, portal button |
-| Canceling | The same with the date access ends, and who can restore the subscription |
+| No subscription: none yet, `incomplete`, `incomplete_expired` or `canceled` | Free plan, and what each paid plan includes, with an upgrade button. The Pro trial is mentioned only if the organization has not had one |
+| `active` | The date it renews |
+| `trialing` | The date the trial ends and the paid subscription starts |
+| Either, with a cancellation scheduled | The date it ends, and who can keep it |
+| `past_due` | That the payment failed. The plan stays while Stripe retries |
+| `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
+| Checkout refused | The reason and the portal button, after loading the billing again |
 
-Its description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
+Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
+
+After a payment, Stripe returns through `/subscription/success`, which updates the subscription before the page loads. If that fails, the page shows the Free plan until the webhook arrives, and an upgrade is refused.
+
+The card's description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
 
 ## Data Fetching
 

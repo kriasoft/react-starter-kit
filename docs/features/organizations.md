@@ -38,8 +38,9 @@ outline: [2, 3]
 
 **Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](/billing/).
 
-- ✓ Every member sees the plan
-- ✓ Owners and admins upgrade from Free to Starter or Pro through Stripe Checkout, then manage the subscription in Stripe's customer portal
+- ✓ Every member sees the plan, when it renews or ends, and whether a payment failed
+- ✓ Owners and admins upgrade from Free to Starter or Pro through Stripe Checkout, with a 14-day trial of Pro once per organization, then manage the subscription in Stripe's customer portal
+- ✓ A failed payment keeps the plan while Stripe retries it
 - ◐ Annual price for Pro — [API only](/billing/checkout)
 - ○ Member limits per plan — defined in `apps/api/lib/plans.ts`, but not enforced
 

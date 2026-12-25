@@ -17,7 +17,7 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 | Customer portal (cancel, change card) | `auth.subscription.billingPortal()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
-| 14-day free trial on Pro | `freeTrial: { days: 14 }` in plan config |
+| 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `apps/api/lib/plans.ts` |
 | Annual discount pricing | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
@@ -47,7 +47,7 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 ## Billing Reference
 
-Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
+Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and the API [refuses a second subscription](./checkout#one-subscription-per-organization).
 
 ::: warning
 

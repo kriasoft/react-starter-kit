@@ -32,14 +32,14 @@ plans: [
     priceId: proPriceId,
     annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
     limits: planLimits.pro,
-    freeTrial: { days: 14 },
+    freeTrial: { days: PRO_TRIAL_DAYS },
   },
 ],
 ```
 
 The complete configuration, including `authorizeReference` and `organization.enabled`, is in `apps/api/lib/auth.ts`.
 
-The free tier has no Stripe plan. `billing.subscription` looks up limits in `planLimits` using the plan name from the organization's active or trialing subscription. Without one, it returns the free limits.
+The free tier has no Stripe plan. An organization without a subscription that entitles it to a paid plan has the free limits, see [below](#how-limits-are-exposed).
 
 ## Stripe Dashboard Setup
 
@@ -63,34 +63,31 @@ Use Stripe **test mode** during development. The price IDs are different between
 
 ## How Limits Are Exposed
 
-The `billing.subscription` tRPC procedure returns the current plan and its limits:
+`findOrganizationPlan(db, organizationId)` in `apps/api/lib/plans.ts` decides which plan an organization is entitled to. Use it wherever you enforce a limit, so that enforcement agrees with the billing page:
 
 ```ts
-// apps/api/routers/billing.ts – inside `organizationProcedure`, so membership is already checked
-const sub = await ctx.db.query.subscription.findFirst({
-  where: (s, { eq, and, inArray }) =>
-    and(
-      eq(s.referenceId, ctx.organizationId),
-      inArray(s.status, ["active", "trialing"]),
-    ),
-});
-
-const plan = sub?.plan ?? "free";
-if (!isPlanName(plan)) {
-  throw new Error(`Unknown plan "${plan}"`);
-}
-
-return {
-  enabled,
-  canManage: canManageOrgBilling(ctx.memberRole),
-  plan,
-  status: sub?.status ?? null,
-  limits: planLimits[plan],
-  // ...
-};
+const { plan } = await findOrganizationPlan(db, organizationId);
+const { members } = planLimits[plan];
 ```
 
-Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the billing page has no controls. When Stripe is enabled but no active subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
+| Subscription status | Plan |
+| --- | --- |
+| `active`, `trialing` | Its own |
+| `past_due` | Its own, because Stripe is still retrying the payment |
+| `unpaid`, `paused` | Free. The subscription is returned as well, since it still has to be settled |
+| `incomplete`, `incomplete_expired`, `canceled` | Free |
+
+If there are several subscriptions, the first status in this table wins, then the newest subscription. The function reads only the database, whether or not Stripe is configured.
+
+::: warning
+
+The grace period ends when Stripe gives up. In its [settings for failed payments](https://dashboard.stripe.com/settings/billing/automatic), choose to cancel the subscription or mark it as unpaid. If it is left past due, the organization keeps the plan without paying.
+
+:::
+
+The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans with their limits and trial, empty while there is a subscription.
+
+Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the billing page has no controls. When Stripe is enabled but no subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
 
 ::: warning
 
@@ -104,4 +101,4 @@ Nothing in the starter enforces the member limit: [invitations](/auth/organizati
 2. **Update auth config** – add/edit the plan entry in `apps/api/lib/auth.ts`
 3. **Create Stripe product** – add the product and price in the Stripe Dashboard
 4. **Set env var** – add the new `STRIPE_*_PRICE_ID` to `.env.local` and Cloudflare secrets
-5. **Update UI** – add the plan option to the billing card in `apps/app/routes/(app)/settings/billing.tsx`
+5. **Offer it** – add the plan to `offers` in `apps/api/routers/billing.ts`, and to `PaidPlan` in `apps/app/lib/queries/billing.ts`
