@@ -16,6 +16,7 @@ import {
 } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
+  formatPlan,
   isSubscriptionExistsError,
   type Subscription,
   subscriptionStatusLabels,
@@ -90,16 +91,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
   const organizationLabel = useActiveOrganizationLabel();
-  const { isSwitching } = useOrganizationSwitcher();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const offersId = useId();
 
-  // By a subscription that may not have reached the database yet, so there is no
-  // telling what the plan is, and another upgrade would be refused too
+  // The organization has a subscription that may not have reached the database yet.
+  // Until it has, the plan is unknown, and another upgrade would be refused too.
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 
-  // A refusal removes the upgrade buttons, and the focus with them. After the
-  // commit, because any of them can have it by then. Leave a focus that is elsewhere.
+  // A refusal removes the upgrade buttons. If one of them had the focus, it is on
+  // the body by now, so move it to the heading. Leave a focus that is elsewhere.
   useLayoutEffect(() => {
     if (wasRefused && document.activeElement === document.body) {
       headingRef.current?.focus();
@@ -128,8 +128,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   const { subscription } = billing;
 
-  // Until Better Auth answers. On success it then navigates to Stripe. Shown with
-  // `aria-disabled`, because `disabled` would drop the focus.
+  // Ends when Better Auth answers, just before it navigates to Stripe
   const isBusy = upgrade.isPending || portal.isPending;
 
   return (
@@ -208,20 +207,14 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                       </p>
                     )}
                   </div>
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                    onClick={() => {
-                      if (!isBusy) upgrade.mutate(plan);
-                    }}
-                    aria-disabled={isBusy}
-                    disabled={isSwitching}
+                  <StripeButton
+                    isBusy={isBusy}
+                    onClick={() => upgrade.mutate(plan)}
                   >
                     {upgrade.isPending && upgrade.variables === plan
                       ? "Opening checkout..."
                       : `Upgrade to ${formatPlan(plan)}`}
-                  </Button>
+                  </StripeButton>
                 </li>
               ))}
             </ul>
@@ -236,21 +229,41 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {portal.error && <RedirectError error={portal.error} />}
 
         {billing.canManage && (subscription || wasRefused) && (
-          <Button
-            size="lg"
-            variant="outline"
-            className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            onClick={() => {
-              if (!isBusy) portal.mutate();
-            }}
-            aria-disabled={isBusy}
-            disabled={isSwitching}
-          >
+          <StripeButton isBusy={isBusy} onClick={() => portal.mutate()}>
             {portal.isPending ? "Opening portal..." : "Manage billing"}
-          </Button>
+          </StripeButton>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Opens a Stripe page for the active organization. */
+function StripeButton({
+  isBusy,
+  onClick,
+  children,
+}: {
+  isBusy: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const { isSwitching } = useOrganizationSwitcher();
+
+  return (
+    <Button
+      size="lg"
+      variant="outline"
+      className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      onClick={() => {
+        if (!isBusy) onClick();
+      }}
+      // Not `disabled`, which would drop the focus
+      aria-disabled={isBusy}
+      disabled={isSwitching}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -261,10 +274,6 @@ function RedirectError({ error }: { error: Error }) {
       {error.message || "Could not open Stripe. Try again."}
     </p>
   );
-}
-
-function formatPlan(plan: string): string {
-  return plan.charAt(0).toUpperCase() + plan.slice(1);
 }
 
 function formatMembers(count: number): string {
@@ -283,14 +292,14 @@ function SubscriptionState({
   subscription: Subscription;
   canManage: boolean;
 }) {
-  const endDate = cancelAt && (
+  const endsOn = cancelAt && (
     <p className="text-sm text-muted-foreground">
       Ends on {formatDate(cancelAt)}
     </p>
   );
-  const ending = cancelAt && (
+  const endsOnWithHint = cancelAt && (
     <>
-      {endDate}
+      {endsOn}
       <p className="text-sm">
         {canManage
           ? "You can keep the subscription from the billing portal."
@@ -309,7 +318,7 @@ function SubscriptionState({
               Renews on {formatDate(periodEnd)}
             </p>
           )}
-          {ending}
+          {endsOnWithHint}
         </>
       );
     case "trialing":
@@ -322,7 +331,7 @@ function SubscriptionState({
               starts
             </p>
           )}
-          {ending}
+          {endsOnWithHint}
         </>
       );
     case "past_due":
@@ -335,7 +344,7 @@ function SubscriptionState({
               : "Ask an owner or admin to settle it in the billing portal"}{" "}
             to keep the {formatPlan(plan)} plan.
           </p>
-          {endDate}
+          {endsOn}
         </>
       );
     case "unpaid":
@@ -348,7 +357,7 @@ function SubscriptionState({
               : "Ask an owner or admin to settle the payment in the billing portal"}{" "}
             to get the {formatPlan(plan)} plan back.
           </p>
-          {endDate}
+          {endsOn}
         </>
       );
     case "paused":
@@ -360,7 +369,7 @@ function SubscriptionState({
               ? "Check it in the billing portal."
               : "Ask an owner or admin to check it in the billing portal."}
           </p>
-          {endDate}
+          {endsOn}
         </>
       );
   }
