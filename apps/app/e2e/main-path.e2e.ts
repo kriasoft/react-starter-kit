@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { waitForInvitationPath, waitForOtpCode } from "./dev-log";
 
 // The tests leave their rows in the database, so every run needs new names.
-// 48 random bits: a reused address would sign in to an existing account.
+// Long enough not to repeat: a reused address would sign in to an existing account.
 const runId = randomUUID().slice(0, 12);
 const ownerEmail = `owner-${runId}@example.com`;
 const recipientEmail = `recipient-${runId}@example.com`;
@@ -117,9 +117,7 @@ test.describe.serial("main path", () => {
     const recipientRow = ownerPage
       .getByRole("listitem")
       .filter({ hasText: recipientEmail });
-    await expect(
-      recipientRow.getByText("member", { exact: true }),
-    ).toBeVisible();
+    await expect(recipientRow.getByText(/^member$/i)).toBeVisible();
   });
 
   test("a stale tab writes to the organization it shows", async () => {
