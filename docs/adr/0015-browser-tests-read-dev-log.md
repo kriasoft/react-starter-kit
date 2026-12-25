@@ -1,4 +1,4 @@
-# ADR-0015 Browser tests read one-time codes from the development log
+# ADR-0015 Browser tests read sign-in codes and invitation links from the development log
 
 ## Context
 

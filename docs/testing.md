@@ -366,7 +366,7 @@ The run starts the API and app that `bun dev` starts, because the tests read one
 
 It refuses a database that is not local, and it refuses to start with a `RESEND_API_KEY` set, so the test addresses never get real mail. Every run leaves its users and organizations there, under new names.
 
-The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `browser` job in `.github/workflows/ci.yml` runs them on a Postgres service of its own. On failure it uploads `.cache/e2e/results`: screenshots and page snapshots of the failing tests, never the server log, which holds the one-time codes.
+The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `e2e` job in `.github/workflows/ci.yml` runs them on a Postgres service of its own. On failure it uploads `.cache/e2e/results`: screenshots and page snapshots of the failing tests, never the server log, which holds the one-time codes.
 
 ## Where Tests Live
 

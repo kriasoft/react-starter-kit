@@ -18,7 +18,7 @@ export function waitForInvitationPath(email: string) {
   return waitForLogValue(`Invitation link for ${email}: `);
 }
 
-const LOG_WAIT_MS = 15_000;
+const LOG_TIMEOUT_MS = 15_000;
 
 /**
  * The latest value after `prefix`, because a resend prints a new one. The value
@@ -27,7 +27,7 @@ const LOG_WAIT_MS = 15_000;
  * see the terminal that `bun dev` would have printed to.
  */
 async function waitForLogValue(prefix: string) {
-  const deadline = Date.now() + LOG_WAIT_MS;
+  const deadline = Date.now() + LOG_TIMEOUT_MS;
   for (;;) {
     const log = await readFile(devLogPath, "utf8");
     const [, ...matches] = log.split(prefix);
@@ -41,7 +41,7 @@ async function waitForLogValue(prefix: string) {
         .slice(-40)
         .join("\n");
       throw new Error(
-        `"${prefix}" was not printed within ${LOG_WAIT_MS} ms. Log without codes:\n${tail}`,
+        `"${prefix}" was not printed within ${LOG_TIMEOUT_MS} ms. Log without codes:\n${tail}`,
       );
     }
     await sleep(250);

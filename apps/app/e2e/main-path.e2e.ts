@@ -10,18 +10,18 @@ const ownerEmail = `owner-${runId}@example.com`;
 const recipientEmail = `recipient-${runId}@example.com`;
 // Not "guest": in this app a guest is an anonymous session, which this is not.
 const pendingEmail = `pending-${runId}@example.com`;
-const acme = `Acme ${runId}`;
-const beta = `Beta ${runId}`;
+const acmeName = `Acme ${runId}`;
+const betaName = `Beta ${runId}`;
 
-const switcher = (page: Page, organization = "") =>
+const organizationSwitcher = (page: Page, organization = "") =>
   page.getByRole("button", {
     name: `Switch organization, current: ${organization}`,
   });
 
 async function switchOrganization(page: Page, organization: string) {
-  await switcher(page).click();
+  await organizationSwitcher(page).click();
   await page.getByRole("menuitemradio", { name: organization }).click();
-  await expect(switcher(page, organization)).toBeVisible();
+  await expect(organizationSwitcher(page, organization)).toBeVisible();
 }
 
 /** From the Members page. Returns once the page has refetched its lists. */
@@ -41,7 +41,7 @@ async function signUp(page: Page, email: string) {
 }
 
 /** `page.request` shares the page's cookies, so it is the page's own session. */
-async function session(page: Page) {
+async function getSession(page: Page) {
   const response = await page.request.get("/api/auth/get-session");
   expect(response.ok()).toBe(true);
   const body: {
@@ -55,8 +55,8 @@ async function session(page: Page) {
  * The pending invitations of the organization the request names, whatever the
  * session's active one is. A stale tab must get its own organization's answer.
  */
-async function pendingEmails(page: Page, organizationId: string) {
-  const { user } = await session(page);
+async function pendingInvitationEmails(page: Page, organizationId: string) {
+  const { user } = await getSession(page);
   const response = await page.request.get("/api/trpc/invitation.listPending", {
     params: { input: JSON.stringify({ organizationId }) },
     headers: { "X-User-Id": user.id },
@@ -88,16 +88,16 @@ test.describe.serial("main path", () => {
     await signUp(ownerPage, ownerEmail);
 
     await ownerPage.getByLabel("Your name").fill("Test Owner");
-    await ownerPage.getByLabel("Organization name").fill(acme);
+    await ownerPage.getByLabel("Organization name").fill(acmeName);
     await ownerPage
       .getByRole("button", { name: "Continue", exact: true })
       .click();
 
-    await expect(switcher(ownerPage, acme)).toBeVisible();
-    acmeId = (await session(ownerPage)).session.activeOrganizationId;
+    await expect(organizationSwitcher(ownerPage, acmeName)).toBeVisible();
+    acmeId = (await getSession(ownerPage)).session.activeOrganizationId;
   });
 
-  test("an invited person signs up and joins", async ({ page }) => {
+  test("a recipient signs up and joins the organization", async ({ page }) => {
     await ownerPage.goto("/members");
     await invite(ownerPage, recipientEmail);
 
@@ -105,7 +105,7 @@ test.describe.serial("main path", () => {
     await page.getByRole("link", { name: "Sign up" }).click();
     await signUp(page, recipientEmail);
     await page.getByRole("button", { name: "Accept invitation" }).click();
-    await expect(switcher(page, acme)).toBeVisible();
+    await expect(organizationSwitcher(page, acmeName)).toBeVisible();
 
     await ownerPage.reload();
     await expect(
@@ -113,29 +113,35 @@ test.describe.serial("main path", () => {
     ).toBeVisible();
   });
 
-  test("a tab writes to its own organization after another tab switches", async () => {
-    await switcher(ownerPage).click();
+  test("a stale tab writes to the organization it shows", async () => {
+    await organizationSwitcher(ownerPage).click();
     await ownerPage
       .getByRole("menuitem", { name: "Create organization" })
       .click();
     const dialog = ownerPage.getByRole("dialog");
-    await dialog.getByLabel("Organization name").fill(beta);
+    await dialog.getByLabel("Organization name").fill(betaName);
     await dialog.getByRole("button", { name: "Create organization" }).click();
-    await expect(switcher(ownerPage, beta)).toBeVisible();
-    betaId = (await session(ownerPage)).session.activeOrganizationId;
-    await switchOrganization(ownerPage, acme);
+    await expect(organizationSwitcher(ownerPage, betaName)).toBeVisible();
+    betaId = (await getSession(ownerPage)).session.activeOrganizationId;
+    await switchOrganization(ownerPage, acmeName);
 
     const otherTab = await ownerContext.newPage();
     await otherTab.goto("/members");
-    await switchOrganization(otherTab, beta);
+    await switchOrganization(otherTab, betaName);
 
     // The session now names Beta, but this page still shows Acme, and has to act
     // on what it shows. Requests that name Acme still get Acme's answer.
-    await expect(switcher(ownerPage, acme)).toBeVisible();
-    expect(await pendingEmails(ownerPage, acmeId)).not.toContain(pendingEmail);
+    await expect(organizationSwitcher(ownerPage, acmeName)).toBeVisible();
+    expect(await pendingInvitationEmails(ownerPage, acmeId)).not.toContain(
+      pendingEmail,
+    );
     await invite(ownerPage, pendingEmail);
-    expect(await pendingEmails(ownerPage, acmeId)).toContain(pendingEmail);
-    expect(await pendingEmails(ownerPage, betaId)).not.toContain(pendingEmail);
+    expect(await pendingInvitationEmails(ownerPage, acmeId)).toContain(
+      pendingEmail,
+    );
+    expect(await pendingInvitationEmails(ownerPage, betaId)).not.toContain(
+      pendingEmail,
+    );
     await expect(
       ownerPage.getByText("2 members", { exact: true }),
     ).toBeVisible();
@@ -144,7 +150,7 @@ test.describe.serial("main path", () => {
     ).toBeVisible();
 
     await otherTab.reload();
-    await expect(switcher(otherTab, beta)).toBeVisible();
+    await expect(organizationSwitcher(otherTab, betaName)).toBeVisible();
     await expect(otherTab.getByText("1 member", { exact: true })).toBeVisible();
     await expect(otherTab.getByLabel("Email address")).toBeVisible();
     await expect(otherTab.getByText(pendingEmail)).toBeHidden();

@@ -191,10 +191,10 @@ jobs:
         if: ${{ always() }}
         run: docker logs api
 
-  # The browser flows against the development servers.
+  # The end-to-end tests against the development servers.
   # Only the results are uploaded: the server log holds one-time codes.
-  browser:
-    name: "Browser"
+  e2e:
+    name: "E2E"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -223,7 +223,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-results
+          name: e2e-results
           path: .cache/e2e/results
           if-no-files-found: ignore
           retention-days: 7
