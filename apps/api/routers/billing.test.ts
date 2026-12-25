@@ -158,13 +158,13 @@ describe("billing.subscription", () => {
   // The page has to agree with whatever enforces the plan. The plan of each
   // status is covered with `findOrganizationPlan`.
   it.each([
-    ["trialing", "pro"],
-    ["past_due", "pro"],
-    ["unpaid", "free"],
-    ["paused", "free"],
+    ["trialing", "pro", 50],
+    ["past_due", "pro", 50],
+    ["unpaid", "free", 1],
+    ["paused", "free", 1],
   ])(
     "reports a %s subscription with plan %s, and offers no other",
-    async (status, plan) => {
+    async (status, plan, members) => {
       const userId = await insertUser();
       const orgId = await insertOrganizationWithMember(userId);
       const trialEnd = new Date("2026-03-01T00:00:00.000Z");
@@ -178,6 +178,7 @@ describe("billing.subscription", () => {
         }),
       ).resolves.toMatchObject({
         plan,
+        limits: { members },
         subscription: { plan: "pro", status, trialEnd },
         offers: [],
       });
@@ -215,9 +216,13 @@ describe("billing.subscription", () => {
     ).resolves.toMatchObject({ canManage: false, plan: "free", offers: [] });
   });
 
-  it("does not offer a second trial", async () => {
+  it("offers no second trial, but one to another organization", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganizationWithMember(userId);
+    const otherOrgId = await insertOrganization("globex");
+    await db
+      .insert(member)
+      .values({ userId, organizationId: otherOrgId, role: "owner" });
     await db.insert(subscription).values({
       referenceId: orgId,
       plan: "pro",
@@ -226,10 +231,16 @@ describe("billing.subscription", () => {
       trialEnd: new Date("2026-01-15"),
     });
 
+    const caller = createCaller(testCtx({ userId }));
     await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+      caller.subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({
       offers: [{ plan: "starter" }, { plan: "pro", trialDays: null }],
+    });
+    await expect(
+      caller.subscription({ organizationId: otherOrgId }),
+    ).resolves.toMatchObject({
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
     });
   });
 

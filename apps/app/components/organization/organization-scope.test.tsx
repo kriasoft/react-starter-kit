@@ -57,16 +57,21 @@ it.each([
 );
 
 it("updates the member count and the plan on a switch", async () => {
+  server.organizations = [
+    acme,
+    { ...northwind, subscription: { status: "unpaid" } },
+  ];
   // Without a colleague, so that the counts differ
   server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
   const { user } = await renderApp("/");
   const findCard = async (description: string) =>
     (await screen.findByText(description)).closest("a");
-  await screen.findByText("starter");
+  expect(await findCard("Subscription: Active")).toHaveTextContent("starter");
   expect(await findCard("People in Acme Inc")).toHaveTextContent("2");
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
-  await screen.findByText("pro");
+  // What it is entitled to, not the plan it has not paid for
+  expect(await findCard("Subscription: Unpaid")).toHaveTextContent("free");
   const members = await findCard("People in Northwind Labs");
   await waitFor(() => expect(members).toHaveTextContent("1"));
 });

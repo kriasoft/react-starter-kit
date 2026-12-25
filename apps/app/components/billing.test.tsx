@@ -13,6 +13,7 @@ import {
   server,
 } from "#components/test-app";
 
+const earlier = "2026-02-20T12:00:00.000Z";
 const date = "2026-03-05T12:00:00.000Z";
 const later = "2026-04-09T12:00:00.000Z";
 const format = (iso: string) =>
@@ -39,6 +40,12 @@ it.each([
     `Ends on ${format(date)}`,
   ],
   [
+    "active",
+    { periodEnd: date, cancelAt: earlier },
+    "Active",
+    `Ends on ${format(earlier)}`,
+  ],
+  [
     "trialing",
     { trialEnd: date, periodEnd: date },
     "Trial",
@@ -49,6 +56,12 @@ it.each([
     { trialEnd: date, periodEnd: date, cancelAt: date },
     "Trial",
     `Ends on ${format(date)}`,
+  ],
+  [
+    "trialing",
+    { trialEnd: date, periodEnd: date, cancelAt: earlier },
+    "Trial",
+    `Ends on ${format(earlier)}`,
   ],
   [
     "past_due",
@@ -119,14 +132,16 @@ it("shows what each plan includes before the user picks one", async () => {
 it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
   // An admin, who may buy it as well as an owner
   const { user } = await openBilling({ role: "admin", plan: undefined });
+  const answer = Promise.withResolvers<Response>();
   server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(500, undefined, "No Stripe")
-      : undefined;
-  await user.click(
-    await screen.findByRole("button", { name: `Upgrade to ${plan}` }),
-  );
+    path === "/subscription/upgrade" ? answer.promise : undefined;
+  const upgrades = await screen.findAllByRole("button", { name: /^Upgrade/ });
+  await user.click(screen.getByRole("button", { name: `Upgrade to ${plan}` }));
+  for (const button of upgrades) expect(button).toBeDisabled();
+
+  answer.resolve(failure(500, undefined, "No Stripe"));
   await screen.findByText("No Stripe");
+  for (const button of upgrades) expect(button).toBeEnabled();
   expect(requestsTo("/subscription/upgrade")).toMatchObject([
     {
       plan: plan.toLowerCase(),

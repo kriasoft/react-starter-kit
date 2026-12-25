@@ -313,11 +313,15 @@ describe("starting a checkout", () => {
       switch (request) {
         case "GET /subscriptions": {
           if (!isCustomer) return list([]);
-          // Stripe leaves out canceled ones unless asked for all
-          const all = url.searchParams.get("status") === "all";
+          // Stripe leaves out canceled ones unless asked for
+          const asked = url.searchParams.get("status");
           return list(
             (stripe.subscriptions ?? [])
-              .filter(({ status }) => all || status !== "canceled")
+              .filter(({ status }) =>
+                asked
+                  ? asked === "all" || asked === status
+                  : status !== "canceled",
+              )
               .map((subscription) => ({
                 ...subscription,
                 items: {
@@ -340,15 +344,29 @@ describe("starting a checkout", () => {
         case "POST /billing_portal/sessions":
           return Response.json({ id: "bps_1", url: "https://stripe/portal" });
       }
-      return Response.json({ id: "price_pro", recurring: {} });
+      // The price that was asked for
+      return Response.json({
+        id: url.pathname.split("/").at(-1),
+        recurring: {},
+      });
     });
     return requests;
   }
 
   async function setup(rows: Partial<NewSubscription>[] = []) {
     const alex = await signUp();
+    // Other customers before and after, for a lookup that takes any organization
+    const insertOther = (slug: string) =>
+      db
+        .insert(organization)
+        .values({ name: slug, slug, stripeCustomerId: `cus_${slug}` });
+    await insertOther("before");
     const referenceId = await insertOrganizationWithMember(alex.id);
-    await db.update(organization).set({ stripeCustomerId: "cus_1" });
+    await db
+      .update(organization)
+      .set({ stripeCustomerId: "cus_1" })
+      .where(eq(organization.id, referenceId));
+    await insertOther("after");
     if (rows.length > 0) {
       await db.insert(subscription).values(
         rows.map((row) => ({
@@ -401,25 +419,25 @@ describe("starting a checkout", () => {
 
   // The page offers the trial by the same rule
   it.each([
-    ["grants the first trial", {}, "14"],
+    ["pro", "with the first trial", {}, "14"],
     [
-      "grants no second trial",
+      "pro",
+      "without a second trial",
       { trialStart: new Date("2026-01-01"), trialEnd: new Date("2026-01-15") },
       null,
     ],
-  ])("%s", async (_, trial, days) => {
+    ["starter", "without a trial", {}, null],
+  ])("checks out %s %s", async (plan, _, trial, days) => {
     stubStripe({});
     const upgrade = await setup([{ status: "canceled", ...trial }]);
-    expect((await upgrade()).status).toBe(200);
+    expect((await upgrade({ plan })).status).toBe(200);
     const [, init] = fetchMock.mock.calls.findLast(
       ([input, init]) =>
         init?.method === "POST" && String(input).endsWith("/checkout/sessions"),
     )!;
-    expect(
-      new URLSearchParams(String(init?.body)).get(
-        "subscription_data[trial_period_days]",
-      ),
-    ).toBe(days);
+    const params = new URLSearchParams(String(init?.body));
+    expect(params.get("line_items[0][price]")).toBe(`price_${plan}`);
+    expect(params.get("subscription_data[trial_period_days]")).toBe(days);
   });
 
   it("finds a subscription behind those that ended", async () => {
@@ -441,12 +459,17 @@ describe("starting a checkout", () => {
     expect((await upgrade()).status).toBe(409);
   });
 
-  it("is refused when Stripe does not answer", async () => {
+  it.each([
+    ["list the open checkouts", "GET", "/v1/checkout/sessions?"],
+    ["expire one", "POST", "/expire"],
+    // The plugin's own request has no status
+    ["list the subscriptions", "GET", "status=all"],
+  ])("is refused when Stripe does not %s", async (_, method, url) => {
     const upgrade = await setup([{ status: "incomplete" }]);
-    stubStripe({});
+    stubStripe({ openSessions: ["cs_old"] });
     const answer = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) =>
-      String(input).includes("/v1/checkout/sessions?")
+      init?.method === method && String(input).includes(url)
         ? Response.json({ error: { message: "Down" } }, { status: 400 })
         : answer!(input, init),
     );
