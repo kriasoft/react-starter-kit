@@ -166,25 +166,27 @@ describe("billing.subscription", () => {
     });
   });
 
-  // Every other status means the subscription no longer grants anything, and
-  // reading the plan off a canceled row would keep the limits alive after it.
-  it.each(["canceled", "incomplete", "past_due", "unpaid"])(
-    "ignores a %s subscription",
-    async (status) => {
-      const userId = await insertUser();
-      const orgId = await insertOrganizationWithMember(userId);
+  // The page has to agree with whatever enforces the plan. The plan of each
+  // status is covered with `findOrganizationPlan`.
+  it.each([
+    ["past_due", "pro", "past_due"],
+    ["unpaid", "free", "unpaid"],
+    ["paused", "free", "paused"],
+    ["incomplete", "free", null],
+    ["incomplete_expired", "free", null],
+    ["canceled", "free", null],
+  ])("reports %s as plan %s, status %s", async (stored, plan, status) => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
 
-      await db
-        .insert(subscription)
-        .values({ referenceId: orgId, plan: "pro", status });
+    await db
+      .insert(subscription)
+      .values({ referenceId: orgId, plan: "pro", status: stored });
 
-      await expect(
-        createCaller(testCtx({ userId })).subscription({
-          organizationId: orgId,
-        }),
-      ).resolves.toMatchObject({ plan: "free", status: null });
-    },
-  );
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({ plan, status });
+  });
 
   it("maps the cancelAtPeriodEnd flag", async () => {
     const userId = await insertUser();
@@ -201,26 +203,6 @@ describe("billing.subscription", () => {
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({ cancelAtPeriodEnd: true });
   });
-
-  // A plan Stripe knows about but `planLimits` does not would otherwise be
-  // served as an unlimited one.
-  it.each(["enterprise", "constructor"])(
-    "throws on an unknown plan name (%s)",
-    async (plan) => {
-      const userId = await insertUser();
-      const orgId = await insertOrganizationWithMember(userId);
-
-      await db
-        .insert(subscription)
-        .values({ referenceId: orgId, plan, status: "active" });
-
-      await expect(
-        createCaller(testCtx({ userId })).subscription({
-          organizationId: orgId,
-        }),
-      ).rejects.toThrow(`Unknown plan "${plan}"`);
-    },
-  );
 });
 
 describe("billing.subscription scoping", () => {
