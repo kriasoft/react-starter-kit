@@ -3,7 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, CreditCard, type LucideIcon, Users } from "lucide-react";
 
 import { useTenantScope } from "#components/organization";
-import { useBillingQuery } from "#lib/queries/billing";
+import {
+  subscriptionStatusLabels,
+  useBillingQuery,
+} from "#lib/queries/billing";
 import {
   useActiveOrganizationLabel,
   useMembersQuery,
@@ -90,8 +93,8 @@ function PlanRow({ scope }: { scope: TenantScope }) {
       title="Plan"
       value={billing.plan}
       description={
-        billing.status
-          ? `Subscription ${billing.status}`
+        billing.subscription
+          ? `Subscription: ${subscriptionStatusLabels[billing.subscription.status]}`
           : "No active subscription"
       }
     />

@@ -74,14 +74,14 @@ it("updates the member count and the plan on a switch", async () => {
 it("says whose subscription the billing card shows", async () => {
   const { user } = await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
-  expect(screen.getByText("starter")).toBeVisible();
+  expect(screen.getByText(/^Starter plan/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage Billing" })).toBeVisible();
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText(
     "Only owners and admins of Northwind Labs can manage billing.",
   );
-  expect(screen.getByText("pro")).toBeVisible();
+  expect(screen.getByText(/^Pro plan/)).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Manage Billing" }),
   ).not.toBeInTheDocument();

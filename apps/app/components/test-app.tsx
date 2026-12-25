@@ -52,6 +52,14 @@ export interface Organization {
   /** Someone else in it, so that each organization has its own roster. */
   colleague?: string;
   plan?: string;
+  /** Replaces parts of its active subscription, if it has a `plan`. */
+  subscription?: {
+    status?: string;
+    trialEnd?: string;
+    periodEnd?: string;
+    cancelAt?: string;
+  };
+  hasUsedTrial?: boolean;
 }
 
 export const acme: Organization = {
@@ -437,10 +445,27 @@ async function respond(
         canManage:
           server.isBillingEnabled && ["owner", "admin"].includes(found.role),
         plan: plan ?? "free",
-        status: plan ? "active" : null,
-        periodEnd: null,
-        cancelAtPeriodEnd: false,
         limits: { members: 1 },
+        subscription: plan
+          ? {
+              plan,
+              status: "active",
+              trialEnd: null,
+              periodEnd: null,
+              cancelAt: null,
+              ...found.subscription,
+            }
+          : null,
+        offers: plan
+          ? []
+          : [
+              { plan: "starter", limits: { members: 5 }, trialDays: null },
+              {
+                plan: "pro",
+                limits: { members: 50 },
+                trialDays: found.hasUsedTrial ? null : 14,
+              },
+            ],
       };
       return Response.json([{ result: { data } }]);
     }

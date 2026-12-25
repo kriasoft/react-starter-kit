@@ -11,6 +11,7 @@ import {
   queryOptions,
   useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 
 import { auth } from "../auth";
@@ -24,6 +25,15 @@ export const billingQueryKey = ["billing", "subscription"] as const;
 
 /** Paid plans offered at checkout. Mirrors `planLimits` in `apps/api/lib/plans.ts`. */
 export type PaidPlan = "starter" | "pro";
+
+/** What a subscription's status means to the people it covers. */
+export const subscriptionStatusLabels = {
+  active: "Active",
+  trialing: "Trial",
+  past_due: "Payment failed",
+  unpaid: "Unpaid",
+  paused: "Paused",
+} as const;
 
 /** Billing of the organization in scope. */
 export function billingQueryOptions({ userId, organizationId }: TenantScope) {
@@ -65,18 +75,36 @@ export function useIsBillingLinkVisible(scope: TenantScope): boolean {
   return import.meta.env.DEV || (isEnabled ?? isError);
 }
 
+/** Whether a checkout was refused because the organization has a subscription. */
+export function isSubscriptionExistsError(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    error.code === "SUBSCRIPTION_EXISTS"
+  );
+}
+
 /**
  * Sends the user to Stripe Checkout.
  *
  * Better Auth resolves with `{ error }` instead of throwing, so both mutations
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
+ *
+ * The API refuses while there is a subscription. This tab did not know of it, so
+ * it loads the billing again.
  */
 export function useUpgradeSubscription({
   userId,
   organizationId,
 }: TenantScope) {
+  const queryClient = useQueryClient();
   return useMutation({
+    onSettled: (_, error) =>
+      isSubscriptionExistsError(error)
+        ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
+        : undefined,
     mutationFn: async (plan: PaidPlan) => {
       const returnUrl = window.location.href;
       const { error } = await auth.subscription.upgrade({

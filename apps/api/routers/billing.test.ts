@@ -91,10 +91,12 @@ describe("billing.subscription", () => {
       enabled: true,
       canManage: true,
       plan: "free",
-      status: null,
-      periodEnd: null,
-      cancelAtPeriodEnd: false,
       limits: { members: 1 },
+      subscription: null,
+      offers: [
+        { plan: "starter", limits: { members: 5 }, trialDays: null },
+        { plan: "pro", limits: { members: 50 }, trialDays: 14 },
+      ],
     });
   });
 
@@ -108,7 +110,6 @@ describe("billing.subscription", () => {
       plan: "pro",
       status: "active",
       periodEnd,
-      cancelAtPeriodEnd: false,
     });
 
     await expect(
@@ -117,10 +118,15 @@ describe("billing.subscription", () => {
       enabled: true,
       canManage: true,
       plan: "pro",
-      status: "active",
-      periodEnd,
-      cancelAtPeriodEnd: false,
       limits: { members: 50 },
+      subscription: {
+        plan: "pro",
+        status: "active",
+        trialEnd: null,
+        periodEnd,
+        cancelAt: null,
+      },
+      offers: [],
     });
   });
 
@@ -144,64 +150,100 @@ describe("billing.subscription", () => {
       canManage: false,
       plan: "free",
       limits: { members: 1 },
-    });
-  });
-
-  it("treats a trialing subscription as active", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganizationWithMember(userId);
-
-    await db.insert(subscription).values({
-      referenceId: orgId,
-      plan: "starter",
-      status: "trialing",
-    });
-
-    await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({
-      plan: "starter",
-      status: "trialing",
-      limits: { members: 5 },
+      subscription: null,
+      offers: [],
     });
   });
 
   // The page has to agree with whatever enforces the plan. The plan of each
   // status is covered with `findOrganizationPlan`.
   it.each([
-    ["past_due", "pro", "past_due"],
-    ["unpaid", "free", "unpaid"],
-    ["paused", "free", "paused"],
-    ["incomplete", "free", null],
-    ["incomplete_expired", "free", null],
-    ["canceled", "free", null],
-  ])("reports %s as plan %s, status %s", async (stored, plan, status) => {
+    ["trialing", "pro"],
+    ["past_due", "pro"],
+    ["unpaid", "free"],
+    ["paused", "free"],
+  ])(
+    "reports a %s subscription with plan %s, and offers no other",
+    async (status, plan) => {
+      const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId);
+      const trialEnd = new Date("2026-03-01T00:00:00.000Z");
+      await db
+        .insert(subscription)
+        .values({ referenceId: orgId, plan: "pro", status, trialEnd });
+
+      await expect(
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: orgId,
+        }),
+      ).resolves.toMatchObject({
+        plan,
+        subscription: { plan: "pro", status, trialEnd },
+        offers: [],
+      });
+    },
+  );
+
+  // `incomplete` is also what an abandoned checkout leaves
+  it.each(["incomplete", "incomplete_expired", "canceled"])(
+    "reports no subscription and offers the plans when it is %s",
+    async (status) => {
+      const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId);
+      await db
+        .insert(subscription)
+        .values({ referenceId: orgId, plan: "pro", status });
+
+      await expect(
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: orgId,
+        }),
+      ).resolves.toMatchObject({
+        plan: "free",
+        subscription: null,
+        offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
+      });
+    },
+  );
+
+  it("does not offer a second trial", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganizationWithMember(userId);
-
-    await db
-      .insert(subscription)
-      .values({ referenceId: orgId, plan: "pro", status: stored });
-
-    await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({ plan, status });
-  });
-
-  it("maps the cancelAtPeriodEnd flag", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganizationWithMember(userId);
-
     await db.insert(subscription).values({
       referenceId: orgId,
       plan: "pro",
-      status: "active",
-      cancelAtPeriodEnd: true,
+      status: "canceled",
+      trialStart: new Date("2026-01-01"),
+      trialEnd: new Date("2026-01-15"),
     });
 
     await expect(
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({ cancelAtPeriodEnd: true });
+    ).resolves.toMatchObject({
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: null }],
+    });
+  });
+
+  const periodEnd = new Date("2026-03-01T00:00:00.000Z");
+  const customDate = new Date("2026-05-01T00:00:00.000Z");
+  it.each([
+    ["the period end", { cancelAtPeriodEnd: true }, periodEnd],
+    ["a date", { cancelAt: customDate }, customDate],
+    ["both", { cancelAtPeriodEnd: true, cancelAt: customDate }, customDate],
+  ])("reports a cancellation set as %s", async (_, stored, cancelAt) => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
+    await db.insert(subscription).values({
+      referenceId: orgId,
+      plan: "pro",
+      status: "active",
+      periodEnd,
+      ...stored,
+    });
+
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({ subscription: { cancelAt } });
   });
 });
 

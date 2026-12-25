@@ -1,9 +1,14 @@
 import { canManageOrgBilling } from "../lib/membership.js";
-import { findOrganizationPlan, planLimits } from "../lib/plans.js";
+import {
+  findOrganizationPlan,
+  hasUsedTrial,
+  planLimits,
+  PRO_TRIAL_DAYS,
+} from "../lib/plans.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 
 export const billingRouter = router({
-  // Active subscription + limits of one organization. Explicit rather than read
+  // Plan, limits and subscription of one organization. Explicit rather than read
   // from the session, which another tab can switch: the client would cache one
   // organization's plan under another's key.
   subscription: organizationProcedure.query(async ({ ctx }) => {
@@ -20,10 +25,9 @@ export const billingRouter = router({
         // Nothing to manage while billing is off, so no caller may.
         canManage: false,
         plan: "free" as const,
-        status: null,
-        periodEnd: null,
-        cancelAtPeriodEnd: false,
         limits: planLimits.free,
+        subscription: null,
+        offers: [],
       };
     }
 
@@ -38,10 +42,38 @@ export const billingRouter = router({
       // only owners and admins may change it.
       canManage: canManageOrgBilling(ctx.memberRole),
       plan,
-      status: subscription?.status ?? null,
-      periodEnd: subscription?.periodEnd ?? null,
-      cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
       limits: planLimits[plan],
+      // Its plan is not always the one above: unpaid or paused, it entitles to
+      // nothing.
+      subscription: subscription
+        ? {
+            plan: subscription.plan,
+            status: subscription.status,
+            trialEnd: subscription.trialEnd,
+            periodEnd: subscription.periodEnd,
+            // Stripe uses either field, depending on the billing mode
+            cancelAt:
+              subscription.cancelAt ??
+              (subscription.cancelAtPeriodEnd ? subscription.periodEnd : null),
+          }
+        : null,
+      // None next to a subscription, which is changed in the portal instead
+      offers: subscription
+        ? []
+        : [
+            {
+              plan: "starter" as const,
+              limits: planLimits.starter,
+              trialDays: null,
+            },
+            {
+              plan: "pro" as const,
+              limits: planLimits.pro,
+              trialDays: (await hasUsedTrial(ctx.db, ctx.organizationId))
+                ? null
+                : PRO_TRIAL_DAYS,
+            },
+          ],
     };
   }),
 });
