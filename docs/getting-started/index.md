@@ -6,6 +6,8 @@ outline: [2, 3]
 
 React Starter Kit is a production-ready monorepo for building SaaS web applications. It wires together authentication, database migrations, billing, email, and edge deployment so you can skip months of boilerplate and focus on your product.
 
+To see it deployed before you install anything, try the [live demo](https://demo.reactstarter.com).
+
 ## Who It's For
 
 - **Indie hackers** shipping an MVP fast

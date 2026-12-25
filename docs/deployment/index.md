@@ -1,6 +1,6 @@
 # Deployment
 
-React Starter Kit deploys as three Cloudflare Workers backed by a Neon PostgreSQL database. Infrastructure is managed with Terraform.
+React Starter Kit deploys as three Cloudflare Workers backed by a Neon PostgreSQL database. Infrastructure is managed with Terraform. For an example of the result, see the [live demo](https://demo.reactstarter.com).
 
 ## What Gets Deployed
 
