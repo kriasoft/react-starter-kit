@@ -36,7 +36,7 @@ outline: [2, 3]
 
 ## Billing
 
-**Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](/billing/). Without it, the page is linked only in development, where it says what to configure.
+**Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](/billing/).
 
 - ✓ Every member sees the plan
 - ✓ Owners and admins upgrade from Free to Starter or Pro through Stripe Checkout, then manage the subscription in Stripe's customer portal

@@ -335,7 +335,7 @@ it("does not show the next user the failed sign-out of the previous one", async 
   await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
   await screen.findByText(/^Could not sign out/);
 
-  // From another tab
+  // Another tab signs in as someone else
   server.user = sam;
   returnToTab();
   await screen.findByRole("button", { name: /^Account menu, Sam/ });

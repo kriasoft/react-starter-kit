@@ -26,7 +26,7 @@ interface NavProps {
   onPick: () => void;
 }
 
-/** The product. Add its pages here, and what administers it to `SettingsNav`. */
+/** The product. What configures the account or the organization is in `SettingsNav`. */
 export function ProductNav({
   ref,
   isSidebarOpen,

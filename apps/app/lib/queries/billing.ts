@@ -53,9 +53,8 @@ export function useBillingQuery(scope: TenantScope) {
  * Billing is on or off for the whole deployment, so the previous organization's
  * answer holds while the next one loads, and the link does not blink on a switch.
  *
- * Always in development, or nothing in the app would tell a developer that billing
- * exists. The page then says how to set it up. In production that link would be a
- * dead end for customers.
+ * Always in development, where the page says how to set billing up. In production
+ * that would be a dead end for customers.
  */
 export function useIsBillingLinkVisible(scope: TenantScope): boolean {
   const { data: isEnabled, isError } = useQuery({

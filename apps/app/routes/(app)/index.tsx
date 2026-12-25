@@ -65,8 +65,8 @@ function MembersRow({ scope }: { scope: TenantScope }) {
 function PlanRow({ scope }: { scope: TenantScope }) {
   const { data: billing, error } = useBillingQuery(scope);
 
-  // As deployments without `STRIPE_*` report. Before the error, because a failed
-  // refetch does not take that answer back.
+  // Off without `STRIPE_*`. Checked before the error, because a failed refetch does
+  // not take that answer back.
   if (billing?.enabled === false) return null;
   if (error) {
     return (

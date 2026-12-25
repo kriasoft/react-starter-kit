@@ -71,7 +71,7 @@ function Shell({ openButtonRef, children }: ShellProps) {
     openButtonRef.current?.focus();
   }
 
-  // Whatever the user picked in the drawer has closed it already, but not Back
+  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick
   usePathChange("leave", () => {
     if (isDrawerOpen) closeSidebar();
   });

@@ -239,7 +239,7 @@ describe("a new user", () => {
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByText(/^Could not sign out/);
 
-    // From another tab
+    // Another tab signs in as someone else
     server.user = sam;
     returnToTab();
     await screen.findByText("sam@example.com");

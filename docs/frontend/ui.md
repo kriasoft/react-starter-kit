@@ -194,7 +194,7 @@ The preference is persisted to `localStorage` and synced across tabs by [`atomWi
 
 An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
 
-The switcher itself is a `ToggleGroup` – single-select toggle groups already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
+The theme control is a single-select `ToggleGroup` on the account page and a `DropdownMenuRadioGroup` in the account menu. Both already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
 
 ## Tailwind Content Scanning
 

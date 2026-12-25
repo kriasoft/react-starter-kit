@@ -26,7 +26,7 @@ Only an organization's owners and admins can upgrade or manage its subscription.
 
 ## Billing UI
 
-The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` handles all billing states. Without Stripe configuration the page says that billing is not set up. A production build then has no link to it, while in development the page also says what to configure. Only callers with `canManage` get buttons, which are disabled during a redirect to Stripe and while the active organization is changing.
+The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` handles all billing states. Without Stripe configuration, the page says that [billing is not set up](./) instead. Only callers with `canManage` get buttons, which are disabled during a redirect to Stripe and while the active organization is changing.
 
 | State | UI |
 | --- | --- |
