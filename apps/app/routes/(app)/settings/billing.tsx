@@ -5,9 +5,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 import {
   useOrganizationSwitcher,
@@ -91,6 +92,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const organizationLabel = useActiveOrganizationLabel();
   const { isSwitching } = useOrganizationSwitcher();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const offersId = useId();
 
   // By a subscription that may not have reached the database yet, so there is no
   // telling what the plan is, and another upgrade would be refused too
@@ -145,13 +147,22 @@ function BillingCard({ scope }: { scope: TenantScope }) {
       <CardContent className="flex flex-col items-start gap-4">
         {(subscription || !wasRefused) && (
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium">
+            <p className="text-lg font-semibold">
               {formatPlan(subscription?.plan ?? billing.plan)} plan
               {subscription && (
                 <>
                   {" "}
-                  <span className="text-xs text-muted-foreground">
-                    ({subscriptionStatusLabels[subscription.status]})
+                  <span
+                    className={cn(
+                      "ml-1 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-xs font-medium",
+                      // No tint, which would take the text below 4.5:1
+                      subscription.status === "past_due" ||
+                        subscription.status === "unpaid"
+                        ? "border-destructive/30 text-destructive"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {subscriptionStatusLabels[subscription.status]}
                   </span>
                 </>
               )}
@@ -173,15 +184,21 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         )}
 
         {!wasRefused && billing.offers.length > 0 && (
-          <>
-            <ul role="list" className="w-full divide-y border-t">
+          <section className="w-full border-t pt-4">
+            <h3
+              id={offersId}
+              className="mb-1 text-sm font-medium text-muted-foreground"
+            >
+              Available plans
+            </h3>
+            <ul role="list" className="divide-y" aria-labelledby={offersId}>
               {billing.offers.map(({ plan, limits, trialDays }) => (
                 <li
                   key={plan}
-                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col items-start gap-3 py-4 first:pt-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-medium">{formatPlan(plan)}</h3>
+                    <p className="text-sm font-medium">{formatPlan(plan)}</p>
                     <p className="text-sm text-muted-foreground">
                       Up to {formatMembers(limits.members)}
                     </p>
@@ -208,10 +225,10 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-4 text-sm text-muted-foreground">
               Checkout shows the price and any trial before you pay.
             </p>
-          </>
+          </section>
         )}
 
         {/* The failure arrives after the click, so it needs announcing. */}

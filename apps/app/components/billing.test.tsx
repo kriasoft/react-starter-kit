@@ -86,7 +86,7 @@ it.each([
   async (status, dates, label, text) => {
     await openBilling({ plan: "pro", subscription: { status, ...dates } });
     const main = screen.getByRole("main");
-    expect(main).toHaveTextContent(`Pro plan (${label})`);
+    expect(main).toHaveTextContent(`Pro plan ${label}`);
     expect(main).toHaveTextContent(text);
     expect(main).toHaveTextContent(
       ["unpaid", "paused"].includes(status)
@@ -119,9 +119,9 @@ it.each([
 
 it("shows what each plan includes before the user picks one", async () => {
   await openBilling({ plan: undefined });
-  const [starter, pro] = within(screen.getByRole("main")).getAllByRole(
-    "listitem",
-  );
+  const [starter, pro] = within(
+    screen.getByRole("list", { name: "Available plans" }),
+  ).getAllByRole("listitem");
   expect(starter).toHaveTextContent("Up to 5 members");
   expect(starter).not.toHaveTextContent("Free for");
   expect(pro).toHaveTextContent("Up to 50 members");
@@ -244,7 +244,7 @@ it.each([
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Already subscribed",
   );
-  await screen.findByText("(Active)");
+  await screen.findByText("Active");
   expect(buttons()).toEqual(["Manage billing"]);
   expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
 });
@@ -353,5 +353,5 @@ it("shows a payment that failed since, when the user returns to the tab", async 
     { ...acme, plan: "pro", subscription: { status: "past_due" } },
   ];
   returnToTab();
-  await screen.findByText("(Payment failed)");
+  await screen.findByText("Payment failed");
 });
