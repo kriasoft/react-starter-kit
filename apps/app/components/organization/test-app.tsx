@@ -70,6 +70,14 @@ export const sam = {
   emailVerified: true,
 };
 
+export interface FakeMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
 export interface PendingInvitation {
   id: string;
   email: string;
@@ -91,6 +99,8 @@ export const server = {
   user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
   activeId: null as string | null,
   organizations: [] as Organization[],
+  /** Members of each organization, by ID. Seeded from `organizations`. */
+  members: {} as Record<string, FakeMember[]>,
   /** Pending invitations of the organization the user manages. */
   pending: [] as PendingInvitation[],
   /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
@@ -115,6 +125,29 @@ export const server = {
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
     | undefined,
 };
+
+/** What Better Auth lists: Alex, then the colleague, if there is one. */
+export function rosterOf(org: Organization): FakeMember[] {
+  const viewer: FakeMember = {
+    id: `mem_${org.slug}_1`,
+    userId: alex.id,
+    name: alex.name,
+    email: alex.email,
+    role: org.role,
+  };
+  const colleague: FakeMember[] = org.colleague
+    ? [
+        {
+          id: `mem_${org.slug}_2`,
+          userId: `usr_${org.slug}`,
+          name: org.colleague,
+          email: `colleague@${org.slug}.example.com`,
+          role: "member",
+        },
+      ]
+    : [];
+  return [viewer, ...colleague];
+}
 
 const timestamps = {
   createdAt: "2026-01-05T12:00:00.000Z",
@@ -207,6 +240,7 @@ async function respond(
       const id = `org_${server.organizations.length}`;
       const created = { id, name, slug, role: "owner" };
       server.organizations = [...server.organizations, created];
+      server.members[id] = rosterOf(created);
       if (server.createFailsAt === "activation") return failure(500);
       server.activeId = id;
       if (server.createFailsAt === "response") {
@@ -220,19 +254,59 @@ async function respond(
       if (!found) {
         return failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION", "No");
       }
-      const members = [
-        { id: "mem_1", role: found.role, user: server.user },
-        ...(found.colleague
-          ? [
-              {
-                id: "mem_2",
-                role: "member",
-                user: { name: found.colleague, email: "colleague@example.com" },
-              },
-            ]
-          : []),
-      ];
+      const roster = server.members[found.id] ?? [];
+      // As the API: only a member may list the members
+      if (!roster.some((member) => member.userId === server.user?.id)) {
+        return failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION", "No");
+      }
+      const members = roster.map((member) => ({
+        id: member.id,
+        role: member.role,
+        userId: member.userId,
+        organizationId: found.id,
+        user: { id: member.userId, name: member.name, email: member.email },
+      }));
       return Response.json({ members, total: members.length });
+    }
+    case "/organization/update-member-role": {
+      const { memberId, role, organizationId } = body as {
+        memberId: string;
+        role: string;
+        organizationId: string;
+      };
+      const list = server.members[organizationId] ?? [];
+      const target = list.find((member) => member.id === memberId);
+      if (!target) return failure(400, "MEMBER_NOT_FOUND", "Member not found");
+      target.role = role;
+      // The viewer's role is also what the invitations list checks
+      const org = server.organizations.find((o) => o.id === organizationId);
+      if (org && target.userId === server.user?.id) org.role = role;
+      return Response.json({ member: target });
+    }
+    case "/organization/remove-member": {
+      const { memberIdOrEmail, organizationId } = body as {
+        memberIdOrEmail: string;
+        organizationId: string;
+      };
+      const list = server.members[organizationId] ?? [];
+      const target = list.find((member) => member.id === memberIdOrEmail);
+      if (!target) return failure(400, "MEMBER_NOT_FOUND", "Member not found");
+      server.members[organizationId] = list.filter((m) => m !== target);
+      // Like Better Auth: the removed user's active organization is cleared only
+      // by their own request, so their session keeps naming it.
+      return Response.json({ member: target });
+    }
+    case "/organization/leave": {
+      const { organizationId } = body as { organizationId: string };
+      const list = server.members[organizationId] ?? [];
+      const self = list.find((member) => member.userId === server.user?.id);
+      if (!self) return failure(400, "MEMBER_NOT_FOUND", "Member not found");
+      server.members[organizationId] = list.filter((m) => m !== self);
+      server.organizations = server.organizations.filter(
+        (o) => o.id !== organizationId,
+      );
+      if (server.activeId === organizationId) server.activeId = null;
+      return Response.json(self);
     }
     case "/api/trpc/invitation.listPending": {
       const input = JSON.parse(url.searchParams.get("input") ?? "{}");
@@ -313,6 +387,7 @@ async function respond(
       server.received = server.received.filter(({ id }) => id !== "inv_harbor");
       if (path === "/organization/accept-invitation") {
         server.organizations = [...server.organizations, harbor];
+        server.members[harbor.id] = rosterOf(harbor);
         server.activeId = harbor.id;
       }
       return Response.json({ invitation: { id: "inv_harbor" } });
@@ -362,6 +437,9 @@ beforeEach(() => {
     user: alex,
     activeId: acme.id,
     organizations: [northwind, acme],
+    members: Object.fromEntries(
+      [acme, northwind].map((org) => [org.id, rosterOf(org)]),
+    ),
     pending: [],
     invitedEmail: alex.email,
     invitedRole: "member",

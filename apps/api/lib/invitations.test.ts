@@ -644,7 +644,107 @@ describe("removing a member", () => {
     });
     expect(await statuses()).toEqual(["canceled"]);
 
-    expect((await owner.invite(orgId, invitee.email)).status).toBe(200);
+    const again = await owner.invite(orgId, invitee.email);
+    expect(again.status).toBe(200);
+    expect(
+      (
+        await invitee.request("/auth/organization/accept-invitation", {
+          invitationId: again.body.id,
+        })
+      ).status,
+    ).toBe(200);
+  });
+});
+
+const statusFor = async (organizationId: string, email: string) =>
+  (
+    await db
+      .select({ status: invitation.status })
+      .from(invitation)
+      .where(
+        and(
+          eq(invitation.organizationId, organizationId),
+          eq(invitation.email, email),
+        ),
+      )
+  ).map((row) => row.status);
+
+const memberIdOf = async (organizationId: string, userId: string) => {
+  const [row] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(
+      and(eq(member.organizationId, organizationId), eq(member.userId, userId)),
+    );
+  return row.id;
+};
+
+const pendingFor = (organizationId: string, inviterId: string, email: string) =>
+  db.insert(invitation).values({
+    organizationId,
+    inviterId,
+    email,
+    role: "member",
+    expiresAt: new Date(Date.now() + 3_600_000),
+  });
+
+describe("leaving", () => {
+  it("cancels the leaver's own invitations, and nobody else's", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const otherOrgId = await createOrganization("other");
+    await join(orgId, invitee.id, "member");
+    // As if created while they accepted an earlier one
+    await pendingFor(orgId, owner.id, invitee.email);
+    await pendingFor(otherOrgId, owner.id, invitee.email);
+    await pendingFor(orgId, owner.id, "new@example.com");
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(200);
+    expect(await statusFor(orgId, invitee.email)).toEqual(["canceled"]);
+    expect(await statusFor(otherOrgId, invitee.email)).toEqual(["pending"]);
+    expect(await statusFor(orgId, "new@example.com")).toEqual(["pending"]);
+  });
+
+  // Anyone can sign up with an address they don't own.
+  it("does not let someone outside the organization cancel an invitation", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await owner.invite(orgId, invitee.email);
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(400);
+    expect(await statusFor(orgId, invitee.email)).toEqual(["pending"]);
+  });
+
+  it("refuses the last owner to leave or demote themselves", async () => {
+    const { owner, orgId } = await setup();
+    const ownerMember = await memberIdOf(orgId, owner.id);
+
+    const leave = await owner.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+    expect(leave).toMatchObject({
+      status: 400,
+      body: { code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER" },
+    });
+
+    const demote = await owner.request(
+      "/auth/organization/update-member-role",
+      {
+        memberId: ownerMember,
+        role: "admin",
+        organizationId: orgId,
+      },
+    );
+    expect(demote).toMatchObject({
+      status: 400,
+      body: { code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER" },
+    });
   });
 });
 

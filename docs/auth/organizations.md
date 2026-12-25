@@ -144,11 +144,13 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 ### Page Actions
 
-`useOrganizationSwitcher().isSwitching` is true while switching, creating an organization or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
+`useOrganizationSwitcher().isSwitching` is true while switching, creating or leaving an organization, or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
 
 ## Members Page
 
 `apps/app/routes/(app)/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
+
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation of what the user could not undo alone. Leaving sends the user to onboarding, which offers the organizations they still belong to.
 
 ## Billing Integration
 

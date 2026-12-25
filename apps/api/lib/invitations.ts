@@ -28,6 +28,9 @@ import { canManageInvitations, findMemberRole } from "./membership";
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
 
+/** Unlike a removal, runs none of the plugin's `organizationHooks`. */
+export const LEAVE_ORGANIZATION_PATH = "/organization/leave";
+
 export const INVITATION_EXPIRES_IN_DAYS = 7;
 
 /** The only role an invitation can grant. */
@@ -219,19 +222,57 @@ export function invitationHooks(db: Database): OrganizationHooks {
     // A member can have a pending invitation, see ADR-0012, which must not let them
     // back in. Nor must one being accepted right now: if that fails, the plugin
     // makes it pending again, but only while it is still `accepted`.
-    beforeRemoveMember: async ({ user, organization }) => {
-      await db
-        .update(invitation)
-        .set({ status: "canceled" })
-        .where(
-          and(
-            eq(invitation.organizationId, organization.id),
-            eq(invitation.email, user.email),
-            inArray(invitation.status, ["pending", "accepted"]),
-          ),
-        );
-    },
+    beforeRemoveMember: ({ user, organization }) =>
+      cancelMemberInvitations(db, organization.id, user.email, [
+        "pending",
+        "accepted",
+      ]),
   };
+}
+
+/**
+ * Cancels the caller's pending invitations to the organization they are about to
+ * leave, or one could let them back in. Runs in `hooks.before`, because the plugin
+ * has no hook for leaving. Afterwards would be too late: if it failed, the user
+ * would have left and still hold the invitation.
+ *
+ * Only for a member: anyone can sign up with an address they don't own, and must
+ * not cancel an invitation sent to it.
+ */
+export async function cancelLeaverInvitations(
+  db: Database,
+  ctx: GenericEndpointContext,
+): Promise<void> {
+  const session = await getSessionFromCtx(ctx);
+  // Not left to the endpoint: a failed lookup looks the same, and its own can work
+  if (!session) {
+    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
+  }
+  const organizationId: unknown = ctx.body?.organizationId;
+  if (typeof organizationId !== "string") return; // The endpoint rejects it
+  if (!(await findMemberRole(db, organizationId, session.user.id))) return;
+
+  await cancelMemberInvitations(db, organizationId, session.user.email, [
+    "pending",
+  ]);
+}
+
+async function cancelMemberInvitations(
+  db: Database,
+  organizationId: string,
+  email: string,
+  statuses: ("pending" | "accepted")[],
+): Promise<void> {
+  await db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(
+      and(
+        eq(invitation.organizationId, organizationId),
+        eq(invitation.email, email),
+        inArray(invitation.status, statuses),
+      ),
+    );
 }
 
 /**

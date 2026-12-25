@@ -104,6 +104,8 @@ async function listMembers(userId: string, organizationId: string) {
   return response.data;
 }
 
+export type Member = Awaited<ReturnType<typeof listMembers>>["members"][number];
+
 /** Members of the organization in scope. */
 export function useMembersQuery({ userId, organizationId }: TenantScope) {
   return useQuery({

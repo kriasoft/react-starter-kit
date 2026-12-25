@@ -57,7 +57,7 @@ it.each([
 
 it("updates both dashboard cards on a switch", async () => {
   // Without a colleague, so that the counts differ
-  server.organizations = [acme, { ...northwind, colleague: undefined }];
+  server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
   const { user } = await renderApp("/");
   const findCard = async (description: string) =>
     (await screen.findByText(description)).closest("a");
@@ -125,6 +125,13 @@ it("does not show the next user the roster the previous one loaded", async () =>
   await screen.findByText("Priya Shah");
 
   // Another tab signs in as someone else, in the same organization
+  server.members[acme.id].push({
+    id: "mem_sam",
+    userId: sam.id,
+    name: sam.name,
+    email: sam.email,
+    role: "member",
+  });
   server.user = sam;
   const release = hold("/organization/list-members");
   returnToTab();

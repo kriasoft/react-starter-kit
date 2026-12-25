@@ -67,9 +67,11 @@ export function usePendingInvitationsQuery(scope: TenantScope) {
   return useQuery(pendingInvitationsQueryOptions(scope));
 }
 
-// Whatever the answer, the lists may be out of date: a refusal can mean that
-// the person was invited, or has joined, in the meantime.
-function useInvalidateMembership() {
+/**
+ * For `onSettled`. Whatever the answer, the lists may be out of date: a refusal
+ * can mean that the person was invited, or has joined, in the meantime.
+ */
+export function useInvalidateMembership() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
