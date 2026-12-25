@@ -219,7 +219,12 @@ jobs:
       - run: bun --cwd apps/app run playwright install --with-deps chromium
       - run: bun run test:e2e
 
-      - name: Upload failure screenshots
+      # Shows what the servers printed when a hang or kill left no test error to read.
+      - name: Print the server log without codes
+        if: ${{ failure() }}
+        run: grep -Ev 'OTP code for|Invitation link for' .cache/e2e/dev.log | tail -300
+
+      - name: Upload Playwright failure results
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

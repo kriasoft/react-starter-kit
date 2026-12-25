@@ -7,6 +7,8 @@ import { isLocalDatabase } from "@repo/db/local-database";
 
 import { devLogFile } from "./e2e/dev-log";
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1"]);
+
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 // Read by Bun from the files the API's `dev` script names, so these are the values
@@ -14,6 +16,7 @@ const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 // main checkout skips `worktree.ts --strict`, so this check is the only guard there.
 const env: {
   APP_ORIGIN?: string;
+  API_ORIGIN?: string;
   DATABASE_URL?: string;
   RESEND_API_KEY?: string;
 } = JSON.parse(
@@ -23,14 +26,24 @@ const env: {
       "--env-file=.env",
       "--env-file=.env.local",
       "--print",
-      "JSON.stringify({ APP_ORIGIN: process.env.APP_ORIGIN, DATABASE_URL: process.env.DATABASE_URL, RESEND_API_KEY: process.env.RESEND_API_KEY })",
+      "JSON.stringify({ APP_ORIGIN: process.env.APP_ORIGIN, API_ORIGIN: process.env.API_ORIGIN, DATABASE_URL: process.env.DATABASE_URL, RESEND_API_KEY: process.env.RESEND_API_KEY })",
     ],
     { cwd: repoRoot, encoding: "utf8" },
   ),
 );
 
-if (!env.APP_ORIGIN || !env.DATABASE_URL) {
-  throw new Error("Set APP_ORIGIN and DATABASE_URL in .env.local or .env.");
+if (!env.APP_ORIGIN || !env.API_ORIGIN || !env.DATABASE_URL) {
+  throw new Error(
+    "Set APP_ORIGIN, API_ORIGIN and DATABASE_URL in .env.local or .env.",
+  );
+}
+
+// The app proxies /api to API_ORIGIN, so a remote origin would send the test
+// traffic, and the real mail and database behind it, to another server.
+for (const origin of [env.APP_ORIGIN, env.API_ORIGIN]) {
+  if (!LOOPBACK.has(new URL(origin).hostname)) {
+    throw new Error(`The browser tests need a loopback origin, not ${origin}.`);
+  }
 }
 
 // The tests create users and organizations, and leave them there.

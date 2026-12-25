@@ -52,8 +52,9 @@ async function getSession(page: Page) {
 }
 
 /**
- * The pending invitations of the organization the request names, whatever the
- * session's active one is. A stale tab must get its own organization's answer.
+ * Asks the API for one organization's pending invitations, whichever organization
+ * the session has active. The UI assertions show what a tab displays; this shows
+ * which organization a write reached.
  */
 async function pendingInvitationEmails(page: Page, organizationId: string) {
   const { user } = await getSession(page);
