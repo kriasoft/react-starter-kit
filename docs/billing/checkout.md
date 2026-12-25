@@ -31,9 +31,12 @@ Two upgrade requests at the same moment can still open one checkout each. To nar
 
 ## Customer Portal
 
-Existing subscribers manage their subscription (cancel, change payment method, switch plans) through Stripe's hosted portal, which `useBillingPortal({ userId, organizationId })` opens. Better Auth returns errors instead of throwing them, so both hooks throw them for the page to show.
+Existing subscribers manage their subscription (cancel, change payment method, pay invoices, and switch plans if you allow it) through Stripe's hosted portal, which `useBillingPortal({ userId, organizationId })` opens. Better Auth returns errors instead of throwing them, so both hooks throw them for the page to show.
 
-Configure the portal appearance and allowed actions in the [Stripe Dashboard → Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal).
+Configure the portal appearance and allowed actions in the [Stripe Dashboard → Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
+
+- **Switch plan** is [off by default](https://docs.stripe.com/customer-management/configure-portal). Turn it on and add the products and prices of your plans. The plugin's own plan change needs those prices there too: it opens the portal when someone upgrades an active or trialing subscription.
+- Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
 
 ## Authorization
 

@@ -120,6 +120,8 @@ export function useUpgradeSubscription({
         plan,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
+        // From the portal, where a subscription this tab does not know of is changed
+        returnUrl,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;

@@ -214,7 +214,7 @@ it.each([
     button: "Upgrade to Pro",
     plan: undefined,
     path: "/subscription/upgrade",
-    urls: ["successUrl", "cancelUrl"],
+    urls: ["successUrl", "cancelUrl", "returnUrl"],
   },
   {
     button: "Manage Billing",
