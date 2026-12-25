@@ -80,9 +80,12 @@ it.each([
         ? /Current limit: 1 member(?!s)/
         : "Current limit: 50 members",
     );
-    // Only an active one that goes on renews
+    // Only one that goes on is said to renew or to become paid
     if (!text.startsWith("Renews")) {
       expect(main).not.toHaveTextContent("Renews");
+    }
+    if (!text.startsWith("Trial ends")) {
+      expect(main).not.toHaveTextContent("the paid subscription starts");
     }
     expect(buttons()).toEqual(["Manage Billing"]);
   },
@@ -122,7 +125,11 @@ it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
   );
   await screen.findByText("No Stripe");
   expect(requestsTo("/subscription/upgrade")).toMatchObject([
-    { plan: plan.toLowerCase(), referenceId: acme.id },
+    {
+      plan: plan.toLowerCase(),
+      referenceId: acme.id,
+      customerType: "organization",
+    },
   ]);
 });
 
@@ -209,6 +216,21 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
     { referenceId: acme.id, customerType: "organization" },
   ]);
+});
+
+it("says so when Stripe cannot be reached", async () => {
+  const { user } = await openBilling({ plan: "pro" });
+  // What the API answers to an unexpected error
+  server.override = (path) =>
+    path === "/subscription/billing-portal"
+      ? Response.json({ error: "Internal Server Error" }, { status: 500 })
+      : undefined;
+  await user.click(
+    await screen.findByRole("button", { name: "Manage Billing" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not open Stripe. Try again.",
+  );
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {

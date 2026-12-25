@@ -358,16 +358,44 @@ describe("starting a checkout", () => {
     },
   );
 
-  it("is refused when the request names the subscription that is past due", async () => {
-    const requests = stubStripe({
-      subscriptions: [{ id: "sub_1", status: "past_due" }],
-    });
+  it("is refused for a named subscription, also of an earlier customer", async () => {
+    const requests = stubStripe({});
     const upgrade = await setup([
-      { stripeSubscriptionId: "sub_1", status: "past_due" },
+      {
+        stripeSubscriptionId: "sub_1",
+        stripeCustomerId: "cus_old",
+        status: "past_due",
+      },
     ]);
     const response = await upgrade({ subscriptionId: "sub_1" });
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "SUBSCRIPTION_NOT_ACTIVE",
+    });
     expect(requests).not.toContain("POST /checkout/sessions");
+  });
+
+  // The page offers the trial by the same rule
+  it.each([
+    ["grants the first trial", {}, "14"],
+    [
+      "grants no second trial",
+      { trialStart: new Date("2026-01-01"), trialEnd: new Date("2026-01-15") },
+      null,
+    ],
+  ])("%s", async (_, trial, days) => {
+    stubStripe({});
+    const upgrade = await setup([{ status: "canceled", ...trial }]);
+    expect((await upgrade()).status).toBe(200);
+    const [, init] = fetchMock.mock.calls.findLast(
+      ([input, init]) =>
+        init?.method === "POST" && String(input).endsWith("/checkout/sessions"),
+    )!;
+    expect(
+      new URLSearchParams(String(init?.body)).get(
+        "subscription_data[trial_period_days]",
+      ),
+    ).toBe(days);
   });
 
   it("finds a subscription behind those that ended", async () => {

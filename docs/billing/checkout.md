@@ -21,7 +21,7 @@ The Stripe plugin looks only for `active` and `trialing` subscriptions, so it wo
 1. It expires the organization's open checkouts, which could otherwise be paid after the new one. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
 2. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It does not use the database, which a late or lost webhook leaves out of date.
 
-Changing the plan of an active or trialing subscription opens no checkout, so it is not affected.
+Changing the plan of an active or trialing subscription opens no checkout, so it is not affected. A request that names a subscription in any other status by `subscriptionId` is refused with `400 SUBSCRIPTION_NOT_ACTIVE`.
 
 ::: warning
 

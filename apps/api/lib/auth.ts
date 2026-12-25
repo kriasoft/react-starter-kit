@@ -169,7 +169,15 @@ function stripePlugin(db: Database, env: AuthEnv) {
           canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
         // Runs after authorization, and only when the plugin is about to open a
         // new checkout: changing the plan of a subscription returns earlier.
-        getCheckoutSessionParams: async ({ subscription }) => {
+        getCheckoutSessionParams: async ({ subscription }, _, ctx) => {
+          // One that is not active, or the plugin would change its plan. It can
+          // name another customer than the one checked below.
+          if (ctx.body.subscriptionId) {
+            throw new APIError("BAD_REQUEST", {
+              code: "SUBSCRIPTION_NOT_ACTIVE",
+              message: "Only an active subscription can change its plan",
+            });
+          }
           await refuseSecondSubscription(
             db,
             stripeClient,

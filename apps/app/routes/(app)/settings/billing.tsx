@@ -188,7 +188,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               ))}
             </ul>
             <p className="text-sm text-muted-foreground">
-              Checkout shows the price before you pay.
+              Checkout shows the price and any trial before you pay.
             </p>
           </>
         )}
@@ -196,7 +196,8 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {/* The failure arrives after the click, so it needs announcing. */}
         {redirectError && (
           <p role="alert" className="text-sm text-destructive">
-            {redirectError.message}
+            {/* An unexpected failure of the API comes without one */}
+            {redirectError.message || "Could not open Stripe. Try again."}
           </p>
         )}
 
