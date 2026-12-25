@@ -191,6 +191,48 @@ jobs:
         if: ${{ always() }}
         run: docker logs api
 
+  # The end-to-end tests against the development servers.
+  # Only the results are uploaded: the server log holds one-time codes.
+  e2e:
+    name: "E2E"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/example
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun db:migrate
+      - run: bun --cwd apps/app run playwright install --with-deps chromium
+      - run: bun run test:e2e
+
+      # Shows what the servers printed when a hang or kill left no test error to read.
+      - name: Print the server log without codes
+        if: ${{ failure() }}
+        run: grep -Ev 'OTP code for|Invitation link for' .cache/e2e/dev.log | tail -300
+
+      - name: Upload Playwright failure results
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: .cache/e2e/results
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Both deploy jobs are opt-in: set the `DEPLOY_ENABLED` repository variable
   # once Cloudflare is provisioned and each environment holds its credentials.
   # Until then a clone runs pure CI, with no deployment records implying more.
@@ -210,7 +252,9 @@ jobs:
 
   deploy-production:
     name: "Deploy"
-    needs: [build]
+    # E2E gates production only: a broken sign-up flow would reach users, and
+    # staging is the place to find it.
+    needs: [build, e2e]
     # The dispatch UI offers a branch picker, so pin production to `main`
     # rather than trusting whatever ref the run was started from.
     if: >-

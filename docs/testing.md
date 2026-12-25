@@ -2,7 +2,7 @@
 
 The project uses [Vitest](https://vitest.dev/) for API, database, frontend and repository script tests. Four test projects run from a single root config – API, database and script tests in Node, frontend tests in [Happy DOM](https://github.com/capricorn86/happy-dom).
 
-Database-backed tests run against PGlite in-process, with no server to start. `bun install && bun run test` works on a fresh clone.
+Vitest's database-backed tests run against PGlite in-process, with no server to start. `bun install && bun run test` works on a fresh clone. The browser tests below need Postgres.
 
 ## Configuration
 
@@ -353,6 +353,23 @@ See [Vitest mocking docs](https://vitest.dev/guide/mocking) for details.
 
 :::
 
+## Browser Tests
+
+[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, and two tabs in different organizations.
+
+```bash
+bun --cwd apps/app run playwright install chromium # Once, and after a Playwright update
+bun run test:e2e                                  # Needs the migrated database from bun run setup
+```
+
+The command uses a POSIX shell, so it runs on macOS and Linux, and one run at a time per worktree.
+
+The run starts the API and app that `bun dev` starts, because the tests read one-time codes and invitation links from their output, in `.cache/e2e/dev.log`. If a server is already on the origin, the run refuses to start: stop your own `bun dev` first.
+
+It refuses a database that is not local, an origin that is not loopback, and a `RESEND_API_KEY` that is set, so the test addresses never get real mail. Every run leaves its users and organizations there, under new names.
+
+The three tests run in order and share state, so run the whole file, not one test. The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `e2e` job in `.github/workflows/ci.yml` runs them on a Postgres service of its own. On failure it prints the server log with the code lines removed, and uploads `.cache/e2e/results`: screenshots and page snapshots of the failing tests. It never uploads the server log, which holds the one-time codes.
+
 ## Where Tests Live
 
 ```
@@ -363,6 +380,9 @@ apps/
 │   └── routers/
 │       └── billing.test.ts          # tRPC procedure tests
 └── app/
+    ├── e2e/
+    │   ├── dev-log.ts               # reads one-time codes from the development server log
+    │   └── main-path.e2e.ts         # browser flows, run by bun run test:e2e
     └── lib/
         ├── errors.test.ts           # utility function tests
         └── queries/
@@ -373,4 +393,4 @@ packages/db/
     └── index.test.ts                # cascades, unique constraints, ID prefixes
 ```
 
-Place test files next to the source they test. No separate `__tests__` directories.
+Place Vitest files next to the source they test. No separate `__tests__` directories.

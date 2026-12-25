@@ -14,5 +14,9 @@
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.json"],
   "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
-  "references": [{ "path": "../api" }, { "path": "../../packages/ui" }]
+  "references": [
+    { "path": "../api" },
+    { "path": "../../packages/db" },
+    { "path": "../../packages/ui" }
+  ]
 }

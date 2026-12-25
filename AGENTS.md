@@ -21,7 +21,7 @@
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations), Stripe billing
 - **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
 - **Email:** React Email, Resend
-- **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start)
+- **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start); Playwright for the browser flows in `apps/app/e2e/`
 - **Deployment:** Cloudflare Workers (Wrangler), Terraform
 
 ## Commands
@@ -31,6 +31,7 @@ bun run setup                  # Install, then create and migrate the developmen
 bun dev                        # Start site + api + app concurrently
 bun run build                  # Build the site, api, and app workspaces
 bun run test --run             # Vitest, single run (omit --run to watch)
+bun run test:e2e               # Playwright on the local database; stop this worktree's bun dev first
 bun lint                       # Oxlint
 bun run format:check           # Oxfmt (bun run format writes)
 bun typecheck                  # tsc --build, .astro included
@@ -52,9 +53,17 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient.
 - Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
 
+### Browser tests
+
+- `bun run test:e2e` needs this worktree's Postgres and migrated database. Install Chromium once, and again after a Playwright update: `bun --cwd apps/app run playwright install chromium`.
+- Playwright starts the API and app itself, so both origins in `.env.local` must be free. If it reports a URL "is already used", stop only a server you started in this worktree. Never stop another checkout's process or one you cannot identify, and never set `reuseExistingServer`.
+- Run one suite at a time per worktree: two runs can truncate each other's log.
+- Read the evidence before rerunning: `.cache/e2e/results/` (screenshots, page snapshots) and `.cache/e2e/dev.log`. Print the log without the codes: `grep -Ev 'OTP code for|Invitation link for' .cache/e2e/dev.log | tail -100`.
+- The three tests run in order and share state. Run the file, not one test: `--grep` on a later test skips the flow it depends on.
+
 ## Worktrees
 
-- Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as tests, can go on.
+- Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as Vitest tests, can go on.
 - In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
 - Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
 - If a port is taken, never stop another checkout's processes: stop this worktree's `bun dev`, change the port in its `.env.local` block and restart.

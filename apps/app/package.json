@@ -11,6 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "bun --bun vitest",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --build"
   },
   "dependencies": {
@@ -29,7 +30,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@repo/api": "workspace:*",
+    "@repo/db": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-devtools": "^0.10.17",
