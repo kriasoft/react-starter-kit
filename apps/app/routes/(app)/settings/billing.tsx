@@ -174,13 +174,13 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
         {!wasRefused && billing.offers.length > 0 && (
           <>
-            <ul role="list" className="grid w-full gap-4 sm:grid-cols-2">
+            <ul role="list" className="w-full divide-y border-t">
               {billing.offers.map(({ plan, limits, trialDays }) => (
                 <li
                   key={plan}
-                  className="flex flex-col items-start gap-3 rounded-lg border p-4"
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex flex-1 flex-col gap-1">
+                  <div className="flex flex-col gap-1">
                     <h3 className="text-sm font-medium">{formatPlan(plan)}</h3>
                     <p className="text-sm text-muted-foreground">
                       Up to {formatMembers(limits.members)}
