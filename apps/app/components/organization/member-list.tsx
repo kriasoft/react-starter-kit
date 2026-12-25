@@ -68,11 +68,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const remove = useRemoveMember(scope);
   const leave = useLeaveOrganization(scope.userId);
   const [confirmation, setConfirmation] = useState<Confirmation>();
-  // Apart from the content, which stays while the dialog animates out
-  const [isConfirming, setIsConfirming] = useState(false);
+  // Separate from `confirmation`, which stays while the dialog animates out
+  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const controlRef = useRef<HTMLElement>(null);
+  const confirmationTriggerRef = useRef<HTMLElement>(null);
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Loading members...</p>;
@@ -88,7 +88,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     );
   }
 
-  // Missing if beyond the loaded page. The list is then read-only.
+  // Undefined if the viewer is beyond the loaded page, which hides every control
   const viewerRole = data.members.find(
     ({ userId }) => userId === scope.userId,
   )?.role;
@@ -107,7 +107,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     return {
       member,
       isSelf,
-      roles: assignableRoles(viewerRole, member.role, isSelf && mayBeLastOwner),
+      roleOptions: assignableRoles(
+        viewerRole,
+        member.role,
+        isSelf && mayBeLastOwner,
+      ),
       canRemove:
         !isSelf &&
         canManage(viewerRole) &&
@@ -120,7 +124,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     ({ canRemove, canLeave }) => canRemove || canLeave,
   );
 
-  function start() {
+  function prepareAction() {
     if (isBusy || isSwitching) return false;
     updateRole.reset();
     remove.reset();
@@ -129,24 +133,24 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     return true;
   }
 
-  function confirm(control: HTMLElement, next: Confirmation) {
-    if (!start()) return;
-    controlRef.current = control;
+  function openConfirmation(trigger: HTMLElement, next: Confirmation) {
+    if (!prepareAction()) return;
+    confirmationTriggerRef.current = trigger;
     setConfirmation(next);
-    setIsConfirming(true);
+    setIsConfirmationOpen(true);
   }
 
   /** Moves focus to the heading, unless the user has already moved it elsewhere. */
-  function focusHeadingFrom(control: HTMLElement) {
+  function focusHeadingFrom(trigger: HTMLElement) {
     if (
-      document.activeElement === control ||
+      document.activeElement === trigger ||
       document.activeElement === document.body
     ) {
       headingRef.current?.focus();
     }
   }
 
-  function changeRole(control: HTMLElement, member: Member, role: string) {
+  function changeRole(trigger: HTMLElement, member: Member, role: string) {
     const label = labelOf(member);
     const isSelf = member.userId === scope.userId;
     const save = () =>
@@ -157,13 +161,13 @@ export function MemberList({ scope }: { scope: TenantScope }) {
             setAnnouncement(
               `${isSelf ? "Your role" : `The role of ${label}`} is now ${ROLE_LABELS[role]}.`,
             );
-            if (isSelf) focusHeadingFrom(control);
+            if (isSelf) focusHeadingFrom(trigger);
           },
         },
       );
 
     if (isSelf) {
-      confirm(control, {
+      openConfirmation(trigger, {
         title: `Change your role to ${ROLE_LABELS[role]}?`,
         description:
           "You lose permissions right away, and cannot give them back to yourself.",
@@ -172,23 +176,23 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         onConfirm: save,
       });
     } else if (role === "owner") {
-      confirm(control, {
-        title: `Make ${name} an owner?`,
-        description: `${member.user.email} gets full control of ${organizationLabel}, and can remove you.`,
+      openConfirmation(trigger, {
+        title: `Make ${getName(member)} an owner?`,
+        description: `${subjectOf(member)} gets full control of ${organizationLabel}, and can remove you.`,
         confirmLabel: "Make owner",
         isDestructive: false,
         onConfirm: save,
       });
-    } else if (start()) {
+    } else if (prepareAction()) {
       save();
     }
   }
 
-  function confirmRemoval(control: HTMLElement, member: Member) {
+  function confirmRemoval(trigger: HTMLElement, member: Member) {
     const label = labelOf(member);
-    confirm(control, {
-      title: `Remove ${label}?`,
-      description: `${member.user.email} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
+    openConfirmation(trigger, {
+      title: `Remove ${getName(member)}?`,
+      description: `${subjectOf(member)} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
       confirmLabel: "Remove",
       isDestructive: true,
       onConfirm: () =>
@@ -197,18 +201,17 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {
             onSuccess: () => {
               setAnnouncement(`${label} removed.`);
-              focusHeadingFrom(control);
+              focusHeadingFrom(trigger);
             },
           },
         ),
     });
   }
 
-  function confirmLeave(control: HTMLElement) {
-    confirm(control, {
+  function confirmLeave(trigger: HTMLElement) {
+    openConfirmation(trigger, {
       title: `Leave ${organizationLabel}?`,
-      description:
-        "You lose access right away. To come back, you need a new invitation.",
+      description: "You’ll lose access to this organization immediately.",
       confirmLabel: "Leave",
       isDestructive: true,
       onConfirm: () => leave.mutate(scope.organizationId),
@@ -228,8 +231,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {/* Both always mounted and with `aria-live`, or Radix hides them from
-            screen readers until the dialog has animated out. */}
+        {/* Always mounted: a live region must exist before its text changes to be announced */}
         <div aria-live="assertive">
           {failure && (
             <p className="mb-2 text-sm text-destructive">
@@ -241,7 +243,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {announcement}
         </output>
         <ul className="divide-y">
-          {rows.map(({ member, isSelf, roles, canRemove, canLeave }) => {
+          {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
             const { email } = member.user;
             const name = getName(member);
             const label = labelOf(member);
@@ -284,13 +286,13 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                     <div
                       className={cn("shrink-0", hasActions && "w-26 sm:w-28")}
                     >
-                      {roles.length > 0 ? (
+                      {roleOptions.length > 0 ? (
                         <RoleSelect
                           label={label}
                           role={
                             isUpdating ? updateRole.variables.role : member.role
                           }
-                          roles={roles}
+                          options={roleOptions}
                           disabled={isSwitching}
                           isBusy={isBusy}
                           onChange={(role, trigger) =>
@@ -321,20 +323,26 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                               confirmRemoval(currentTarget, member)
                             }
                           >
-                            {isRemoving ? "Removing..." : "Remove"}
+                            {/* Same text while busy: a longer one reflows the row */}
+                            Remove
                           </Button>
                         )}
                         {canLeave && (
                           <Button
                             variant="outline"
                             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
+                            aria-label={
+                              leave.isPending
+                                ? `Leaving ${organizationLabel}`
+                                : undefined
+                            }
                             aria-disabled={isBusy}
                             disabled={isSwitching}
                             onClick={({ currentTarget }) =>
                               confirmLeave(currentTarget)
                             }
                           >
-                            {leave.isPending ? "Leaving..." : "Leave"}
+                            Leave
                           </Button>
                         )}
                       </div>
@@ -347,15 +355,20 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         </ul>
       </CardContent>
 
-      <Dialog open={isConfirming} onOpenChange={setIsConfirming}>
+      <Dialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
         <DialogContent
           className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            // The answer can arrive first, and take the control away
-            const control = controlRef.current;
-            (control?.isConnected ? control : headingRef.current)?.focus();
+            // Focus returns after the close animation. By then the trigger may be gone,
+            // or disabled by a pending leave.
+            const trigger = confirmationTriggerRef.current;
+            const usable =
+              trigger?.isConnected && !trigger.matches(":disabled")
+                ? trigger
+                : null;
+            (usable ?? headingRef.current)?.focus();
           }}
         >
           <DialogHeader>
@@ -378,8 +391,8 @@ export function MemberList({ scope }: { scope: TenantScope }) {
               className="max-sm:h-11"
               disabled={isSwitching}
               onClick={() => {
-                if (!isConfirming) return; // A double click, while animating out
-                setIsConfirming(false);
+                if (!isConfirmationOpen) return; // A double click, while animating out
+                setIsConfirmationOpen(false);
                 confirmation?.onConfirm();
               }}
             >
@@ -394,7 +407,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
 const getName = ({ user }: Member) => user.name?.trim() || user.email;
 
-/** The name, with the email where names repeat: controls and announcements must tell members apart. */
+/** The subject of a confirmation sentence: the email, or "This member" when the title shows it. */
+const subjectOf = (member: Member) =>
+  getName(member) === member.user.email ? "This member" : member.user.email;
+
+/** The name with its email, so members who share a name stay apart. The email alone when it is the name. */
 const labelOf = (member: Member) => {
   const { email } = member.user;
   const name = getName(member);
@@ -406,7 +423,7 @@ const hasRole = (role: string | undefined, name: string) =>
   role?.split(",").some((part) => part.trim() === name) ?? false;
 
 /** A typed character that Radix matches against the options, not Space or a shortcut. */
-const isTypeahead = (event: KeyboardEvent) =>
+const isTypeaheadKey = (event: KeyboardEvent) =>
   event.key.length === 1 &&
   event.key !== " " &&
   !event.ctrlKey &&
@@ -420,14 +437,14 @@ const isTypeahead = (event: KeyboardEvent) =>
 function RoleSelect({
   label,
   role,
-  roles,
+  options,
   disabled,
   isBusy,
   onChange,
 }: {
   label: string;
   role: string;
-  roles: string[];
+  options: string[];
   disabled: boolean;
   isBusy: boolean;
   onChange: (role: string, trigger: HTMLElement) => void;
@@ -453,7 +470,7 @@ function RoleSelect({
         // Radix chooses on a letter typed at the closed picker, which would grant a
         // role without the menu opening. Inside the open menu, letters still match.
         onKeyDown={(event) => {
-          if (!open && isTypeahead(event)) event.preventDefault();
+          if (!open && isTypeaheadKey(event)) event.preventDefault();
         }}
         className="w-full max-sm:data-[size=default]:h-11 focus-visible:ring-foreground/50 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
       >
@@ -465,7 +482,7 @@ function RoleSelect({
         align="start"
         className="min-w-(--radix-select-trigger-width)"
       >
-        {roles.map((option) => (
+        {options.map((option) => (
           <SelectItem key={option} value={option} className="max-sm:min-h-11">
             {ROLE_LABELS[option]}
           </SelectItem>
@@ -485,18 +502,18 @@ const canManage = (role: string | undefined) =>
 function assignableRoles(
   viewerRole: string | undefined,
   role: string,
-  isLastOwner: boolean,
+  mayBeLastOwner: boolean,
 ): string[] {
   if (!canManage(viewerRole)) return [];
   if (hasRole(viewerRole, "owner")) {
-    return hasRole(role, "owner") && isLastOwner
+    return hasRole(role, "owner") && mayBeLastOwner
       ? []
       : ["owner", "admin", "member"];
   }
   return hasRole(role, "owner") ? [] : ["admin", "member"];
 }
 
-/** The query fetches one page, so say so rather than a count the list can't back up. */
+/** Says when only part of the team is loaded, rather than a total the list cannot show. */
 function memberCount(shown: number, total: number): string {
   if (shown < total) return `Showing ${shown} of ${total}`;
   return `${total} member${total === 1 ? "" : "s"}`;

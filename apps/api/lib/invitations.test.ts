@@ -17,6 +17,25 @@ import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
 
+// Better Auth turns a failed session read into `null`, so the hook can see a
+// signed-in caller as signed out. This makes the hook's read fail once.
+const sessionReads = vi.hoisted(() => ({ failNext: false }));
+vi.mock("better-auth/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("better-auth/api")>();
+  return {
+    ...actual,
+    getSessionFromCtx: (
+      ...args: Parameters<typeof actual.getSessionFromCtx>
+    ) => {
+      if (sessionReads.failNext) {
+        sessionReads.failNext = false;
+        return Promise.resolve(null);
+      }
+      return actual.getSessionFromCtx(...args);
+    },
+  };
+});
+
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
   sendOTPEmail: vi.fn(),
@@ -656,7 +675,7 @@ describe("removing a member", () => {
   });
 });
 
-const statusFor = async (organizationId: string, email: string) =>
+const statusesFor = async (organizationId: string, email: string) =>
   (
     await db
       .select({ status: invitation.status })
@@ -679,7 +698,11 @@ const memberIdOf = async (organizationId: string, userId: string) => {
   return row.id;
 };
 
-const pendingFor = (organizationId: string, inviterId: string, email: string) =>
+const insertPendingInvitation = (
+  organizationId: string,
+  inviterId: string,
+  email: string,
+) =>
   db.insert(invitation).values({
     organizationId,
     inviterId,
@@ -694,18 +717,18 @@ describe("leaving", () => {
     const otherOrgId = await createOrganization("other");
     await join(orgId, invitee.id, "member");
     // As if created while they accepted an earlier one
-    await pendingFor(orgId, owner.id, invitee.email);
-    await pendingFor(otherOrgId, owner.id, invitee.email);
-    await pendingFor(orgId, owner.id, "new@example.com");
+    await insertPendingInvitation(orgId, owner.id, invitee.email);
+    await insertPendingInvitation(otherOrgId, owner.id, invitee.email);
+    await insertPendingInvitation(orgId, owner.id, "new@example.com");
 
     const left = await invitee.request("/auth/organization/leave", {
       organizationId: orgId,
     });
 
     expect(left.status).toBe(200);
-    expect(await statusFor(orgId, invitee.email)).toEqual(["canceled"]);
-    expect(await statusFor(otherOrgId, invitee.email)).toEqual(["pending"]);
-    expect(await statusFor(orgId, "new@example.com")).toEqual(["pending"]);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
+    expect(await statusesFor(otherOrgId, invitee.email)).toEqual(["pending"]);
+    expect(await statusesFor(orgId, "new@example.com")).toEqual(["pending"]);
   });
 
   // Accepting claims the invitation first. Leaving leaves it alone: a failed
@@ -729,10 +752,32 @@ describe("leaving", () => {
         })
       ).status,
     ).toBe(200);
-    expect(await statusFor(orgId, invitee.email)).toEqual(["accepted"]);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["accepted"]);
   });
 
   // Anyone can sign up with an address they don't own.
+  it("refuses a leave whose session cannot be read, then cancels on the retry", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    await insertPendingInvitation(orgId, owner.id, invitee.email);
+
+    sessionReads.failNext = true;
+    const failed = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(failed.status).toBe(401);
+    expect(await memberIdOf(orgId, invitee.id)).toEqual(expect.any(String));
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(200);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
+  });
+
   it("does not let someone outside the organization cancel an invitation", async () => {
     const { owner, invitee, orgId } = await setup();
     await owner.invite(orgId, invitee.email);
@@ -742,7 +787,7 @@ describe("leaving", () => {
     });
 
     expect(left.status).toBe(400);
-    expect(await statusFor(orgId, invitee.email)).toEqual(["pending"]);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
   });
 
   it("refuses the last owner to leave or demote themselves", async () => {

@@ -144,7 +144,7 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 ### Page Actions
 
-`useOrganizationSwitcher().isSwitching` is true while switching, creating or leaving an organization, or accepting an invitation. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
+`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating or leaving an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons in Settings do.
 
 ## Members Page
 

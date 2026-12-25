@@ -195,9 +195,9 @@ export function invitationHooks(db: Database): OrganizationHooks {
         });
       }
     },
-    // `/organization/get-invitation` refuses it when the inviter has left, but
-    // accepting does not. Resending does not change the role of an invitation,
-    // so the check in `authorizeInvite()` is not enough.
+    // `/organization/get-invitation` refuses one whose inviter has left, but accepting
+    // does not. An invitation stored before the role rule keeps its role on resend,
+    // so `authorizeInvite()` cannot cover it.
     beforeAcceptInvitation: async ({ invitation, user }) => {
       const { organizationId, inviterId, role } = invitation;
       if (
@@ -206,8 +206,9 @@ export function invitationHooks(db: Database): OrganizationHooks {
       ) {
         throw invitationNotFound();
       }
-      // The plugin would claim the invitation, fail to add the member, and make it
-      // pending again, even if the member was removed in between.
+      // The plugin has no membership check. It would claim the invitation, fail to
+      // add a second membership (one per user and organization), and restore the
+      // invitation to pending, so the member could accept again.
       if (await findMemberRole(db, organizationId, user.id)) {
         throw APIError.from(
           "BAD_REQUEST",
@@ -220,10 +221,10 @@ export function invitationHooks(db: Database): OrganizationHooks {
     beforeRejectInvitation: ({ invitation }) =>
       claimPending(db, invitation.id, "rejected"),
     // A member can have a pending invitation, see ADR-0012, which must not let them
-    // back in. Nor must one being accepted right now: if that fails, the plugin
-    // makes it pending again, but only while it is still `accepted`.
+    // back in. Nor must one being accepted: if that fails, the plugin restores it to
+    // pending, unless it has been canceled meanwhile.
     beforeRemoveMember: ({ user, organization }) =>
-      cancelMemberInvitations(db, organization.id, user.email, [
+      cancelInvitationsTo(db, organization.id, user.email, [
         "pending",
         "accepted",
       ]),
@@ -239,22 +240,26 @@ export function invitationHooks(db: Database): OrganizationHooks {
  * Only for a member: anyone can sign up with an address they don't own, and must
  * not cancel an invitation sent to it.
  */
-export async function cancelLeaverInvitations(
+export async function cancelInvitationsBeforeLeave(
   db: Database,
   ctx: GenericEndpointContext,
 ): Promise<void> {
+  // Fails closed: a session that cannot be read here may still be read by the
+  // endpoint, which would then leave without the cancellation
   const session = await getSessionFromCtx(ctx);
-  if (!session) return; // The endpoint refuses a signed-out caller
+  if (!session) {
+    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
+  }
   const organizationId: unknown = ctx.body?.organizationId;
   if (typeof organizationId !== "string") return; // The endpoint rejects it
   if (!(await findMemberRole(db, organizationId, session.user.id))) return;
 
-  await cancelMemberInvitations(db, organizationId, session.user.email, [
+  await cancelInvitationsTo(db, organizationId, session.user.email, [
     "pending",
   ]);
 }
 
-async function cancelMemberInvitations(
+async function cancelInvitationsTo(
   db: Database,
   organizationId: string,
   email: string,

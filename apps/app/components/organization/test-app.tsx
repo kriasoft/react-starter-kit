@@ -35,7 +35,7 @@ export const requestsTo = (path: string) =>
     .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
 
 /** The `X-User-Id` header of each request whose URL contains `path`. */
-export const userIdsTo = (path: string) =>
+export const userIdHeadersTo = (path: string) =>
   fetchMock.mock.calls
     .filter(([input]) => String(input).includes(path))
     .map(([, init]) => new Headers(init?.headers).get("X-User-Id"));
@@ -111,7 +111,7 @@ export const server = {
   user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
   activeId: null as string | null,
   organizations: [] as Organization[],
-  /** Members of each organization, by ID. Seeded from `organizations`. */
+  /** Members of each organization, by organization ID. `rosterOf` fills it on create and join. */
   members: {} as Record<string, FakeMember[]>,
   /** Pending invitations of the organization the user manages. */
   pending: [] as PendingInvitation[],
@@ -138,7 +138,7 @@ export const server = {
     | undefined,
 };
 
-/** What Better Auth lists: Alex, then the colleague, if there is one. */
+/** The members an organization lists: Alex, then its colleague if it has one. */
 export function rosterOf(org: Organization): FakeMember[] {
   const viewer: FakeMember = {
     id: `mem_${org.slug}_1`,

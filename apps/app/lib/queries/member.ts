@@ -1,7 +1,7 @@
 /**
  * @file Changes to who belongs to an organization: a member's role, removing a
  * member, and leaving. Better Auth's organization plugin enforces who may make
- * them, see `components/organization/member-list.tsx` for what the page offers.
+ * them, see `apps/app/components/organization/member-list.tsx` for what the page offers.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -55,15 +55,15 @@ export function useRemoveMember({ userId, organizationId }: TenantScope) {
       });
       if (error) throw error;
     },
-    // Also the invitations, because removal cancels the member's own
+    // Also invitations: removal cancels the member's own
     onSettled: useInvalidateMembership(),
   });
 }
 
 /**
- * Leaves an organization. Its list is written and refetched before the session
- * is revalidated, so the `(app)` guard sends the user to onboarding, which
- * offers the organizations they still belong to.
+ * Leaves an organization. The list is updated before the session is revalidated,
+ * so the `(app)` guard sends the user to onboarding with the organizations they
+ * still belong to.
  */
 export function useLeaveOrganization(userId: string | undefined) {
   const queryClient = useQueryClient();
@@ -89,8 +89,7 @@ export function useLeaveOrganization(userId: string | undefined) {
         await revalidateSession(queryClient, router);
       }
     },
-    // The user may have left all the same: `OrganizationGate` acts on that. Or
-    // another owner left, and the user is now the last one.
+    // A failed answer can hide a leave that worked, so refetch and let the guards react
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey });

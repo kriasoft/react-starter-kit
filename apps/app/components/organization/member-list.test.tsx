@@ -12,7 +12,7 @@ import {
   pick,
   renderApp,
   requestsTo,
-  userIdsTo,
+  userIdHeadersTo,
   returnToTab,
   type FakeMember,
   server,
@@ -24,7 +24,7 @@ const rowsOf = (name: string) =>
     .map((element) => element.closest("li"))
     .filter((item) => item !== null);
 
-/** The team row of a member, by the start of the name. The header shows names too. */
+/** The team row whose name starts with `name`. The header also shows names. */
 async function rowOf(name: string): Promise<HTMLElement> {
   await screen.findByRole("list");
   const [row] = rowsOf(name);
@@ -94,7 +94,7 @@ describe("changing a role", () => {
         organizationId: acme.id,
       },
     ]);
-    expect(userIdsTo("/update-member-role")).toEqual([alex.id]);
+    expect(userIdHeadersTo("/update-member-role")).toEqual([alex.id]);
     await waitFor(() => expect(select).toHaveTextContent("Admin"));
     expect(
       await screen.findByText(
@@ -139,6 +139,11 @@ describe("changing a role", () => {
     await waitFor(() => expect(select).toHaveFocus());
 
     await chooseRole(user, select, "Owner");
+    expect(
+      within(await screen.findByRole("dialog")).getByRole("heading", {
+        name: "Make Priya Shah an owner?",
+      }),
+    ).toBeVisible();
     await confirm(user, "Make owner");
 
     expect(requestsTo("/update-member-role")).toMatchObject([
@@ -187,7 +192,7 @@ describe("removing a member", () => {
     expect(requestsTo("/remove-member")).toMatchObject([
       { memberIdOrEmail: `mem_${acme.slug}_2`, organizationId: acme.id },
     ]);
-    expect(userIdsTo("/remove-member")).toEqual([alex.id]);
+    expect(userIdHeadersTo("/remove-member")).toEqual([alex.id]);
     expect(await screen.findByText("1 member")).toBeVisible();
     expect(rowsOf("Priya Shah")).toEqual([]);
     expect(
@@ -205,8 +210,8 @@ describe("removing a member", () => {
     const { router } = await renderApp();
     await screen.findByText(/^Priya Shah/);
 
-    // Another tab removes Alex. The session still names Acme, which the list
-    // no longer has.
+    // Another tab removes Alex. The session still names Acme, and the list
+    // no longer shows Alex.
     server.members[acme.id] = server.members[acme.id].filter(
       (m) => m.userId !== alex.id,
     );
@@ -216,6 +221,63 @@ describe("removing a member", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/onboarding"),
     );
+  });
+});
+
+describe("naming a member in a confirmation", () => {
+  it("names the member in the title, and the email once", async () => {
+    const { user } = await renderApp();
+    await user.click(
+      await screen.findByRole("button", { name: /^Remove Priya Shah/ }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", { name: "Remove Priya Shah?" }),
+    ).toBeVisible();
+    expect(
+      dialog.textContent?.split("colleague@acme.example.com"),
+    ).toHaveLength(2);
+  });
+
+  it("does not repeat an email that already is the name", async () => {
+    addMember({
+      id: "mem_ghost",
+      userId: "usr_ghost",
+      name: "",
+      email: "ghost@acme.example.com",
+      role: "member",
+    });
+    const { user } = await renderApp();
+    await user.click(
+      await screen.findByRole("button", {
+        name: /^Remove ghost@acme\.example\.com/,
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Remove ghost@acme.example.com?",
+      }),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent("This member loses access");
+    expect(dialog.textContent?.split("ghost@acme.example.com")).toHaveLength(2);
+  });
+
+  it("keeps the Remove label while the removal is pending", async () => {
+    const release = hold("/organization/remove-member");
+    const { user } = await renderApp();
+    await user.click(
+      await screen.findByRole("button", { name: /^Remove Priya Shah/ }),
+    );
+    await confirm(user, "Remove");
+
+    const removing = await screen.findByRole("button", {
+      name: /^Removing Priya Shah/,
+    });
+    expect(removing).toHaveTextContent(/^Remove$/);
+    release();
   });
 });
 
@@ -233,7 +295,7 @@ describe("leaving", () => {
     expect(requestsTo("/organization/leave")).toMatchObject([
       { organizationId: northwind.id },
     ]);
-    expect(userIdsTo("/organization/leave")).toEqual([alex.id]);
+    expect(userIdHeadersTo("/organization/leave")).toEqual([alex.id]);
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/onboarding"),
     );
@@ -244,6 +306,33 @@ describe("leaving", () => {
     expect(
       screen.queryByRole("button", { name: "Northwind Labs" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("returns focus to the Team heading when a delayed leave fails", async () => {
+    server.organizations = [northwind, acme];
+    server.activeId = northwind.id;
+    const gate = Promise.withResolvers<undefined>();
+    server.override = (path) =>
+      path === "/organization/leave"
+        ? gate.promise.then(() => failure(500))
+        : undefined;
+    const { user } = await renderApp();
+
+    await user.click(
+      within(await rowOf("Alex Kim")).getByRole("button", { name: "Leave" }),
+    );
+    await confirm(user, "Leave");
+    const leaving = await screen.findByRole("button", {
+      name: /^Leaving /,
+    });
+    expect(leaving).toHaveTextContent(/^Leave$/);
+    expect(leaving).toBeDisabled();
+    const team = screen.getByRole("heading", { name: "Team" });
+    await waitFor(() => expect(team).toHaveFocus());
+
+    gate.resolve(undefined);
+    expect(await screen.findByText("Server error")).toBeVisible();
+    expect(team).toHaveFocus();
   });
 
   it("moves on when the leave worked but its response was lost", async () => {
@@ -410,7 +499,7 @@ describe("keyboard", () => {
     expect(requestsTo("/update-member-role")).toMatchObject([
       { memberId: `mem_${acme.slug}_2`, role: "admin" },
     ]);
-    expect(userIdsTo("/update-member-role")).toEqual([alex.id]);
+    expect(userIdHeadersTo("/update-member-role")).toEqual([alex.id]);
     await waitFor(() => expect(picker).toHaveTextContent("Admin"));
   });
 });

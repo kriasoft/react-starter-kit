@@ -35,7 +35,7 @@ import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
   authorizeInvite,
-  cancelLeaverInvitations,
+  cancelInvitationsBeforeLeave,
   expireUnusableInvitations,
   INVITATION_EXPIRES_IN_DAYS,
   invitationHooks,
@@ -456,7 +456,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           }
           await expireUnusableInvitations(db, invite.organizationId, email);
         } else if (ctx.path === LEAVE_ORGANIZATION_PATH) {
-          await cancelLeaverInvitations(db, ctx);
+          await cancelInvitationsBeforeLeave(db, ctx);
         } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
           // Must run before the endpoint: issuing an OTP rotates the code and
           // resets its attempt counter even if the email is never sent.
