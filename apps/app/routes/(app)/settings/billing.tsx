@@ -148,7 +148,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                 canManage={billing.canManage}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">No subscription</p>
+              <p className="text-sm text-muted-foreground">
+                No active subscription
+              </p>
             )}
             <p className="text-sm text-muted-foreground">
               Current limit: {formatMembers(billing.limits.members)}

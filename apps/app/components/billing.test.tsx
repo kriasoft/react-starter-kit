@@ -159,7 +159,7 @@ it("promises no trial to an organization that had one", async () => {
 
 it("offers a member no plans", async () => {
   await openBilling({ role: "member", plan: undefined });
-  await screen.findByText("No subscription");
+  await screen.findByText("No active subscription");
   expect(buttons()).toEqual([]);
 });
 
@@ -235,7 +235,7 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   );
   const manage = await screen.findByRole("button", { name: "Manage Billing" });
   expect(buttons()).toEqual(["Manage Billing"]);
-  expect(screen.queryByText("No subscription")).not.toBeInTheDocument();
+  expect(screen.queryByText("No active subscription")).not.toBeInTheDocument();
 
   await user.click(manage);
   await screen.findByText("Stripe is down");
