@@ -86,11 +86,17 @@ const sub = await ctx.db.query.subscription.findFirst({
     ),
 });
 
+const plan = sub?.plan ?? "free";
+if (!isPlanName(plan)) {
+  throw new Error(`Unknown plan "${plan}"`);
+}
+
 return {
   enabled,
+  canManage: canManageOrgBilling(ctx.memberRole),
   plan,
   status: sub?.status ?? null,
-  limits: planLimits[plan as PlanName],
+  limits: planLimits[plan],
   // ...
 };
 ```

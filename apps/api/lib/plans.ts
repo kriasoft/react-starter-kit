@@ -8,3 +8,8 @@ export const planLimits = {
 } as const;
 
 export type PlanName = keyof typeof planLimits;
+
+// `in` would also accept inherited keys such as "constructor".
+export function isPlanName(plan: string): plan is PlanName {
+  return Object.hasOwn(planLimits, plan);
+}

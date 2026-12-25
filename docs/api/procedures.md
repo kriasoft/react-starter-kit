@@ -38,7 +38,7 @@ export const apiKeyRouter = router({
 
 ### `organizationProcedure`
 
-For data scoped to an organization. It takes `organizationId` as input, checks that the caller is a member, and adds the verified `organizationId` and the caller's `memberRole` to `ctx`. Non-members get `FORBIDDEN`. Use it for every organization-scoped procedure, and scope each read and write by `ctx.organizationId`:
+For data scoped to an organization that the caller names in an `organizationId` input. It checks that the caller is a member, and adds the verified `organizationId` and the caller's `memberRole` to `ctx`. Non-members get `FORBIDDEN`. Scope each read and write by `ctx.organizationId`:
 
 ```ts
 import { organizationProcedure, router } from "../lib/trpc.js";
@@ -52,7 +52,9 @@ export const projectRouter = router({
 });
 ```
 
-Being signed in does not make a user a member, so `protectedProcedure` alone is not enough for tenant data. `billing.subscription` and `invitation.listPending` are the shipped examples. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries) for why the check cannot be skipped.
+`billing.subscription` and `invitation.listPending` use this procedure. [ADR-0014](/adr/0014-organization-procedure) explains why the client names the organization. See [Multi-tenant Queries](/database/queries#multi-tenant-queries) for how to scope database access.
+
+When the caller supplies only an [upload key](/recipes/file-uploads), extract the organization ID from its prefix and call `findMemberRole()` directly. The key alone proves no membership.
 
 ## Router Files
 

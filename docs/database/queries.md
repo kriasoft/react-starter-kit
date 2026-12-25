@@ -30,49 +30,23 @@ Forgetting either the membership check or the organization filter leaks data acr
 
 ## Relations
 
-Drizzle's `with` clause loads related records in a single query:
+Drizzle's `with` clause loads related rows in the same query. Select the columns a caller needs: a member list should not return the user's whole row, which includes fields such as `stripeCustomerId`.
 
 ```ts
-const org = await ctx.db.query.organization.findFirst({
-  where: eq(organization.id, ctx.organizationId),
+const members = await ctx.db.query.member.findMany({
+  where: eq(member.organizationId, ctx.organizationId),
+  columns: { role: true },
   with: {
-    members: {
-      with: { user: true },
-    },
-  },
-});
-```
-
-Select only the columns you need to reduce payload size:
-
-```ts
-const products = await ctx.db.query.product.findMany({
-  where: eq(product.organizationId, ctx.organizationId),
-  columns: { id: true, name: true, price: true },
-  with: {
-    creator: {
-      columns: { id: true, name: true },
-    },
+    user: { columns: { id: true, name: true } },
   },
 });
 ```
 
 ## Avoiding N+1 Queries
 
-Fetching related rows one at a time inside a loop issues one query per row. Drizzle's `with` clause (above) resolves relations in a single round trip, and a single `inArray` lookup covers the rest:
+Fetching related rows one at a time inside a loop issues one query per row. Use `with`, as above, when the related rows are reachable through a relation. When you already hold a list of IDs from an earlier query, one `inArray` lookup on those IDs fetches them all in one round trip.
 
-```ts
-const creators = await ctx.db.query.user.findMany({
-  columns: { id: true, name: true },
-  where: (u, { inArray }) =>
-    inArray(
-      u.id,
-      products.map((p) => p.createdBy),
-    ),
-});
-```
-
-If a procedure grows past what those two cover, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
+If a procedure grows past those two, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
 
 ## Transactions
 

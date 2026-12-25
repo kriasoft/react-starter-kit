@@ -60,7 +60,7 @@ Authorization is enforced in two places:
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It is an `organizationProcedure`, which checks membership before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
-The same check supplies the caller's role, which the response carries as `canManage`. Every member sees the plan, and the card names the organization it belongs to; only an owner or admin sees the upgrade and portal buttons, because those are exactly the callers `authorizeReference` would accept.
+The response carries `canManage`, a boolean derived from the caller's role and whether billing is enabled; the role itself is not returned. Members see the plan with `canManage: false`. With billing disabled, even owners get `false`. Only an owner or admin with billing enabled sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
 
 The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](/frontend/state#query-modules) explains why.
 

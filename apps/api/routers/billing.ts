@@ -1,5 +1,5 @@
 import { canManageOrgBilling } from "../lib/membership.js";
-import { planLimits, type PlanName } from "../lib/plans.js";
+import { isPlanName, planLimits } from "../lib/plans.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 
 export const billingRouter = router({
@@ -39,8 +39,7 @@ export const billingRouter = router({
 
     const plan = sub?.plan ?? "free";
 
-    // `in` would also accept inherited keys such as "constructor".
-    if (!Object.hasOwn(planLimits, plan)) {
+    if (!isPlanName(plan)) {
       throw new Error(`Unknown plan "${plan}"`);
     }
 
@@ -51,7 +50,7 @@ export const billingRouter = router({
       status: sub?.status ?? null,
       periodEnd: sub?.periodEnd ?? null,
       cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
-      limits: planLimits[plan as PlanName],
+      limits: planLimits[plan],
     };
   }),
 });
