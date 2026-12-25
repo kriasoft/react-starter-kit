@@ -353,6 +353,21 @@ See [Vitest mocking docs](https://vitest.dev/guide/mocking) for details.
 
 :::
 
+## Browser Tests
+
+[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, and two tabs in different organizations.
+
+```bash
+bun --cwd apps/app run playwright install chromium # Once, and after a Playwright update
+bun run test:e2e
+```
+
+The run starts `bun dev` itself, because the tests read one-time codes and invitation links from its output, in `.cache/e2e/dev.log`. Stop your own `bun dev` first, or the run refuses to start.
+
+It uses the database in your `.env` files, and refuses one that is not local, or a set `RESEND_API_KEY` or `STRIPE_SECRET_KEY`. Every run leaves its users and organizations there, under new names.
+
+The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. They do not run in CI.
+
 ## Where Tests Live
 
 ```
@@ -373,4 +388,4 @@ packages/db/
     └── index.test.ts                # cascades, unique constraints, ID prefixes
 ```
 
-Place test files next to the source they test. No separate `__tests__` directories.
+Place Vitest files next to the source they test. No separate `__tests__` directories.

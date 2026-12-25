@@ -15,6 +15,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "bun --bun vitest",
+    "test:e2e": "bun --cwd apps/app run test:e2e",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --build --runExternalCode",
     "build": "bun --filter @repo/site --filter @repo/api --filter @repo/app build",

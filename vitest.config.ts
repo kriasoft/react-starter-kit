@@ -35,6 +35,7 @@ export default defineConfig({
         "**/dist/**",
         "apps/app/lib/routeTree.gen.ts",
         "apps/app/vitest.setup.ts",
+        "apps/app/e2e/**",
         "packages/db/migrations/**",
       ],
     },

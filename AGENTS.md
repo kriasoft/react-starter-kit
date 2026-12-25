@@ -31,6 +31,7 @@ bun run setup                  # Install, then create and migrate the developmen
 bun dev                        # Start site + api + app concurrently
 bun run build                  # Build the site, api, and app workspaces
 bun run test --run             # Vitest, single run (omit --run to watch)
+bun run test:e2e               # Playwright on the local database; stop this worktree's bun dev first
 bun lint                       # Oxlint
 bun run format:check           # Oxfmt (bun run format writes)
 bun typecheck                  # tsc --build, .astro included
