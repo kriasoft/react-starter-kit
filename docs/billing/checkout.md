@@ -10,7 +10,7 @@ Upgrades and subscription management use Stripe's hosted pages – Stripe Checko
 
 The billing page, `/settings/billing`, calls `useUpgradeSubscription({ userId, organizationId })` from `apps/app/lib/queries/billing.ts`, and starts the checkout with `upgrade.mutate("starter")` or `upgrade.mutate("pro")`. The hook bills that organization and returns to the current page after payment or cancellation.
 
-`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe redirects back to `successUrl`. The subscription is activated asynchronously via [webhook](./webhooks).
+`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe returns through `/subscription/success`, which activates the subscription and redirects to `successUrl`. If that fails, the [webhook](./webhooks) activates it.
 
 Each checkout is for one price. The page always requests the regular one. To request the Pro plan's annual price, configure `STRIPE_PRO_ANNUAL_PRICE_ID` and pass `annual: true` to `auth.subscription.upgrade()`.
 

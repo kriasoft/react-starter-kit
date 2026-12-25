@@ -22,6 +22,13 @@ export type StripeEnv = Pick<
   | "STRIPE_PRO_ANNUAL_PRICE_ID"
 >;
 
+interface PaidPlan extends StripePlan {
+  name: Exclude<PlanName, "free">;
+  // Not optional, so that a price missing from the check below fails to compile
+  priceId: string;
+  limits: (typeof planLimits)[PlanName];
+}
+
 /**
  * The Stripe credentials and the paid plans, or undefined while billing is off.
  * Checkout and the offers on the billing page both use these plans, in this order.
@@ -63,24 +70,22 @@ export function getStripeConfig(env: StripeEnv) {
     );
   }
 
-  return {
-    secretKey,
-    webhookSecret,
-    plans: [
-      {
-        name: "starter",
-        priceId: starterPriceId,
-        limits: planLimits.starter,
-      },
-      {
-        name: "pro",
-        priceId: proPriceId,
-        annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-        limits: planLimits.pro,
-        freeTrial: { days: 14 }, // Once per organization
-      },
-    ] satisfies (StripePlan & { name: PlanName })[],
-  };
+  const plans: PaidPlan[] = [
+    {
+      name: "starter",
+      priceId: starterPriceId,
+      limits: planLimits.starter,
+    },
+    {
+      name: "pro",
+      priceId: proPriceId,
+      annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
+      limits: planLimits.pro,
+      freeTrial: { days: 14 }, // Once per organization
+    },
+  ];
+
+  return { secretKey, webhookSecret, plans };
 }
 
 /** The plugin, or nothing while billing is off. */
