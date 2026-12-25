@@ -178,7 +178,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                     )}
                   </div>
                   <Button
+                    size="lg"
                     variant="outline"
+                    className="max-sm:h-11"
                     onClick={() => upgrade.mutate(plan)}
                     disabled={isLocked}
                   >
@@ -199,7 +201,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
         {billing.canManage && (subscription || wasRefused) && (
           <Button
+            size="lg"
             variant="outline"
+            className="max-sm:h-11"
             onClick={() => portal.mutate()}
             disabled={isLocked}
           >
