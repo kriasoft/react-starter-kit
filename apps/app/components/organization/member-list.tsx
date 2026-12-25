@@ -57,8 +57,8 @@ interface Confirmation {
  * decides and refuses the rest; these rules only keep those refusals out of
  * sight, so they must match `update-member-role`, `remove-member` and `leave`.
  *
- * What the viewer could not undo alone asks for confirmation. Other role changes
- * do not.
+ * Removing, leaving, changing your own role and making an owner ask for
+ * confirmation. Other role changes do not.
  */
 export function MemberList({ scope }: { scope: TenantScope }) {
   const { data, isPending, error } = useMembersQuery(scope);

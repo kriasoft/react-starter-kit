@@ -97,7 +97,8 @@ export function useActiveOrganizationLabel(): string {
 
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
-    // Stable order: unordered rows can move on update, and a moved row loses focus.
+    // Oldest first, so a row keeps its place when another one changes. Equal
+    // timestamps have no tie-breaker, so their order is not fixed.
     query: {
       organizationId,
       limit: MEMBERS_PAGE_SIZE,

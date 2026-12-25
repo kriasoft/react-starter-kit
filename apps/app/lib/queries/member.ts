@@ -65,7 +65,7 @@ export function useRemoveMember({ userId, organizationId }: TenantScope) {
  * so the `(app)` guard sends the user to onboarding with the organizations they
  * still belong to.
  */
-export function useLeaveOrganization(userId: string | undefined) {
+export function useLeaveOrganization(userId: string) {
   const queryClient = useQueryClient();
   const router = useRouter();
 

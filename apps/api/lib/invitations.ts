@@ -40,7 +40,8 @@ type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
 /**
  * SQL condition for a pending invitation that cannot be accepted at the given
- * time: it has expired, its inviter has left, or it grants another role.
+ * time: it has expired, its inviter has left or rejoined since, or it grants
+ * another role.
  */
 export function unusableInvitationCondition(db: Database, at = new Date()) {
   const inviter = db
@@ -50,6 +51,8 @@ export function unusableInvitationCondition(db: Database, at = new Date()) {
       and(
         eq(member.organizationId, invitation.organizationId),
         eq(member.userId, invitation.inviterId),
+        // A rejoin is a new membership, which must not revive earlier invitations
+        lte(member.createdAt, invitation.createdAt),
       ),
     );
   return sql<boolean>`(${or(
@@ -196,14 +199,12 @@ export function invitationHooks(db: Database): OrganizationHooks {
       }
     },
     // The plugin's `get-invitation` refuses an invitation whose inviter has left, but
-    // its accept does not, so this hook does. A resend keeps the stored role, so one
-    // stored before the role rule can still grant more than `member`.
+    // its accept does not, so this hook does, and refuses one whose inviter rejoined.
+    // A resend keeps the stored role, so one stored before the role rule can still
+    // grant more than `member`.
     beforeAcceptInvitation: async ({ invitation, user }) => {
-      const { organizationId, inviterId, role } = invitation;
-      if (
-        role !== INVITED_ROLE ||
-        !(await findMemberRole(db, organizationId, inviterId))
-      ) {
+      const { organizationId, role } = invitation;
+      if (role !== INVITED_ROLE || !(await inviterIsCurrent(db, invitation))) {
         throw invitationNotFound();
       }
       // The plugin has no membership check. It would claim the invitation, fail to
@@ -220,25 +221,34 @@ export function invitationHooks(db: Database): OrganizationHooks {
       claimPending(db, invitation.id, "canceled"),
     beforeRejectInvitation: ({ invitation }) =>
       claimPending(db, invitation.id, "rejected"),
-    // A member's pending invitation must not let them back in (ADR-0012). Nor may one
-    // being accepted: if that fails, the plugin restores it to pending, unless it was
-    // canceled meanwhile.
+    // The plugin accepts a comma-separated list of roles. The app reads one role, so
+    // a list would make the API and the Members page disagree.
+    beforeUpdateMemberRole: async ({ newRole }) => {
+      if (newRole.includes(",")) {
+        throw new APIError("BAD_REQUEST", {
+          message: "A member can have only one role",
+        });
+      }
+    },
+    // A removed member must not get back in through their invitations (ADR-0012).
+    // Accepting one that is under way is covered too: if it fails, the plugin
+    // restores it to pending, unless it was canceled meanwhile.
     beforeRemoveMember: ({ user, organization }) =>
-      cancelInvitationsTo(db, organization.id, user.email, [
-        "pending",
-        "accepted",
-      ]),
+      cancelInvitationsTo(db, organization.id, user.email),
   };
 }
 
 /**
- * Cancels the caller's pending invitations to the organization they are about to
- * leave, or one could let them back in. Runs in `hooks.before`, because the plugin
- * has no hook for leaving. Afterwards would be too late: if it failed, the user
- * would have left and still hold the invitation.
+ * Cancels the caller's invitations to the organization they are about to leave,
+ * or one could let them back in. Accepted ones too: a failed activation would
+ * otherwise restore one to pending. Runs in `hooks.before`, because the plugin has
+ * no hook for leaving, and cancelling afterwards would leave a user who has left
+ * still holding the invitation.
  *
- * Only for a member: anyone can sign up with an address they don't own, and must
- * not cancel an invitation sent to it.
+ * A non-member is refused, as the endpoint would refuse them. Anyone can sign up
+ * with an address they don't own, and must not cancel an invitation sent to it.
+ * Refusing rather than returning also stops a concurrent acceptance from creating a
+ * membership that leaves without its invitation being canceled.
  */
 export async function cancelInvitationsBeforeLeave(
   db: Database,
@@ -252,18 +262,21 @@ export async function cancelInvitationsBeforeLeave(
   }
   const organizationId: unknown = ctx.body?.organizationId;
   if (typeof organizationId !== "string") return; // The endpoint rejects it
-  if (!(await findMemberRole(db, organizationId, session.user.id))) return;
+  if (!(await findMemberRole(db, organizationId, session.user.id))) {
+    throw APIError.from(
+      "BAD_REQUEST",
+      ORGANIZATION_ERROR_CODES.MEMBER_NOT_FOUND,
+    );
+  }
 
-  await cancelInvitationsTo(db, organizationId, session.user.email, [
-    "pending",
-  ]);
+  await cancelInvitationsTo(db, organizationId, session.user.email);
 }
 
+/** Cancels the invitations to an address, including one being accepted. */
 async function cancelInvitationsTo(
   db: Database,
   organizationId: string,
   email: string,
-  statuses: ("pending" | "accepted")[],
 ): Promise<void> {
   await db
     .update(invitation)
@@ -272,9 +285,37 @@ async function cancelInvitationsTo(
       and(
         eq(invitation.organizationId, organizationId),
         eq(invitation.email, email),
-        inArray(invitation.status, statuses),
+        inArray(invitation.status, ["pending", "accepted"]),
       ),
     );
+}
+
+/**
+ * Whether the inviter's current membership began no later than the invitation. A
+ * rejoin is a new membership, so it does not revive what they sent before leaving.
+ */
+async function inviterIsCurrent(
+  db: Database,
+  {
+    organizationId,
+    inviterId,
+    createdAt,
+  }: {
+    organizationId: string;
+    inviterId: string;
+    createdAt: Date;
+  },
+): Promise<boolean> {
+  const [row] = await db
+    .select({ createdAt: member.createdAt })
+    .from(member)
+    .where(
+      and(
+        eq(member.organizationId, organizationId),
+        eq(member.userId, inviterId),
+      ),
+    );
+  return row !== undefined && row.createdAt <= createdAt;
 }
 
 /**

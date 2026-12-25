@@ -36,7 +36,7 @@ it.each([
   },
   { path: "/members", plan: "starter", names: ["Invite"] },
 ])(
-  "locks $names on $path while the user is leaving the organization",
+  "locks $names on $path while the user is switching organizations",
   async ({ path, plan, names }) => {
     server.organizations = [northwind, { ...acme, plan }];
     const { user } = await renderApp(path);

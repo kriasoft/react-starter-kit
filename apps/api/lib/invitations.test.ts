@@ -673,6 +673,31 @@ describe("removing a member", () => {
       ).status,
     ).toBe(200);
   });
+
+  // A rejoin is a new membership, so it would otherwise revive an invitation they
+  // sent before leaving.
+  it("refuses an invitation the inviter sent before leaving, after they rejoin", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const admin = await signUp("admin@example.com");
+    await join(orgId, admin.id, "admin");
+    const { body } = await admin.invite(orgId, invitee.email);
+    await owner.request("/auth/organization/remove-member", {
+      memberIdOrEmail: admin.email,
+      organizationId: orgId,
+    });
+    await join(orgId, admin.id, "member");
+
+    const accept = await invitee.request(
+      "/auth/organization/accept-invitation",
+      {
+        invitationId: body.id,
+      },
+    );
+    expect(accept.body.code).toBe("INVITATION_NOT_FOUND");
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
+    // Replaces the unusable one, which would otherwise block a new invitation
+    expect((await owner.invite(orgId, invitee.email)).status).toBe(200);
+  });
 });
 
 const statusesFor = async (organizationId: string, email: string) =>
@@ -731,9 +756,30 @@ describe("leaving", () => {
     expect(await statusesFor(orgId, "new@example.com")).toEqual(["pending"]);
   });
 
-  // Accepting claims the invitation first. Leaving leaves it alone: a failed
-  // acceptance can restore it, see ADR-0012.
-  it("keeps an accepted invitation when leaving", async () => {
+  it("refuses an invitation the leaver sent, after they rejoin", async () => {
+    const { invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    const sent = await signUp("sent@example.com");
+    await insertPendingInvitation(orgId, invitee.id, sent.email);
+    const [{ id }] = await db
+      .select({ id: invitation.id })
+      .from(invitation)
+      .where(eq(invitation.email, sent.email));
+
+    await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+    await join(orgId, invitee.id, "member");
+
+    const accept = await sent.request("/auth/organization/accept-invitation", {
+      invitationId: id,
+    });
+    expect(accept.body.code).toBe("INVITATION_NOT_FOUND");
+  });
+
+  // Accepting claims the invitation first, and a failed activation restores it to
+  // pending. Leaving cancels it, so the restore finds it canceled.
+  it("cancels an accepted invitation when leaving, so that a failing acceptance cannot revive it", async () => {
     const { owner, invitee, orgId } = await setup();
     await join(orgId, invitee.id, "member");
     await db.insert(invitation).values({
@@ -752,7 +798,7 @@ describe("leaving", () => {
         })
       ).status,
     ).toBe(200);
-    expect(await statusesFor(orgId, invitee.email)).toEqual(["accepted"]);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
   });
 
   // Anyone can sign up with an address they don't own.
@@ -814,6 +860,30 @@ describe("leaving", () => {
       status: 400,
       body: { code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER" },
     });
+  });
+});
+
+describe("changing roles", () => {
+  it("refuses a comma-separated list of roles, which the plugin would store", async () => {
+    const { owner, orgId } = await setup();
+    const admin = await signUp("admin@example.com");
+    await join(orgId, admin.id, "member");
+
+    const response = await owner.request(
+      "/auth/organization/update-member-role",
+      {
+        memberId: await memberIdOf(orgId, admin.id),
+        role: "admin,member",
+        organizationId: orgId,
+      },
+    );
+
+    expect(response.status).toBe(400);
+    const roles = await db
+      .select({ role: member.role })
+      .from(member)
+      .where(eq(member.userId, admin.id));
+    expect(roles).toEqual([{ role: "member" }]);
   });
 });
 

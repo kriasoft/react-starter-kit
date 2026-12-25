@@ -448,7 +448,8 @@ beforeEach(() => {
   Object.assign(server, {
     user: alex,
     activeId: acme.id,
-    organizations: [northwind, acme],
+    // Copies: the role update changes the viewer's role in place
+    organizations: [{ ...northwind }, { ...acme }],
     members: Object.fromEntries(
       [acme, northwind].map((org) => [org.id, rosterOf(org)]),
     ),

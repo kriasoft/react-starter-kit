@@ -31,7 +31,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, and cancels the invitations of a removed member, see [Invitations](#invitations) |
+| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
@@ -150,7 +150,7 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 `apps/app/routes/(app)/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
-Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation of what the user could not undo alone. Leaving sends the user to onboarding, which offers the organizations they still belong to.
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving sends the user to onboarding, which offers the organizations they still belong to.
 
 ## Billing Integration
 
@@ -168,7 +168,7 @@ Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitati
 
 Owners and admins invite from the Members page. The API requires a sender who is not anonymous and has a verified email address, and accepts only the `member` role.
 
-In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 rows still marked `pending` (`invitationLimit`). Expired ones count too, so the limit can be reached before 100 invitations are usable.
+In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
@@ -178,7 +178,7 @@ The pending list comes from the `invitation.listPending` tRPC query, because the
 
 `inviteMember` with `resend: true` resets the expiry of a pending invitation to 7 days from now and emails the same link. The invitation keeps its original inviter, whom the email names too. In its last minute it is replaced instead, like an expired one.
 
-An invitation that has expired, whose inviter has left the organization, or that grants another role can no longer be accepted. The next invite or resend to that address cancels it and creates a new one, with a new link. Expiry alone leaves the status `pending`.
+An invitation that has expired, whose inviter has left the organization or rejoined since, or that grants another role can no longer be accepted. The next invite or resend to that address cancels it and creates a new one, with a new link. Expiry alone leaves the status `pending`.
 
 Once an invitation is canceled, declined or accepted, the API refuses to resend it. Invite the address again instead.
 
