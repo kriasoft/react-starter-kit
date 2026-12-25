@@ -36,11 +36,13 @@ export const billingRouter = router({
       ctx.organizationId,
     );
 
+    // Tells the UI whether to offer changes. Every member sees the plan, but
+    // only owners and admins may change it.
+    const canManage = canManageOrgBilling(ctx.memberRole);
+
     return {
       enabled,
-      // Tells the UI whether to offer changes. Every member sees the plan, but
-      // only owners and admins may change it.
-      canManage: canManageOrgBilling(ctx.memberRole),
+      canManage,
       plan,
       limits: planLimits[plan],
       // Its plan is not always the one above: unpaid or paused, it entitles to
@@ -57,23 +59,25 @@ export const billingRouter = router({
               (subscription.cancelAtPeriodEnd ? subscription.periodEnd : null),
           }
         : null,
-      // None next to a subscription, which is changed in the portal instead
-      offers: subscription
-        ? []
-        : [
-            {
-              plan: "starter" as const,
-              limits: planLimits.starter,
-              trialDays: null,
-            },
-            {
-              plan: "pro" as const,
-              limits: planLimits.pro,
-              trialDays: (await hasUsedTrial(ctx.db, ctx.organizationId))
-                ? null
-                : PRO_TRIAL_DAYS,
-            },
-          ],
+      // What the caller can check out. Nothing next to a subscription, which is
+      // changed in the portal instead.
+      offers:
+        subscription || !canManage
+          ? []
+          : [
+              {
+                plan: "starter" as const,
+                limits: planLimits.starter,
+                trialDays: null,
+              },
+              {
+                plan: "pro" as const,
+                limits: planLimits.pro,
+                trialDays: (await hasUsedTrial(ctx.db, ctx.organizationId))
+                  ? null
+                  : PRO_TRIAL_DAYS,
+              },
+            ],
     };
   }),
 });

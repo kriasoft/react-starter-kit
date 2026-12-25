@@ -1,6 +1,6 @@
 /** @file What the billing page says and offers in each state of a subscription. */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import {
@@ -75,6 +75,11 @@ it.each([
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent(`Pro plan(${label})`);
     expect(main).toHaveTextContent(text);
+    expect(main).toHaveTextContent(
+      ["unpaid", "paused"].includes(status)
+        ? /Current limit: 1 member(?!s)/
+        : "Current limit: 50 members",
+    );
     // Only an active one that goes on renews
     if (!text.startsWith("Renews")) {
       expect(main).not.toHaveTextContent("Renews");
@@ -117,39 +122,64 @@ it("offers a member no plans", async () => {
   expect(buttons()).toEqual([]);
 });
 
-it("replaces stale offers when the API refuses a second subscription", async () => {
-  const { user } = await openBilling({ plan: undefined });
-  const upgrade = await screen.findByRole("button", {
-    name: "Upgrade to Pro",
+it("shows both dates when a subscription ends after its trial", async () => {
+  await openBilling({
+    plan: "pro",
+    subscription: { status: "trialing", trialEnd: date, cancelAt: later },
   });
-  // Another admin subscribed meanwhile, and the payment failed
-  server.organizations = [
-    { ...acme, plan: "pro", subscription: { status: "past_due" } },
-  ];
-  server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed")
-      : undefined;
-  await user.click(upgrade);
-
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Already subscribed",
+  const main = screen.getByRole("main");
+  expect(main).toHaveTextContent(
+    `Trial ends on ${format(date)}, then the paid subscription starts`,
   );
-  await waitFor(() => expect(buttons()).toEqual(["Manage Billing"]));
-  expect(screen.getByRole("main")).toHaveTextContent("(Payment failed)");
-  expect(requestsTo("/subscription/upgrade")).toHaveLength(1);
+  expect(main).toHaveTextContent(`Ends on ${format(later)}`);
 });
 
-it("opens the portal for a subscription that only Stripe knows", async () => {
+// The second is the plugin's own, for an active subscription with the same plan
+it.each(["SUBSCRIPTION_EXISTS", "ALREADY_SUBSCRIBED_PLAN"])(
+  "replaces stale offers when the API answers %s",
+  async (code) => {
+    const { user } = await openBilling({ plan: undefined });
+    const upgrade = await screen.findByRole("button", {
+      name: "Upgrade to Pro",
+    });
+    // Another admin subscribed meanwhile
+    server.organizations = [{ ...acme, plan: "pro" }];
+    server.override = (path) =>
+      path === "/subscription/upgrade"
+        ? failure(409, code, "Already subscribed")
+        : undefined;
+    await user.click(upgrade);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Already subscribed",
+    );
+    await screen.findByText("(Active)");
+    expect(buttons()).toEqual(["Manage Billing"]);
+  },
+);
+
+it("leaves only the portal while just Stripe knows the subscription", async () => {
   const { user } = await openBilling({ plan: undefined });
-  server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed")
-      : undefined;
+  server.override = (path) => {
+    if (path === "/subscription/upgrade") {
+      return failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed");
+    }
+    if (path === "/subscription/billing-portal") {
+      return failure(500, undefined, "Stripe is down");
+    }
+  };
   await user.click(
     await screen.findByRole("button", { name: "Upgrade to Pro" }),
   );
-  await screen.findByRole("button", { name: "Manage Billing" });
+  const manage = await screen.findByRole("button", { name: "Manage Billing" });
+  expect(buttons()).toEqual(["Manage Billing"]);
+  expect(screen.queryByText("No subscription")).not.toBeInTheDocument();
+
+  await user.click(manage);
+  await screen.findByText("Stripe is down");
+  expect(requestsTo("/subscription/billing-portal")).toMatchObject([
+    { referenceId: acme.id, customerType: "organization" },
+  ]);
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {

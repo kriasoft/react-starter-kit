@@ -206,6 +206,15 @@ describe("billing.subscription", () => {
     },
   );
 
+  it("offers nothing to a member who cannot buy it", async () => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId, "member");
+
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({ canManage: false, plan: "free", offers: [] });
+  });
+
   it("does not offer a second trial", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganizationWithMember(userId);

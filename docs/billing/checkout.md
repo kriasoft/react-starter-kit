@@ -54,7 +54,7 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 | Either, with a cancellation scheduled | The date it ends, and who can keep it |
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
-| Checkout refused | The reason and the portal button, after loading the billing again |
+| Upgrade refused, as there is a subscription | The reason and the portal button instead of the offers. The page also loads the billing again |
 
 Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
 

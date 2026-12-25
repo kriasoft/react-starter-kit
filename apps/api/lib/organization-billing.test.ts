@@ -275,8 +275,11 @@ describe("starting a checkout", () => {
         open = open.filter((id) => id !== expired[1]);
         return Response.json({ id: expired[1] });
       }
+      // Another customer's subscriptions and checkouts are not this one's
+      const isCustomer = url.searchParams.get("customer") === "cus_1";
       switch (request) {
         case "GET /subscriptions": {
+          if (!isCustomer) return list([]);
           // Stripe leaves out canceled ones unless asked for all
           const all = url.searchParams.get("status") === "all";
           return list(
@@ -291,7 +294,11 @@ describe("starting a checkout", () => {
           );
         }
         case "GET /checkout/sessions":
-          return list(open.map((id) => ({ id })));
+          return list(
+            isCustomer && url.searchParams.get("status") === "open"
+              ? open.map((id) => ({ id }))
+              : [],
+          );
         case "POST /checkout/sessions":
           return Response.json({
             id: "cs_new",
@@ -352,6 +359,14 @@ describe("starting a checkout", () => {
     const response = await upgrade({ subscriptionId: "sub_1" });
     expect(response.status).toBe(409);
     expect(requests).not.toContain("POST /checkout/sessions");
+  });
+
+  it("checks the organization's customer, not that of an abandoned checkout", async () => {
+    stubStripe({ subscriptions: [{ id: "sub_1", status: "past_due" }] });
+    const upgrade = await setup([
+      { status: "incomplete", stripeCustomerId: "cus_old" },
+    ]);
+    expect((await upgrade()).status).toBe(409);
   });
 
   it("is refused when Stripe does not answer", async () => {

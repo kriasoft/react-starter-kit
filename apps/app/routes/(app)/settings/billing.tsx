@@ -16,6 +16,7 @@ import {
 import { getErrorStatus } from "#lib/errors";
 import {
   isSubscriptionExistsError,
+  type Subscription,
   subscriptionStatusLabels,
   useBillingPortal,
   useBillingQuery,
@@ -116,8 +117,10 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const redirecting = upgrade.isPending || portal.isPending;
   // While switching, they would still act for the organization being left.
   const isLocked = redirecting || isSwitching;
-  const redirectError = upgrade.error ?? portal.error;
-  // The refusal can know of a subscription that has not reached the database
+  // The portal's first: it can be opened after a refused upgrade, not before one
+  const redirectError = portal.error ?? upgrade.error;
+  // By a subscription that may not have reached the database yet, so there is no
+  // telling what the plan is, and another upgrade would be refused too
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 
   return (
@@ -131,29 +134,31 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium">
-            {formatPlan(subscription?.plan ?? billing.plan)} plan
-            {subscription && (
-              <span className="ml-2 text-xs text-muted-foreground">
-                ({subscriptionStatusLabels[subscription.status]})
-              </span>
+        {(subscription || !wasRefused) && (
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium">
+              {formatPlan(subscription?.plan ?? billing.plan)} plan
+              {subscription && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  ({subscriptionStatusLabels[subscription.status]})
+                </span>
+              )}
+            </p>
+            {subscription ? (
+              <SubscriptionState
+                subscription={subscription}
+                canManage={billing.canManage}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">No subscription</p>
             )}
-          </p>
-          {subscription ? (
-            <SubscriptionState
-              subscription={subscription}
-              canManage={billing.canManage}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">No subscription</p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            Current limit: {formatMembers(billing.limits.members)}
-          </p>
-        </div>
+            <p className="text-sm text-muted-foreground">
+              Current limit: {formatMembers(billing.limits.members)}
+            </p>
+          </div>
+        )}
 
-        {billing.canManage && billing.offers.length > 0 && (
+        {!wasRefused && billing.offers.length > 0 && (
           <>
             <ul role="list" className="grid w-full gap-4 sm:grid-cols-2">
               {billing.offers.map(({ plan, limits, trialDays }) => (
@@ -221,10 +226,6 @@ function formatDate(date: string): string {
   return new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-type Subscription = NonNullable<
-  NonNullable<ReturnType<typeof useBillingQuery>["data"]>["subscription"]
->;
-
 /** What happens next with the subscription, and who can change it. */
 function SubscriptionState({
   subscription: { plan, status, trialEnd, periodEnd, cancelAt },
@@ -257,14 +258,17 @@ function SubscriptionState({
         ))
       );
     case "trialing":
+      // Canceled for after the trial, it is still paid until then
       return (
-        ending ||
-        (trialEnd && (
-          <p className="text-sm text-muted-foreground">
-            Trial ends on {formatDate(trialEnd)}, then the paid subscription
-            starts
-          </p>
-        ))
+        <>
+          {trialEnd && (!cancelAt || cancelAt > trialEnd) && (
+            <p className="text-sm text-muted-foreground">
+              Trial ends on {formatDate(trialEnd)}, then the paid subscription
+              starts
+            </p>
+          )}
+          {ending}
+        </>
       );
     case "past_due":
       return (

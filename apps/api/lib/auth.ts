@@ -171,8 +171,9 @@ function stripePlugin(db: Database, env: AuthEnv) {
         // new checkout: changing the plan of a subscription returns earlier.
         getCheckoutSessionParams: async ({ subscription }) => {
           await refuseSecondSubscription(
+            db,
             stripeClient,
-            subscription.stripeCustomerId,
+            subscription.referenceId,
           );
           return {};
         },
@@ -195,9 +196,17 @@ function stripePlugin(db: Database, env: AuthEnv) {
  * docs/billing/checkout.md.
  */
 async function refuseSecondSubscription(
+  db: Database,
   stripeClient: Stripe,
-  customer: string | undefined,
+  organizationId: string,
 ) {
+  // The customer the checkout is for. The one on the subscription row can be
+  // older, as the plugin reuses the row of an abandoned checkout.
+  const organization = await db.query.organization.findFirst({
+    columns: { stripeCustomerId: true },
+    where: (o, { eq }) => eq(o.id, organizationId),
+  });
+  const customer = organization?.stripeCustomerId;
   if (!customer) throw new Error("Checkout without a Stripe customer");
 
   // An open checkout can be paid for a day, also after a later one. Before the

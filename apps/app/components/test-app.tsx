@@ -182,6 +182,8 @@ export const failure = (
   message = "Server error",
 ) => Response.json({ code, message }, { status });
 
+const memberLimits: Record<string, number> = { free: 1, starter: 5, pro: 50 };
+
 async function respond(
   url: URL,
   headers: Headers,
@@ -439,16 +441,21 @@ async function respond(
           },
         );
       }
-      const plan = server.isBillingEnabled ? found.plan : undefined;
+      const canManage =
+        server.isBillingEnabled && ["owner", "admin"].includes(found.role);
+      const subscribed = server.isBillingEnabled ? found.plan : undefined;
+      const isSuspended = ["unpaid", "paused"].includes(
+        found.subscription?.status ?? "",
+      );
+      const plan = isSuspended ? "free" : (subscribed ?? "free");
       const data = {
         enabled: server.isBillingEnabled,
-        canManage:
-          server.isBillingEnabled && ["owner", "admin"].includes(found.role),
-        plan: plan ?? "free",
-        limits: { members: 1 },
-        subscription: plan
+        canManage,
+        plan,
+        limits: { members: memberLimits[plan] },
+        subscription: subscribed
           ? {
-              plan,
+              plan: subscribed,
               status: "active",
               trialEnd: null,
               periodEnd: null,
@@ -456,16 +463,17 @@ async function respond(
               ...found.subscription,
             }
           : null,
-        offers: plan
-          ? []
-          : [
-              { plan: "starter", limits: { members: 5 }, trialDays: null },
-              {
-                plan: "pro",
-                limits: { members: 50 },
-                trialDays: found.hasUsedTrial ? null : 14,
-              },
-            ],
+        offers:
+          subscribed || !canManage
+            ? []
+            : [
+                { plan: "starter", limits: { members: 5 }, trialDays: null },
+                {
+                  plan: "pro",
+                  limits: { members: 50 },
+                  trialDays: found.hasUsedTrial ? null : 14,
+                },
+              ],
       };
       return Response.json([{ result: { data } }]);
     }

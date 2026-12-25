@@ -23,8 +23,11 @@ import type { TenantScope } from "./session";
 // Partial key for bulk invalidation (e.g. after subscription change)
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-/** Paid plans offered at checkout. Mirrors `planLimits` in `apps/api/lib/plans.ts`. */
-export type PaidPlan = "starter" | "pro";
+type Billing = Awaited<
+  ReturnType<typeof trpcClient.billing.subscription.query>
+>;
+type PaidPlan = Billing["offers"][number]["plan"];
+export type Subscription = NonNullable<Billing["subscription"]>;
 
 /** What a subscription's status means to the people it covers. */
 export const subscriptionStatusLabels = {
@@ -75,13 +78,17 @@ export function useIsBillingLinkVisible(scope: TenantScope): boolean {
   return import.meta.env.DEV || (isEnabled ?? isError);
 }
 
-/** Whether a checkout was refused because the organization has a subscription. */
+/**
+ * Whether an upgrade was refused because the organization has a subscription. The
+ * plugin has its own code for an active one with the same plan.
+ */
 export function isSubscriptionExistsError(error: unknown): boolean {
   return (
     error !== null &&
     typeof error === "object" &&
     "code" in error &&
-    error.code === "SUBSCRIPTION_EXISTS"
+    (error.code === "SUBSCRIPTION_EXISTS" ||
+      error.code === "ALREADY_SUBSCRIBED_PLAN")
   );
 }
 
@@ -92,7 +99,7 @@ export function isSubscriptionExistsError(error: unknown): boolean {
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
- * The API refuses while there is a subscription. This tab did not know of it, so
+ * The API refuses a second subscription. This tab did not know of it, so
  * it loads the billing again.
  */
 export function useUpgradeSubscription({
