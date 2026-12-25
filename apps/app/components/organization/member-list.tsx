@@ -25,6 +25,12 @@ import { type KeyboardEvent, useRef, useState } from "react";
 
 import { getErrorStatus } from "#lib/errors";
 import {
+  assignableRoles,
+  canManage,
+  hasRole,
+  ROLE_LABELS,
+} from "#lib/member-roles";
+import {
   useLeaveOrganization,
   useRemoveMember,
   useUpdateMemberRole,
@@ -37,12 +43,6 @@ import {
 import type { TenantScope } from "#lib/queries/session";
 
 import { useOrganizationSwitcher } from "./organization-switcher-context";
-
-const ROLE_LABELS: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
 
 interface Confirmation {
   title: string;
@@ -418,10 +418,6 @@ const labelOf = (member: Member) => {
   return name === email ? email : `${name} (${email})`;
 };
 
-/** Better Auth stores roles as a comma-separated list, and the plugin reads it so. */
-const hasRole = (role: string | undefined, name: string) =>
-  role?.split(",").some((part) => part.trim() === name) ?? false;
-
 /** A typed character that Radix matches against the options, not Space or a shortcut. */
 const isTypeaheadKey = (event: KeyboardEvent) =>
   event.key.length === 1 &&
@@ -490,27 +486,6 @@ function RoleSelect({
       </SelectContent>
     </Select>
   );
-}
-
-const canManage = (role: string | undefined) =>
-  hasRole(role, "owner") || hasRole(role, "admin");
-
-/**
- * Roles the viewer may give a member, or none. Only an owner may change an owner
- * or make one, and the last owner cannot step down.
- */
-function assignableRoles(
-  viewerRole: string | undefined,
-  role: string,
-  mayBeLastOwner: boolean,
-): string[] {
-  if (!canManage(viewerRole)) return [];
-  if (hasRole(viewerRole, "owner")) {
-    return hasRole(role, "owner") && mayBeLastOwner
-      ? []
-      : ["owner", "admin", "member"];
-  }
-  return hasRole(role, "owner") ? [] : ["admin", "member"];
 }
 
 /** Says when only part of the team is loaded, rather than a total the list cannot show. */
