@@ -25,11 +25,13 @@ it("shows lost access to billing when the user returns to the tab", async () => 
   await screen.findByText("Manage the subscription for Acme Inc.");
   server.organizations = [northwind];
   returnToTab();
-  await screen.findByText(/^You don’t have access to this organization/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /^You don’t have access to this organization/,
+  );
 });
 
 it.each([
-  { path: "/settings/billing", plan: "starter", names: ["Manage Billing"] },
+  { path: "/settings/billing", plan: "starter", names: ["Manage billing"] },
   {
     path: "/settings/billing",
     plan: undefined,
@@ -80,7 +82,7 @@ it("says whose subscription the billing card shows", async () => {
   const { user } = await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   expect(screen.getByText(/^Starter plan/)).toBeVisible();
-  expect(screen.getByRole("button", { name: "Manage Billing" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText(
@@ -88,7 +90,7 @@ it("says whose subscription the billing card shows", async () => {
   );
   expect(screen.getByText(/^Pro plan/)).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: "Manage Billing" }),
+    screen.queryByRole("button", { name: "Manage billing" }),
   ).not.toBeInTheDocument();
 });
 
@@ -100,7 +102,7 @@ it("drops a failed portal redirect when another tab switches the organization", 
       ? failure(500, undefined, "Stripe is down")
       : undefined;
   await user.click(
-    await screen.findByRole("button", { name: "Manage Billing" }),
+    await screen.findByRole("button", { name: "Manage billing" }),
   );
   await screen.findByText("Stripe is down");
 
@@ -222,7 +224,7 @@ it.each([
     urls: ["successUrl", "cancelUrl", "returnUrl"],
   },
   {
-    button: "Manage Billing",
+    button: "Manage billing",
     plan: "starter",
     path: "/subscription/billing-portal",
     urls: ["returnUrl"],
@@ -254,7 +256,7 @@ it.each([
 
 it("does not open the billing portal of the next user", async () => {
   const { user } = await renderApp("/settings/billing");
-  const manage = await screen.findByRole("button", { name: "Manage Billing" });
+  const manage = await screen.findByRole("button", { name: "Manage billing" });
   server.user = sam;
   await user.click(manage);
   expect(await screen.findByRole("alert")).toHaveTextContent(

@@ -95,11 +95,11 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   // below: that is how a paying customer gets told they have no plan.
   if (error) {
     return (
-      <BillingNotice>
+      <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
           ? "You don’t have access to this organization. Switch to another one in the sidebar."
           : "Could not load billing."}
-      </BillingNotice>
+      </p>
     );
   }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
@@ -113,10 +113,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   const { subscription } = billing;
 
-  // Until Better Auth answers. On success it then navigates to Stripe.
-  const redirecting = upgrade.isPending || portal.isPending;
-  // While switching, they would still act for the organization being left.
-  const isLocked = redirecting || isSwitching;
+  // Until Better Auth answers. On success it then navigates to Stripe. Shown with
+  // `aria-disabled`, because `disabled` would drop the focus.
+  const isBusy = upgrade.isPending || portal.isPending;
   // By a subscription that may not have reached the database yet, so there is no
   // telling what the plan is, and another upgrade would be refused too
   const wasRefused = isSubscriptionExistsError(upgrade.error);
@@ -135,12 +134,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {(subscription || !wasRefused) && (
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium">
-              {formatPlan(subscription?.plan ?? billing.plan)} plan
+              {formatPlan(subscription?.plan ?? billing.plan)} plan{" "}
               {subscription && (
-                <span className="ml-2 text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   ({subscriptionStatusLabels[subscription.status]})
                 </span>
               )}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Current limit: {formatMembers(billing.limits.members)}
             </p>
             {subscription ? (
               <SubscriptionState
@@ -152,9 +154,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                 No active subscription
               </p>
             )}
-            <p className="text-sm text-muted-foreground">
-              Current limit: {formatMembers(billing.limits.members)}
-            </p>
           </div>
         )}
 
@@ -180,11 +179,16 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="max-sm:h-11"
-                    onClick={() => upgrade.mutate(plan)}
-                    disabled={isLocked}
+                    className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                    onClick={() => {
+                      if (!isBusy) upgrade.mutate(plan);
+                    }}
+                    aria-disabled={isBusy}
+                    disabled={isSwitching}
                   >
-                    Upgrade to {formatPlan(plan)}
+                    {upgrade.isPending && upgrade.variables === plan
+                      ? "Opening checkout..."
+                      : `Upgrade to ${formatPlan(plan)}`}
                   </Button>
                 </li>
               ))}
@@ -203,11 +207,14 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           <Button
             size="lg"
             variant="outline"
-            className="max-sm:h-11"
-            onClick={() => portal.mutate()}
-            disabled={isLocked}
+            className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            onClick={() => {
+              if (!isBusy) portal.mutate();
+            }}
+            aria-disabled={isBusy}
+            disabled={isSwitching}
           >
-            Manage Billing
+            {portal.isPending ? "Opening portal..." : "Manage billing"}
           </Button>
         )}
       </CardContent>

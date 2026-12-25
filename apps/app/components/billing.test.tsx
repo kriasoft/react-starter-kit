@@ -86,7 +86,7 @@ it.each([
   async (status, dates, label, text) => {
     await openBilling({ plan: "pro", subscription: { status, ...dates } });
     const main = screen.getByRole("main");
-    expect(main).toHaveTextContent(`Pro plan(${label})`);
+    expect(main).toHaveTextContent(`Pro plan (${label})`);
     expect(main).toHaveTextContent(text);
     expect(main).toHaveTextContent(
       ["unpaid", "paused"].includes(status)
@@ -100,7 +100,7 @@ it.each([
     if (!text.startsWith("Trial ends")) {
       expect(main).not.toHaveTextContent("the paid subscription starts");
     }
-    expect(buttons()).toEqual(["Manage Billing"]);
+    expect(buttons()).toEqual(["Manage billing"]);
   },
 );
 
@@ -136,12 +136,23 @@ it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
   server.override = (path) =>
     path === "/subscription/upgrade" ? answer.promise : undefined;
   const upgrades = await screen.findAllByRole("button", { name: /^Upgrade/ });
-  await user.click(screen.getByRole("button", { name: `Upgrade to ${plan}` }));
-  for (const button of upgrades) expect(button).toBeDisabled();
+  const upgrade = screen.getByRole("button", { name: `Upgrade to ${plan}` });
+  await user.click(upgrade);
+  expect(upgrade).toHaveTextContent("Opening checkout...");
+  // Ignored while the first one is pending
+  for (const button of upgrades) {
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.click(button);
+  }
+  upgrade.focus();
 
   answer.resolve(failure(500, undefined, "No Stripe"));
   await screen.findByText("No Stripe");
-  for (const button of upgrades) expect(button).toBeEnabled();
+  for (const button of upgrades) {
+    expect(button).toHaveAttribute("aria-disabled", "false");
+  }
+  expect(upgrade).toHaveFocus();
+  expect(upgrade).toHaveTextContent(`Upgrade to ${plan}`);
   expect(requestsTo("/subscription/upgrade")).toMatchObject([
     {
       plan: plan.toLowerCase(),
@@ -217,7 +228,7 @@ it.each([
     "Already subscribed",
   );
   await screen.findByText("(Active)");
-  expect(buttons()).toEqual(["Manage Billing"]);
+  expect(buttons()).toEqual(["Manage billing"]);
 });
 
 it("leaves only the portal while just Stripe knows the subscription", async () => {
@@ -233,13 +244,14 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   await user.click(
     await screen.findByRole("button", { name: "Upgrade to Pro" }),
   );
-  const manage = await screen.findByRole("button", { name: "Manage Billing" });
-  expect(buttons()).toEqual(["Manage Billing"]);
+  const manage = await screen.findByRole("button", { name: "Manage billing" });
+  expect(buttons()).toEqual(["Manage billing"]);
   expect(screen.queryByText("No active subscription")).not.toBeInTheDocument();
 
   await user.click(manage);
   await screen.findByText("Stripe is down");
   expect(screen.getByText("Already subscribed")).toBeVisible();
+  expect(buttons()).toEqual(["Manage billing"]);
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
     { referenceId: acme.id, customerType: "organization" },
   ]);
@@ -247,17 +259,24 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
 
 it("says so when Stripe cannot be reached", async () => {
   const { user } = await openBilling({ plan: "pro" });
-  // What the API answers to an unexpected error
+  const answer = Promise.withResolvers<Response>();
   server.override = (path) =>
-    path === "/subscription/billing-portal"
-      ? Response.json({ error: "Internal Server Error" }, { status: 500 })
-      : undefined;
-  await user.click(
-    await screen.findByRole("button", { name: "Manage Billing" }),
+    path === "/subscription/billing-portal" ? answer.promise : undefined;
+  const manage = await screen.findByRole("button", { name: "Manage billing" });
+  await user.click(manage);
+  expect(manage).toHaveTextContent("Opening portal...");
+  expect(manage).toHaveAttribute("aria-disabled", "true");
+  await user.click(manage); // Ignored while the first one is pending
+
+  // What the API answers to an unexpected error
+  answer.resolve(
+    Response.json({ error: "Internal Server Error" }, { status: 500 }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not open Stripe. Try again.",
   );
+  expect(manage).toHaveFocus();
+  expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {
