@@ -1,16 +1,13 @@
+/** @file What plans include, and which one an organization is entitled to. */
+
 import type { Database, Subscription } from "@repo/db";
 
-// Single source of truth for plan limits.
-// Referenced by auth plugin config (plan definitions) and tRPC router (query responses).
-
+/** What each plan includes. The paid ones are put up for sale in `stripe.ts`. */
 export const planLimits = {
   free: { members: 1 },
   starter: { members: 5 },
   pro: { members: 50 },
-} as const;
-
-/** Free trial of the Pro plan, once per organization. */
-export const PRO_TRIAL_DAYS = 14;
+} satisfies Record<string, { members: number }>;
 
 export type PlanName = keyof typeof planLimits;
 
@@ -20,8 +17,9 @@ function isPlanName(plan: string): plan is PlanName {
 }
 
 /**
- * Statuses of a subscription that exists in Stripe and has not ended, the
- * deciding one first. Not `incomplete`: its first payment never went through.
+ * Statuses of a subscription that exists in Stripe and has not ended. Of several
+ * subscriptions, the one whose status comes first decides the plan. `incomplete`
+ * is left out, because its first payment never went through.
  */
 const LIVE_STATUSES = [
   "active",

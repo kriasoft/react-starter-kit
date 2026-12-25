@@ -24,10 +24,15 @@ it("shows lost access to billing when the user returns to the tab", async () => 
   await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   server.organizations = [northwind];
+  // Once it arrives, the app leaves the page
+  const release = hold("/organization/list");
   returnToTab();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /^You don’t have access to this organization/,
   );
+
+  release();
+  expect(await screen.findByText("Choose an organization")).toBeVisible();
 });
 
 it.each([
@@ -38,7 +43,7 @@ it.each([
     names: ["Upgrade to Starter", "Upgrade to Pro"],
   },
   { path: "/settings/members", plan: "starter", names: ["Invite"] },
-])(
+] as const)(
   "locks $names on $path while the user is switching organizations",
   async ({ path, plan, names }) => {
     server.organizations = [northwind, { ...acme, plan }];
@@ -68,12 +73,12 @@ it("updates the member count and the plan on a switch", async () => {
   const { user } = await renderApp("/");
   const findCard = async (description: string) =>
     (await screen.findByText(description)).closest("a");
-  expect(await findCard("Subscription: Active")).toHaveTextContent("starter");
+  expect(await findCard("Subscription: Active")).toHaveTextContent("Starter");
   expect(await findCard("People in Acme Inc")).toHaveTextContent("2");
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
   // What it is entitled to, not the plan it has not paid for
-  expect(await findCard("Subscription: Unpaid")).toHaveTextContent("free");
+  expect(await findCard("Subscription: Unpaid")).toHaveTextContent("Free");
   const members = await findCard("People in Northwind Labs");
   await waitFor(() => expect(members).toHaveTextContent("1"));
 });
@@ -229,7 +234,7 @@ it.each([
     path: "/subscription/billing-portal",
     urls: ["returnUrl"],
   },
-])(
+] as const)(
   "returns from Stripe to the billing page after $button",
   async ({ button, plan, path, urls }) => {
     // The test router keeps its history in memory

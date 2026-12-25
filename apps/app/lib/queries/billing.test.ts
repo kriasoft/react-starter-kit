@@ -46,7 +46,9 @@ describe("useBillingQuery", () => {
     const organizationId = "org-1";
     query.mockResolvedValueOnce({ canManage: true });
     const { result, rerender } = setup({ userId: "user-1", organizationId });
-    await waitFor(() => expect(result.current.data?.canManage).toBe(true));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ canManage: true }),
+    );
 
     const response = Promise.withResolvers<{ canManage: boolean }>();
     query.mockReturnValueOnce(response.promise);
@@ -54,7 +56,9 @@ describe("useBillingQuery", () => {
     expect(result.current.data).toBeUndefined();
 
     response.resolve({ canManage: false });
-    await waitFor(() => expect(result.current.data?.canManage).toBe(false));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ canManage: false }),
+    );
     expect(query).toHaveBeenLastCalledWith(
       { organizationId },
       { context: { userId: "user-2" } },
@@ -69,9 +73,13 @@ describe("useBillingQuery", () => {
       userId: "user-1",
       organizationId: "org-1",
     });
-    await waitFor(() => expect(result.current.data?.plan).toBe("org-1"));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ plan: "org-1" }),
+    );
     rerender({ userId: "user-1", organizationId: "org-2" });
-    await waitFor(() => expect(result.current.data?.plan).toBe("org-2"));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ plan: "org-2" }),
+    );
   });
 
   it.each([
@@ -110,12 +118,16 @@ describe("useBillingQuery", () => {
       userId: "user-1",
       organizationId: "org-1",
     });
-    await waitFor(() => expect(result.current.data?.plan).toBe("free"));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ plan: "free" }),
+    );
 
     query.mockResolvedValueOnce({ plan: "pro" });
     await act(() =>
       queryClient.invalidateQueries({ queryKey: billingQueryKey }),
     );
-    await waitFor(() => expect(result.current.data?.plan).toBe("pro"));
+    await waitFor(() =>
+      expect(result.current.data).toMatchObject({ plan: "pro" }),
+    );
   });
 });

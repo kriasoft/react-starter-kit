@@ -3,8 +3,8 @@ import {
   findOrganizationPlan,
   hasUsedTrial,
   planLimits,
-  PRO_TRIAL_DAYS,
 } from "../lib/plans.js";
+import { getStripeConfig } from "../lib/stripe.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 
 export const billingRouter = router({
@@ -12,24 +12,9 @@ export const billingRouter = router({
   // from the session, which another tab can switch: the client would cache one
   // organization's plan under another's key.
   subscription: organizationProcedure.query(async ({ ctx }) => {
-    const enabled = Boolean(
-      ctx.env.STRIPE_SECRET_KEY &&
-      ctx.env.STRIPE_WEBHOOK_SECRET &&
-      ctx.env.STRIPE_STARTER_PRICE_ID &&
-      ctx.env.STRIPE_PRO_PRICE_ID,
-    );
-
-    if (!enabled) {
-      return {
-        enabled,
-        // Nothing to manage while billing is off, so no caller may.
-        canManage: false,
-        plan: "free" as const,
-        limits: planLimits.free,
-        subscription: null,
-        offers: [],
-      };
-    }
+    const config = getStripeConfig(ctx.env);
+    // No plan or limits: without billing, there is no plan to be on
+    if (!config) return { enabled: false as const };
 
     const { plan, subscription } = await findOrganizationPlan(
       ctx.db,
@@ -40,8 +25,13 @@ export const billingRouter = router({
     // only owners and admins may change it.
     const canManage = canManageOrgBilling(ctx.memberRole);
 
+    // An existing subscription is changed in the portal instead
+    const canCheckOut = canManage && !subscription;
+    const isTrialUsed =
+      canCheckOut && (await hasUsedTrial(ctx.db, ctx.organizationId));
+
     return {
-      enabled,
+      enabled: true as const,
       canManage,
       plan,
       limits: planLimits[plan],
@@ -59,25 +49,15 @@ export const billingRouter = router({
               (subscription.cancelAtPeriodEnd ? subscription.periodEnd : null),
           }
         : null,
-      // What the caller can check out. Nothing next to a subscription, which is
-      // changed in the portal instead.
-      offers:
-        subscription || !canManage
-          ? []
-          : [
-              {
-                plan: "starter" as const,
-                limits: planLimits.starter,
-                trialDays: null,
-              },
-              {
-                plan: "pro" as const,
-                limits: planLimits.pro,
-                trialDays: (await hasUsedTrial(ctx.db, ctx.organizationId))
-                  ? null
-                  : PRO_TRIAL_DAYS,
-              },
-            ],
+      // The plans the caller can check out. Picked field by field, so that no
+      // price ID reaches the client.
+      offers: canCheckOut
+        ? config.plans.map(({ name, limits, freeTrial }) => ({
+            plan: name,
+            limits,
+            trialDays: freeTrial && !isTrialUsed ? freeTrial.days : null,
+          }))
+        : [],
     };
   }),
 });

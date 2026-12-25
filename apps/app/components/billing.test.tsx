@@ -32,75 +32,78 @@ async function openBilling(organization: Partial<Organization>) {
 }
 
 it.each([
-  ["active", { periodEnd: date }, "Active", `Renews on ${format(date)}`],
-  [
-    "active",
-    { periodEnd: date, cancelAt: date },
-    "Active",
-    `Ends on ${format(date)}`,
-  ],
-  [
-    "active",
-    { periodEnd: date, cancelAt: earlier },
-    "Active",
-    `Ends on ${format(earlier)}`,
-  ],
+  ["active", { periodEnd: date }, "Active", 50, `Renews on ${format(date)}`],
   [
     "trialing",
     { trialEnd: date, periodEnd: date },
     "Trial",
+    50,
     `Trial ends on ${format(date)}, then the paid subscription starts`,
-  ],
-  [
-    "trialing",
-    { trialEnd: date, periodEnd: date, cancelAt: date },
-    "Trial",
-    `Ends on ${format(date)}`,
-  ],
-  [
-    "trialing",
-    { trialEnd: date, periodEnd: date, cancelAt: earlier },
-    "Trial",
-    `Ends on ${format(earlier)}`,
   ],
   [
     "past_due",
     { periodEnd: date },
     "Payment failed",
+    50,
     "The last payment did not go through. Settle it in the billing portal to keep the Pro plan.",
   ],
   [
     "unpaid",
     { periodEnd: date },
     "Unpaid",
+    1,
     "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the Pro plan back.",
   ],
   [
     "paused",
     { periodEnd: date },
     "Paused",
+    1,
     "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.",
   ],
-])(
-  "explains a subscription that is %s with %o, and offers only the portal",
-  async (status, dates, label, text) => {
+] as const)(
+  "explains a subscription that is %s, and offers only the portal",
+  async (status, dates, label, members, text) => {
     await openBilling({ plan: "pro", subscription: { status, ...dates } });
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent(`Pro plan ${label}`);
     expect(main).toHaveTextContent(text);
-    expect(main).toHaveTextContent(
-      ["unpaid", "paused"].includes(status)
-        ? /Current limit: 1 member(?!s)/
-        : "Current limit: 50 members",
-    );
-    // Only one that goes on is said to renew or to become paid
-    if (!text.startsWith("Renews")) {
-      expect(main).not.toHaveTextContent("Renews");
-    }
-    if (!text.startsWith("Trial ends")) {
-      expect(main).not.toHaveTextContent("the paid subscription starts");
-    }
+    expect(
+      screen.getByText(
+        `Current limit: ${members} ${members === 1 ? "member" : "members"}`,
+      ),
+    ).toBeVisible();
     expect(buttons()).toEqual(["Manage billing"]);
+  },
+);
+
+// Neither renews nor becomes paid once it ends by then
+it.each([
+  ["active", { periodEnd: date, cancelAt: date }],
+  ["active", { periodEnd: date, cancelAt: earlier }],
+  ["trialing", { trialEnd: date, periodEnd: date, cancelAt: date }],
+  ["trialing", { trialEnd: date, periodEnd: date, cancelAt: earlier }],
+] as const)(
+  "announces only the end of a subscription that is %s with %o",
+  async (status, dates) => {
+    await openBilling({ plan: "pro", subscription: { status, ...dates } });
+    const main = screen.getByRole("main");
+    expect(main).toHaveTextContent(`Ends on ${format(dates.cancelAt)}`);
+    expect(main).not.toHaveTextContent("Renews");
+    expect(main).not.toHaveTextContent("the paid subscription starts");
+    expect(buttons()).toEqual(["Manage billing"]);
+  },
+);
+
+// Whatever date is stored: each needs a payment or a decision first
+it.each(["trialing", "past_due", "unpaid", "paused"] as const)(
+  "promises no renewal while %s",
+  async (status) => {
+    await openBilling({
+      plan: "pro",
+      subscription: { status, periodEnd: date },
+    });
+    expect(screen.getByRole("main")).not.toHaveTextContent("Renews");
   },
 );
 
@@ -111,11 +114,18 @@ it.each([
     "Ask an owner or admin to settle the payment in the billing portal",
   ],
   ["paused", "Ask an owner or admin to check it in the billing portal"],
-])("sends a member to an owner or admin while %s", async (status, text) => {
-  await openBilling({ role: "member", plan: "pro", subscription: { status } });
-  expect(screen.getByRole("main")).toHaveTextContent(text);
-  expect(buttons()).toEqual([]);
-});
+] as const)(
+  "sends a member to an owner or admin while %s",
+  async (status, text) => {
+    await openBilling({
+      role: "member",
+      plan: "pro",
+      subscription: { status },
+    });
+    expect(screen.getByRole("main")).toHaveTextContent(text);
+    expect(buttons()).toEqual([]);
+  },
+);
 
 it("shows what each plan includes before the user picks one", async () => {
   await openBilling({ plan: undefined });
@@ -190,7 +200,7 @@ it("offers a member no plans", async () => {
   expect(buttons()).toEqual([]);
 });
 
-it.each(["past_due", "unpaid", "paused"])(
+it.each(["past_due", "unpaid", "paused"] as const)(
   "says when a subscription that is %s ends",
   async (status) => {
     await openBilling({
@@ -210,7 +220,7 @@ it.each([
     `Trial ends on ${format(date)}, then the paid subscription starts`,
   ],
   ["active", { periodEnd: date }, `Renews on ${format(date)}`],
-])(
+] as const)(
   "announces the payment before a later end while %s",
   async (status, dates, text) => {
     await openBilling({

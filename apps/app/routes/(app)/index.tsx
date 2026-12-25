@@ -4,6 +4,7 @@ import { ChevronRight, CreditCard, type LucideIcon, Users } from "lucide-react";
 
 import { useTenantScope } from "#components/organization";
 import {
+  formatPlan,
   subscriptionStatusLabels,
   useBillingQuery,
 } from "#lib/queries/billing";
@@ -91,7 +92,7 @@ function PlanRow({ scope }: { scope: TenantScope }) {
       to="/settings/billing"
       icon={CreditCard}
       title="Plan"
-      value={billing.plan}
+      value={formatPlan(billing.plan)}
       description={
         billing.subscription
           ? `Subscription: ${subscriptionStatusLabels[billing.subscription.status]}`
@@ -127,7 +128,7 @@ function SummaryRow({
             {description}
           </span>
         </span>
-        <span className="font-semibold capitalize">{value}</span>
+        <span className="font-semibold">{value}</span>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>

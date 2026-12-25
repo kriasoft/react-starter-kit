@@ -16,7 +16,7 @@ Each checkout is for one price. The page always requests the regular one. To req
 
 ## One Subscription per Organization
 
-The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `refuseSecondSubscription()` in `apps/api/lib/auth.ts` prevents that. It runs each time the plugin is about to open a checkout:
+The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `refuseSecondSubscription()` in `apps/api/lib/stripe.ts` prevents that. It runs each time the plugin is about to open a checkout:
 
 1. It expires the organization's open checkouts, which could otherwise be paid after the new one. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
 2. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.

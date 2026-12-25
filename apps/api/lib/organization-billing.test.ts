@@ -344,11 +344,9 @@ describe("starting a checkout", () => {
         case "POST /billing_portal/sessions":
           return Response.json({ id: "bps_1", url: "https://stripe/portal" });
       }
-      // The price that was asked for
-      return Response.json({
-        id: url.pathname.split("/").at(-1),
-        recurring: {},
-      });
+      const price = /^GET \/prices\/(\w+)$/.exec(request);
+      if (price) return Response.json({ id: price[1], recurring: {} });
+      throw new Error(`Unexpected request to Stripe: ${request}`);
     });
     return requests;
   }

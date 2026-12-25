@@ -145,23 +145,14 @@ describe("billing.subscription", () => {
       createCaller(testCtx({ userId, billingEnabled: false })).subscription({
         organizationId: orgId,
       }),
-    ).resolves.toMatchObject({
-      enabled: false,
-      canManage: false,
-      plan: "free",
-      limits: { members: 1 },
-      subscription: null,
-      offers: [],
-    });
+    ).resolves.toEqual({ enabled: false });
   });
 
-  // The page has to agree with whatever enforces the plan. The plan of each
-  // status is covered with `findOrganizationPlan`.
+  // One status that entitles to the plan and one that does not. The others are
+  // covered with `findOrganizationPlan`.
   it.each([
     ["trialing", "pro", 50],
-    ["past_due", "pro", 50],
     ["unpaid", "free", 1],
-    ["paused", "free", 1],
   ])(
     "reports a %s subscription with plan %s, and offers no other",
     async (status, plan, members) => {
@@ -185,27 +176,21 @@ describe("billing.subscription", () => {
     },
   );
 
-  // `incomplete` is also what an abandoned checkout leaves
-  it.each(["incomplete", "incomplete_expired", "canceled"])(
-    "reports no subscription and offers the plans when it is %s",
-    async (status) => {
-      const userId = await insertUser();
-      const orgId = await insertOrganizationWithMember(userId);
-      await db
-        .insert(subscription)
-        .values({ referenceId: orgId, plan: "pro", status });
+  it("offers the plans again after an abandoned checkout", async () => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
+    await db
+      .insert(subscription)
+      .values({ referenceId: orgId, plan: "pro", status: "incomplete" });
 
-      await expect(
-        createCaller(testCtx({ userId })).subscription({
-          organizationId: orgId,
-        }),
-      ).resolves.toMatchObject({
-        plan: "free",
-        subscription: null,
-        offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
-      });
-    },
-  );
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({
+      plan: "free",
+      subscription: null,
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
+    });
+  });
 
   it("offers nothing to a member who cannot buy it", async () => {
     const userId = await insertUser();

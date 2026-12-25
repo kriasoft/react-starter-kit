@@ -23,11 +23,16 @@ import type { TenantScope } from "./session";
 // Partial key for bulk invalidation (e.g. after subscription change)
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-type Billing = Awaited<
+export type Billing = Awaited<
   ReturnType<typeof trpcClient.billing.subscription.query>
 >;
-type PaidPlan = Billing["offers"][number]["plan"];
-export type Subscription = NonNullable<Billing["subscription"]>;
+type EnabledBilling = Extract<Billing, { enabled: true }>;
+export type PaidPlan = EnabledBilling["offers"][number]["plan"];
+export type Subscription = NonNullable<EnabledBilling["subscription"]>;
+
+export function formatPlan(plan: string): string {
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
 
 /** What a subscription's status means to the people it covers. */
 export const subscriptionStatusLabels = {
@@ -99,8 +104,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
- * The API refuses a second subscription. This tab did not know of it, so
- * it loads the billing again.
+ * A refusal means that this tab does not know of the subscription, so the billing
+ * is loaded again. The mutation waits for that, and both show up together.
  */
 export function useUpgradeSubscription({
   userId,
@@ -108,6 +113,7 @@ export function useUpgradeSubscription({
 }: TenantScope) {
   const queryClient = useQueryClient();
   return useMutation({
+    // Not `onError`, which would replace the default one that logs the failure
     onSettled: (_, error) =>
       isSubscriptionExistsError(error)
         ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
@@ -120,7 +126,8 @@ export function useUpgradeSubscription({
         plan,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
-        // From the portal, where a subscription this tab does not know of is changed
+        // Used when the plugin opens the portal instead, because the organization
+        // already has an active subscription that this tab does not know of
         returnUrl,
         fetchOptions: { headers: forUser(userId) },
       });

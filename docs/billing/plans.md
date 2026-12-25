@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Plans & Pricing
 
-Plan limits are defined once in `apps/api/lib/plans.ts` and referenced by the auth plugin config (plan definitions) and the tRPC billing router (query responses).
+What each plan includes is defined in `apps/api/lib/plans.ts`, and the paid plans, with their prices and trials, in `apps/api/lib/stripe.ts`. Checkout and the billing page both use that list.
 
 ## Plan Limits
 
@@ -14,17 +14,17 @@ export const planLimits = {
   free: { members: 1 },
   starter: { members: 5 },
   pro: { members: 50 },
-} as const;
+} satisfies Record<string, { members: number }>;
 ```
 
-This is the single source of truth for what each plan includes. Add new limit fields here – they'll automatically flow to both the auth plugin and tRPC responses.
+To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response.
 
-## Auth Plugin Configuration
+## Paid Plans
 
-`stripePlugin()` leaves billing disabled when all four required Stripe variables are unset and rejects partial configuration. With all four set, it registers these plans under `subscription.plans`:
+`getStripeConfig()` turns billing off when all four required Stripe variables are unset, and rejects partial configuration. With all four set, it returns the credentials and these plans:
 
 ```ts
-// apps/api/lib/auth.ts – `subscription.plans` (excerpt)
+// apps/api/lib/stripe.ts – getStripeConfig() (excerpt)
 plans: [
   { name: "starter", priceId: starterPriceId, limits: planLimits.starter },
   {
@@ -32,12 +32,12 @@ plans: [
     priceId: proPriceId,
     annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
     limits: planLimits.pro,
-    freeTrial: { days: PRO_TRIAL_DAYS },
+    freeTrial: { days: 14 },
   },
 ],
 ```
 
-The complete configuration, including `authorizeReference` and `organization.enabled`, is in `apps/api/lib/auth.ts`.
+`stripePlugin()` in the same file passes them to Better Auth, and `billing.subscription` turns them into the offers on the billing page, trial included.
 
 The free tier has no Stripe plan. An organization without a subscription that entitles it to a paid plan has the free limits, see [below](#how-limits-are-exposed).
 
@@ -87,7 +87,7 @@ The grace period ends when Stripe gives up. In its [settings for failed payments
 
 The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans the caller can check out, with their limits and trial. There are none next to a subscription, or for members who cannot manage billing.
 
-Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns `enabled: false`, free limits and `canManage: false`, and the billing page has no controls. When Stripe is enabled but no subscription exists, it returns `enabled: true` with the same free limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted. Enforce limits in application logic – tRPC middleware for server-side checks, UI guards for client-side gating.
+Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns only `enabled: false`, and the billing page has no controls. When Stripe is enabled but no subscription exists, it returns the free plan with its limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted.
 
 ::: warning
 
@@ -97,12 +97,12 @@ Nothing in the starter enforces the member limit: [invitations](/auth/organizati
 
 ## Adding or Modifying Plans
 
-1. **Update limits** – edit `planLimits` in `apps/api/lib/plans.ts`
-2. **Update auth config** – add/edit the plan entry in `apps/api/lib/auth.ts`
-3. **Create Stripe product** – add the product and price in the Stripe Dashboard
-4. **Set env var** – add the new `STRIPE_*_PRICE_ID` to `.env.local` and Cloudflare secrets, and to `envSchema` (`apps/api/lib/env.ts`) and `AuthEnv` (`apps/api/lib/auth.ts`), or the API never sees it
-5. **Offer it** – add the plan to `offers` in `apps/api/routers/billing.ts`
+1. **Limits** – edit `planLimits` in `apps/api/lib/plans.ts`
+2. **Stripe** – add the product and price in the Stripe Dashboard
+3. **Price ID** – add a `STRIPE_*_PRICE_ID` to `envSchema` in `apps/api/lib/env.ts`, to `.env.local` and to the Cloudflare secrets
+4. **Offer it** – in `apps/api/lib/stripe.ts`, add the variable to `StripeEnv` and to the required ones in `getStripeConfig()`, and the plan to its `plans`
+5. **Schema check** – add a placeholder price to `apps/api/scripts/print-auth-schema.ts`, which turns every integration on
 
-Require the new price in both checks that billing is configured, `stripePlugin()` in `apps/api/lib/auth.ts` and `enabled` in `apps/api/routers/billing.ts`. Otherwise a missing one fails only when someone clicks **Upgrade**.
+The billing page then shows the plan, with its limits and trial.
 
 Keep the name of a plan that has subscribers, or migrate their `subscription` rows with it: the rows store the name, and `findOrganizationPlan()` throws on one that `planLimits` does not have.

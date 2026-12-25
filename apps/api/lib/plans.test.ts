@@ -3,7 +3,7 @@ import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { findOrganizationPlan } from "./plans";
+import { findOrganizationPlan, hasUsedTrial } from "./plans";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -118,4 +118,21 @@ describe("findOrganizationPlan", () => {
       );
     },
   );
+});
+
+// Each is enough for the plugin to refuse another trial
+describe("hasUsedTrial", () => {
+  it.each([
+    ["a start", { status: "canceled", trialStart: new Date("2026-01-01") }],
+    ["an end", { status: "canceled", trialEnd: new Date("2026-01-15") }],
+    ["only its status", { status: "trialing" }],
+  ])("finds a trial stored with %s", async (_, row) => {
+    await insert({ plan: "pro", ...row }, { plan: "pro", status: "active" });
+    expect(await hasUsedTrial(db, referenceId)).toBe(true);
+  });
+
+  it("finds none in a subscription without one", async () => {
+    await insert({ plan: "pro", status: "canceled" });
+    expect(await hasUsedTrial(db, referenceId)).toBe(false);
+  });
 });

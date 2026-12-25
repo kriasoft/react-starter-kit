@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, onTestFinished, vi } from "vitest";
 
 import { NotFound } from "#components/not-found";
+import type { Billing, PaidPlan, Subscription } from "#lib/queries/billing";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
 
@@ -51,14 +52,9 @@ export interface Organization {
   role: string;
   /** Someone else in it, so that each organization has its own roster. */
   colleague?: string;
-  plan?: string;
+  plan?: PaidPlan;
   /** Replaces parts of its active subscription, if it has a `plan`. */
-  subscription?: {
-    status?: string;
-    trialEnd?: string;
-    periodEnd?: string;
-    cancelAt?: string;
-  };
+  subscription?: Partial<Subscription>;
   hasUsedTrial?: boolean;
 }
 
@@ -182,7 +178,49 @@ export const failure = (
   message = "Server error",
 ) => Response.json({ code, message }, { status });
 
-const memberLimits: Record<string, number> = { free: 1, starter: 5, pro: 50 };
+const planLimits = {
+  free: { members: 1 },
+  starter: { members: 5 },
+  pro: { members: 50 },
+};
+
+/** What the API answers, typed so that the two cannot drift apart. */
+function billingOf(organization: Organization): Billing {
+  if (!server.isBillingEnabled) return { enabled: false };
+
+  const canManage = ["owner", "admin"].includes(organization.role);
+  const subscription: Subscription | null = organization.plan
+    ? {
+        plan: organization.plan,
+        status: "active",
+        trialEnd: null,
+        periodEnd: null,
+        cancelAt: null,
+        ...organization.subscription,
+      }
+    : null;
+  const isSuspended =
+    subscription?.status === "unpaid" || subscription?.status === "paused";
+  const plan = isSuspended ? "free" : (organization.plan ?? "free");
+  return {
+    enabled: true,
+    canManage,
+    plan,
+    limits: planLimits[plan],
+    subscription,
+    offers:
+      subscription || !canManage
+        ? []
+        : [
+            { plan: "starter", limits: planLimits.starter, trialDays: null },
+            {
+              plan: "pro",
+              limits: planLimits.pro,
+              trialDays: organization.hasUsedTrial ? null : 14,
+            },
+          ],
+  };
+}
 
 async function respond(
   url: URL,
@@ -441,41 +479,7 @@ async function respond(
           },
         );
       }
-      const canManage =
-        server.isBillingEnabled && ["owner", "admin"].includes(found.role);
-      const subscribed = server.isBillingEnabled ? found.plan : undefined;
-      const isSuspended = ["unpaid", "paused"].includes(
-        found.subscription?.status ?? "",
-      );
-      const plan = isSuspended ? "free" : (subscribed ?? "free");
-      const data = {
-        enabled: server.isBillingEnabled,
-        canManage,
-        plan,
-        limits: { members: memberLimits[plan] },
-        subscription: subscribed
-          ? {
-              plan: subscribed,
-              status: "active",
-              trialEnd: null,
-              periodEnd: null,
-              cancelAt: null,
-              ...found.subscription,
-            }
-          : null,
-        offers:
-          subscribed || !canManage
-            ? []
-            : [
-                { plan: "starter", limits: { members: 5 }, trialDays: null },
-                {
-                  plan: "pro",
-                  limits: { members: 50 },
-                  trialDays: found.hasUsedTrial ? null : 14,
-                },
-              ],
-      };
-      return Response.json([{ result: { data } }]);
+      return Response.json([{ result: { data: billingOf(found) } }]);
     }
   }
   throw new Error(`Unexpected request: ${url}`);
