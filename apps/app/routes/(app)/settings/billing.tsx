@@ -195,7 +195,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               {billing.offers.map(({ plan, limits, trialDays }) => (
                 <li
                   key={plan}
-                  className="flex flex-col items-start gap-3 py-4 first:pt-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">{formatPlan(plan)}</p>
