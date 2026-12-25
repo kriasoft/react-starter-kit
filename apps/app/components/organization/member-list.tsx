@@ -92,7 +92,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const viewerRole = data.members.find(
     ({ userId }) => userId === scope.userId,
   )?.role;
-  // Owners in a partial list are a lower bound: two of them rule out the viewer
+  // A partial list can hide owners, so two in view are the only proof of more than one
   const ownerCount = data.members.filter(({ role }) =>
     hasRole(role, "owner"),
   ).length;

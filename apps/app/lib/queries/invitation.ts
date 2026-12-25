@@ -120,7 +120,8 @@ export function useCancelInvitation(scope: TenantScope) {
       });
       if (error) throw error;
     },
-    // Not only refetched: resending from an outdated list would invite again
+    // Removed from the cache, not only refetched: until the refetch lands, the row
+    // would offer a resend that the API refuses.
     onSuccess: async (_, { id }) => {
       const { queryKey } = pendingInvitationsQueryOptions(scope);
       // A refetch under way could bring the row back
@@ -134,7 +135,7 @@ export function useCancelInvitation(scope: TenantScope) {
           },
       );
     },
-    // Not awaited: the row is gone, so the caller has to move the focus now
+    // Not awaited: the row is already gone, so the caller can move focus at once
     onSettled: () => {
       void invalidateMembership();
     },
@@ -242,7 +243,8 @@ export function useAcceptInvitation(
         });
         if (error) throw error;
       } catch (error) {
-        // Before activating, which for anyone else clears the active organization
+        // Checked before activating: the plugin clears the active organization when it
+        // refuses a former member.
         const membership = await auth.organization
           .getActiveMemberRole({ query: { organizationId }, fetchOptions })
           .catch(() => {
@@ -264,7 +266,7 @@ export function useAcceptInvitation(
       // the guard of someone who signed in since can be waiting for theirs.
       const { queryKey } = organizationsQueryOptions(userId);
       await queryClient.cancelQueries({ queryKey });
-      // The refetch can fail
+      // Shown before the refetch below, which can fail.
       queryClient.setQueryData(
         queryKey,
         (organizations) =>

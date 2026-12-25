@@ -7,7 +7,7 @@ import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { invitation, member, type Database } from "@repo/db";
 import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
-// The server entry points do not export it. Bundling adds only the codes.
+// Only the client entry exports the codes.
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { OrganizationOptions } from "better-auth/plugins";
 import {
@@ -77,7 +77,7 @@ export async function authorizeInvite(
   }
 
   // Anyone can sign up with an address they don't own, or with none. Anonymous
-  // users get a placeholder address, which a code printed in development verifies.
+  // users get a placeholder address.
   if (!session.user.emailVerified || session.user.isAnonymous) {
     throw new APIError("FORBIDDEN", {
       code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
@@ -195,9 +195,9 @@ export function invitationHooks(db: Database): OrganizationHooks {
         });
       }
     },
-    // `/organization/get-invitation` refuses one whose inviter has left, but accepting
-    // does not. An invitation stored before the role rule keeps its role on resend,
-    // so `authorizeInvite()` cannot cover it.
+    // The plugin's `get-invitation` refuses an invitation whose inviter has left, but
+    // its accept does not, so this hook does. A resend keeps the stored role, so one
+    // stored before the role rule can still grant more than `member`.
     beforeAcceptInvitation: async ({ invitation, user }) => {
       const { organizationId, inviterId, role } = invitation;
       if (
@@ -220,9 +220,9 @@ export function invitationHooks(db: Database): OrganizationHooks {
       claimPending(db, invitation.id, "canceled"),
     beforeRejectInvitation: ({ invitation }) =>
       claimPending(db, invitation.id, "rejected"),
-    // A member can have a pending invitation, see ADR-0012, which must not let them
-    // back in. Nor must one being accepted: if that fails, the plugin restores it to
-    // pending, unless it has been canceled meanwhile.
+    // A member's pending invitation must not let them back in (ADR-0012). Nor may one
+    // being accepted: if that fails, the plugin restores it to pending, unless it was
+    // canceled meanwhile.
     beforeRemoveMember: ({ user, organization }) =>
       cancelInvitationsTo(db, organization.id, user.email, [
         "pending",
