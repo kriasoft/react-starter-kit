@@ -1,5 +1,5 @@
 import { Button, Skeleton } from "@repo/ui";
-import { LogOut, RefreshCw } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 import { SignOutAlert } from "#components/sign-out-alert";
 import { UserIdentity } from "#components/user-identity";
@@ -10,7 +10,7 @@ import { useSessionQuery, useSignOut } from "#lib/queries/session";
  * click here: someone in the wrong account has nothing else to do on them.
  */
 export function SignedInUser() {
-  const { data: session, isPending, error, refetch } = useSessionQuery();
+  const { data: session, isPending } = useSessionQuery();
   const signOut = useSignOut();
 
   if (isPending) {
@@ -22,26 +22,8 @@ export function SignedInUser() {
     );
   }
 
-  // A failed background refetch leaves the cached session in place.
-  if (error && !session) {
-    return (
-      <div className="px-3 py-2 text-sm text-destructive">
-        Failed to load session
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => refetch()}
-          className="ml-2"
-        >
-          <RefreshCw />
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
+  // A failure replaces the whole layout, see `SessionGate`
   const user = session?.user;
-
   if (!user) {
     return null;
   }

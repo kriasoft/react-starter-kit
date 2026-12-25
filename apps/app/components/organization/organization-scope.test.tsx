@@ -237,7 +237,10 @@ it.each([
     await screen.findByText("No Stripe");
 
     const [body] = requestsTo(path);
-    expect(body).toMatchObject({ referenceId: acme.id });
+    expect(body).toMatchObject({
+      referenceId: acme.id,
+      customerType: "organization",
+    });
     for (const url of urls) {
       expect(body[url]).toBe(`${window.location.origin}/settings/billing`);
     }

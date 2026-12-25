@@ -188,15 +188,18 @@ test.describe.serial("main path", () => {
 
     await page.goto("/members");
     await expect(page).toHaveURL(/\/settings\/members$/);
-    await switchOrganization(page, betaName);
+    // The previous test has left Beta active
+    await switchOrganization(page, acmeName);
     await expect(page).toHaveURL(/\/settings\/members$/);
-    await expect(page.getByText(`access to ${betaName}`)).toBeVisible();
+    await expect(page.getByText(`access to ${acmeName}`)).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     // Off screen rather than hidden, so that it can slide in
-    await expect(page.locator("#app-sidebar")).toHaveAttribute("inert");
+    const drawer = page.locator("#app-sidebar");
+    await expect(drawer).not.toBeInViewport();
     await openButton.press("Enter");
     await expect(closeButton).toBeFocused();
+    await expect(drawer).toBeInViewport({ ratio: 1 });
     // Escape closes one layer at a time
     await accountMenu.press("Enter");
     await expect(page.getByRole("menu")).toBeVisible();
@@ -204,18 +207,19 @@ test.describe.serial("main path", () => {
     await expect(accountMenu).toBeFocused();
     await press("Escape");
     await expect(openButton).toBeFocused();
+    await expect(drawer).not.toBeInViewport();
 
     // A pick closes the drawer, and the focus does not get lost in it
     await press("Enter");
-    await organizationSwitcher(page, betaName).press("Enter");
-    await page.getByRole("menuitemradio", { name: acmeName }).press("Enter");
+    await organizationSwitcher(page, acmeName).press("Enter");
+    await page.getByRole("menuitemradio", { name: betaName }).press("Enter");
     await expect(
-      page.getByRole("banner").getByText(acmeName, { exact: true }),
+      page.getByRole("banner").getByText(betaName, { exact: true }),
     ).toBeVisible();
     await expect(openButton).toBeFocused();
 
     await press("Enter");
-    await organizationSwitcher(page, acmeName).press("Enter");
+    await organizationSwitcher(page, betaName).press("Enter");
     await page
       .getByRole("menuitem", { name: "Create organization" })
       .press("Enter");

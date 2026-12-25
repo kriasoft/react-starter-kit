@@ -48,7 +48,8 @@ export function AccountMenu({
   const { data: session } = useSessionQuery();
   const { preference, setPreference } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  if (isOpen && !isReachable) setIsOpen(false);
+  // A session that reloads replaces the menu, which would open again after it
+  if (isOpen && !(isReachable && session?.user)) setIsOpen(false);
   usePathChange("leave", () => setIsOpen(false));
   const triggerRef = useRef<HTMLButtonElement>(null);
   const themeLabelId = useId();

@@ -365,8 +365,9 @@ it("does not take a cached session for proof that a failed switch worked", async
   await settle();
   expect(screen.getByRole("alert")).toBeVisible();
 
+  // Retrying works too, although the cached session is already there
   server.override = undefined;
-  returnToTab();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
   );

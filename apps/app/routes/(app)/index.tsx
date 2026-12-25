@@ -65,6 +65,9 @@ function MembersRow({ scope }: { scope: TenantScope }) {
 function PlanRow({ scope }: { scope: TenantScope }) {
   const { data: billing, error } = useBillingQuery(scope);
 
+  // As deployments without `STRIPE_*` report. Before the error, because a failed
+  // refetch does not take that answer back.
+  if (billing?.enabled === false) return null;
   if (error) {
     return (
       <SummaryRow
@@ -77,10 +80,8 @@ function PlanRow({ scope }: { scope: TenantScope }) {
     );
   }
 
-  // Withheld until the query resolves: deployments without `STRIPE_*` report
-  // `enabled: false`, and a placeholder would claim billing this app does not
-  // have. Only a successful response can establish that absence.
-  if (!billing?.enabled) return null;
+  // No placeholder: it would claim billing that this app may not have
+  if (!billing) return null;
 
   return (
     <SummaryRow
@@ -89,7 +90,9 @@ function PlanRow({ scope }: { scope: TenantScope }) {
       title="Plan"
       value={billing.plan}
       description={
-        billing.status ? `Subscription ${billing.status}` : "No subscription"
+        billing.status
+          ? `Subscription ${billing.status}`
+          : "No active subscription"
       }
     />
   );

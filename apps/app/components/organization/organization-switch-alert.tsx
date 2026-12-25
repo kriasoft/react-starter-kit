@@ -45,7 +45,7 @@ export function OrganizationSwitchAlert() {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       // Safe centering, or the start of a long notice could not be scrolled to
-      className="flex max-h-[40dvh] min-h-12 shrink-0 items-center-safe gap-3 overflow-y-auto border-b px-6 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none focus-visible:ring-inset"
+      className="flex max-h-[40dvh] min-h-12 shrink-0 items-center-safe gap-3 overflow-y-auto border-b px-6 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-hidden focus-visible:ring-inset"
     >
       <p className="min-w-0 flex-1 wrap-anywhere">
         <span className="text-destructive">

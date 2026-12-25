@@ -12,7 +12,6 @@ import {
   harbor,
   hold,
   northwind,
-  pickOrganization,
   renderApp,
   returnToTab,
   rosterOf,
@@ -138,15 +137,6 @@ describe("the guard", () => {
     expect(router.state.location.pathname).toBe("/settings/members");
   });
 
-  it("offers the memberships after a refused switch", async () => {
-    const { user } = await renderApp("/settings/members");
-    await findSwitcher("Acme Inc");
-    server.organizations = [acme];
-    await pickOrganization(user, "Acme Inc", "Northwind Labs");
-    await user.click(await screen.findByRole("button", { name: "Acme Inc" }));
-    await findSwitcher("Acme Inc");
-  });
-
   it("sends an expired session to login with the page to return to", async () => {
     server.user = null;
     const { router } = await renderApp(
@@ -238,6 +228,22 @@ describe("a new user", () => {
     server.override = undefined;
     await user.click(submitButton());
     await findSwitcher("Alex Kim’s organization");
+  });
+
+  it("does not show the next user the failed sign-out of the previous one", async () => {
+    startWithoutActiveOrganization({ user: alex });
+    const { user } = await renderApp("/");
+    await nameField();
+    server.override = (path) =>
+      path === "/sign-out" ? failure(500) : undefined;
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await screen.findByText(/^Could not sign out/);
+
+    // From another tab
+    server.user = sam;
+    returnToTab();
+    await screen.findByText("sam@example.com");
+    expect(screen.queryByText(/^Could not sign out/)).toBeNull();
   });
 
   it("does not create an organization when saving the name fails", async () => {

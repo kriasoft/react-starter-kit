@@ -179,7 +179,6 @@ function useSwitcherState(
 
   return {
     organizations,
-    activeId,
     active,
     /**
      * For the sidebar, which is outside `OrganizationGate`. Pages take theirs from
@@ -228,7 +227,7 @@ function useSwitcherState(
     },
 
     switchTo(target: OrganizationSummary) {
-      if (isSwitching || target.id === activeId) return;
+      if (isSwitching) return;
 
       setAnnouncement(`Switching to ${labelOf(target)}`);
       switchMutation.mutate(target, {

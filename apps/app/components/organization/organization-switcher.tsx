@@ -17,10 +17,7 @@ import { type FocusEvent, type ReactNode, useEffect } from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
-import {
-  getOrganizationIdSuffix,
-  type OrganizationSummary,
-} from "#lib/organization-names";
+import { getOrganizationIdSuffix } from "#lib/organization-names";
 
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
@@ -39,7 +36,6 @@ export function OrganizationSwitcher({
 }: OrganizationSwitcherProps) {
   const {
     organizations,
-    activeId,
     active,
     labelOf,
     isSwitching,
@@ -88,7 +84,7 @@ export function OrganizationSwitcher({
           aria-label={`Switch organization, current: ${labelOf(active)}`}
           aria-disabled={isSwitching || undefined}
         >
-          <OrganizationName organization={active} />
+          <OrganizationName />
           {isSwitching ? (
             <LoaderCircle className="ml-auto animate-spin text-muted-foreground motion-reduce:animate-none" />
           ) : (
@@ -117,7 +113,7 @@ export function OrganizationSwitcher({
           value={active.id}
           onValueChange={(value) => {
             const target = organizations.find(({ id }) => id === value);
-            if (!target || target.id === activeId) return;
+            if (!target || target.id === active.id) return;
             switchTo(target);
             onPick();
           }}
@@ -139,7 +135,7 @@ export function OrganizationSwitcher({
                 >
                   <OrganizationAvatar
                     name={organization.name}
-                    isCurrent={organization.id === activeId}
+                    isCurrent={organization.id === active.id}
                   />
                   <bdi dir="auto" className="min-w-0 wrap-anywhere">
                     {organization.name}
@@ -191,7 +187,7 @@ export function ActiveOrganization() {
 
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-      <OrganizationName organization={active} />
+      <OrganizationName />
       {isSwitching && (
         <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
       )}
@@ -199,19 +195,16 @@ export function ActiveOrganization() {
   );
 }
 
-function OrganizationName({
-  organization,
-}: {
-  organization: OrganizationSummary;
-}) {
-  const { organizations } = useOrganizationSwitcher();
-  const idSuffix = getOrganizationIdSuffix(organization, organizations);
+function OrganizationName() {
+  const { active, organizations } = useOrganizationSwitcher();
+  if (!active) return null;
+  const idSuffix = getOrganizationIdSuffix(active, organizations);
 
   return (
     <>
-      <OrganizationAvatar name={organization.name} isCurrent />
-      <bdi dir="auto" className="truncate" title={organization.name}>
-        {organization.name}
+      <OrganizationAvatar name={active.name} isCurrent />
+      <bdi dir="auto" className="truncate" title={active.name}>
+        {active.name}
       </bdi>
       {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
     </>

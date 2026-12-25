@@ -167,7 +167,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium">Free plan</p>
-              <p className="text-sm text-muted-foreground">No subscription</p>
+              <p className="text-sm text-muted-foreground">
+                No active subscription
+              </p>
             </div>
             {billing.canManage && (
               <div className="flex flex-wrap gap-2">

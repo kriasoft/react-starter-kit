@@ -12,6 +12,8 @@ import {
   northwind,
   pickOrganization,
   renderApp,
+  returnToTab,
+  sam,
   server,
   settle,
 } from "#components/test-app";
@@ -103,6 +105,31 @@ it("stays in the section when switching, with the billing link in place", async 
   expect(link("Billing")).toBeVisible();
   release();
   await screen.findByText(/^Only owners and admins of Northwind Labs/);
+});
+
+it("links to billing from the other settings once the API confirms it", async () => {
+  stubProductionBuild();
+  const release = hold("/api/trpc/billing.subscription");
+  const { user } = await renderApp("/settings/account");
+  await findSwitcher("Acme Inc");
+  await settle();
+  expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
+  release();
+  await user.click(await screen.findByRole("link", { name: "Billing" }));
+  await screen.findByRole("heading", { level: 1, name: "Billing" });
+});
+
+it("does not bring billing back when a refetch fails after it was reported off", async () => {
+  stubProductionBuild();
+  server.isBillingEnabled = false;
+  await renderApp("/");
+  await screen.findByText("People in Acme Inc");
+  await settle();
+  server.override = (path) =>
+    path === "/api/trpc/billing.subscription" ? failure(500) : undefined;
+  returnToTab();
+  await settle();
+  expect(screen.queryByRole("link", { name: /^(Billing|Plan)/ })).toBeNull();
 });
 
 it("has no billing link without billing, and says so on a direct visit", async () => {
@@ -285,6 +312,35 @@ it.each([
     );
   },
 );
+
+it("does not reopen the account menu once a switch has reloaded the session", async () => {
+  const { user } = await renderApp("/");
+  const release = hold("/organization/set-active");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await user.click(await findAccountMenu());
+  await screen.findByRole("menu");
+  const releaseSession = hold("/get-session");
+  release();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  releaseSession();
+  await findSwitcher("Northwind Labs");
+  await findAccountMenu();
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("does not show the next user the failed sign-out of the previous one", async () => {
+  const { user } = await renderApp("/");
+  server.override = (path) => (path === "/sign-out" ? failure(500) : undefined);
+  await user.click(await findAccountMenu());
+  await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+  await screen.findByText(/^Could not sign out/);
+
+  // From another tab
+  server.user = sam;
+  returnToTab();
+  await screen.findByRole("button", { name: /^Account menu, Sam/ });
+  expect(screen.queryByText(/^Could not sign out/)).toBeNull();
+});
 
 it("shows the page that Back and Forward lead to, not the drawer or its menu", async () => {
   const { user, router } = await renderApp("/");

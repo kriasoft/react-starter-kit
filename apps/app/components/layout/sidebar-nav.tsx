@@ -38,11 +38,15 @@ export function ProductNav({
       <TopRow closeButton={closeButton}>
         <OrganizationSwitcher isReachable={isSidebarOpen} onPick={onPick} />
       </TopRow>
-      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
+      <nav
+        aria-label="Main"
+        className="flex min-h-0 flex-1 flex-col short:overflow-y-auto"
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 short:min-h-fit">
           <NavLink to="/" icon={Home} label="Dashboard" onPick={onPick} />
         </div>
-        {/* Outside the scrolling list, so that it stays in view */}
+        {/* Outside the scrolling list, so that it stays in view, unless that would
+            leave the list no room */}
         <div className="p-2">
           <NavLink
             to="/settings/account"

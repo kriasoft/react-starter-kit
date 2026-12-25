@@ -430,11 +430,13 @@ async function respond(
           },
         );
       }
+      const plan = server.isBillingEnabled ? found.plan : undefined;
       const data = {
         enabled: server.isBillingEnabled,
-        canManage: server.isBillingEnabled && found.role === "owner",
-        plan: found.plan ?? "free",
-        status: found.plan ? "active" : null,
+        canManage:
+          server.isBillingEnabled && ["owner", "admin"].includes(found.role),
+        plan: plan ?? "free",
+        status: plan ? "active" : null,
         periodEnd: null,
         cancelAtPeriodEnd: false,
         limits: { members: 1 },

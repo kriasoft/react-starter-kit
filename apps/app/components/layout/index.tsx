@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 
 import {
@@ -21,6 +27,24 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    // Above the pages, which unmount when `revalidateSession()` empties the
+    // session cache: a switch and the create dialog have to outlive that. Above
+    // the shell too, which must not show the next user a failed sign-out.
+    <OrganizationSwitcherProvider fallbackFocusRef={openButtonRef}>
+      <Shell openButtonRef={openButtonRef}>{children}</Shell>
+      <CreateOrganizationDialog />
+    </OrganizationSwitcherProvider>
+  );
+}
+
+interface ShellProps extends LayoutProps {
+  openButtonRef: RefObject<HTMLButtonElement | null>;
+}
+
+function Shell({ openButtonRef, children }: ShellProps) {
   const [isWide, setIsWide] = useState(
     () => window.matchMedia(WIDE_MEDIA_QUERY).matches,
   );
@@ -29,7 +53,6 @@ export function Layout({ children }: LayoutProps) {
   const signOut = useSignOut();
   const sidebarRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const openButtonRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
   // An open drawer covers the page, which must not take the focus meanwhile.
@@ -82,68 +105,63 @@ export function Layout({ children }: LayoutProps) {
     }
     wide.addEventListener("change", handleChange);
     return () => wide.removeEventListener("change", handleChange);
-  }, []);
+  }, [openButtonRef]);
 
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // Menus and dialogs prevent the default of an Escape that is theirs
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    closeSidebar();
+  });
   useEffect(() => {
     if (!isDrawerOpen) return;
 
-    function handleKeyDown(event: KeyboardEvent) {
-      // Menus and dialogs prevent the default of an Escape that is theirs
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      closeSidebar();
-    }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isDrawerOpen]);
 
   return (
-    // Above the pages, which unmount when `revalidateSession()` empties the
-    // session cache: a switch and the create dialog have to outlive that.
-    <OrganizationSwitcherProvider fallbackFocusRef={openButtonRef}>
-      <div className="h-dvh flex overflow-x-clip bg-background">
-        <Sidebar
-          ref={sidebarRef}
-          closeButtonRef={closeButtonRef}
-          fallbackFocusRef={openButtonRef}
-          isOpen={isSidebarOpen}
-          signOut={signOut}
-          onClose={closeSidebar}
-          // Whatever the user picks in the drawer shows on the page under it, a
-          // failed switch included.
-          onPick={() => {
-            if (isDrawerOpen) closeSidebar();
-          }}
-        />
+    <div className="h-dvh flex overflow-x-clip bg-background">
+      <Sidebar
+        ref={sidebarRef}
+        closeButtonRef={closeButtonRef}
+        fallbackFocusRef={openButtonRef}
+        isOpen={isSidebarOpen}
+        signOut={signOut}
+        onClose={closeSidebar}
+        // Whatever the user picks in the drawer shows on the page under it, a
+        // failed switch included.
+        onPick={() => {
+          if (isDrawerOpen) closeSidebar();
+        }}
+      />
 
-        <div
-          inert={isDrawerOpen}
-          className="min-w-0 flex-1 flex flex-col overflow-hidden"
+      <div
+        inert={isDrawerOpen}
+        className="min-w-0 flex-1 flex flex-col overflow-hidden"
+      >
+        {!(isWide && isSidebarOpen) && (
+          <Header
+            openButtonRef={openButtonRef}
+            isSidebarOpen={isSidebarOpen}
+            onSidebarOpen={openSidebar}
+          />
+        )}
+        {!isSidebarOpen && signOut.error && (
+          <SignOutAlert error={signOut.error} className="px-4 py-2" />
+        )}
+        <OrganizationSwitchAlert />
+
+        {/* Scrolls instead of the window, see `createRouter()`. `relative`
+            contains the `sr-only` elements, which are `absolute` and would
+            lengthen the document. */}
+        <main
+          ref={mainRef}
+          data-scroll-restoration-id="main"
+          className="relative flex-1 overflow-auto [&_h1]:outline-none"
         >
-          {!(isWide && isSidebarOpen) && (
-            <Header
-              openButtonRef={openButtonRef}
-              isSidebarOpen={isSidebarOpen}
-              onSidebarOpen={openSidebar}
-            />
-          )}
-          {!isSidebarOpen && signOut.error && (
-            <SignOutAlert error={signOut.error} className="px-4 py-2" />
-          )}
-          <OrganizationSwitchAlert />
-
-          {/* Scrolls instead of the window, see `createRouter()`. `relative`
-              contains the `sr-only` elements, which are `absolute` and would
-              lengthen the document. */}
-          <main
-            ref={mainRef}
-            data-scroll-restoration-id="main"
-            className="relative flex-1 overflow-auto [&_h1]:outline-none"
-          >
-            <div className="h-full">{children}</div>
-          </main>
-        </div>
+          <div className="h-full">{children}</div>
+        </main>
       </div>
-      <CreateOrganizationDialog />
-    </OrganizationSwitcherProvider>
+    </div>
   );
 }
