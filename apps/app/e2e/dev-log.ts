@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-
-import { expect } from "@playwright/test";
 
 /** All output of `bun dev`, relative to the repository root where it runs. */
 export const devLogFile = ".cache/e2e/dev.log";
@@ -19,23 +18,32 @@ export function waitForInvitationPath(email: string) {
   return waitForLogValue(`Invitation link for ${email}: `);
 }
 
+const LOG_WAIT_MS = 15_000;
+
 /**
  * The latest value after `prefix`, because a resend prints a new one. The value
- * counts only once its line ends, so a partly written line is not read.
+ * counts only once its line ends, so a partly written line is not read. On
+ * timeout the error carries the log without its codes, since an agent cannot
+ * see the terminal that `bun dev` would have printed to.
  */
 async function waitForLogValue(prefix: string) {
-  let value = "";
-  await expect
-    .poll(
-      async () => {
-        const [, ...matches] = (await readFile(devLogPath, "utf8")).split(
-          prefix,
-        );
-        value = matches.at(-1)?.match(/^(\S+)\r?\n/)?.[1] ?? "";
-        return value;
-      },
-      { message: `"${prefix}" in ${devLogPath}` },
-    )
-    .not.toBe("");
-  return value;
+  const deadline = Date.now() + LOG_WAIT_MS;
+  for (;;) {
+    const log = await readFile(devLogPath, "utf8");
+    const [, ...matches] = log.split(prefix);
+    const value = matches.at(-1)?.match(/^(\S+)\r?\n/)?.[1];
+    if (value) return value;
+
+    if (Date.now() > deadline) {
+      const tail = log
+        .split("\n")
+        .filter((line) => !/OTP code for|Invitation link for/.test(line))
+        .slice(-40)
+        .join("\n");
+      throw new Error(
+        `"${prefix}" was not printed within ${LOG_WAIT_MS} ms. Log without codes:\n${tail}`,
+      );
+    }
+    await sleep(250);
+  }
 }

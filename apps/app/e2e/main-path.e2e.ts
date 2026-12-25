@@ -40,10 +40,39 @@ async function signUp(page: Page, email: string) {
   await page.getByRole("button", { name: "Verify code" }).click();
 }
 
+/** `page.request` shares the page's cookies, so it is the page's own session. */
+async function session(page: Page) {
+  const response = await page.request.get("/api/auth/get-session");
+  expect(response.ok()).toBe(true);
+  const body: {
+    user: { id: string };
+    session: { activeOrganizationId: string };
+  } = await response.json();
+  return body;
+}
+
+/**
+ * The pending invitations of the organization the request names, whatever the
+ * session's active one is. A stale tab must get its own organization's answer.
+ */
+async function pendingEmails(page: Page, organizationId: string) {
+  const { user } = await session(page);
+  const response = await page.request.get("/api/trpc/invitation.listPending", {
+    params: { input: JSON.stringify({ organizationId }) },
+    headers: { "X-User-Id": user.id },
+  });
+  expect(response.ok()).toBe(true);
+  const body: { result: { data: { invitations: { email: string }[] } } } =
+    await response.json();
+  return body.result.data.invitations.map(({ email }) => email);
+}
+
 // In order, because each test goes on where the previous one stopped
 test.describe.serial("main path", () => {
   let ownerContext: BrowserContext;
   let ownerPage: Page;
+  let acmeId: string;
+  let betaId: string;
 
   test.beforeAll(async ({ browser }) => {
     ownerContext = await browser.newContext();
@@ -65,6 +94,7 @@ test.describe.serial("main path", () => {
       .click();
 
     await expect(switcher(ownerPage, acme)).toBeVisible();
+    acmeId = (await session(ownerPage)).session.activeOrganizationId;
   });
 
   test("an invited person signs up and joins", async ({ page }) => {
@@ -92,6 +122,7 @@ test.describe.serial("main path", () => {
     await dialog.getByLabel("Organization name").fill(beta);
     await dialog.getByRole("button", { name: "Create organization" }).click();
     await expect(switcher(ownerPage, beta)).toBeVisible();
+    betaId = (await session(ownerPage)).session.activeOrganizationId;
     await switchOrganization(ownerPage, acme);
 
     const otherTab = await ownerContext.newPage();
@@ -99,9 +130,12 @@ test.describe.serial("main path", () => {
     await switchOrganization(otherTab, beta);
 
     // The session now names Beta, but this page still shows Acme, and has to act
-    // on what it shows.
+    // on what it shows. Requests that name Acme still get Acme's answer.
     await expect(switcher(ownerPage, acme)).toBeVisible();
+    expect(await pendingEmails(ownerPage, acmeId)).not.toContain(pendingEmail);
     await invite(ownerPage, pendingEmail);
+    expect(await pendingEmails(ownerPage, acmeId)).toContain(pendingEmail);
+    expect(await pendingEmails(ownerPage, betaId)).not.toContain(pendingEmail);
     await expect(
       ownerPage.getByText("2 members", { exact: true }),
     ).toBeVisible();

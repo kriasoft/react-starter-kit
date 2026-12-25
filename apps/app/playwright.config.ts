@@ -9,7 +9,8 @@ import { devLogFile } from "./e2e/dev-log";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-// Bun resolves the environment, so these are the values `bun dev` will use. The
+// Read by Bun from the files the API's `dev` script names, so these are the values
+// the API will use. Without names, Bun skips `.env.local` if NODE_ENV is "test". The
 // main checkout skips `worktree.ts --strict`, so this check is the only guard there.
 const env: {
   APP_ORIGIN?: string;
@@ -19,6 +20,8 @@ const env: {
   execFileSync(
     "bun",
     [
+      "--env-file=.env",
+      "--env-file=.env.local",
       "--print",
       "JSON.stringify({ APP_ORIGIN: process.env.APP_ORIGIN, DATABASE_URL: process.env.DATABASE_URL, RESEND_API_KEY: process.env.RESEND_API_KEY })",
     ],
@@ -45,16 +48,26 @@ if (env.RESEND_API_KEY) {
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "*.e2e.ts", // Vitest runs *.test.ts and *.spec.ts
+  // A stray `test.only` would silently skip the rest of the flows in CI.
+  forbidOnly: !!process.env.CI,
+  // Several agents can run at once on one machine, and a loaded machine is slow,
+  // so the defaults (30 s and 5 s) are too tight.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   outputDir: join(repoRoot, ".cache/e2e/results"),
   use: { baseURL: env.APP_ORIGIN, screenshot: "only-on-failure" },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   webServer: {
+    // The app and API that `bun dev` starts, without the marketing site, which
+    // these tests never open. Fewer servers means fewer ports to collide on.
     // The tests read the log. A failure that is not a signal (128+) prints it,
     // without the one-time codes and invitation links, so the reason shows.
-    command: `mkdir -p .cache/e2e && bun dev > ${devLogFile} 2>&1 || { s=$?; [ "$s" -lt 128 ] && [ -f ${devLogFile} ] && grep -Ev 'OTP code for|Invitation link for' ${devLogFile} >&2; exit "$s"; }`,
+    command: `mkdir -p .cache/e2e && { bun --no-env-file scripts/worktree.ts --strict && bun run --parallel --filter @repo/api --filter @repo/app dev; } > ${devLogFile} 2>&1 || { s=$?; [ "$s" -lt 128 ] && [ -f ${devLogFile} ] && grep -Ev 'OTP code for|Invitation link for' ${devLogFile} >&2; exit "$s"; }`,
     cwd: repoRoot,
     // Through the app's proxy, so it answers once both the app and the API do
     url: new URL("/api/health", env.APP_ORIGIN).href,
+    // The default is 60 seconds; startup under load can take longer.
+    timeout: 120_000,
     // Another server would not write to this log.
     reuseExistingServer: false,
   },

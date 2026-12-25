@@ -362,11 +362,11 @@ bun --cwd apps/app run playwright install chromium # Once, and after a Playwrigh
 bun run test:e2e
 ```
 
-The run starts `bun dev` itself, because the tests read one-time codes and invitation links from its output, in `.cache/e2e/dev.log`. Stop your own `bun dev` first, or the run refuses to start.
+The run starts the API and app that `bun dev` starts, because the tests read one-time codes and invitation links from their output, in `.cache/e2e/dev.log`. If a server is already on the origin, the run refuses to start: stop your own `bun dev` first.
 
 It refuses a database that is not local, and it refuses to start with a `RESEND_API_KEY` set, so the test addresses never get real mail. Every run leaves its users and organizations there, under new names.
 
-The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `browser` job in `.github/workflows/ci.yml` runs them on the database the container job uses. On failure it uploads only the screenshots in `.cache/e2e/results`, never the server log, which holds the one-time codes.
+The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `browser` job in `.github/workflows/ci.yml` runs them on a Postgres service of its own. On failure it uploads `.cache/e2e/results`: screenshots and page snapshots of the failing tests, never the server log, which holds the one-time codes.
 
 ## Where Tests Live
 

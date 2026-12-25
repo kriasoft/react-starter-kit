@@ -191,7 +191,7 @@ jobs:
         if: ${{ always() }}
         run: docker logs api
 
-  # The browser flows against `bun dev`, on the database the container job uses.
+  # The browser flows against the development servers.
   # Only the results are uploaded: the server log holds one-time codes.
   browser:
     name: "Browser"
