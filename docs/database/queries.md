@@ -8,19 +8,19 @@ Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
-Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so check that before reading tenant data:
+Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
 
 ```ts
-const { organizationId } = input;
-
-// from apps/api/lib/membership.ts
-const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-if (!role) throw new TRPCError({ code: "FORBIDDEN" });
-
-const products = await ctx.db.query.product.findMany({
-  where: eq(product.organizationId, organizationId),
+export const productRouter = router({
+  list: organizationProcedure.query(({ ctx }) =>
+    ctx.db.query.product.findMany({
+      where: eq(product.organizationId, ctx.organizationId),
+    }),
+  ),
 });
 ```
+
+Scope by `ctx.organizationId`, not the input: a `.input()` added later can overwrite the `organizationId` input, but not the verified context value.
 
 ::: warning
 
@@ -30,49 +30,23 @@ Forgetting either the membership check or the organization filter leaks data acr
 
 ## Relations
 
-Drizzle's `with` clause loads related records in a single query:
+Drizzle's `with` clause loads related rows in the same query. Select the columns a caller needs: a member list should not return the user's whole row, which includes fields such as `stripeCustomerId`.
 
 ```ts
-const org = await ctx.db.query.organization.findFirst({
-  where: eq(organization.id, orgId),
+const members = await ctx.db.query.member.findMany({
+  where: eq(member.organizationId, ctx.organizationId),
+  columns: { role: true },
   with: {
-    members: {
-      with: { user: true },
-    },
-  },
-});
-```
-
-Select only the columns you need to reduce payload size:
-
-```ts
-const products = await ctx.db.query.product.findMany({
-  where: eq(product.organizationId, orgId),
-  columns: { id: true, name: true, price: true },
-  with: {
-    creator: {
-      columns: { id: true, name: true },
-    },
+    user: { columns: { id: true, name: true } },
   },
 });
 ```
 
 ## Avoiding N+1 Queries
 
-Fetching related rows one at a time inside a loop issues one query per row. Drizzle's `with` clause (above) resolves relations in a single round trip, and a single `inArray` lookup covers the rest:
+Fetching related rows one at a time inside a loop issues one query per row. Use `with`, as above, when the related rows are reachable through a relation. When you already hold a list of IDs from an earlier query, one `inArray` lookup on those IDs fetches them all in one round trip.
 
-```ts
-const creators = await ctx.db.query.user.findMany({
-  columns: { id: true, name: true },
-  where: (u, { inArray }) =>
-    inArray(
-      u.id,
-      products.map((p) => p.createdBy),
-    ),
-});
-```
-
-If a procedure grows past what those two cover, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
+If a procedure grows past those two, reach for a batching library such as [DataLoader](https://github.com/graphql/dataloader) then – not before.
 
 ## Transactions
 
@@ -80,23 +54,15 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 
 ## Access Control
 
-Verify organization membership before returning data:
+`organizationProcedure` verifies organization membership before returning data, and puts the caller's role in `ctx.memberRole`. Check roles for privileged operations:
 
 ```ts
-const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-
-if (!role) {
+if (ctx.memberRole !== "owner" && ctx.memberRole !== "admin") {
   throw new TRPCError({ code: "FORBIDDEN" });
 }
 ```
 
-Check roles for privileged operations:
-
-```ts
-if (role !== "owner" && role !== "admin") {
-  throw new TRPCError({ code: "FORBIDDEN" });
-}
-```
+Call `findMemberRole()` from `apps/api/lib/membership.ts` directly only where the organization does not come from the input, such as an upload key.
 
 ## Design Patterns
 
@@ -127,16 +93,22 @@ deletedAt: timestamp({ withTimezone: true, mode: "date" }),
 // Query – exclude soft-deleted records
 const active = await ctx.db.query.product.findMany({
   where: and(
-    eq(product.organizationId, orgId),
+    eq(product.organizationId, ctx.organizationId),
     isNull(product.deletedAt),
   ),
 });
 
-// Soft delete
+// Soft delete – the ID comes from the client, so the organization filter is
+// required too
 await ctx.db
   .update(product)
   .set({ deletedAt: new Date() })
-  .where(eq(product.id, productId));
+  .where(
+    and(
+      eq(product.organizationId, ctx.organizationId),
+      eq(product.id, productId),
+    ),
+  );
 ```
 
 ### Audit Fields
@@ -154,7 +126,7 @@ Use array values for bulk operations:
 
 ```ts
 await ctx.db.insert(product).values([
-  { name: "Product A", price: 1000, organizationId: orgId },
-  { name: "Product B", price: 2000, organizationId: orgId },
+  { name: "Product A", price: 1000, organizationId: ctx.organizationId },
+  { name: "Product B", price: 2000, organizationId: ctx.organizationId },
 ]);
 ```

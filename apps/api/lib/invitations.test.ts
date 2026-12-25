@@ -1,6 +1,6 @@
 import { emailLimit, invitation, member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -777,7 +777,7 @@ describe("received invitations", () => {
   const listReceived = async (api: ReturnType<typeof client>) =>
     (await api.request("/trpc/invitation.listReceived")).body.result?.data;
 
-  it("lists what the caller can accept, newest first", async () => {
+  it("lists invitations newest first while the inviter belongs to each organization", async () => {
     const { owner, invitee, orgId } = await setup();
     const otherOrgId = await createOrganization("globex");
     await join(otherOrgId, owner.id, "owner");
@@ -797,6 +797,15 @@ describe("received invitations", () => {
         organizationName: "acme",
       },
     ]);
+
+    // The inviter leaves Acme but stays in Globex.
+    await db
+      .delete(member)
+      .where(
+        and(eq(member.userId, owner.id), eq(member.organizationId, orgId)),
+      );
+
+    expect(await listReceived(invitee)).toMatchObject([{ id: second.body.id }]);
   });
 
   it("leaves out what the caller cannot accept", async () => {

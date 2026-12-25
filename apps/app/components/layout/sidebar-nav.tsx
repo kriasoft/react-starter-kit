@@ -32,9 +32,16 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
               event.altKey;
             if (!staysOnPage) onNavigate();
           }}
-          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors"
+          className="flex items-center gap-3 px-3 py-2 max-sm:min-h-11 rounded-md text-sm font-medium transition-colors"
+          // Hover only on inactive links, so it never shifts the active item.
+          inactiveProps={{
+            className: "hover:bg-accent hover:text-accent-foreground",
+          }}
+          // Accent sets the active item apart in the `bg-background` drawer. On the
+          // `sm:bg-muted/50` sidebar accent is too close, so the item is raised instead.
           activeProps={{
-            className: "bg-accent text-accent-foreground",
+            className:
+              "bg-accent text-accent-foreground ring-1 ring-border sm:bg-background sm:shadow-sm",
           }}
         >
           <item.icon className="h-4 w-4" />

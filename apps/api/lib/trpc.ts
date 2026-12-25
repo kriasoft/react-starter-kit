@@ -1,7 +1,8 @@
-import { initTRPC, TRPCError, type TRPCProcedureBuilder } from "@trpc/server";
-import { flattenError, ZodError } from "zod";
+import { initTRPC, TRPCError } from "@trpc/server";
+import { flattenError, z, ZodError } from "zod";
 
 import type { TRPCContext } from "./context.js";
+import { findMemberRole } from "./membership.js";
 import { ANOTHER_USER_MESSAGE, isForAnotherUser } from "./middleware.js";
 
 const t = initTRPC.context<TRPCContext>().create({
@@ -34,51 +35,42 @@ export const router = t.router;
 export const publicProcedure = t.procedure;
 export const createCallerFactory = t.createCallerFactory;
 
-// Derive type from publicProcedure to stay in sync with initTRPC config.
-// Explicit annotation required to avoid TS2742 (non-portable inferred type).
-type ProtectedProcedure =
-  typeof publicProcedure extends TRPCProcedureBuilder<
-    infer TContext,
-    infer TMeta,
-    infer _TContextOverrides,
-    infer TInputIn,
-    infer TInputOut,
-    infer TOutputIn,
-    infer TOutputOut,
-    infer TCaller
-  >
-    ? TRPCProcedureBuilder<
-        TContext,
-        TMeta,
-        {
-          session: NonNullable<TRPCContext["session"]>;
-          user: NonNullable<TRPCContext["user"]>;
-        },
-        TInputIn,
-        TInputOut,
-        TOutputIn,
-        TOutputOut,
-        TCaller
-      >
-    : never;
+export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
+  if (!ctx.session || !ctx.user) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "Authentication required",
+    });
+  }
+  if (isForAnotherUser(ctx.req.headers, ctx.user.id)) {
+    throw new TRPCError({ code: "CONFLICT", message: ANOTHER_USER_MESSAGE });
+  }
+  // tRPC merges the returned context into the caller's, so only the narrowed
+  // fields are passed.
+  return next({ ctx: { session: ctx.session, user: ctx.user } });
+});
 
-export const protectedProcedure: ProtectedProcedure = t.procedure.use(
-  ({ ctx, next }) => {
-    if (!ctx.session || !ctx.user) {
+/**
+ * Checks that the caller is a member of `input.organizationId` before the handler
+ * runs, and passes the checked `organizationId` and `memberRole` in `ctx`. Scope
+ * reads and writes by `ctx.organizationId`, not the input: a `.input()` added
+ * later can overwrite a field with the same name.
+ */
+export const organizationProcedure = protectedProcedure
+  .input(z.object({ organizationId: z.string().min(1) }))
+  .use(async ({ ctx, input, next }) => {
+    const memberRole = await findMemberRole(
+      ctx.db,
+      input.organizationId,
+      ctx.user.id,
+    );
+    if (!memberRole) {
       throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "Authentication required",
+        code: "FORBIDDEN",
+        message: "Not a member of this organization",
       });
     }
-    if (isForAnotherUser(ctx.req.headers, ctx.user.id)) {
-      throw new TRPCError({ code: "CONFLICT", message: ANOTHER_USER_MESSAGE });
-    }
     return next({
-      ctx: {
-        ...ctx,
-        session: ctx.session,
-        user: ctx.user,
-      },
+      ctx: { organizationId: input.organizationId, memberRole },
     });
-  },
-);
+  });

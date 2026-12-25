@@ -190,12 +190,12 @@ export function OtpVerification({
         // strips the separator.
         pattern="[0-9]{6}"
         inputMode="numeric"
-        className="text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
+        className="max-sm:h-11 text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
       />
       <Button
         type="submit"
         variant="default"
-        className="w-full"
+        className="w-full max-sm:h-11"
         disabled={disabled || otp.length !== 6}
       >
         Verify code
@@ -203,7 +203,7 @@ export function OtpVerification({
       <Button
         type="button"
         variant="ghost"
-        className="w-full text-sm"
+        className="w-full text-sm max-sm:h-11"
         onClick={handleResendOtp}
         disabled={disabled || isCoolingDown}
       >

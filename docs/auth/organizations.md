@@ -92,18 +92,7 @@ Three built-in roles with hierarchical permissions:
 
 ### Role Checks in API Procedures
 
-Take the organization ID as input (`organizationId: z.string().min(1)`), and look up the caller's role in that organization on every request. The session's `activeOrganizationId` would not do: another tab can switch it before the request arrives.
-
-```ts
-// Inside a protected tRPC procedure
-const { organizationId } = input;
-
-// from apps/api/lib/membership.ts
-const role = await findMemberRole(ctx.db, organizationId, ctx.user.id);
-if (!role) throw new TRPCError({ code: "FORBIDDEN" });
-
-const isAdmin = role === "owner" || role === "admin";
-```
+Use `organizationProcedure`. It takes the organization ID as input, checks the caller's role in that organization on every request, and rejects non-members. The session's `activeOrganizationId` would not do: another tab can switch it before the request arrives. Inside the procedure, `ctx.memberRole` holds the role.
 
 ## Active Organization
 

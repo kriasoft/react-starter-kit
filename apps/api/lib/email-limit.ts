@@ -36,6 +36,9 @@ export const EMAIL_LIMIT_WINDOW_SECONDS = 60 * 60;
  * `sendOnSignIn`, and by `emailAndPassword.requireEmailVerification`. Some take
  * the recipient from the session, a token or `newEmail`, so enabling one means
  * gating the address actually mailed before issuance, not just listing a path.
+ *
+ * `/forget-password/email-otp` is deprecated by Better Auth but still served and
+ * still mails a code, so it stays until the plugin removes the route.
  */
 export const AUTH_EMAIL_PATHS: ReadonlySet<string> = new Set([
   "/email-otp/send-verification-otp",

@@ -42,10 +42,9 @@ function Settings() {
   const scope = useTenantScope();
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="max-w-4xl p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">Manage application settings.</p>
       </div>
 
       <div className="grid gap-6">
@@ -69,7 +68,9 @@ function BillingNotice({ children }: { children: string }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <CreditCard className="h-5 w-5" />
-          <CardTitle>Billing</CardTitle>
+          <CardTitle>
+            <h2>Billing</h2>
+          </CardTitle>
         </div>
       </CardHeader>
       <CardContent>
@@ -121,7 +122,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <CreditCard className="h-5 w-5" />
-          <CardTitle>Billing</CardTitle>
+          <CardTitle>
+            <h2>Billing</h2>
+          </CardTitle>
         </div>
         <CardDescription className="wrap-anywhere">
           {description}
@@ -218,7 +221,9 @@ function AppearanceCard() {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Palette className="h-5 w-5" />
-          <CardTitle>Appearance</CardTitle>
+          <CardTitle>
+            <h2>Appearance</h2>
+          </CardTitle>
         </div>
         <CardDescription>
           Customize the look and feel of the application.

@@ -187,8 +187,9 @@ function MethodSelection({
 
         <Button
           type="button"
-          variant="outline"
-          className="w-full"
+          // Signup has no passkey, so email is its primary action. Login keeps passkey primary.
+          variant={isSignup ? "default" : "outline"}
+          className="w-full max-sm:h-11"
           onClick={onEmailClick}
           disabled={isDisabled}
         >
@@ -279,11 +280,12 @@ function EmailInput({
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           required
+          className="max-sm:h-11"
         />
         <Button
           type="submit"
           variant="default"
-          className="w-full"
+          className="w-full max-sm:h-11"
           disabled={isDisabled || !email.trim()}
         >
           Continue with email
@@ -356,7 +358,7 @@ function BackButton({
       type="button"
       className={cn(
         focusRing,
-        "flex self-start items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50",
+        "flex self-start items-center gap-1 max-sm:min-h-11 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50",
       )}
       {...props}
     >

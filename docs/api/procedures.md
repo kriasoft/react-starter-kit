@@ -4,14 +4,14 @@ tRPC procedures expose application-owned operations to the frontend. Each proced
 
 ## Procedure Types
 
-The project defines two base procedures in `apps/api/lib/trpc.ts`:
+The project defines three base procedures in `apps/api/lib/trpc.ts`:
 
 ### `publicProcedure`
 
 Accessible to all callers, including unauthenticated users. Context carries the database clients and `env`; `session` and `user` may be `null`.
 
 ```ts
-import { publicProcedure } from "../lib/trpc.js";
+import { publicProcedure, router } from "../lib/trpc.js";
 
 export const healthRouter = router({
   ping: publicProcedure.query(() => {
@@ -25,7 +25,7 @@ export const healthRouter = router({
 Requires an authenticated session. Throws `UNAUTHORIZED` if the user is not logged in, and `CONFLICT` if the client made the request [for another user](/auth/sessions#several-accounts-in-one-browser). Context narrows `session` and `user` to non-null types – no runtime null checks needed.
 
 ```ts
-import { protectedProcedure } from "../lib/trpc.js";
+import { protectedProcedure, router } from "../lib/trpc.js";
 
 export const apiKeyRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -36,7 +36,25 @@ export const apiKeyRouter = router({
 });
 ```
 
-An authenticated user is not an authorized tenant. Anything scoped to an organization must also verify membership – see [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries). `billing.subscription` is the shipped example.
+### `organizationProcedure`
+
+For data scoped to an organization that the caller names in an `organizationId` input. It checks that the caller is a member, and adds the verified `organizationId` and the caller's `memberRole` to `ctx`. Non-members get `FORBIDDEN`. Scope each read and write by `ctx.organizationId`:
+
+```ts
+import { organizationProcedure, router } from "../lib/trpc.js";
+
+export const projectRouter = router({
+  list: organizationProcedure.query(({ ctx }) =>
+    ctx.db.query.project.findMany({
+      where: (p, { eq }) => eq(p.organizationId, ctx.organizationId),
+    }),
+  ),
+});
+```
+
+`billing.subscription` and `invitation.listPending` use this procedure. [ADR-0014](/adr/0014-organization-procedure) explains why the client names the organization. See [Multi-tenant Queries](/database/queries#multi-tenant-queries) for how to scope database access.
+
+When the caller supplies only an [upload key](/recipes/file-uploads), extract the organization ID from its prefix and call `findMemberRole()` directly. The key alone proves no membership.
 
 ## Router Files
 
@@ -147,19 +165,10 @@ export function postsQueryOptions(userId: string, limit: number) {
 
 ## Testing Procedures
 
-Use `createCallerFactory` to test procedures without HTTP:
+Call procedures with `createCallerFactory`, without HTTP, against the test database. Organization procedures need real membership rows, so a mocked lookup would not exercise them:
 
-```ts
-import { createCallerFactory } from "../lib/trpc";
-import { billingRouter } from "./billing";
+1. Create the database with `createTestDatabase()` from `@repo/db/testing`, and call its `reset()` before each test.
+2. Insert the user, the organization, and a `member` row. Without the row, `organizationProcedure` refuses the call with `FORBIDDEN`.
+3. Pass a `TRPCContext` with `req`, `info`, `db`, `session`, `user` and `env`.
 
-const createCaller = createCallerFactory(billingRouter);
-
-it("returns free plan defaults", async () => {
-  const caller = createCaller(mockContext());
-  const result = await caller.subscription({ organizationId: "org_test" });
-  expect(result.plan).toBe("free");
-});
-```
-
-See [Testing](/testing) for the test boundary and commands.
+See `apps/api/routers/billing.test.ts` for a complete setup, including a context helper, and [Testing](/testing) for the test boundary and commands.

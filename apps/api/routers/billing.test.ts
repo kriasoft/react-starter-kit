@@ -204,37 +204,35 @@ describe("billing.subscription", () => {
 
   // A plan Stripe knows about but `planLimits` does not would otherwise be
   // served as an unlimited one.
-  it("throws on an unknown plan name", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganizationWithMember(userId);
+  it.each(["enterprise", "constructor"])(
+    "throws on an unknown plan name (%s)",
+    async (plan) => {
+      const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId);
 
-    await db
-      .insert(subscription)
-      .values({ referenceId: orgId, plan: "enterprise", status: "active" });
+      await db
+        .insert(subscription)
+        .values({ referenceId: orgId, plan, status: "active" });
 
-    await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).rejects.toThrow('Unknown plan "enterprise"');
-  });
+      await expect(
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: orgId,
+        }),
+      ).rejects.toThrow(`Unknown plan "${plan}"`);
+    },
+  );
 });
 
 describe("billing.subscription scoping", () => {
-  it("reads the organization's subscription for a current member", async () => {
+  it("refuses a non-member while billing is disabled", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
 
-    await db
-      .insert(member)
-      .values({ userId, organizationId: orgId, role: "owner" });
-    await db
-      .insert(subscription)
-      .values({ referenceId: orgId, plan: "pro", status: "active" });
-
     await expect(
-      createCaller(testCtx({ userId })).subscription({
+      createCaller(testCtx({ userId, billingEnabled: false })).subscription({
         organizationId: orgId,
       }),
-    ).resolves.toMatchObject({ plan: "pro" });
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // Only an organization's subscription raises its limits.
@@ -264,7 +262,7 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId })).subscription({
         organizationId: userId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("ignores another organization's subscription", async () => {
@@ -300,7 +298,7 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId, activeOrgId: orgId })).subscription({
         organizationId: orgId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // The membership lookup has to match on both columns. Matching only the
@@ -320,18 +318,19 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId })).subscription({
         organizationId: orgId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // Another tab can switch the session between the client choosing its cache key
-  // and the request arriving.
+  // and the request arriving. The role must come from the requested organization,
+  // so the caller is an owner in one and a plain member in the other.
   it("answers for the requested scope, not the session's active organization", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
     const activeOrgId = await insertOrganization("globex");
 
     await db.insert(member).values([
-      { userId, organizationId: orgId, role: "owner" },
+      { userId, organizationId: orgId, role: "member" },
       { userId, organizationId: activeOrgId, role: "owner" },
     ]);
     await db.insert(subscription).values([
@@ -342,10 +341,10 @@ describe("billing.subscription scoping", () => {
     const caller = createCaller(testCtx({ userId, activeOrgId }));
     await expect(
       caller.subscription({ organizationId: activeOrgId }),
-    ).resolves.toMatchObject({ plan: "starter" });
+    ).resolves.toMatchObject({ plan: "starter", canManage: true });
     await expect(
       caller.subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({ plan: "pro" });
+    ).resolves.toMatchObject({ plan: "pro", canManage: false });
   });
 
   // Better Auth rejects a plain member's checkout, so the answer has to reach

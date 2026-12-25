@@ -57,12 +57,14 @@ For business logic errors, throw `TRPCError` with the code that describes the fa
 
 ```ts
 import { TRPCError } from "@trpc/server";
+import { organizationProcedure } from "../lib/trpc.js";
 
-create: protectedProcedure
+create: organizationProcedure
   .input(z.object({ name: z.string().min(1) }))
   .mutation(async ({ ctx, input }) => {
     const existing = await ctx.db.query.project.findFirst({
-      where: (p, { eq }) => eq(p.name, input.name),
+      where: (p, { and, eq }) =>
+        and(eq(p.organizationId, ctx.organizationId), eq(p.name, input.name)),
     });
 
     if (existing) {
@@ -76,13 +78,15 @@ create: protectedProcedure
   }),
 ```
 
+Two concurrent requests can both pass this check. If project names must be unique within an organization, add a unique index on `(organizationId, name)` and return `CONFLICT` when an insert violates it.
+
 Common tRPC error codes:
 
 | Code | HTTP Status | When to Use |
 | --- | --- | --- |
 | `BAD_REQUEST` | 400 | Invalid input (automatic from Zod) |
 | `UNAUTHORIZED` | 401 | Not authenticated (automatic from `protectedProcedure`) |
-| `FORBIDDEN` | 403 | Authenticated but lacking permission |
+| `FORBIDDEN` | 403 | Authenticated but lacking permission, including not a member of the organization (`organizationProcedure`) |
 | `NOT_FOUND` | 404 | Resource doesn't exist |
 | `CONFLICT` | 409 | Duplicate or conflicting state. `protectedProcedure` also uses it when [another account is signed in](/auth/sessions#several-accounts-in-one-browser) |
 | `INTERNAL_SERVER_ERROR` | 500 | Unexpected server error |

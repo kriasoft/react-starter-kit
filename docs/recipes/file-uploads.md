@@ -145,7 +145,7 @@ Add `{ "path": "../../packages/core" }` to `references` in both `tsconfig.json` 
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
-Every key starts with the ID of the organization that owns the file. The organization comes from the request, not from `activeOrganizationId` in the session: another tab can switch the session before the request arrives, and it can still name an organization the user was removed from. The ID is therefore client input, and each handler checks the membership with `findMemberRole()`.
+Every key starts with the ID of the organization that owns the file, taken from the request and never from the session's `activeOrganizationId`: another tab can switch it, and the user may have left the organization. `createUrl` takes the ID through `organizationProcedure`, which checks membership and puts the verified `ctx.organizationId` in the key. `confirm` and the download route get only the key, so they read the organization from its prefix and check membership with `findMemberRole()`.
 
 Then add a router that generates presigned PUT URLs and confirms uploads:
 
@@ -160,7 +160,11 @@ import {
   type UploadContentType,
 } from "@repo/core";
 import { findMemberRole } from "../lib/membership.js";
-import { protectedProcedure, router } from "../lib/trpc.js";
+import {
+  organizationProcedure,
+  protectedProcedure,
+  router,
+} from "../lib/trpc.js";
 
 // The enum is the allowlist, so the extension lookup is total and the parsed
 // type narrows to these four keys. The extension never comes from the filename.
@@ -177,10 +181,9 @@ const UPLOAD_URL_TTL_SECONDS = 120; // see the note on reuse below
 
 export const uploadRouter = router({
   /** Generate a presigned PUT URL for direct client-to-R2 upload. */
-  createUrl: protectedProcedure
+  createUrl: organizationProcedure
     .input(
       z.object({
-        organizationId: z.string().min(1),
         contentType: contentTypeSchema,
         // `File.size` is a byte count: reject fractions and negatives that
         // `z.number()` alone would accept.
@@ -188,11 +191,6 @@ export const uploadRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { organizationId } = input;
-      if (!(await findMemberRole(ctx.db, organizationId, ctx.user.id))) {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
-
       const {
         R2_ACCESS_KEY_ID,
         R2_SECRET_ACCESS_KEY,
@@ -214,7 +212,7 @@ export const uploadRouter = router({
 
       // Built entirely from values the server controls or has checked. Never
       // interpolate a client-supplied filename here – see the warning below.
-      const key = `${organizationId}/${crypto.randomUUID()}.${EXTENSION_BY_CONTENT_TYPE[input.contentType]}`;
+      const key = `${ctx.organizationId}/${crypto.randomUUID()}.${EXTENSION_BY_CONTENT_TYPE[input.contentType]}`;
 
       const r2 = new AwsClient({
         service: "s3", // R2's S3 API: the service is `s3`, the region `auto`
