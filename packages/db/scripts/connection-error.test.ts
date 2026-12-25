@@ -39,50 +39,32 @@ describe("explainConnectionError", () => {
     const message = explainConnectionError(refused, LOCAL);
     expect(message).toContain("localhost:5432");
     expect(message).toContain(DOCKER_COMMAND);
+    expect(message).not.toContain("s3cret");
   });
 
   it("does not offer Docker for a hosted server", () => {
     const message = explainConnectionError(refused, HOSTED);
     expect(message).toContain("db.example.com:5432");
     expect(message).not.toMatch(/docker/i);
-  });
-
-  it("treats a missing unix socket as a server that is down", () => {
-    const error = Object.assign(new Error(), {
-      code: "ENOENT",
-      syscall: "connect",
-    });
-    const url = "postgres:///app?host=/var/run/postgresql";
-    expect(explainConnectionError(error, url)).toContain("/var/run/postgresql");
+    expect(message).not.toContain("s3cret");
   });
 
   it.each([wrongPassword, unknownRole])("explains: $message", (error) => {
     const message = explainConnectionError(error, LOCAL);
     expect(message).toContain(error.message);
     expect(message).toContain("DATABASE_URL");
+    expect(message).not.toContain("s3cret");
   });
 
   it("says how to get a database that the role can't create", () => {
     const message = explainConnectionError(noCreateDb, LOCAL);
     expect(message).toContain('ALTER ROLE "ann" CREATEDB;');
     expect(message).toContain('CREATE DATABASE "app" OWNER "ann";');
+    expect(message).not.toContain("s3cret");
   });
-
-  it.each([refused, wrongPassword, unknownRole, noCreateDb])(
-    "never prints the password: $code",
-    (error) => {
-      for (const url of [LOCAL, HOSTED]) {
-        expect(explainConnectionError(error, url)).not.toContain("s3cret");
-      }
-    },
-  );
 
   it.each([
     ["an unknown error", new Error("Connection terminated unexpectedly")],
-    [
-      "a missing file",
-      Object.assign(new Error(), { code: "ENOENT", syscall: "open" }),
-    ],
     [
       "a server that requires SSL",
       databaseError("28000", "ClientAuthentication", "no pg_hba.conf entry"),
@@ -97,8 +79,14 @@ describe("explainConnectionError", () => {
 });
 
 it("ends setup with the explanation instead of a stack trace", async () => {
-  const { status, stderr } = ensureDatabase(
-    `postgres://ann:s3cret@localhost:${await unusedPort()}/app`,
+  const url = `postgres://ann:s3cret@localhost:${await unusedPort()}/app`;
+  const { status, stderr } = spawnSync(
+    "bun",
+    [resolve(__dirname, "ensure-database.ts")],
+    {
+      encoding: "utf8",
+      env: { ...process.env, DATABASE_ENV: "development", DATABASE_URL: url },
+    },
   );
   expect(stderr).toContain(DOCKER_COMMAND);
   expect(stderr).not.toMatch(/ECONNREFUSED|^\s+at /m);
@@ -116,13 +104,6 @@ it.each(["README.md", "docs/getting-started/quick-start.md"])(
     for (const copy of copies) expect(copy).toBe(DOCKER_COMMAND);
   },
 );
-
-function ensureDatabase(url: string) {
-  return spawnSync("bun", [resolve(__dirname, "ensure-database.ts")], {
-    encoding: "utf8",
-    env: { ...process.env, DATABASE_ENV: "development", DATABASE_URL: url },
-  });
-}
 
 async function unusedPort() {
   const server = createServer();

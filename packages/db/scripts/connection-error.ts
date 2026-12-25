@@ -22,18 +22,21 @@ export function explainConnectionError(
   const { host, port, user, database } = new Client(databaseUrl);
   const server = `${host}:${port}`;
 
-  if (isServerDown(error)) {
-    const problem = `Can't connect to Postgres at ${server}. Is it running?`;
-    if (!isLocalDatabase(databaseUrl)) {
-      return `${problem}
+  // `localhost` can resolve to several addresses. The error is then an
+  // AggregateError without a message, but with the code.
+  if (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "ECONNREFUSED"
+  ) {
+    const problem = `Can't connect to Postgres at ${server}. Is it running?
 
-Check the server, and DATABASE_URL in .env.local.`;
-    }
+Start it, or set DATABASE_URL in .env.local to another server.`;
+    if (!isLocalDatabase(databaseUrl)) return problem;
     return `${problem}
 
-Start it, or set DATABASE_URL in .env.local to another server. To run one in
-Docker for the default DATABASE_URL (localhost:5432, user and password
-"postgres"):
+To run one in Docker for the default DATABASE_URL (localhost:5432, user and
+password "postgres"):
 
 ${DOCKER_COMMAND}
 
@@ -64,15 +67,4 @@ Run one of these as a Postgres superuser, then \`bun db:migrate\` again:
 ALTER ROLE ${role} CREATEDB;
 CREATE DATABASE ${name} OWNER ${role};`;
   }
-}
-
-function isServerDown(error: unknown) {
-  if (!(error instanceof Error && "code" in error)) return false;
-  // `localhost` can resolve to several addresses. The error is then an
-  // AggregateError without a message, but with the code.
-  if (error.code === "ECONNREFUSED") return true;
-  // A unix socket that doesn't exist.
-  return (
-    error.code === "ENOENT" && "syscall" in error && error.syscall === "connect"
-  );
 }
