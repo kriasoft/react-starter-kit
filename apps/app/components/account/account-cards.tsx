@@ -52,7 +52,11 @@ function CardFrame({
         <div className="flex items-center gap-2">
           <Icon className="h-5 w-5" />
           <CardTitle>
-            <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+            <h2
+              ref={headingRef}
+              tabIndex={headingRef ? -1 : undefined}
+              className={headingRef ? "outline-none" : undefined}
+            >
               {title}
             </h2>
           </CardTitle>
@@ -286,19 +290,24 @@ export function PasskeysCard({ user }: { user: User }) {
         </div>
       </form>
 
-      {isSessionNotFreshError(failure) ? (
+      {/* A guest cannot log back in to the same account, so no button */}
+      {isSessionNotFreshError(failure) && user.isAnonymous && (
+        <p role="alert" className="text-sm text-destructive">
+          This guest session is more than a day old. Sign in with an account to
+          add a passkey.
+        </p>
+      )}
+      {isSessionNotFreshError(failure) && !user.isAnonymous && (
         <>
           <p role="alert" className="text-sm text-destructive">
             You logged in more than a day ago. To add a passkey, log in again
             first.
           </p>
-          {/* Not for a guest: a guest cannot log back in to the same account */}
-          {!user.isAnonymous && <SignInAgain label="Log in again" />}
+          <SignInAgain label="Log in again" />
         </>
-      ) : (
-        failure && (
-          <ErrorAlert error={failure} message={promptFailureMessage(failure)} />
-        )
+      )}
+      {failure && !isSessionNotFreshError(failure) && (
+        <ErrorAlert error={failure} message={promptFailureMessage(failure)} />
       )}
       <LiveStatus>{announcement}</LiveStatus>
     </CardFrame>
@@ -323,8 +332,8 @@ export function SessionsCard({ user }: { user: User }) {
     >
       <Button
         variant="outline"
-        // Full width below sm, like the forms, and its own width above
-        className="max-sm:h-11 sm:self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        // Full width below md, like the forms, and its own width above
+        className="max-md:h-11 md:self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         aria-disabled={revoke.isPending} // Keeps the focus, unlike `disabled`
         onClick={() => {
           if (!revoke.isPending) revoke.mutate();
@@ -342,12 +351,23 @@ export function SessionsCard({ user }: { user: User }) {
 
 /** Replaces the technical messages of a failed browser prompt. */
 function promptFailureMessage(error: Error): string | undefined {
-  switch ("code" in error && error.code) {
-    case "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED":
-      return "This device already has a passkey for your account.";
-    // Browsers report a dismissed prompt and a timeout alike
-    case "ERROR_CEREMONY_ABORTED":
-    case "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY":
-      return "Adding the passkey was canceled or timed out.";
+  const code = "code" in error ? error.code : undefined;
+  if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
+    return "This device already has a passkey for your account.";
   }
+  // Browsers report a dismissed prompt and a timeout alike
+  if (
+    code === "ERROR_CEREMONY_ABORTED" ||
+    code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
+  ) {
+    return "Adding the passkey was canceled or timed out.";
+  }
+  // Other codes carry SimpleWebAuthn's or the plugin's own text, which is not for users
+  if (
+    code === "AUTH_CANCELLED" ||
+    (typeof code === "string" && code.startsWith("ERROR_"))
+  ) {
+    return "Could not add the passkey. Try again.";
+  }
+  return undefined;
 }

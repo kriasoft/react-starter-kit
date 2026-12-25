@@ -78,7 +78,10 @@ beforeEach(() => {
     data: [macbook],
     error: null,
   });
-  auth.passkey.addPasskey.mockResolvedValue({ data: {}, error: null });
+  auth.passkey.addPasskey.mockResolvedValue({
+    data: { id: "pk_new" },
+    error: null,
+  });
   auth.passkey.deletePasskey.mockResolvedValue({ data: {}, error: null });
 });
 
@@ -153,13 +156,106 @@ it("adds a passkey, lists it and clears the name", async () => {
   await user.type(input, " Work key ");
   await user.click(screen.getByRole("button", { name: "Add passkey" }));
 
+  // Not as `name`, which the browser would show as the account name
   expect(auth.passkey.addPasskey).toHaveBeenCalledWith({
-    name: "Work key",
+    context: "Work key",
     fetchOptions,
   });
   expect(await screen.findByText("Work key")).toBeVisible();
   expect(screen.getByText("Passkey added.")).toBeVisible();
   expect(input).toHaveValue("");
+});
+
+it("does not start the browser prompt for another user, and hides the list", async () => {
+  auth.passkey.listUserPasskeys
+    .mockResolvedValueOnce({ data: [macbook], error: null }) // mount
+    .mockResolvedValueOnce({
+      data: null,
+      error: { message: "Another account", status: 409 },
+    }) // check before the prompt
+    .mockResolvedValue({
+      data: null,
+      error: { message: "Server error", status: 500 },
+    });
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+  await findRemoveButton();
+
+  await user.click(screen.getByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByText("Another account")).toBeVisible();
+  expect(auth.passkey.listUserPasskeys).toHaveBeenNthCalledWith(2, {
+    fetchOptions,
+  });
+  expect(auth.passkey.addPasskey).not.toHaveBeenCalled();
+  expect(screen.queryByText("MacBook Pro")).not.toBeInTheDocument();
+});
+
+it("shows a plain message, not the browser's technical text, for other WebAuthn errors", async () => {
+  auth.passkey.addPasskey.mockResolvedValue(
+    refusal("Raw SimpleWebAuthn text", "ERROR_NOT_SUPPORTED"),
+  );
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not add the passkey. Try again.",
+  );
+  expect(screen.queryByText("Raw SimpleWebAuthn text")).toBeNull();
+});
+
+it("shows a new passkey when the list failed to load and the add recovers it", async () => {
+  auth.passkey.listUserPasskeys.mockResolvedValue({
+    data: null,
+    error: { message: "Server error", status: 500 },
+  });
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+  expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
+
+  auth.passkey.listUserPasskeys
+    .mockResolvedValueOnce({ data: [macbook], error: null }) // the check
+    .mockResolvedValue({
+      data: null,
+      error: { message: "Server error", status: 500 },
+    }); // the refresh after adding
+  auth.passkey.addPasskey.mockResolvedValue({
+    data: { ...macbook, id: "pk_2", name: "Work key" },
+    error: null,
+  });
+
+  await user.click(screen.getByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByText("Work key")).toBeVisible();
+});
+
+it("does not refetch the list after the check refuses access", async () => {
+  const { queryClient, user } = renderCard(<PasskeysCard user={alex} />);
+  await findRemoveButton();
+  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
+    data: null,
+    error: { message: "Forbidden", status: 403 },
+  });
+
+  await user.click(screen.getByRole("button", { name: "Add passkey" }));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+  // The mount and the check only: a refetch would repeat the refusal
+  expect(auth.passkey.listUserPasskeys).toHaveBeenCalledTimes(2);
+  expect(auth.passkey.addPasskey).not.toHaveBeenCalled();
+});
+
+it("tells a guest with an old session to sign in with an account, without a log-in button", async () => {
+  auth.passkey.addPasskey.mockResolvedValue(
+    refusal("Session is not fresh", "SESSION_NOT_FRESH"),
+  );
+  const { user } = renderCard(
+    <PasskeysCard user={{ ...alex, isAnonymous: true }} />,
+  );
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("guest session");
+  expect(screen.queryByRole("button", { name: "Log in again" })).toBeNull();
 });
 
 it("shows only the last failure", async () => {
@@ -230,10 +326,9 @@ it("keeps the rows, without the removed passkey, when a refresh fails", async ()
 });
 
 it("shows a new passkey even when the refresh after adding it fails", async () => {
-  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
-    data: [],
-    error: null,
-  });
+  auth.passkey.listUserPasskeys
+    .mockResolvedValueOnce({ data: [], error: null }) // mount
+    .mockResolvedValueOnce({ data: [], error: null }); // check before the prompt
   auth.passkey.listUserPasskeys.mockResolvedValue({
     data: null,
     error: { message: "Server error", status: 500 },
@@ -377,11 +472,11 @@ it("keeps the list hidden when a later refresh fails", async () => {
   await user.click(await findRemoveButton()); // The refresh is refused
   expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
 
-  // The add refreshes the list, and the server fails on every attempt: one call
-  // and three retries
+  // The add checks the user first, and the refresh afterwards fails on every
+  // attempt: the mount, the remove refresh, the check, and one call plus three retries
   await user.click(screen.getByRole("button", { name: "Add passkey" }));
   await waitFor(() =>
-    expect(auth.passkey.listUserPasskeys).toHaveBeenCalledTimes(6),
+    expect(auth.passkey.listUserPasskeys).toHaveBeenCalledTimes(7),
   );
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 

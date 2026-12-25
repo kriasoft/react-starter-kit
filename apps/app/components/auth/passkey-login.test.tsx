@@ -60,6 +60,21 @@ it.each(["ERROR_CEREMONY_ABORTED", "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"])(
   },
 );
 
+it("does not call another WebAuthn failure a cancel", async () => {
+  auth.signIn.passkey.mockResolvedValue(
+    failed("ERROR_INVALID_RP_ID", "Auth cancelled"),
+  );
+  const onError = vi.fn();
+  const user = userEvent.setup();
+  render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+  await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
+
+  expect(onError).toHaveBeenLastCalledWith(
+    "Passkey login could not be completed. Try again.",
+  );
+});
+
 it("asks to try again when the verification fails, without blaming the user", async () => {
   auth.signIn.passkey.mockResolvedValue(failed("AUTH_CANCELLED", "Cancelled"));
   const onError = vi.fn();

@@ -58,8 +58,9 @@ export function PasskeyLogin({
       if (result.data) {
         onSuccess();
       } else if (result.error) {
-        // Better Auth passes WebAuthn codes through with its own messages.
-        // AUTH_CANCELLED covers any unspecified failure, not only a dismissed prompt.
+        // Better Auth passes WebAuthn codes through, but its message is always
+        // "Auth cancelled". Other ERROR_* codes are authenticator or
+        // configuration faults, so they must not read as a cancel.
         const errorCode =
           "code" in result.error ? result.error.code : undefined;
         if (
@@ -67,7 +68,10 @@ export function PasskeyLogin({
           errorCode === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
         ) {
           onError("Passkey authentication was canceled or timed out.");
-        } else if (errorCode === "AUTH_CANCELLED") {
+        } else if (
+          errorCode === "AUTH_CANCELLED" ||
+          errorCode?.startsWith("ERROR_")
+        ) {
           onError("Passkey login could not be completed. Try again.");
         } else {
           onError(result.error.message || authConfig.errors.genericError);

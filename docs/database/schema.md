@@ -230,7 +230,7 @@ The `referenceId` column is an `organization.id`. It has no foreign key, because
 
 Several tables include columns beyond Better Auth's defaults:
 
-- **passkey:** `lastUsedAt` (security audits), `deviceName` (user-friendly label like "MacBook Pro"), `platform` ("platform" or "cross-platform")
+- **passkey:** `lastUsedAt`, `deviceName`, `platform` ("platform" or "cross-platform"); neither the plugin nor the app writes them yet
 - **invitation:** optional `acceptedAt` / `rejectedAt` fields for application hooks; Better Auth does not populate them
 
 ## Adding a New Table

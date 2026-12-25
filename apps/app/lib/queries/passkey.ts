@@ -49,9 +49,29 @@ export function useAddPasskey(userId: string) {
 
   return useMutation({
     mutationFn: async (name: string | undefined) => {
+      const fetchOptions = { headers: forUser(userId) };
+      // The browser prompt starts before the server can refuse another user, so
+      // check first. A switch during the prompt can still leave a credential.
+      const check = await auth.passkey.listUserPasskeys({ fetchOptions });
+      if (check.error) {
+        if (isDeniedError(check.error)) {
+          queryClient.setQueryData(
+            passkeysQueryOptions(userId).queryKey,
+            accessDenied,
+          );
+        }
+        throw check.error;
+      }
+
+      // The check fetched the list, so it fills the cache even after a failed load
+      queryClient.setQueryData(
+        passkeysQueryOptions(userId).queryKey,
+        check.data,
+      );
+
       const { data, error } = await auth.passkey.addPasskey({
-        name,
-        fetchOptions: { headers: forUser(userId) },
+        context: name, // Not `name`, see the passkey plugin in apps/api/lib/auth.ts
+        fetchOptions,
       });
       if (error) throw error;
       return data;
@@ -65,9 +85,12 @@ export function useAddPasskey(userId: string) {
             ? [...passkeys.filter((passkey) => passkey.id !== added.id), added]
             : passkeys,
       ),
-    // Not awaited: the caller's focus must not wait for the refetch
-    onSettled: () => {
-      void queryClient.invalidateQueries(passkeysQueryOptions(userId));
+    // Not awaited: the caller's focus must not wait for the refetch. A denial is
+    // already cached, so refetching would repeat the refusal.
+    onSettled: (_data, error) => {
+      if (!isDeniedError(error)) {
+        void queryClient.invalidateQueries(passkeysQueryOptions(userId));
+      }
     },
   });
 }

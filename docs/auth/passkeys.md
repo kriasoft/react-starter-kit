@@ -22,6 +22,9 @@ passkey({
   rpName: env.APP_NAME,  // Human-readable name shown in browser prompts
   origin: env.APP_ORIGIN,
   authenticatorSelection: { residentKey: "required" },
+  registration: {
+    afterVerification: ({ context }) => (context ? { name: context } : undefined),
+  },
 }),
 ```
 
@@ -66,6 +69,8 @@ To add it, put a persistent email field on the first step, mark it `autoComplete
 
 `PasskeysCard` in `apps/app/components/account/account-cards.tsx` lists, adds and removes the user's passkeys in Settings, through `apps/app/lib/queries/passkey.ts`.
 
+The optional name is sent as the plugin's `context`, and `registration.afterVerification` in `apps/api/lib/auth.ts` stores it. Sent as `name`, it would also become the account name that the browser shows at login.
+
 Better Auth allows adding a passkey only within `session.freshAge`, a day by default. After that, the card asks the user to log in again, which returns them to Settings.
 
 ## Error Handling
@@ -75,7 +80,7 @@ These are the errors of the login button.
 | Error | Cause | Behavior |
 | --- | --- | --- |
 | `ERROR_CEREMONY_ABORTED`, `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` | User dismissed the WebAuthn prompt, or it timed out | Shows cancellation message |
-| `AUTH_CANCELLED` | Unspecified failure of the prompt or the verification request | Asks to try again |
+| `AUTH_CANCELLED`, other `ERROR_*` codes (e.g. `ERROR_INVALID_RP_ID`) | Unspecified failure, or an authenticator or configuration fault | Asks to try again |
 | `passkeyNotSupported` | `window.PublicKeyCredential` is undefined | Shows browser support message |
 | Network error | Offline or DNS failure | Shows network error message |
 | Server error | No passkey found, invalid credential | Shows server error message |
