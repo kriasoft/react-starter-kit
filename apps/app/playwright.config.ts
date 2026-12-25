@@ -40,9 +40,13 @@ if (!env.APP_ORIGIN || !env.API_ORIGIN || !env.DATABASE_URL) {
 
 // The app proxies /api to API_ORIGIN, so a remote origin would send the test
 // traffic, and the real mail and database behind it, to another server.
+// Names the host only: an origin can carry credentials or a query string.
 for (const origin of [env.APP_ORIGIN, env.API_ORIGIN]) {
-  if (!LOOPBACK.has(new URL(origin).hostname)) {
-    throw new Error(`The browser tests need a loopback origin, not ${origin}.`);
+  const { hostname } = new URL(origin);
+  if (!LOOPBACK.has(hostname)) {
+    throw new Error(
+      `The browser tests need a loopback origin, not ${hostname}.`,
+    );
   }
 }
 

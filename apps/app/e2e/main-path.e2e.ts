@@ -5,7 +5,8 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { waitForInvitationPath, waitForOtpCode } from "./dev-log";
 
 // The tests leave their rows in the database, so every run needs new names.
-const runId = randomUUID().slice(0, 8);
+// 48 random bits: a reused address would sign in to an existing account.
+const runId = randomUUID().slice(0, 12);
 const ownerEmail = `owner-${runId}@example.com`;
 const recipientEmail = `recipient-${runId}@example.com`;
 // Not "guest": in this app a guest is an anonymous session, which this is not.
@@ -104,6 +105,7 @@ test.describe.serial("main path", () => {
 
     await page.goto(await waitForInvitationPath(recipientEmail));
     await page.getByRole("link", { name: "Sign up" }).click();
+    await expect(page).toHaveURL(/\/signup/);
     await signUp(page, recipientEmail);
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(organizationSwitcher(page, acmeName)).toBeVisible();
@@ -111,6 +113,12 @@ test.describe.serial("main path", () => {
     await ownerPage.reload();
     await expect(
       ownerPage.getByText("2 members", { exact: true }),
+    ).toBeVisible();
+    const recipientRow = ownerPage
+      .getByRole("listitem")
+      .filter({ hasText: recipientEmail });
+    await expect(
+      recipientRow.getByText("member", { exact: true }),
     ).toBeVisible();
   });
 
@@ -129,6 +137,10 @@ test.describe.serial("main path", () => {
     const otherTab = await ownerContext.newPage();
     await otherTab.goto("/members");
     await switchOrganization(otherTab, betaName);
+    // The precondition of the test: the session names Beta while ownerPage shows Acme.
+    expect((await getSession(ownerPage)).session.activeOrganizationId).toBe(
+      betaId,
+    );
 
     // The session now names Beta, but this page still shows Acme, and has to act
     // on what it shows. Requests that name Acme still get Acme's answer.
