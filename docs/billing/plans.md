@@ -21,34 +21,23 @@ This is the single source of truth for what each plan includes. Add new limit fi
 
 ## Auth Plugin Configuration
 
-Plans are registered with the `@better-auth/stripe` plugin in `apps/api/lib/auth.ts`. `stripePlugin()` proves the four required values are set first, so the config uses narrowed locals rather than the optional `env` fields:
+`stripePlugin()` leaves billing disabled when all four required Stripe variables are unset and rejects partial configuration. With all four set, it registers these plans under `subscription.plans`:
 
 ```ts
-// apps/api/lib/auth.ts (stripe plugin config)
-stripe({
-  stripeClient: new Stripe(secretKey, {
-    appInfo: { name: "React Starter Kit" },
-  }),
-  stripeWebhookSecret: webhookSecret,
-  subscription: {
-    enabled: true,
-    plans: [
-      {
-        name: "starter",
-        priceId: starterPriceId,
-        limits: planLimits.starter,
-      },
-      {
-        name: "pro",
-        priceId: proPriceId,
-        annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-        limits: planLimits.pro,
-        freeTrial: { days: 14 },
-      },
-    ],
+// apps/api/lib/auth.ts – `subscription.plans` (excerpt)
+plans: [
+  { name: "starter", priceId: starterPriceId, limits: planLimits.starter },
+  {
+    name: "pro",
+    priceId: proPriceId,
+    annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
+    limits: planLimits.pro,
+    freeTrial: { days: 14 },
   },
-});
+],
 ```
+
+The complete configuration, including `authorizeReference` and `organization.enabled`, is in `apps/api/lib/auth.ts`.
 
 The free tier has no Stripe plan. `billing.subscription` looks up limits in `planLimits` using the plan name from the organization's active or trialing subscription. Without one, it returns the free limits.
 

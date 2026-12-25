@@ -224,26 +224,6 @@ describe("billing.subscription", () => {
 });
 
 describe("billing.subscription scoping", () => {
-  it("reads the organization's subscription for a current member", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganization("acme");
-
-    await db
-      .insert(member)
-      .values({ userId, organizationId: orgId, role: "owner" });
-    await db
-      .insert(subscription)
-      .values({ referenceId: orgId, plan: "pro", status: "active" });
-
-    await expect(
-      createCaller(testCtx({ userId })).subscription({
-        organizationId: orgId,
-      }),
-    ).resolves.toMatchObject({ plan: "pro" });
-  });
-
-  // Membership is checked before billing is consulted, so turning billing off
-  // does not open the organization's data to non-members.
   it("refuses a non-member while billing is disabled", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
@@ -282,7 +262,7 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId })).subscription({
         organizationId: userId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("ignores another organization's subscription", async () => {
@@ -318,7 +298,7 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId, activeOrgId: orgId })).subscription({
         organizationId: orgId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // The membership lookup has to match on both columns. Matching only the
@@ -338,18 +318,19 @@ describe("billing.subscription scoping", () => {
       createCaller(testCtx({ userId })).subscription({
         organizationId: orgId,
       }),
-    ).rejects.toThrow("Not a member of this organization");
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   // Another tab can switch the session between the client choosing its cache key
-  // and the request arriving.
+  // and the request arriving. The role must come from the requested organization,
+  // so the caller is an owner in one and a plain member in the other.
   it("answers for the requested scope, not the session's active organization", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganization("acme");
     const activeOrgId = await insertOrganization("globex");
 
     await db.insert(member).values([
-      { userId, organizationId: orgId, role: "owner" },
+      { userId, organizationId: orgId, role: "member" },
       { userId, organizationId: activeOrgId, role: "owner" },
     ]);
     await db.insert(subscription).values([
@@ -360,10 +341,10 @@ describe("billing.subscription scoping", () => {
     const caller = createCaller(testCtx({ userId, activeOrgId }));
     await expect(
       caller.subscription({ organizationId: activeOrgId }),
-    ).resolves.toMatchObject({ plan: "starter" });
+    ).resolves.toMatchObject({ plan: "starter", canManage: true });
     await expect(
       caller.subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({ plan: "pro" });
+    ).resolves.toMatchObject({ plan: "pro", canManage: false });
   });
 
   // Better Auth rejects a plain member's checkout, so the answer has to reach
