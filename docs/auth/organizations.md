@@ -31,7 +31,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)` | Checks before accepting, canceling and rejecting, and cancels the invitations of a removed member, see [Invitations](#invitations) |
+| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, and cancels the invitations of a removed member, see [Invitations](#invitations) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
@@ -168,7 +168,7 @@ Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitati
 
 Owners and admins invite from the Members page. The API requires a sender who is not anonymous and has a verified email address, and accepts only the `member` role.
 
-In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 pending ones (`invitationLimit`). It is not an exact cap, because expired ones can hide others from the count.
+In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 rows still marked `pending` (`invitationLimit`). Expired ones count too, so the limit can be reached before 100 invitations are usable.
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
