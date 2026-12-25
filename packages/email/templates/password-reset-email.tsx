@@ -5,8 +5,8 @@ import { EmailLayout, colors } from "../components/email-layout";
 interface PasswordResetEmailProps {
   userName?: string;
   resetUrl: string;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 export function PasswordResetEmail({
@@ -15,7 +15,7 @@ export function PasswordResetEmail({
   appName,
   appUrl,
 }: PasswordResetEmailProps) {
-  const preview = `Reset your password for ${appName || "your account"}`;
+  const preview = `Reset your password for ${appName}`;
 
   return (
     <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>

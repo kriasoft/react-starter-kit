@@ -15,8 +15,8 @@ import {
 interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 const colors = {
@@ -35,8 +35,8 @@ const colors = {
 export function EmailLayout({
   preview,
   children,
-  appName = "React Starter Kit",
-  appUrl = "https://example.com",
+  appName,
+  appUrl,
 }: EmailLayoutProps) {
   // Placeholder. Gmail blocks SVG images and data URIs, so link to a hosted PNG.
   const logoDataUri =
@@ -71,17 +71,15 @@ export function EmailLayout({
               you can safely ignore it.
             </Text>
             {/* NOTE: Links assume standard /unsubscribe and /privacy routes exist */}
-            {appUrl && (
-              <Text style={footerText}>
-                <Link href={`${appUrl}/unsubscribe`} style={footerLink}>
-                  Unsubscribe
-                </Link>{" "}
-                |{" "}
-                <Link href={`${appUrl}/privacy`} style={footerLink}>
-                  Privacy Policy
-                </Link>
-              </Text>
-            )}
+            <Text style={footerText}>
+              <Link href={`${appUrl}/unsubscribe`} style={footerLink}>
+                Unsubscribe
+              </Link>{" "}
+              |{" "}
+              <Link href={`${appUrl}/privacy`} style={footerLink}>
+                Privacy Policy
+              </Link>
+            </Text>
           </Section>
         </Container>
       </Body>

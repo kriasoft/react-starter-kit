@@ -9,9 +9,10 @@ import {
   buttonVariants,
 } from "@repo/ui";
 
+import { brand } from "#brand.ts";
 import BaseLayout from "#layouts/BaseLayout.astro";
 
-const title = "About - React Starter Kit";
+const title = `About - ${brand.name}`;
 const description =
   "Learn about React Starter Kit, a production-ready full-stack web application template built with modern technologies.";
 ---
@@ -20,9 +21,7 @@ const description =
   <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
     <!-- Hero Section -->
     <div class="text-center mb-16">
-      <h1 class="text-4xl font-bold tracking-tight mb-6">
-        About React Starter Kit
-      </h1>
+      <h1 class="text-4xl font-bold tracking-tight mb-6">About {brand.name}</h1>
       <p class="text-xl text-muted-foreground max-w-3xl mx-auto">
         A production-ready, full-stack web application template that combines
         modern development practices with cutting-edge technologies to deliver
@@ -246,7 +245,7 @@ const description =
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <a
-          href="https://github.com/kriasoft/react-starter-kit"
+          href={brand.links.github}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ size: "lg" })}
@@ -254,7 +253,7 @@ const description =
           View on GitHub
         </a>
         <a
-          href="https://github.com/kriasoft/react-starter-kit/discussions"
+          href={`${brand.links.github}/discussions`}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ variant: "outline", size: "lg" })}

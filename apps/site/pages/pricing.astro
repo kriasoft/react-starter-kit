@@ -8,9 +8,10 @@ import {
   buttonVariants,
 } from "@repo/ui";
 
+import { brand } from "#brand.ts";
 import BaseLayout from "#layouts/BaseLayout.astro";
 
-const title = "Pricing - React Starter Kit";
+const title = `Pricing - ${brand.name}`;
 const description =
   "React Starter Kit is free and open source. Choose the support level that's right for your team.";
 
@@ -29,7 +30,7 @@ const plans = [
       "All features included",
     ],
     cta: "View on GitHub",
-    href: "https://github.com/kriasoft/react-starter-kit",
+    href: brand.links.github,
     variant: "outline" as const,
   },
   {
@@ -47,7 +48,7 @@ const plans = [
       "Custom deployment help",
     ],
     cta: "Contact Sales",
-    href: "mailto:hello@kriasoft.com?subject=React Starter Kit Professional",
+    href: `mailto:${brand.email}?subject=${brand.name} Professional`,
     variant: "default" as const,
   },
   {
@@ -64,7 +65,7 @@ const plans = [
       "White-label options",
     ],
     cta: "Contact Us",
-    href: "mailto:hello@kriasoft.com?subject=React Starter Kit Enterprise",
+    href: `mailto:${brand.email}?subject=${brand.name} Enterprise`,
     variant: "outline" as const,
   },
 ];
@@ -215,7 +216,7 @@ const plans = [
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <a
-          href="https://github.com/kriasoft/react-starter-kit"
+          href={brand.links.github}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ size: "lg" })}
@@ -223,7 +224,7 @@ const plans = [
           View on GitHub
         </a>
         <a
-          href="mailto:hello@kriasoft.com"
+          href={`mailto:${brand.email}`}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ variant: "outline", size: "lg" })}
