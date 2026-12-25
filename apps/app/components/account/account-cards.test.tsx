@@ -1,6 +1,6 @@
 /**
  * @file What the account cards in Settings send and show. The Better Auth client is
- * mocked, and its errors are plain objects, as the real ones are.
+ * mocked; some errors are plain objects, as the passkey plugin's are.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -377,7 +377,7 @@ it("keeps the list hidden when a later refresh fails", async () => {
   await user.click(await findRemoveButton()); // The refresh is refused
   expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
 
-  // Adding refreshes the list again, and this time the server fails: one call
+  // The add refreshes the list, and the server fails on every attempt: one call
   // and three retries
   await user.click(screen.getByRole("button", { name: "Add passkey" }));
   await waitFor(() =>

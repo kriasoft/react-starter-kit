@@ -1,4 +1,4 @@
-/** @file The passkey button on the login page. The plugin is mocked; these tests check the message a failed prompt shows, and that the button keeps its focus while its own request runs. */
+/** @file The login passkey button: the message a failed prompt shows, and its focus while its own request runs. The plugin is mocked. */
 
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

@@ -59,13 +59,13 @@ function CardFrame({
         </div>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      {/* Flex gap, not space-y-4: the hidden <Status> would otherwise add space */}
+      {/* Flex gap, not space-y-4: the hidden <LiveStatus> would otherwise add space */}
       <CardContent className="flex flex-col gap-4">{children}</CardContent>
     </Card>
   );
 }
 
-function Failure({ error, message }: { error: Error; message?: string }) {
+function ErrorAlert({ error, message }: { error: Error; message?: string }) {
   return (
     <p role="alert" className="text-sm text-destructive">
       {message || error.message || "Something went wrong."}
@@ -74,7 +74,7 @@ function Failure({ error, message }: { error: Error; message?: string }) {
 }
 
 /** Mount it before the message, or the first one is not announced. */
-function Status({ children }: { children: string }) {
+function LiveStatus({ children }: { children: string }) {
   return (
     <output
       className={
@@ -151,18 +151,18 @@ export function ProfileCard({ user }: { user: User }) {
           </Button>
         </div>
       </form>
-      {save.error && <Failure error={save.error} />}
+      {save.error && <ErrorAlert error={save.error} />}
       {/* Only while the session still has the saved name */}
-      <Status>
+      <LiveStatus>
         {save.isSuccess && save.variables === user.name ? "Name saved." : ""}
-      </Status>
+      </LiveStatus>
     </CardFrame>
   );
 }
 
 export function PasskeysCard({ user }: { user: User }) {
   const id = useId();
-  const [name, setName] = useState("");
+  const [passkeyName, setPasskeyName] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { data: passkeys, error } = usePasskeysQuery(user.id);
@@ -219,7 +219,7 @@ export function PasskeysCard({ user }: { user: User }) {
                 <Button
                   variant="ghost"
                   className="text-destructive hover:bg-transparent hover:text-destructive dark:hover:bg-transparent max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                  // With the time, because names can repeat
+                  // With the date, so that two passkeys with one name can be told apart
                   aria-label={`Remove ${label}, ${addedText}${isRemoving ? " (removing)" : ""}`}
                   aria-disabled={isBusy}
                   onClick={({ currentTarget }) => {
@@ -227,7 +227,7 @@ export function PasskeysCard({ user }: { user: User }) {
                     remove.mutate(passkey, {
                       onSuccess: () => {
                         setAnnouncement(`${label} removed.`);
-                        // The row's button is gone. Move focus only if it was lost, not if the user moved on.
+                        // The button went with its row. Move focus there only if it still had it.
                         if (
                           document.activeElement === currentTarget ||
                           document.activeElement === document.body
@@ -252,9 +252,9 @@ export function PasskeysCard({ user }: { user: User }) {
         onSubmit={(event) => {
           event.preventDefault();
           if (!beginAction()) return;
-          add.mutate(name.trim() || undefined, {
+          add.mutate(passkeyName.trim() || undefined, {
             onSuccess: () => {
-              setName("");
+              setPasskeyName("");
               setAnnouncement("Passkey added.");
             },
           });
@@ -264,10 +264,10 @@ export function PasskeysCard({ user }: { user: User }) {
         <div className="flex gap-2 max-md:flex-col">
           <Input
             id={`${id}-passkey`}
-            value={name}
+            value={passkeyName}
             onChange={(event) => {
-              setName(event.target.value);
-              // Typing keeps the prompt to log in again: it concerns the session, not the name
+              setPasskeyName(event.target.value);
+              // Editing the name keeps the log-in prompt: it is about the session, not the name
               if (!isSessionNotFreshError(add.error)) add.reset();
             }}
             readOnly={add.isPending}
@@ -292,15 +292,15 @@ export function PasskeysCard({ user }: { user: User }) {
             You logged in more than a day ago. To add a passkey, log in again
             first.
           </p>
-          {/* Not for a guest, who could not log back in. */}
+          {/* Not for a guest: a guest cannot log back in to the same account */}
           {!user.isAnonymous && <SignInAgain label="Log in again" />}
         </>
       ) : (
         failure && (
-          <Failure error={failure} message={getPromptMessage(failure)} />
+          <ErrorAlert error={failure} message={promptFailureMessage(failure)} />
         )
       )}
-      <Status>{announcement}</Status>
+      <LiveStatus>{announcement}</LiveStatus>
     </CardFrame>
   );
 }
@@ -332,16 +332,16 @@ export function SessionsCard({ user }: { user: User }) {
       >
         {revoke.isPending ? "Signing out..." : "Sign out other sessions"}
       </Button>
-      {revoke.error && <Failure error={revoke.error} />}
-      <Status>
+      {revoke.error && <ErrorAlert error={revoke.error} />}
+      <LiveStatus>
         {revoke.isSuccess ? "Other sessions are signed out." : ""}
-      </Status>
+      </LiveStatus>
     </CardFrame>
   );
 }
 
 /** Replaces the technical messages of a failed browser prompt. */
-function getPromptMessage(error: Error): string | undefined {
+function promptFailureMessage(error: Error): string | undefined {
   switch ("code" in error && error.code) {
     case "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED":
       return "This device already has a passkey for your account.";

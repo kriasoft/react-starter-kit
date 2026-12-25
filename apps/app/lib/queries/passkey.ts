@@ -95,7 +95,7 @@ export function useDeletePasskey(userId: string) {
       });
       if (error) throw error;
     },
-    // Not only refetched: that can fail, and the list would still show it
+    // Written into the cache, because a refetch can fail and then keep the row
     onSuccess: (_, { id }) =>
       queryClient.setQueryData(
         passkeysQueryOptions(userId).queryKey,

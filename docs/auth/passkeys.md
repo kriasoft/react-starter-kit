@@ -8,7 +8,7 @@ Passkey authentication uses the [WebAuthn](https://webauthn.io/) standard to pro
 
 ::: info
 
-Passkeys are for **login only**. Users first create an account through email OTP or Google OAuth, then [add a passkey in Settings](#managing-passkeys). The sign-up form does not show the passkey option.
+Passkeys sign in on the login page only; the sign-up form does not offer one. A user first creates an account through email OTP or Google OAuth, then [adds a passkey in Settings](#managing-passkeys).
 
 :::
 
@@ -50,7 +50,7 @@ Passkey credentials are stored in `packages/db/schema/passkey.ts`:
 | `backedUp`     | Whether the credential is synced across devices |
 | `transports`   | Communication methods (USB, BLE, NFC, internal) |
 
-`lastUsedAt`, `deviceName` and `platform` exist in the schema, but neither the plugin nor the app writes them yet.
+`lastUsedAt`, `deviceName` and `platform` are in the schema, but neither the plugin nor the app writes them.
 
 ## Client Component
 
