@@ -39,6 +39,8 @@ export function PasskeyLogin({
   );
 
   const handlePasskeyLogin = async () => {
+    // aria-disabled still takes clicks and keys, so ignore a repeat while pending
+    if (isLoading) return;
     // Check WebAuthn support before attempting
     if (!window.PublicKeyCredential) {
       onError(authConfig.errors.passkeyNotSupported);
@@ -56,12 +58,17 @@ export function PasskeyLogin({
       if (result.data) {
         onSuccess();
       } else if (result.error) {
-        // AUTH_CANCELLED: user dismissed prompt, timed out, or WebAuthn not supported
-        // Server errors (e.g., no passkey found) have different codes
+        // Better Auth passes WebAuthn codes through with its own messages.
+        // AUTH_CANCELLED covers any unspecified failure, not only a dismissed prompt.
         const errorCode =
           "code" in result.error ? result.error.code : undefined;
-        if (errorCode === "AUTH_CANCELLED") {
-          onError("Passkey authentication was cancelled.");
+        if (
+          errorCode === "ERROR_CEREMONY_ABORTED" ||
+          errorCode === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
+        ) {
+          onError("Passkey authentication was canceled or timed out.");
+        } else if (errorCode === "AUTH_CANCELLED") {
+          onError("Passkey login could not be completed. Try again.");
         } else {
           onError(result.error.message || authConfig.errors.genericError);
         }
@@ -78,9 +85,12 @@ export function PasskeyLogin({
     <Button
       type="button"
       variant="outline"
-      className="w-full max-sm:h-11"
       onClick={handlePasskeyLogin}
-      disabled={isDisabled || isLoading}
+      // Native `disabled` would drop the focus. It applies only when another
+      // method is busy, because this button is busy too while its own runs.
+      disabled={isDisabled && !isLoading}
+      aria-disabled={isLoading}
+      className="w-full max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
     >
       <KeyRound className="mr-2 h-4 w-4" />
       Log in with passkey

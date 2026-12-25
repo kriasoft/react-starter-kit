@@ -21,6 +21,7 @@ import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
 import {
   isSessionNotFreshError,
+  accessDenied,
   useAddPasskey,
   useDeletePasskey,
   usePasskeysQuery,
@@ -58,7 +59,8 @@ function CardFrame({
         </div>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      {/* Flex gap, not space-y-4: the hidden <Status> would otherwise add space */}
+      <CardContent className="flex flex-col gap-4">{children}</CardContent>
     </Card>
   );
 }
@@ -93,7 +95,7 @@ export function ProfileCard({ user }: { user: User }) {
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (name: string) => updateUserName(user.id, name),
-    // Not only refetched: that can fail, and the old name would show again
+    // Written into the cache, because a refetch can fail and then show the old name
     onSuccess: (_, name) =>
       queryClient.setQueryData<SessionData | null>(sessionQueryKey, (session) =>
         session?.user.id === user.id
@@ -101,8 +103,9 @@ export function ProfileCard({ user }: { user: User }) {
           : session,
       ),
     // Also after a refusal, which can mean that another tab changed the account
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    },
   });
 
   return (
@@ -112,7 +115,7 @@ export function ProfileCard({ user }: { user: User }) {
       description="The name shown to people in your organizations."
     >
       <form
-        className="grid gap-4"
+        className="grid gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
           if (save.isPending) return;
@@ -121,14 +124,14 @@ export function ProfileCard({ user }: { user: User }) {
           });
         }}
       >
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-name`}>Name</Label>
+        <Label htmlFor={`${id}-name`}>Name</Label>
+        <div className="flex gap-2 max-md:flex-col">
           <Input
             id={`${id}-name`}
             value={draft ?? user.name}
             onChange={(event) => {
               setDraft(event.target.value);
-              save.reset(); // Its result was about the old draft
+              save.reset(); // The saved result was for the old draft
             }}
             readOnly={save.isPending}
             // `required` alone accepts spaces. The browser says what is wrong.
@@ -138,11 +141,10 @@ export function ProfileCard({ user }: { user: User }) {
             autoComplete="name"
             className="h-11 sm:h-10"
           />
-        </div>
-        <div>
           <Button
             type="submit"
-            className="max-sm:h-11 aria-disabled:opacity-50"
+            size="lg"
+            className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             aria-disabled={save.isPending} // Keeps the focus, unlike `disabled`
           >
             {save.isPending ? "Saving..." : "Save name"}
@@ -150,7 +152,7 @@ export function ProfileCard({ user }: { user: User }) {
         </div>
       </form>
       {save.error && <Failure error={save.error} />}
-      {/* Not once another tab has changed it again */}
+      {/* Only while the session still has the saved name */}
       <Status>
         {save.isSuccess && save.variables === user.name ? "Name saved." : ""}
       </Status>
@@ -171,7 +173,7 @@ export function PasskeysCard({ user }: { user: User }) {
   const isBusy = add.isPending || remove.isPending;
   const failure = add.error ?? remove.error;
 
-  function start() {
+  function beginAction() {
     if (isBusy) return false;
     add.reset();
     remove.reset();
@@ -186,13 +188,13 @@ export function PasskeysCard({ user }: { user: User }) {
       headingRef={headingRef}
       description="Log in with your fingerprint, face, screen lock or security key instead of an email code."
     >
-      {error && (
+      {(error || passkeys === accessDenied) && (
         <p role="alert" className="text-sm text-destructive">
           Could not load passkeys.
         </p>
       )}
-      {/* A failed refresh keeps the list, and with it the focus */}
-      {!passkeys ? (
+      {/* A failed refresh keeps the list, and with it the focus. Denial hides it. */}
+      {passkeys === accessDenied ? null : !passkeys ? (
         !error && <p className="text-sm text-muted-foreground">Loading...</p>
       ) : passkeys.length === 0 ? (
         <p className="text-sm text-muted-foreground">No passkeys yet.</p>
@@ -200,32 +202,32 @@ export function PasskeysCard({ user }: { user: User }) {
         <ul className="divide-y">
           {passkeys.map((passkey) => {
             const label = passkey.name || "Unnamed passkey";
-            const added = `added ${new Date(passkey.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+            const addedText = `added ${new Date(passkey.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
             const isRemoving =
               remove.isPending && remove.variables.id === passkey.id;
             return (
               <li
                 key={passkey.id}
-                className="flex items-center justify-between gap-4 py-3"
+                className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0 sm:items-center"
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium wrap-anywhere">{label}</p>
                   <p className="text-xs text-muted-foreground first-letter:uppercase">
-                    {added}
+                    {addedText}
                   </p>
                 </div>
                 <Button
                   variant="ghost"
-                  className="max-sm:h-11 aria-disabled:opacity-50"
+                  className="text-destructive hover:bg-transparent hover:text-destructive dark:hover:bg-transparent max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   // With the time, because names can repeat
-                  aria-label={`${isRemoving ? "Removing" : "Remove"} ${label}, ${added}`}
+                  aria-label={`Remove ${label}, ${addedText}${isRemoving ? " (removing)" : ""}`}
                   aria-disabled={isBusy}
                   onClick={({ currentTarget }) => {
-                    if (!start()) return;
+                    if (!beginAction()) return;
                     remove.mutate(passkey, {
                       onSuccess: () => {
                         setAnnouncement(`${label} removed.`);
-                        // The button goes with its row. Leave a focus that has moved on.
+                        // The row's button is gone. Move focus only if it was lost, not if the user moved on.
                         if (
                           document.activeElement === currentTarget ||
                           document.activeElement === document.body
@@ -236,7 +238,8 @@ export function PasskeysCard({ user }: { user: User }) {
                     });
                   }}
                 >
-                  {isRemoving ? "Removing..." : "Remove"}
+                  {/* Same text while busy: a longer one reflows the row */}
+                  Remove
                 </Button>
               </li>
             );
@@ -245,10 +248,10 @@ export function PasskeysCard({ user }: { user: User }) {
       )}
 
       <form
-        className="grid gap-4"
+        className="grid gap-1.5 border-t pt-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!start()) return;
+          if (!beginAction()) return;
           add.mutate(name.trim() || undefined, {
             onSuccess: () => {
               setName("");
@@ -257,22 +260,25 @@ export function PasskeysCard({ user }: { user: User }) {
           });
         }}
       >
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-passkey`}>Passkey name (optional)</Label>
+        <Label htmlFor={`${id}-passkey`}>Passkey name (optional)</Label>
+        <div className="flex gap-2 max-md:flex-col">
           <Input
             id={`${id}-passkey`}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              // Typing keeps the prompt to log in again: it concerns the session, not the name
+              if (!isSessionNotFreshError(add.error)) add.reset();
+            }}
             readOnly={add.isPending}
             placeholder="MacBook Pro"
             autoComplete="off"
             className="h-11 sm:h-10"
           />
-        </div>
-        <div>
           <Button
             type="submit"
-            className="max-sm:h-11 aria-disabled:opacity-50"
+            size="lg"
+            className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             aria-disabled={isBusy}
           >
             {add.isPending ? "Adding..." : "Add passkey"}
@@ -303,9 +309,10 @@ export function SessionsCard({ user }: { user: User }) {
   const queryClient = useQueryClient();
   const revoke = useMutation({
     mutationFn: () => revokeOtherSessions(user.id),
-    // Another device can have ended this session in the same way
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+    // Re-read even after a refusal: another device may have ended this session
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    },
   });
 
   return (
@@ -316,7 +323,8 @@ export function SessionsCard({ user }: { user: User }) {
     >
       <Button
         variant="outline"
-        className="max-sm:h-11 aria-disabled:opacity-50"
+        // Full width below sm, like the forms, and its own width above
+        className="max-sm:h-11 sm:self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         aria-disabled={revoke.isPending} // Keeps the focus, unlike `disabled`
         onClick={() => {
           if (!revoke.isPending) revoke.mutate();
@@ -332,7 +340,7 @@ export function SessionsCard({ user }: { user: User }) {
   );
 }
 
-/** What to say when the browser's prompt fails, whose own messages are technical. */
+/** Replaces the technical messages of a failed browser prompt. */
 function getPromptMessage(error: Error): string | undefined {
   switch ("code" in error && error.code) {
     case "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED":

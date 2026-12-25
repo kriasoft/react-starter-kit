@@ -11,8 +11,14 @@ import {
 } from "@tanstack/react-query";
 
 import { auth } from "../auth";
-import { retryUnlessDenied } from "../errors";
+import { isDeniedError, retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
+
+/**
+ * Cached in place of the rows when access is denied. As data rather than an
+ * error, it survives a later failure, so the rows stay hidden.
+ */
+export const accessDenied = "access-denied" as const;
 
 function passkeysQueryOptions(userId: string) {
   return queryOptions({
@@ -21,9 +27,15 @@ function passkeysQueryOptions(userId: string) {
       const response = await auth.passkey.listUserPasskeys({
         fetchOptions: { headers: forUser(userId) },
       });
-      if (response.error) throw response.error;
+      if (response.error) {
+        if (isDeniedError(response.error)) return accessDenied;
+        throw response.error;
+      }
       return response.data;
     },
+    // Access can change at any time, and a denial cached as fresh data would hide
+    // the list on the next visit. Tenant reads use the same rule.
+    staleTime: 0,
     retry: retryUnlessDenied,
   });
 }
@@ -37,21 +49,32 @@ export function useAddPasskey(userId: string) {
 
   return useMutation({
     mutationFn: async (name: string | undefined) => {
-      const { error } = await auth.passkey.addPasskey({
+      const { data, error } = await auth.passkey.addPasskey({
         name,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
+      return data;
     },
-    onSettled: () =>
-      queryClient.invalidateQueries(passkeysQueryOptions(userId)),
+    // The new passkey is in the response, so it shows even if the refresh fails
+    onSuccess: (added) =>
+      queryClient.setQueryData(
+        passkeysQueryOptions(userId).queryKey,
+        (passkeys) =>
+          Array.isArray(passkeys)
+            ? [...passkeys.filter((passkey) => passkey.id !== added.id), added]
+            : passkeys,
+      ),
+    // Not awaited: the caller's focus must not wait for the refetch
+    onSettled: () => {
+      void queryClient.invalidateQueries(passkeysQueryOptions(userId));
+    },
   });
 }
 
 /**
- * From `useAddPasskey()`: the user signed in too long ago. Better Auth allows
- * adding a passkey for a day after sign-in, so that a session left open cannot be
- * turned into lasting access.
+ * From `useAddPasskey()`: the sign-in is older than `session.freshAge`. Adding a
+ * passkey needs a fresh sign-in, so a session left open cannot gain lasting access.
  */
 export function isSessionNotFreshError(error: unknown): boolean {
   return (
@@ -76,10 +99,15 @@ export function useDeletePasskey(userId: string) {
     onSuccess: (_, { id }) =>
       queryClient.setQueryData(
         passkeysQueryOptions(userId).queryKey,
-        (passkeys) => passkeys?.filter((passkey) => passkey.id !== id),
+        (passkeys) =>
+          Array.isArray(passkeys)
+            ? passkeys.filter((passkey) => passkey.id !== id)
+            : passkeys,
       ),
-    // Also after a refusal, which can mean that another tab removed it
-    onSettled: () =>
-      queryClient.invalidateQueries(passkeysQueryOptions(userId)),
+    // Also after a refusal, which can mean that another tab removed it. Not
+    // awaited, so that the caller can move focus at once.
+    onSettled: () => {
+      void queryClient.invalidateQueries(passkeysQueryOptions(userId));
+    },
   });
 }

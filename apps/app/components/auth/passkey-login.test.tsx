@@ -1,0 +1,117 @@
+/** @file The passkey button on the login page. The plugin is mocked; these tests check the message a failed prompt shows, and that the button keeps its focus while its own request runs. */
+
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { PasskeyLogin } from "./passkey-login";
+
+const { auth } = vi.hoisted(() => ({
+  auth: { signIn: { passkey: vi.fn() } },
+}));
+
+vi.mock("#lib/auth", () => ({ auth }));
+
+const failed = (code: string | undefined, message: string) => ({
+  data: null,
+  error: { code, message, status: 400, statusText: "Bad Request" },
+});
+
+// Like the auth form: the parent is busy while the passkey request runs
+function Harness({
+  onSuccess,
+  onError,
+}: {
+  onSuccess: () => void;
+  onError: (error: string | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <PasskeyLogin
+      isDisabled={busy}
+      onLoadingChange={setBusy}
+      onSuccess={onSuccess}
+      onError={onError}
+    />
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal("PublicKeyCredential", class {});
+});
+
+it.each(["ERROR_CEREMONY_ABORTED", "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"])(
+  "says the prompt was canceled for %s, not Better Auth's message",
+  async (code) => {
+    auth.signIn.passkey.mockResolvedValue(failed(code, "Auth cancelled"));
+    const onError = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Log in with passkey" }),
+    );
+
+    expect(onError).toHaveBeenLastCalledWith(
+      "Passkey authentication was canceled or timed out.",
+    );
+  },
+);
+
+it("asks to try again when the verification fails, without blaming the user", async () => {
+  auth.signIn.passkey.mockResolvedValue(failed("AUTH_CANCELLED", "Cancelled"));
+  const onError = vi.fn();
+  const user = userEvent.setup();
+  render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+  await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
+
+  expect(onError).toHaveBeenLastCalledWith(
+    "Passkey login could not be completed. Try again.",
+  );
+});
+
+it("shows the server's message for other failures", async () => {
+  auth.signIn.passkey.mockResolvedValue(
+    failed("PASSKEY_NOT_FOUND", "Passkey not found"),
+  );
+  const onError = vi.fn();
+  const user = userEvent.setup();
+  render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+  await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
+
+  expect(onError).toHaveBeenLastCalledWith("Passkey not found");
+});
+
+it("keeps its focus while its own request runs, and after a cancel", async () => {
+  let finish: (value: unknown) => void = () => {};
+  auth.signIn.passkey.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const onError = vi.fn();
+  const user = userEvent.setup();
+  render(<Harness onSuccess={vi.fn()} onError={onError} />);
+  const button = screen.getByRole("button", { name: "Log in with passkey" });
+
+  await user.click(button);
+  expect(button).toHaveFocus();
+  expect(button).toBeEnabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+
+  await user.keyboard("{Enter}");
+  expect(auth.signIn.passkey).toHaveBeenCalledTimes(1);
+
+  finish(failed("ERROR_CEREMONY_ABORTED", "Auth cancelled"));
+  await waitFor(() =>
+    expect(onError).toHaveBeenLastCalledWith(
+      "Passkey authentication was canceled or timed out.",
+    ),
+  );
+  expect(button).toHaveFocus();
+  expect(button).not.toHaveAttribute("aria-disabled", "true");
+});

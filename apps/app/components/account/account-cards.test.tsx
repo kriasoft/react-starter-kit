@@ -53,7 +53,10 @@ const refusal = (message: string, code?: string) => ({
 });
 
 function renderCard(ui: ReactElement) {
-  const queryClient = new QueryClient();
+  // No backoff: retries are part of the query, not what these tests check
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retryDelay: 0 } },
+  });
   render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
   return { queryClient, user: userEvent.setup() };
 }
@@ -207,7 +210,77 @@ it("removes a passkey and keeps the focus in the card", async () => {
   );
 });
 
-it("keeps the list when a refresh fails, without a passkey just removed", async () => {
+it("keeps the rows, without the removed passkey, when a refresh fails", async () => {
+  const workKey = { ...macbook, id: "pk_2", name: "Work key" };
+  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
+    data: [macbook, workKey],
+    error: null,
+  });
+  auth.passkey.listUserPasskeys.mockResolvedValue({
+    data: null,
+    error: { message: "Server error", status: 500 },
+  });
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await findRemoveButton());
+
+  expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
+  expect(screen.getByText("Work key")).toBeVisible();
+  expect(screen.queryByText("MacBook Pro")).not.toBeInTheDocument();
+});
+
+it("shows a new passkey even when the refresh after adding it fails", async () => {
+  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
+    data: [],
+    error: null,
+  });
+  auth.passkey.listUserPasskeys.mockResolvedValue({
+    data: null,
+    error: { message: "Server error", status: 500 },
+  });
+  auth.passkey.addPasskey.mockResolvedValue({
+    data: { ...macbook, id: "pk_2", name: "Work key" },
+    error: null,
+  });
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByText("Work key")).toBeVisible();
+  // After the retries, which the refetch makes
+  expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
+  expect(screen.queryByText("No passkeys yet.")).not.toBeInTheDocument();
+});
+
+it("moves the focus to the heading at once, not after the refresh", async () => {
+  const workKey = { ...macbook, id: "pk_2", name: "Work key" };
+  auth.passkey.listUserPasskeys.mockResolvedValueOnce({
+    data: [macbook, workKey],
+    error: null,
+  });
+  auth.passkey.listUserPasskeys.mockReturnValue(new Promise(() => {}));
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await findRemoveButton());
+
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Passkeys" })).toHaveFocus(),
+  );
+});
+
+it("keeps the Remove label while removing, and names the state", async () => {
+  auth.passkey.deletePasskey.mockReturnValue(new Promise(() => {}));
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await findRemoveButton());
+
+  const button = await screen.findByRole("button", {
+    name: /\(removing\)$/,
+  });
+  expect(button).toHaveTextContent(/^Remove$/);
+});
+
+it("hides the cached list when access to it is denied", async () => {
   const workKey = { ...macbook, id: "pk_2", name: "Work key" };
   auth.passkey.listUserPasskeys.mockResolvedValueOnce({
     data: [macbook, workKey],
@@ -222,8 +295,42 @@ it("keeps the list when a refresh fails, without a passkey just removed", async 
   await user.click(await findRemoveButton());
 
   expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
-  expect(screen.getByText("Work key")).toBeVisible();
+  expect(screen.queryByText("Work key")).not.toBeInTheDocument();
   expect(screen.queryByText("MacBook Pro")).not.toBeInTheDocument();
+});
+
+it("clears a failed add once the name changes", async () => {
+  auth.passkey.addPasskey.mockResolvedValue(refusal("Passkey not found"));
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Passkey not found",
+  );
+
+  await user.type(
+    screen.getByRole("textbox", { name: "Passkey name (optional)" }),
+    "W",
+  );
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("keeps the prompt to log in again when the name changes", async () => {
+  auth.passkey.addPasskey.mockResolvedValue(
+    refusal("Session is not fresh", "SESSION_NOT_FRESH"),
+  );
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+  await screen.findByRole("button", { name: "Log in again" });
+
+  await user.type(
+    screen.getByRole("textbox", { name: "Passkey name (optional)" }),
+    "W",
+  );
+
+  expect(screen.getByRole("button", { name: "Log in again" })).toBeVisible();
 });
 
 it("signs out the other sessions", async () => {
@@ -251,4 +358,78 @@ it("shows the reason when signing out other sessions fails", async () => {
   expect(
     screen.queryByText("Other sessions are signed out."),
   ).not.toBeInTheDocument();
+});
+
+it("keeps the list hidden when a later refresh fails", async () => {
+  const workKey = { ...macbook, id: "pk_2", name: "Work key" };
+  auth.passkey.listUserPasskeys
+    .mockResolvedValueOnce({ data: [macbook, workKey], error: null })
+    .mockResolvedValueOnce({
+      data: null,
+      error: { message: "Conflict", status: 409 },
+    })
+    .mockResolvedValue({
+      data: null,
+      error: { message: "Server error", status: 500 },
+    });
+  const { queryClient, user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await findRemoveButton()); // The refresh is refused
+  expect(await screen.findByText("Could not load passkeys.")).toBeVisible();
+
+  // Adding refreshes the list again, and this time the server fails: one call
+  // and three retries
+  await user.click(screen.getByRole("button", { name: "Add passkey" }));
+  await waitFor(() =>
+    expect(auth.passkey.listUserPasskeys).toHaveBeenCalledTimes(6),
+  );
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+  expect(screen.getByText("Could not load passkeys.")).toBeVisible();
+  expect(screen.queryByText("Work key")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /^Remove/ }),
+  ).not.toBeInTheDocument();
+});
+
+// The session refetch never answers, so the save must not wait for it
+it("settles the name save at once, even while the session is refetched", async () => {
+  auth.getSession.mockResolvedValueOnce({
+    data: { user: alex, session: {} },
+    error: null,
+  });
+  auth.getSession.mockReturnValue(new Promise(() => {}));
+  const user = userEvent.setup();
+  renderCard(<CurrentProfile />);
+  const input = await screen.findByRole("textbox", { name: "Name" });
+
+  await user.clear(input);
+  await user.type(input, "Alexandra");
+  await user.click(screen.getByRole("button", { name: "Save name" }));
+
+  expect(await screen.findByText("Name saved.")).toBeVisible();
+});
+
+function CurrentSessions() {
+  useSessionQuery();
+  return <SessionsCard user={alex} />;
+}
+
+it("settles the sign-out at once, even while the session is refetched", async () => {
+  auth.getSession.mockResolvedValueOnce({
+    data: { user: alex, session: {} },
+    error: null,
+  });
+  auth.getSession.mockReturnValue(new Promise(() => {}));
+  const user = userEvent.setup();
+  renderCard(<CurrentSessions />);
+  await waitFor(() => expect(auth.getSession).toHaveBeenCalledTimes(1));
+
+  await user.click(
+    screen.getByRole("button", { name: "Sign out other sessions" }),
+  );
+
+  expect(
+    await screen.findByText("Other sessions are signed out."),
+  ).toBeVisible();
 });
