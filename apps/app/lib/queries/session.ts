@@ -99,6 +99,14 @@ export async function updateUserName(userId: string, name: string) {
   if (error) throw error;
 }
 
+/** Ends every session of the user except this one. `userId` is the user on the page. */
+export async function revokeOtherSessions(userId: string) {
+  const { error } = await auth.revokeOtherSessions({
+    fetchOptions: { headers: forUser(userId) },
+  });
+  if (error) throw error;
+}
+
 /**
  * Ends the server session, then clears the cache and hard-redirects.
  *

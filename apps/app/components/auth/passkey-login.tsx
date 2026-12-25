@@ -77,7 +77,7 @@ export function PasskeyLogin({
   return (
     <Button
       type="button"
-      variant="default"
+      variant="outline"
       className="w-full max-sm:h-11"
       onClick={handlePasskeyLogin}
       disabled={isDisabled || isLoading}

@@ -70,7 +70,12 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         creatorRole: "owner",
         // Invitation options: see Organizations & Roles
       }),
-      passkey({ rpID, rpName: env.APP_NAME, origin: env.APP_ORIGIN }),
+      passkey({
+        rpID,
+        rpName: env.APP_NAME,
+        origin: env.APP_ORIGIN,
+        authenticatorSelection: { residentKey: "required" },
+      }),
       emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3 }),
       ...stripePlugin(db, env),
     ],

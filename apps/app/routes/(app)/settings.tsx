@@ -18,8 +18,9 @@ import {
   Palette,
   Sun,
 } from "lucide-react";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 
+import { PasskeysCard, ProfileCard, SessionsCard } from "#components/account";
 import {
   useOrganizationSwitcher,
   useTenantScope,
@@ -31,7 +32,7 @@ import {
   useUpgradeSubscription,
 } from "#lib/queries/billing";
 import { useActiveOrganizationLabel } from "#lib/queries/organization";
-import type { TenantScope } from "#lib/queries/session";
+import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 import { type ThemePreference, useTheme } from "#lib/theme";
 
 export const Route = createFileRoute("/(app)/settings")({
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/(app)/settings")({
 
 function Settings() {
   const scope = useTenantScope();
+  const { data: session } = useSessionQuery();
 
   return (
     <div className="max-w-4xl p-6 space-y-6">
@@ -48,6 +50,16 @@ function Settings() {
       </div>
 
       <div className="grid gap-6">
+        {/* Keyed, so that drafts and messages do not outlive an account change
+            in another tab. */}
+        {session && (
+          <Fragment key={session.user.id}>
+            <ProfileCard user={session.user} />
+            <PasskeysCard user={session.user} />
+            <SessionsCard user={session.user} />
+          </Fragment>
+        )}
+
         {/* Keyed, so that a failed checkout does not outlive its organization
             when another tab switches. */}
         <BillingCard

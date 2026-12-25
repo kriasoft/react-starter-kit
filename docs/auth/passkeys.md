@@ -8,7 +8,7 @@ Passkey authentication uses the [WebAuthn](https://webauthn.io/) standard to pro
 
 ::: info
 
-Passkeys are available for **login only** in the starter UI. Users must first create an account through email OTP or Google OAuth. Better Auth exposes the registration API, but this starter does not include passkey-management settings; add that authenticated UI before relying on passkeys as an end-user method. The sign-up form does not show the passkey option.
+Passkeys are for **login only**. Users first create an account through email OTP or Google OAuth, then [add a passkey in Settings](#managing-passkeys). The sign-up form does not show the passkey option.
 
 :::
 
@@ -21,6 +21,7 @@ passkey({
   rpID,         // Domain name (e.g., "example.com" or "localhost")
   rpName: env.APP_NAME,  // Human-readable name shown in browser prompts
   origin: env.APP_ORIGIN,
+  authenticatorSelection: { residentKey: "required" },
 }),
 ```
 
@@ -33,21 +34,23 @@ const rpID = appUrl.hostname;
 
 This means passkeys are bound to the domain – a passkey registered on `example.com` won't work on `staging.example.com`. The `rpName` appears in the browser's passkey dialog (e.g., "Sign in to My App").
 
+Login asks for no email, so it can only find a passkey that the authenticator stores itself. `residentKey: "required"` refuses the others, which could be added but never used.
+
 ### Database Table
 
 Passkey credentials are stored in `packages/db/schema/passkey.ts`:
 
-| Column         | Description                                             |
-| -------------- | ------------------------------------------------------- |
-| `publicKey`    | WebAuthn public key                                     |
-| `credentialID` | Unique credential identifier                            |
-| `counter`      | Signature counter (replay protection)                   |
-| `deviceType`   | `"singleDevice"` or `"multiDevice"`                     |
-| `backedUp`     | Whether the credential is synced across devices         |
-| `transports`   | Communication methods (USB, BLE, NFC, internal)         |
-| `lastUsedAt`   | Last successful use, for security review                |
-| `deviceName`   | User-friendly label (e.g., "MacBook Pro")               |
-| `platform`     | `"platform"` (built-in) or `"cross-platform"` (USB key) |
+| Column         | Description                                     |
+| -------------- | ----------------------------------------------- |
+| `name`         | Label the user gave it in Settings, if any      |
+| `publicKey`    | WebAuthn public key                             |
+| `credentialID` | Unique credential identifier                    |
+| `counter`      | Signature counter (replay protection)           |
+| `deviceType`   | `"singleDevice"` or `"multiDevice"`             |
+| `backedUp`     | Whether the credential is synced across devices |
+| `transports`   | Communication methods (USB, BLE, NFC, internal) |
+
+`lastUsedAt`, `deviceName` and `platform` are extra columns for your own use. Nothing fills them yet.
 
 ## Client Component
 
@@ -87,7 +90,15 @@ To add it, put a persistent email field on the first step, mark it `autoComplete
 
 WebAuthn behavior otherwise uses Better Auth's defaults; configure the plugin or client explicitly if your application needs different verification requirements.
 
+## Managing Passkeys
+
+`PasskeysCard` in `apps/app/components/account/account-cards.tsx` lists, adds and removes the user's passkeys in Settings, through `apps/app/lib/queries/passkey.ts`.
+
+Better Auth allows adding a passkey only within a day of login (`session.freshAge`). After that, the card asks the user to log in again, which returns them to Settings.
+
 ## Error Handling
+
+These are the errors of the login button.
 
 | Error | Cause | Behavior |
 | --- | --- | --- |

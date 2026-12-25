@@ -213,6 +213,8 @@ async function respond(
       if (!server.user) return failure(401);
       server.user = { ...server.user, ...(body as { name: string }) };
       return Response.json({ status: true });
+    case "/passkey/list-user-passkeys":
+      return Response.json([]);
     case "/organization/list":
       return Response.json(server.organizations);
     case "/organization/get-active-member-role": {

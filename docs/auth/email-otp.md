@@ -126,6 +126,6 @@ The `AuthForm` accepts a `mode` prop (`"login"` or `"signup"`). Both modes run t
 
 ::: info
 
-Passkeys are only shown during login. They require an existing account with a registered passkey – see [Passkeys](./passkeys).
+The form offers passkeys only for login. They require an existing account with a registered passkey – see [Passkeys](./passkeys).
 
 :::

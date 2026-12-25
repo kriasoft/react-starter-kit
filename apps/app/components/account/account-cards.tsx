@@ -1,0 +1,343 @@
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+} from "@repo/ui";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  KeyRound,
+  type LucideIcon,
+  MonitorSmartphone,
+  UserRound,
+} from "lucide-react";
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
+
+import { SignInAgain } from "#components/auth";
+import type { User } from "#lib/auth";
+import {
+  isSessionNotFreshError,
+  useAddPasskey,
+  useDeletePasskey,
+  usePasskeysQuery,
+} from "#lib/queries/passkey";
+import {
+  revokeOtherSessions,
+  type SessionData,
+  sessionQueryKey,
+  updateUserName,
+} from "#lib/queries/session";
+
+function CardFrame({
+  icon: Icon,
+  title,
+  headingRef,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <Icon className="h-5 w-5" />
+          <CardTitle>
+            <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+              {title}
+            </h2>
+          </CardTitle>
+        </div>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+function Failure({ error, message }: { error: Error; message?: string }) {
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {message || error.message || "Something went wrong."}
+    </p>
+  );
+}
+
+/** Mount it before the message, or the first one is not announced. */
+function Status({ children }: { children: string }) {
+  return (
+    <output
+      className={
+        children
+          ? "block text-sm wrap-anywhere text-muted-foreground"
+          : "sr-only"
+      }
+    >
+      {children}
+    </output>
+  );
+}
+
+export function ProfileCard({ user }: { user: User }) {
+  const id = useId();
+  // Follows the user's name until edited
+  const [draft, setDraft] = useState<string>();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (name: string) => updateUserName(user.id, name),
+    // Not only refetched: that can fail, and the old name would show again
+    onSuccess: (_, name) =>
+      queryClient.setQueryData<SessionData | null>(sessionQueryKey, (session) =>
+        session?.user.id === user.id
+          ? { ...session, user: { ...session.user, name } }
+          : session,
+      ),
+    // Also after a refusal, which can mean that another tab changed the account
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+  });
+
+  return (
+    <CardFrame
+      icon={UserRound}
+      title="Profile"
+      description="The name shown to people in your organizations."
+    >
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (save.isPending) return;
+          save.mutate((draft ?? user.name).trim(), {
+            onSuccess: () => setDraft(undefined),
+          });
+        }}
+      >
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${id}-name`}>Name</Label>
+          <Input
+            id={`${id}-name`}
+            value={draft ?? user.name}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              save.reset(); // Its result was about the old draft
+            }}
+            readOnly={save.isPending}
+            // `required` alone accepts spaces. The browser says what is wrong.
+            required
+            pattern=".*\S.*"
+            title="Enter at least one non-space character."
+            autoComplete="name"
+            className="h-11 sm:h-10"
+          />
+        </div>
+        <div>
+          <Button
+            type="submit"
+            className="max-sm:h-11 aria-disabled:opacity-50"
+            aria-disabled={save.isPending} // Keeps the focus, unlike `disabled`
+          >
+            {save.isPending ? "Saving..." : "Save name"}
+          </Button>
+        </div>
+      </form>
+      {save.error && <Failure error={save.error} />}
+      {/* Not once another tab has changed it again */}
+      <Status>
+        {save.isSuccess && save.variables === user.name ? "Name saved." : ""}
+      </Status>
+    </CardFrame>
+  );
+}
+
+export function PasskeysCard({ user }: { user: User }) {
+  const id = useId();
+  const [name, setName] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { data: passkeys, error, isPending } = usePasskeysQuery(user.id);
+  const add = useAddPasskey(user.id);
+  const remove = useDeletePasskey(user.id);
+
+  // Shown with `aria-disabled`, because `disabled` would drop the focus.
+  const isBusy = add.isPending || remove.isPending;
+  const failure = add.error ?? remove.error;
+
+  function start() {
+    if (isBusy) return false;
+    add.reset();
+    remove.reset();
+    setAnnouncement("");
+    return true;
+  }
+
+  return (
+    <CardFrame
+      icon={KeyRound}
+      title="Passkeys"
+      headingRef={headingRef}
+      description="Log in with your fingerprint, face, screen lock or security key instead of an email code."
+    >
+      {isPending ? (
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      ) : error ? (
+        <p role="alert" className="text-sm text-destructive">
+          Could not load passkeys.
+        </p>
+      ) : passkeys.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No passkeys yet.</p>
+      ) : (
+        <ul className="divide-y">
+          {passkeys.map((passkey) => {
+            const label = passkey.name || "Unnamed passkey";
+            const added = `added ${new Date(passkey.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+            const isRemoving =
+              remove.isPending && remove.variables.id === passkey.id;
+            return (
+              <li
+                key={passkey.id}
+                className="flex items-center justify-between gap-4 py-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium wrap-anywhere">{label}</p>
+                  <p className="text-xs text-muted-foreground first-letter:uppercase">
+                    {added}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  className="max-sm:h-11 aria-disabled:opacity-50"
+                  // With the time, because names can repeat
+                  aria-label={`${isRemoving ? "Removing" : "Remove"} ${label}, ${added}`}
+                  aria-disabled={isBusy}
+                  onClick={({ currentTarget }) => {
+                    if (!start()) return;
+                    remove.mutate(passkey, {
+                      onSuccess: () => {
+                        setAnnouncement(`${label} removed.`);
+                        // The button goes with its row. Leave a focus that has moved on.
+                        if (
+                          document.activeElement === currentTarget ||
+                          document.activeElement === document.body
+                        ) {
+                          headingRef.current?.focus();
+                        }
+                      },
+                    });
+                  }}
+                >
+                  {isRemoving ? "Removing..." : "Remove"}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!start()) return;
+          add.mutate(name.trim() || undefined, {
+            onSuccess: () => {
+              setName("");
+              setAnnouncement("Passkey added.");
+            },
+          });
+        }}
+      >
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${id}-passkey`}>Passkey name (optional)</Label>
+          <Input
+            id={`${id}-passkey`}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            readOnly={add.isPending}
+            placeholder="MacBook Pro"
+            autoComplete="off"
+            className="h-11 sm:h-10"
+          />
+        </div>
+        <div>
+          <Button
+            type="submit"
+            className="max-sm:h-11 aria-disabled:opacity-50"
+            aria-disabled={isBusy}
+          >
+            {add.isPending ? "Adding..." : "Add passkey"}
+          </Button>
+        </div>
+      </form>
+
+      {isSessionNotFreshError(failure) ? (
+        <>
+          <p role="alert" className="text-sm text-destructive">
+            You logged in more than a day ago. To add a passkey, log in again
+            first.
+          </p>
+          {/* Not for a guest, who could not log back in. */}
+          {!user.isAnonymous && <SignInAgain label="Log in again" />}
+        </>
+      ) : (
+        failure && (
+          <Failure error={failure} message={getPromptMessage(failure)} />
+        )
+      )}
+      <Status>{announcement}</Status>
+    </CardFrame>
+  );
+}
+
+export function SessionsCard({ user }: { user: User }) {
+  const queryClient = useQueryClient();
+  const revoke = useMutation({
+    mutationFn: () => revokeOtherSessions(user.id),
+    // Another device can have ended this session in the same way
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+  });
+
+  return (
+    <CardFrame
+      icon={MonitorSmartphone}
+      title="Sessions"
+      description="Sign out every other browser and device. This one stays signed in."
+    >
+      <Button
+        variant="outline"
+        className="max-sm:h-11 aria-disabled:opacity-50"
+        aria-disabled={revoke.isPending} // Keeps the focus, unlike `disabled`
+        onClick={() => {
+          if (!revoke.isPending) revoke.mutate();
+        }}
+      >
+        {revoke.isPending ? "Signing out..." : "Sign out other sessions"}
+      </Button>
+      {revoke.error && <Failure error={revoke.error} />}
+      <Status>
+        {revoke.isSuccess ? "Other sessions are signed out." : ""}
+      </Status>
+    </CardFrame>
+  );
+}
+
+/** What to say when the browser's prompt fails, whose own messages are technical. */
+function getPromptMessage(error: Error): string | undefined {
+  switch ("code" in error && error.code) {
+    case "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED":
+      return "This device already has a passkey for your account.";
+    // Browsers report a dismissed prompt and a timeout alike
+    case "ERROR_CEREMONY_ABORTED":
+    case "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY":
+      return "Adding the passkey was canceled or timed out.";
+  }
+}
