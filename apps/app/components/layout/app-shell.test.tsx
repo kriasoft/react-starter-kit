@@ -406,6 +406,15 @@ it("names each page, and focuses its heading when the link that led there is gon
   expect(link("Account")).toHaveFocus();
 });
 
+it.each(["/nope", "/settings/account/nope"])(
+  "names the 404 page at %s, not its parent",
+  async (path) => {
+    await renderApp(path);
+    await screen.findByRole("heading", { level: 1, name: "404" });
+    await waitFor(() => expect(document.title).toMatch(/^Page not found – /));
+  },
+);
+
 it("leaves the heading alone when Back returns to a scrolled page", async () => {
   const { user, router } = await renderApp("/settings/members");
   await user.click(link("Back to app"));

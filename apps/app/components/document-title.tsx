@@ -15,7 +15,11 @@ declare module "@tanstack/react-router" {
 export function DocumentTitle() {
   const title = useMatches({
     select: (matches) =>
-      matches.findLast(({ staticData }) => staticData.title)?.staticData.title,
+      // An unknown path still matches the pages above it
+      matches.some(({ _notFound }) => _notFound)
+        ? "Page not found"
+        : matches.findLast(({ staticData }) => staticData.title)?.staticData
+            .title,
   });
 
   useEffect(() => {

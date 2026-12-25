@@ -15,6 +15,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, onTestFinished, vi } from "vitest";
 
+import { NotFound } from "#components/not-found";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
 
@@ -525,6 +526,7 @@ export async function renderApp(path = "/settings/members") {
   const router = createRouter({
     routeTree,
     context: { queryClient },
+    defaultNotFoundComponent: NotFound,
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
