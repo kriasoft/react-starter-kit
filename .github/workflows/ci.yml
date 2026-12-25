@@ -191,6 +191,43 @@ jobs:
         if: ${{ always() }}
         run: docker logs api
 
+  # The browser flows against `bun dev`, on the database the container job uses.
+  # Only the results are uploaded: the server log holds one-time codes.
+  browser:
+    name: "Browser"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/example
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun db:migrate
+      - run: bun --cwd apps/app run playwright install --with-deps chromium
+      - run: bun run test:e2e
+
+      - name: Upload failure screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-results
+          path: .cache/e2e/results
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Both deploy jobs are opt-in: set the `DEPLOY_ENABLED` repository variable
   # once Cloudflare is provisioned and each environment holds its credentials.
   # Until then a clone runs pure CI, with no deployment records implying more.

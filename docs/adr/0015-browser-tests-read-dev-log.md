@@ -1,0 +1,20 @@
+# ADR-0015 Browser tests read one-time codes from the development log
+
+## Context
+
+The browser tests sign in through the email code and accept invitations through the link the API sends. In development the API prints both instead of sending mail, and only when `RESEND_API_KEY` is unset. A test can reach the code only through that output, and the API's own storage is not a contract a test should depend on.
+
+## Decision
+
+`apps/app/e2e/` runs against `bun dev`. Playwright's `webServer` starts it with its output in `.cache/e2e/dev.log`, and the tests read `OTP code for <email>: <code>` and `Invitation link for <email>: <path>` from that file, matching the whole address. The last value counts only once its line ends. The config reads the environment through `bun --print`, so it sees the values `bun dev` will use. It refuses to run while `RESEND_API_KEY` is set, so the test addresses never get real mail, and it refuses a database that is not local. The main checkout skips `bun dev`'s own database check, so this guard is the only one there. `reuseExistingServer` is off, so a server already on the origin fails the run instead of being read from a log that is not its own. See `apps/app/playwright.config.ts` and `apps/app/e2e/dev-log.ts`.
+
+## Alternatives
+
+- **Read codes from the database** – ties the tests to how Better Auth stores and hashes them.
+- **A test-only sign-in route or fixed code** – a bypass that could reach production; the roadmap rejects it.
+- **Capture mail through a test transport in the API** – needs a hook in the API that exists only for tests.
+- **Read the log of a `bun dev` the developer already runs** – the log is not known, so it could be another server's.
+
+## Consequences
+
+The run needs a local database and a free origin, and a developer must stop their own `bun dev` first. The codes stay in `.cache/e2e/dev.log` until the next run overwrites it, so the file must not be shared or uploaded. When `bun dev` exits unexpectedly, it prints the log to the terminal or CI output without the code lines. CI uploads only `.cache/e2e/results`, never the log. If the API stops printing these lines, the tests fail with the missing text named.

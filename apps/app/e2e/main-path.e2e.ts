@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-import { readApiLog } from "./api-log";
+import { waitForInvitationPath, waitForOtpCode } from "./dev-log";
 
 // The tests leave their rows in the database, so every run needs new names.
-const run = randomUUID().slice(0, 8);
-const owner = `owner-${run}@example.com`;
-const recipient = `recipient-${run}@example.com`;
-const guest = `guest-${run}@example.com`;
-const acme = `Acme ${run}`;
-const beta = `Beta ${run}`;
+const runId = randomUUID().slice(0, 8);
+const ownerEmail = `owner-${runId}@example.com`;
+const recipientEmail = `recipient-${runId}@example.com`;
+// Not "guest": in this app a guest is an anonymous session, which this is not.
+const pendingEmail = `pending-${runId}@example.com`;
+const acme = `Acme ${runId}`;
+const beta = `Beta ${runId}`;
 
 const switcher = (page: Page, organization = "") =>
   page.getByRole("button", {
@@ -35,9 +36,7 @@ async function signUp(page: Page, email: string) {
   await page.getByRole("button", { name: "Continue with email" }).click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Continue with email" }).click();
-  await page
-    .getByLabel("Verification code")
-    .fill(await readApiLog("OTP code for", email));
+  await page.getByLabel("Verification code").fill(await waitForOtpCode(email));
   await page.getByRole("button", { name: "Verify code" }).click();
 }
 
@@ -51,9 +50,13 @@ test.describe.serial("main path", () => {
     ownerPage = await ownerContext.newPage();
   });
 
+  test.afterAll(async () => {
+    await ownerContext?.close();
+  });
+
   test("a new user signs up and creates an organization", async () => {
     await ownerPage.goto("/signup");
-    await signUp(ownerPage, owner);
+    await signUp(ownerPage, ownerEmail);
 
     await ownerPage.getByLabel("Your name").fill("Test Owner");
     await ownerPage.getByLabel("Organization name").fill(acme);
@@ -66,19 +69,21 @@ test.describe.serial("main path", () => {
 
   test("an invited person signs up and joins", async ({ page }) => {
     await ownerPage.goto("/members");
-    await invite(ownerPage, recipient);
+    await invite(ownerPage, recipientEmail);
 
-    await page.goto(await readApiLog("Invitation link for", recipient));
+    await page.goto(await waitForInvitationPath(recipientEmail));
     await page.getByRole("link", { name: "Sign up" }).click();
-    await signUp(page, recipient);
+    await signUp(page, recipientEmail);
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(switcher(page, acme)).toBeVisible();
 
     await ownerPage.reload();
-    await expect(ownerPage.getByText("2 members")).toBeVisible();
+    await expect(
+      ownerPage.getByText("2 members", { exact: true }),
+    ).toBeVisible();
   });
 
-  test("a tab keeps its organization when another tab switches", async () => {
+  test("a tab writes to its own organization after another tab switches", async () => {
     await switcher(ownerPage).click();
     await ownerPage
       .getByRole("menuitem", { name: "Create organization" })
@@ -96,15 +101,18 @@ test.describe.serial("main path", () => {
     // The session now names Beta, but this page still shows Acme, and has to act
     // on what it shows.
     await expect(switcher(ownerPage, acme)).toBeVisible();
-    await invite(ownerPage, guest);
-    await expect(ownerPage.getByText("2 members")).toBeVisible();
+    await invite(ownerPage, pendingEmail);
     await expect(
-      ownerPage.getByRole("listitem").filter({ hasText: guest }),
+      ownerPage.getByText("2 members", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      ownerPage.getByRole("listitem").filter({ hasText: pendingEmail }),
     ).toBeVisible();
 
     await otherTab.reload();
+    await expect(switcher(otherTab, beta)).toBeVisible();
     await expect(otherTab.getByText("1 member", { exact: true })).toBeVisible();
     await expect(otherTab.getByLabel("Email address")).toBeVisible();
-    await expect(otherTab.getByText(guest)).toBeHidden();
+    await expect(otherTab.getByText(pendingEmail)).toBeHidden();
   });
 });

@@ -364,9 +364,9 @@ bun run test:e2e
 
 The run starts `bun dev` itself, because the tests read one-time codes and invitation links from its output, in `.cache/e2e/dev.log`. Stop your own `bun dev` first, or the run refuses to start.
 
-It uses the database in your `.env` files, and refuses one that is not local, or a set `RESEND_API_KEY` or `STRIPE_SECRET_KEY`. Every run leaves its users and organizations there, under new names.
+It refuses a database that is not local, and it refuses to start with a `RESEND_API_KEY` set, so the test addresses never get real mail. Every run leaves its users and organizations there, under new names.
 
-The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. They do not run in CI.
+The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `browser` job in `.github/workflows/ci.yml` runs them on the database the container job uses. On failure it uploads only the screenshots in `.cache/e2e/results`, never the server log, which holds the one-time codes.
 
 ## Where Tests Live
 
@@ -378,6 +378,8 @@ apps/
 │   └── routers/
 │       └── billing.test.ts          # tRPC procedure tests
 └── app/
+    ├── e2e/
+    │   └── main-path.e2e.ts         # browser flows against bun dev, run by bun run test:e2e
     └── lib/
         ├── errors.test.ts           # utility function tests
         └── queries/

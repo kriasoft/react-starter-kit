@@ -21,7 +21,7 @@
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations), Stripe billing
 - **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
 - **Email:** React Email, Resend
-- **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start)
+- **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start); Playwright for the browser flows in `apps/app/e2e/`
 - **Deployment:** Cloudflare Workers (Wrangler), Terraform
 
 ## Commands
