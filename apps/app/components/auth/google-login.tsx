@@ -67,7 +67,7 @@ export function GoogleLogin({
     <Button
       type="button"
       variant="outline"
-      className="w-full"
+      className="w-full max-sm:h-11"
       onClick={handleGoogleLogin}
       disabled={isDisabled || isLoading}
     >

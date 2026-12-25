@@ -26,7 +26,7 @@ function Dashboard() {
   const scope = useTenantScope();
 
   return (
-    <div className="@container p-6 space-y-6">
+    <div className="@container max-w-4xl p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-bold wrap-anywhere">
           Welcome{session?.user.name ? `, ${session.user.name}` : ""}
