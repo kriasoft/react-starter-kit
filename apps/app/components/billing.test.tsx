@@ -34,9 +34,9 @@ it.each([
   ["active", { periodEnd: date }, "Active", `Renews on ${format(date)}`],
   [
     "active",
-    { periodEnd: date, cancelAt: later },
+    { periodEnd: date, cancelAt: date },
     "Active",
-    `Ends on ${format(later)}`,
+    `Ends on ${format(date)}`,
   ],
   [
     "trialing",
@@ -54,13 +54,13 @@ it.each([
     "past_due",
     { periodEnd: date },
     "Payment failed",
-    "The last payment did not go through. Update the payment method in the billing portal to keep the Pro plan.",
+    "The last payment did not go through. Settle it in the billing portal to keep the Pro plan.",
   ],
   [
     "unpaid",
     { periodEnd: date },
     "Unpaid",
-    "The subscription is unpaid, so the limits of the Free plan apply. Pay in the billing portal to get the Pro plan back.",
+    "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the Pro plan back.",
   ],
   [
     "paused",
@@ -92,8 +92,11 @@ it.each([
 );
 
 it.each([
-  ["past_due", "Ask an owner or admin to update the payment method"],
-  ["unpaid", "Ask an owner or admin to pay in the billing portal"],
+  ["past_due", "Ask an owner or admin to settle it"],
+  [
+    "unpaid",
+    "Ask an owner or admin to settle the payment in the billing portal",
+  ],
   ["paused", "Ask an owner or admin to check it in the billing portal"],
 ])("sends a member to an owner or admin while %s", async (status, text) => {
   await openBilling({ role: "member", plan: "pro", subscription: { status } });
@@ -158,17 +161,25 @@ it.each(["past_due", "unpaid", "paused"])(
   },
 );
 
-it("shows both dates when a subscription ends after its trial", async () => {
-  await openBilling({
-    plan: "pro",
-    subscription: { status: "trialing", trialEnd: date, cancelAt: later },
-  });
-  const main = screen.getByRole("main");
-  expect(main).toHaveTextContent(
+it.each([
+  [
+    "trialing",
+    { trialEnd: date },
     `Trial ends on ${format(date)}, then the paid subscription starts`,
-  );
-  expect(main).toHaveTextContent(`Ends on ${format(later)}`);
-});
+  ],
+  ["active", { periodEnd: date }, `Renews on ${format(date)}`],
+])(
+  "announces the payment before a later end while %s",
+  async (status, dates, text) => {
+    await openBilling({
+      plan: "pro",
+      subscription: { status, ...dates, cancelAt: later },
+    });
+    const main = screen.getByRole("main");
+    expect(main).toHaveTextContent(text);
+    expect(main).toHaveTextContent(`Ends on ${format(later)}`);
+  },
+);
 
 // The second is the plugin's own, for an active subscription with the same plan
 it.each([
@@ -213,6 +224,7 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
 
   await user.click(manage);
   await screen.findByText("Stripe is down");
+  expect(screen.getByText("Already subscribed")).toBeVisible();
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
     { referenceId: acme.id, customerType: "organization" },
   ]);

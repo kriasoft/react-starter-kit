@@ -51,7 +51,7 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 | No subscription: none yet, `incomplete`, `incomplete_expired` or `canceled` | Free plan, and what each paid plan includes, with an upgrade button. The Pro trial is mentioned only if the organization has not had one |
 | `active` | The date it renews |
 | `trialing` | The date the trial ends and the paid subscription starts |
-| Either, with a cancellation scheduled | The date it ends, and who can keep it |
+| Either, with a cancellation scheduled | The date it ends, and who can keep it. The renewal or the end of the trial only if it comes first |
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
 | Upgrade refused, as there is a subscription | The reason and the portal button instead of the offers. The page also loads the billing again |

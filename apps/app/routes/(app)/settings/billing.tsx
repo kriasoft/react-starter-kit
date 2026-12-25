@@ -117,8 +117,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const redirecting = upgrade.isPending || portal.isPending;
   // While switching, they would still act for the organization being left.
   const isLocked = redirecting || isSwitching;
-  // The portal's first: it can be opened after a refused upgrade, not before one
-  const redirectError = portal.error ?? upgrade.error;
   // By a subscription that may not have reached the database yet, so there is no
   // telling what the plan is, and another upgrade would be refused too
   const wasRefused = isSubscriptionExistsError(upgrade.error);
@@ -194,12 +192,8 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         )}
 
         {/* The failure arrives after the click, so it needs announcing. */}
-        {redirectError && (
-          <p role="alert" className="text-sm text-destructive">
-            {/* An unexpected failure of the API comes without one */}
-            {redirectError.message || "Could not open Stripe. Try again."}
-          </p>
-        )}
+        {upgrade.error && <RedirectError error={upgrade.error} />}
+        {portal.error && <RedirectError error={portal.error} />}
 
         {billing.canManage && (subscription || wasRefused) && (
           <Button
@@ -212,6 +206,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function RedirectError({ error }: { error: Error }) {
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {/* An unexpected failure of the API comes without a message */}
+      {error.message || "Could not open Stripe. Try again."}
+    </p>
   );
 }
 
@@ -253,13 +256,16 @@ function SubscriptionState({
 
   switch (status) {
     case "active":
+      // With a later end, it still renews until then
       return (
-        ending ||
-        (periodEnd && (
-          <p className="text-sm text-muted-foreground">
-            Renews on {formatDate(periodEnd)}
-          </p>
-        ))
+        <>
+          {periodEnd && (!cancelAt || cancelAt > periodEnd) && (
+            <p className="text-sm text-muted-foreground">
+              Renews on {formatDate(periodEnd)}
+            </p>
+          )}
+          {ending}
+        </>
       );
     case "trialing":
       // Canceled for after the trial, it is still paid until then
@@ -280,8 +286,8 @@ function SubscriptionState({
           <p className="text-sm text-destructive">
             The last payment did not go through.{" "}
             {canManage
-              ? "Update the payment method in the billing portal"
-              : "Ask an owner or admin to update the payment method"}{" "}
+              ? "Settle it in the billing portal"
+              : "Ask an owner or admin to settle it in the billing portal"}{" "}
             to keep the {formatPlan(plan)} plan.
           </p>
           {endDate}
@@ -293,8 +299,8 @@ function SubscriptionState({
           <p className="text-sm text-destructive">
             The subscription is unpaid, so the limits of the Free plan apply.{" "}
             {canManage
-              ? "Pay in the billing portal"
-              : "Ask an owner or admin to pay in the billing portal"}{" "}
+              ? "Settle the payment in the billing portal"
+              : "Ask an owner or admin to settle the payment in the billing portal"}{" "}
             to get the {formatPlan(plan)} plan back.
           </p>
           {endDate}
