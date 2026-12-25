@@ -15,6 +15,7 @@ import {
   pick,
   renderApp,
   returnToTab,
+  rosterOf,
   sam,
   server,
   settle,
@@ -125,6 +126,7 @@ describe("the guard", () => {
     const { router } = await renderApp("/members");
     await screen.findByText("Priya Shah");
     server.organizations = [northwind, acme, harbor];
+    server.members[harbor.id] = rosterOf(harbor);
     server.activeId = harbor.id;
     returnToTab();
     await findTrigger("Harbor Co");

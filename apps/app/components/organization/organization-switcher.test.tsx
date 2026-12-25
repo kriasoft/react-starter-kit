@@ -17,6 +17,7 @@ import {
   hold,
   pick,
   returnToTab,
+  rosterOf,
   settle,
   fetchMock,
 } from "./test-app";
@@ -477,11 +478,9 @@ it("announces where the user is when another tab wins the switch", async () => {
 });
 
 it("does not bring a failed switch back after another tab made it", async () => {
-  server.organizations = [
-    northwind,
-    acme,
-    { id: "org_c", name: "Cedar", slug: "cedar", role: "owner" },
-  ];
+  const cedar = { id: "org_c", name: "Cedar", slug: "cedar", role: "owner" };
+  server.organizations = [northwind, acme, cedar];
+  server.members[cedar.id] = rosterOf(cedar);
   const { user } = await renderApp();
   server.override = (path) =>
     path === "/organization/set-active" ? failure(500) : undefined;

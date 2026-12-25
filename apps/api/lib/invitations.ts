@@ -1,5 +1,5 @@
 /**
- * @file Rules for organization invitations that Better Auth's organization
+ * @file Rules for invitations and membership that Better Auth's organization
  * plugin does not enforce. See docs/adr/0012-organization-invitations.md.
  */
 
@@ -7,7 +7,7 @@ import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { invitation, member, type Database } from "@repo/db";
 import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
-// The server entry points do not export it. Bundling adds only the codes.
+// Only the client entry exports the codes.
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { OrganizationOptions } from "better-auth/plugins";
 import {
@@ -18,6 +18,7 @@ import {
   inArray,
   lte,
   ne,
+  not,
   notExists,
   or,
   sql,
@@ -28,6 +29,9 @@ import { canManageInvitations, findMemberRole } from "./membership";
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
 
+/** Unlike a removal, runs none of the plugin's `organizationHooks`. */
+export const LEAVE_ORGANIZATION_PATH = "/organization/leave";
+
 export const INVITATION_EXPIRES_IN_DAYS = 7;
 
 /** The only role an invitation can grant. */
@@ -37,7 +41,8 @@ type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
 /**
  * SQL condition for a pending invitation that cannot be accepted at the given
- * time: it has expired, its inviter has left, or it grants another role.
+ * time: it has expired, its inviter has left or rejoined since, or it grants
+ * another role.
  */
 export function unusableInvitationCondition(db: Database, at = new Date()) {
   const inviter = db
@@ -47,6 +52,8 @@ export function unusableInvitationCondition(db: Database, at = new Date()) {
       and(
         eq(member.organizationId, invitation.organizationId),
         eq(member.userId, invitation.inviterId),
+        // A rejoin is a new membership, which must not revive earlier invitations
+        lte(member.createdAt, invitation.createdAt),
       ),
     );
   return sql<boolean>`(${or(
@@ -74,7 +81,7 @@ export async function authorizeInvite(
   }
 
   // Anyone can sign up with an address they don't own, or with none. Anonymous
-  // users get a placeholder address, which a code printed in development verifies.
+  // users get a placeholder address.
   if (!session.user.emailVerified || session.user.isAnonymous) {
     throw new APIError("FORBIDDEN", {
       code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
@@ -192,19 +199,18 @@ export function invitationHooks(db: Database): OrganizationHooks {
         });
       }
     },
-    // `/organization/get-invitation` refuses it when the inviter has left, but
-    // accepting does not. Resending does not change the role of an invitation,
-    // so the check in `authorizeInvite()` is not enough.
-    beforeAcceptInvitation: async ({ invitation, user }) => {
-      const { organizationId, inviterId, role } = invitation;
-      if (
-        role !== INVITED_ROLE ||
-        !(await findMemberRole(db, organizationId, inviterId))
-      ) {
-        throw invitationNotFound();
-      }
-      // The plugin would claim the invitation, fail to add the member, and make it
-      // pending again, even if the member was removed in between.
+    // The plugin's `get-invitation` refuses an invitation whose inviter has left, but
+    // its accept does not. This applies the same rule as replacement, which also
+    // covers a stored role: a resend keeps it, so one from before the role rule can
+    // grant more than `member`.
+    beforeAcceptInvitation: async ({
+      invitation: { id, organizationId },
+      user,
+    }) => {
+      if (!(await isUsable(db, id))) throw invitationNotFound();
+      // The plugin has no membership check. It would claim the invitation, fail to
+      // add a second membership (one per user and organization), and restore the
+      // invitation to pending, so the member could accept again.
       if (await findMemberRole(db, organizationId, user.id)) {
         throw APIError.from(
           "BAD_REQUEST",
@@ -216,22 +222,82 @@ export function invitationHooks(db: Database): OrganizationHooks {
       claimPending(db, invitation.id, "canceled"),
     beforeRejectInvitation: ({ invitation }) =>
       claimPending(db, invitation.id, "rejected"),
-    // A member can have a pending invitation, see ADR-0012, which must not let them
-    // back in. Nor must one being accepted right now: if that fails, the plugin
-    // makes it pending again, but only while it is still `accepted`.
-    beforeRemoveMember: async ({ user, organization }) => {
-      await db
-        .update(invitation)
-        .set({ status: "canceled" })
-        .where(
-          and(
-            eq(invitation.organizationId, organization.id),
-            eq(invitation.email, user.email),
-            inArray(invitation.status, ["pending", "accepted"]),
-          ),
-        );
+    // The plugin accepts a comma-separated list of roles. The app reads one role, so
+    // a list would make the API and the Members page disagree.
+    beforeUpdateMemberRole: async ({ newRole }) => {
+      if (newRole.includes(",")) {
+        throw new APIError("BAD_REQUEST", {
+          message: "A member can have only one role",
+        });
+      }
     },
+    // A removed member must not get back in through their invitations (ADR-0012).
+    // Accepting one that is under way is covered too: if it fails, the plugin
+    // restores it to pending, unless it was canceled meanwhile.
+    beforeRemoveMember: ({ user, organization }) =>
+      cancelInvitationsTo(db, organization.id, user.email),
   };
+}
+
+/**
+ * Cancels the caller's invitations to the organization they are about to leave,
+ * or one could let them back in. Accepted ones too: a failed activation would
+ * otherwise restore one to pending. Runs in `hooks.before`, because the plugin has
+ * no hook for leaving, and cancelling afterwards would leave a user who has left
+ * still holding the invitation.
+ *
+ * A non-member is refused, as the endpoint would refuse them. Anyone can sign up
+ * with an address they don't own, and must not cancel an invitation sent to it.
+ * Refusing rather than returning also stops a concurrent acceptance from creating a
+ * membership that leaves without its invitation being canceled.
+ */
+export async function cancelInvitationsBeforeLeave(
+  db: Database,
+  ctx: GenericEndpointContext,
+): Promise<void> {
+  // Fails closed: a session that cannot be read here may still be read by the
+  // endpoint, which would then leave without the cancellation
+  const session = await getSessionFromCtx(ctx);
+  if (!session) {
+    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
+  }
+  const organizationId: unknown = ctx.body?.organizationId;
+  if (typeof organizationId !== "string") return; // The endpoint rejects it
+  if (!(await findMemberRole(db, organizationId, session.user.id))) {
+    throw APIError.from(
+      "BAD_REQUEST",
+      ORGANIZATION_ERROR_CODES.MEMBER_NOT_FOUND,
+    );
+  }
+
+  await cancelInvitationsTo(db, organizationId, session.user.email);
+}
+
+/** Cancels the invitations to an address, including one being accepted. */
+async function cancelInvitationsTo(
+  db: Database,
+  organizationId: string,
+  email: string,
+): Promise<void> {
+  await db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(
+      and(
+        eq(invitation.organizationId, organizationId),
+        eq(invitation.email, email),
+        inArray(invitation.status, ["pending", "accepted"]),
+      ),
+    );
+}
+
+/** Whether the invitation can still be accepted, by the rule replacement uses. */
+async function isUsable(db: Database, id: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: invitation.id })
+    .from(invitation)
+    .where(and(eq(invitation.id, id), not(unusableInvitationCondition(db))));
+  return row !== undefined;
 }
 
 /**

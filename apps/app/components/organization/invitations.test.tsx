@@ -6,22 +6,17 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   alex,
   failure,
-  fetchMock,
   findTrigger,
   harbor,
   hold,
   northwind,
   renderApp,
+  requestsTo,
   returnToTab,
   sam,
   server,
   settle,
 } from "./test-app";
-
-const requestsTo = (path: string) =>
-  fetchMock.mock.calls
-    .filter(([input]) => String(input).includes(path))
-    .map(([, init]) => JSON.parse(String(init?.body ?? "null")));
 
 describe("on the Members page", () => {
   it("invites someone as a member, without claiming that the email was sent", async () => {

@@ -17,6 +17,25 @@ import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
 
+// Better Auth turns a failed session read into `null`, so the hook can see a
+// signed-in caller as signed out. This makes the hook's read fail once.
+const sessionReads = vi.hoisted(() => ({ failNext: false }));
+vi.mock("better-auth/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("better-auth/api")>();
+  return {
+    ...actual,
+    getSessionFromCtx: (
+      ...args: Parameters<typeof actual.getSessionFromCtx>
+    ) => {
+      if (sessionReads.failNext) {
+        sessionReads.failNext = false;
+        return Promise.resolve(null);
+      }
+      return actual.getSessionFromCtx(...args);
+    },
+  };
+});
+
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
   sendOTPEmail: vi.fn(),
@@ -644,7 +663,227 @@ describe("removing a member", () => {
     });
     expect(await statuses()).toEqual(["canceled"]);
 
+    const again = await owner.invite(orgId, invitee.email);
+    expect(again.status).toBe(200);
+    expect(
+      (
+        await invitee.request("/auth/organization/accept-invitation", {
+          invitationId: again.body.id,
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  // A rejoin is a new membership, so it would otherwise revive an invitation they
+  // sent before leaving.
+  it("refuses an invitation the inviter sent before leaving, after they rejoin", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const admin = await signUp("admin@example.com");
+    await join(orgId, admin.id, "admin");
+    const { body } = await admin.invite(orgId, invitee.email);
+    await owner.request("/auth/organization/remove-member", {
+      memberIdOrEmail: admin.email,
+      organizationId: orgId,
+    });
+    await join(orgId, admin.id, "member");
+
+    const accept = await invitee.request(
+      "/auth/organization/accept-invitation",
+      {
+        invitationId: body.id,
+      },
+    );
+    expect(accept.body.code).toBe("INVITATION_NOT_FOUND");
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
+    // Replaces the unusable one, which would otherwise block a new invitation
     expect((await owner.invite(orgId, invitee.email)).status).toBe(200);
+  });
+});
+
+const statusesFor = async (organizationId: string, email: string) =>
+  (
+    await db
+      .select({ status: invitation.status })
+      .from(invitation)
+      .where(
+        and(
+          eq(invitation.organizationId, organizationId),
+          eq(invitation.email, email),
+        ),
+      )
+  ).map((row) => row.status);
+
+const memberIdOf = async (organizationId: string, userId: string) => {
+  const [row] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(
+      and(eq(member.organizationId, organizationId), eq(member.userId, userId)),
+    );
+  return row.id;
+};
+
+const insertPendingInvitation = (
+  organizationId: string,
+  inviterId: string,
+  email: string,
+) =>
+  db.insert(invitation).values({
+    organizationId,
+    inviterId,
+    email,
+    role: "member",
+    expiresAt: new Date(Date.now() + 3_600_000),
+  });
+
+describe("leaving", () => {
+  it("cancels the leaver's own invitations, and nobody else's", async () => {
+    const { owner, invitee, orgId } = await setup();
+    const otherOrgId = await createOrganization("other");
+    await join(orgId, invitee.id, "member");
+    // As if created while they accepted an earlier one
+    await insertPendingInvitation(orgId, owner.id, invitee.email);
+    await insertPendingInvitation(otherOrgId, owner.id, invitee.email);
+    await insertPendingInvitation(orgId, owner.id, "new@example.com");
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(200);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
+    expect(await statusesFor(otherOrgId, invitee.email)).toEqual(["pending"]);
+    expect(await statusesFor(orgId, "new@example.com")).toEqual(["pending"]);
+  });
+
+  it("refuses an invitation the leaver sent, after they rejoin", async () => {
+    const { invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    const sent = await signUp("sent@example.com");
+    await insertPendingInvitation(orgId, invitee.id, sent.email);
+    const [{ id }] = await db
+      .select({ id: invitation.id })
+      .from(invitation)
+      .where(eq(invitation.email, sent.email));
+
+    await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+    await join(orgId, invitee.id, "member");
+
+    const accept = await sent.request("/auth/organization/accept-invitation", {
+      invitationId: id,
+    });
+    expect(accept.body.code).toBe("INVITATION_NOT_FOUND");
+  });
+
+  // Accepting claims the invitation first, and a failed activation restores it to
+  // pending. Leaving cancels it, so the restore finds it canceled.
+  it("cancels an accepted invitation when leaving, so that a failing acceptance cannot revive it", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    await db.insert(invitation).values({
+      organizationId: orgId,
+      inviterId: owner.id,
+      email: invitee.email,
+      role: "member",
+      status: "accepted",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+
+    expect(
+      (
+        await invitee.request("/auth/organization/leave", {
+          organizationId: orgId,
+        })
+      ).status,
+    ).toBe(200);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
+  });
+
+  // Anyone can sign up with an address they don't own.
+  it("refuses a leave whose session cannot be read, then cancels on the retry", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await join(orgId, invitee.id, "member");
+    await insertPendingInvitation(orgId, owner.id, invitee.email);
+
+    sessionReads.failNext = true;
+    const failed = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(failed.status).toBe(401);
+    expect(await memberIdOf(orgId, invitee.id)).toEqual(expect.any(String));
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(200);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["canceled"]);
+  });
+
+  it("does not let someone outside the organization cancel an invitation", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await owner.invite(orgId, invitee.email);
+
+    const left = await invitee.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+
+    expect(left.status).toBe(400);
+    expect(await statusesFor(orgId, invitee.email)).toEqual(["pending"]);
+  });
+
+  it("refuses the last owner to leave or demote themselves", async () => {
+    const { owner, orgId } = await setup();
+    const ownerMember = await memberIdOf(orgId, owner.id);
+
+    const leave = await owner.request("/auth/organization/leave", {
+      organizationId: orgId,
+    });
+    expect(leave).toMatchObject({
+      status: 400,
+      body: { code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER" },
+    });
+
+    const demote = await owner.request(
+      "/auth/organization/update-member-role",
+      {
+        memberId: ownerMember,
+        role: "admin",
+        organizationId: orgId,
+      },
+    );
+    expect(demote).toMatchObject({
+      status: 400,
+      body: { code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER" },
+    });
+  });
+});
+
+describe("changing roles", () => {
+  it("refuses a comma-separated list of roles, which the plugin would store", async () => {
+    const { owner, orgId } = await setup();
+    const admin = await signUp("admin@example.com");
+    await join(orgId, admin.id, "member");
+
+    const response = await owner.request(
+      "/auth/organization/update-member-role",
+      {
+        memberId: await memberIdOf(orgId, admin.id),
+        role: "admin,member",
+        organizationId: orgId,
+      },
+    );
+
+    expect(response.status).toBe(400);
+    const roles = await db
+      .select({ role: member.role })
+      .from(member)
+      .where(eq(member.userId, admin.id));
+    expect(roles).toEqual([{ role: "member" }]);
   });
 });
 

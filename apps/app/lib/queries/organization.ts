@@ -97,12 +97,21 @@ export function useActiveOrganizationLabel(): string {
 
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
-    query: { organizationId, limit: MEMBERS_PAGE_SIZE },
+    // Oldest first, so a row keeps its place when another one changes. Equal
+    // timestamps have no tie-breaker, so their order is not fixed.
+    query: {
+      organizationId,
+      limit: MEMBERS_PAGE_SIZE,
+      sortBy: "createdAt",
+      sortDirection: "asc",
+    },
     fetchOptions: { headers: forUser(userId) },
   });
   if (response.error) throw response.error;
   return response.data;
 }
+
+export type Member = Awaited<ReturnType<typeof listMembers>>["members"][number];
 
 /** Members of the organization in scope. */
 export function useMembersQuery({ userId, organizationId }: TenantScope) {
@@ -176,7 +185,7 @@ export function useSwitchOrganization(userId: string | undefined) {
           queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
           queryClient.invalidateQueries({ queryKey: organizationsQueryKey }),
         ]);
-        // A failed or paused refetch leaves the old session, which proves nothing.
+        // A failed or paused refetch leaves the old session, which may be out of date.
         const state = queryClient.getQueryState<SessionData | null>(
           sessionQueryKey,
         );
@@ -300,12 +309,11 @@ async function createOrganization(
 
 /**
  * Better Auth requires a slug and does not derive one. Slugs are unique across
- * every organization, names are not, and the UI never asks for a slug – so the
- * readable part is a hint and the random suffix carries uniqueness.
- * Without it the second customer to type "Acme" hits a collision they have no
- * field to resolve, and a name with no ASCII characters produces no slug at all.
+ * organizations, names are not, and users never type one. The readable part is
+ * a hint; the random suffix makes it unique, and gives a name with no ASCII
+ * letters a slug. Without the suffix, two organizations named "Acme" collide.
  *
- * Before showing a slug, in a URL for example, let the user edit it.
+ * Before showing a slug, such as in a URL, let the user edit it.
  */
 export function generateOrganizationSlug(name: string): string {
   const readable = name
