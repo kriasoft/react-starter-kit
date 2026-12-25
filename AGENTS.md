@@ -12,6 +12,7 @@
 - `scripts/` – Repository scripts, such as the deploy
 - `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
 - `docs/` – VitePress docs; `docs/adr/` for architecture decision records
+- `docs/features/` – What users of the app can already do; check before adding a feature, and update in the same change
 
 ## Tech Stack
 

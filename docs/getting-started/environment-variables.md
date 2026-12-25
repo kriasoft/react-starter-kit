@@ -48,7 +48,7 @@ In local development, the API dev server points that binding at `DATABASE_URL`, 
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `APP_NAME` | Yes | Display name in emails, passkey prompts, and the app header |
+| `APP_NAME` | Yes | Display name in emails, passkey prompts, page titles, and on the login and onboarding pages |
 | `APP_ORIGIN` | Yes | Full origin URL (e.g., `http://localhost:5173`) |
 | `SITE_ORIGIN` | Yes | Local marketing site URL (e.g., `http://localhost:4321`); deployed, the site is at `APP_ORIGIN` |
 | `API_ORIGIN` | Dev only | API URL that Vite proxies `/api` to (e.g., `http://127.0.0.1:8787`) |

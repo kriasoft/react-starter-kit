@@ -35,7 +35,7 @@ export function Sidebar({
 
   return (
     <>
-      {/* A drawer over the page below `sm`, a column beside it above. It stays
+      {/* A drawer over the page below `md`, a column beside it above. It stays
           mounted for the transition, so `inert` keeps the keyboard and screen
           readers out while it is closed.
 

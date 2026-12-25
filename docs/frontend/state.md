@@ -111,9 +111,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     );
   }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
-  if (!billing.enabled) {
-    return <BillingNotice>Billing is not set up for this app.</BillingNotice>;
-  }
+  if (!billing.enabled) return <BillingNotSetUp />;
 
   // `billing` is known from here on
 }
