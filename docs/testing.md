@@ -381,7 +381,8 @@ apps/
 │       └── billing.test.ts          # tRPC procedure tests
 └── app/
     ├── e2e/
-    │   └── main-path.e2e.ts         # browser flows against bun dev, run by bun run test:e2e
+    │   ├── dev-log.ts               # reads one-time codes from the development server log
+    │   └── main-path.e2e.ts         # browser flows, run by bun run test:e2e
     └── lib/
         ├── errors.test.ts           # utility function tests
         └── queries/

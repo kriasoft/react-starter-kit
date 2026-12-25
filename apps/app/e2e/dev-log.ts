@@ -9,6 +9,13 @@ const devLogPath = fileURLToPath(
   new URL(`../../../${devLogFile}`, import.meta.url),
 );
 
+/**
+ * The lines the API prints in development. Shared with the server-log filters in
+ * the config; CI and the docs repeat this pattern because they cannot import it.
+ */
+export const codeLinePattern = "OTP code for|Invitation link for";
+const codeLine = new RegExp(codeLinePattern);
+
 /** The API prints these in development only, so the tests read them here. */
 export function waitForOtpCode(email: string) {
   return waitForLogValue(`OTP code for ${email}: `);
@@ -37,7 +44,7 @@ async function waitForLogValue(prefix: string) {
     if (Date.now() > deadline) {
       const tail = log
         .split("\n")
-        .filter((line) => !/OTP code for|Invitation link for/.test(line))
+        .filter((line) => !codeLine.test(line))
         .slice(-40)
         .join("\n");
       throw new Error(

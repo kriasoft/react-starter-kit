@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { isLocalDatabase } from "@repo/db/local-database";
 
-import { devLogFile } from "./e2e/dev-log";
+import { codeLinePattern, devLogFile } from "./e2e/dev-log";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1"]);
 
@@ -75,7 +75,7 @@ export default defineConfig({
     // these tests never open. Fewer servers means fewer ports to collide on.
     // The tests read the log. A failure that is not a signal (128+) prints it,
     // without the one-time codes and invitation links, so the reason shows.
-    command: `mkdir -p .cache/e2e && { bun --no-env-file scripts/worktree.ts --strict && bun run --parallel --filter @repo/api --filter @repo/app dev; } > ${devLogFile} 2>&1 || { s=$?; [ "$s" -lt 128 ] && [ -f ${devLogFile} ] && grep -Ev 'OTP code for|Invitation link for' ${devLogFile} >&2; exit "$s"; }`,
+    command: `mkdir -p .cache/e2e && { bun --no-env-file scripts/worktree.ts --strict && bun run --parallel --filter @repo/api --filter @repo/app dev; } > ${devLogFile} 2>&1 || { s=$?; [ "$s" -lt 128 ] && [ -f ${devLogFile} ] && grep -Ev '${codeLinePattern}' ${devLogFile} >&2; exit "$s"; }`,
     cwd: repoRoot,
     // Through the app's proxy, so it answers once both the app and the API do
     url: new URL("/api/health", env.APP_ORIGIN).href,
