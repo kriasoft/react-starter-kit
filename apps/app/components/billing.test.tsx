@@ -137,14 +137,15 @@ it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
     path === "/subscription/upgrade" ? answer.promise : undefined;
   const upgrades = await screen.findAllByRole("button", { name: /^Upgrade/ });
   const upgrade = screen.getByRole("button", { name: `Upgrade to ${plan}` });
-  await user.click(upgrade);
+  upgrade.focus();
+  await user.keyboard("{Enter}");
   expect(upgrade).toHaveTextContent("Opening checkout...");
-  // Ignored while the first one is pending
   for (const button of upgrades) {
     expect(button).toHaveAttribute("aria-disabled", "true");
-    await user.click(button);
+    // In a browser `disabled` drops the focus, but not in Happy DOM
+    expect(button).toBeEnabled();
   }
-  upgrade.focus();
+  expect(upgrade).toHaveFocus();
 
   answer.resolve(failure(500, undefined, "No Stripe"));
   await screen.findByText("No Stripe");
@@ -159,6 +160,21 @@ it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
       referenceId: acme.id,
       customerType: "organization",
     },
+  ]);
+});
+
+it("opens one checkout, whatever is clicked while it opens", async () => {
+  const { user } = await openBilling({ plan: undefined });
+  const answer = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/subscription/upgrade" ? answer.promise : undefined;
+  const upgrades = await screen.findAllByRole("button", { name: /^Upgrade/ });
+  for (const button of [...upgrades, ...upgrades]) await user.click(button);
+
+  answer.resolve(failure(500, undefined, "No Stripe"));
+  await screen.findByText("No Stripe");
+  expect(requestsTo("/subscription/upgrade")).toMatchObject([
+    { plan: "starter" },
   ]);
 });
 
@@ -222,13 +238,15 @@ it.each([
     path === "/subscription/upgrade"
       ? failure(status, code, "Already subscribed")
       : undefined;
-  await user.click(upgrade);
+  upgrade.focus();
+  await user.keyboard("{Enter}");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Already subscribed",
   );
   await screen.findByText("(Active)");
   expect(buttons()).toEqual(["Manage billing"]);
+  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
 });
 
 it("leaves only the portal while just Stripe knows the subscription", async () => {
@@ -241,11 +259,12 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
       return failure(500, undefined, "Stripe is down");
     }
   };
-  await user.click(
-    await screen.findByRole("button", { name: "Upgrade to Pro" }),
-  );
+  const upgrade = await screen.findByRole("button", { name: "Upgrade to Pro" });
+  upgrade.focus();
+  await user.keyboard("{Enter}");
   const manage = await screen.findByRole("button", { name: "Manage billing" });
   expect(buttons()).toEqual(["Manage billing"]);
+  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
   expect(screen.queryByText("No active subscription")).not.toBeInTheDocument();
 
   await user.click(manage);
@@ -257,16 +276,34 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   ]);
 });
 
+it("leaves a focus that moved on before the refusal", async () => {
+  const { user } = await openBilling({ plan: undefined });
+  const answer = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/subscription/upgrade" ? answer.promise : undefined;
+  await user.click(
+    await screen.findByRole("button", { name: "Upgrade to Pro" }),
+  );
+  const link = screen.getByRole("link", { name: "Members" });
+  link.focus();
+
+  answer.resolve(failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed"));
+  await screen.findByRole("button", { name: "Manage billing" });
+  expect(link).toHaveFocus();
+});
+
 it("says so when Stripe cannot be reached", async () => {
   const { user } = await openBilling({ plan: "pro" });
   const answer = Promise.withResolvers<Response>();
   server.override = (path) =>
     path === "/subscription/billing-portal" ? answer.promise : undefined;
   const manage = await screen.findByRole("button", { name: "Manage billing" });
-  await user.click(manage);
+  manage.focus();
+  await user.keyboard("{Enter}");
   expect(manage).toHaveTextContent("Opening portal...");
   expect(manage).toHaveAttribute("aria-disabled", "true");
-  await user.click(manage); // Ignored while the first one is pending
+  expect(manage).toBeEnabled(); // As for the upgrades above
+  expect(manage).toHaveFocus();
 
   // What the API answers to an unexpected error
   answer.resolve(
@@ -276,6 +313,19 @@ it("says so when Stripe cannot be reached", async () => {
     "Could not open Stripe. Try again.",
   );
   expect(manage).toHaveFocus();
+});
+
+it("opens the portal once, however often it is clicked", async () => {
+  const { user } = await openBilling({ plan: "pro" });
+  const answer = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/subscription/billing-portal" ? answer.promise : undefined;
+  const manage = await screen.findByRole("button", { name: "Manage billing" });
+  await user.click(manage);
+  await user.click(manage);
+
+  answer.resolve(failure(500, undefined, "No Stripe"));
+  await screen.findByText("No Stripe");
   expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
 });
 

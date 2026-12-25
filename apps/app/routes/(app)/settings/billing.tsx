@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import {
   useOrganizationSwitcher,
@@ -90,6 +90,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const portal = useBillingPortal(scope);
   const organizationLabel = useActiveOrganizationLabel();
   const { isSwitching } = useOrganizationSwitcher();
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // An unknown subscription must not fall through to the free-plan branch
   // below: that is how a paying customer gets told they have no plan.
@@ -124,7 +125,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Subscription</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+            Subscription
+          </h2>
         </CardTitle>
         <CardDescription className="wrap-anywhere">
           {description}
@@ -134,11 +137,14 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {(subscription || !wasRefused) && (
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium">
-              {formatPlan(subscription?.plan ?? billing.plan)} plan{" "}
+              {formatPlan(subscription?.plan ?? billing.plan)} plan
               {subscription && (
-                <span className="text-xs text-muted-foreground">
-                  ({subscriptionStatusLabels[subscription.status]})
-                </span>
+                <>
+                  {" "}
+                  <span className="text-xs text-muted-foreground">
+                    ({subscriptionStatusLabels[subscription.status]})
+                  </span>
+                </>
               )}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -180,8 +186,20 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                     size="lg"
                     variant="outline"
                     className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                    onClick={() => {
-                      if (!isBusy) upgrade.mutate(plan);
+                    onClick={({ currentTarget }) => {
+                      if (isBusy) return;
+                      upgrade.mutate(plan, {
+                        onError: (error) => {
+                          // A refusal removes the button. Leave a focus that has moved on.
+                          if (
+                            isSubscriptionExistsError(error) &&
+                            (document.activeElement === currentTarget ||
+                              document.activeElement === document.body)
+                          ) {
+                            headingRef.current?.focus();
+                          }
+                        },
+                      });
                     }}
                     aria-disabled={isBusy}
                     disabled={isSwitching}
