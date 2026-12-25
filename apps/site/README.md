@@ -13,6 +13,10 @@ Marketing pages built with Astro, served by a Hono worker that forwards app and 
 
 The `dev` script sets `ASTRO_DEV_BACKGROUND=0` because Astro otherwise moves to the background when an AI agent starts it, and keeps running after `bun dev` stops.
 
+In development, `/login` and `/signup` redirect to the app at `APP_ORIGIN`, so `bun app:dev` must be running too.
+
+Style links as buttons with `class={buttonVariants()}`: `<Button asChild>` loses its classes in `.astro` files.
+
 ## Routing
 
 - `/api/*` → API worker
