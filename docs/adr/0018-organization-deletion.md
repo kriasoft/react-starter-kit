@@ -11,8 +11,9 @@ Better Auth deletes an organization with its members and invitations. Its Stripe
 
 Keep the plugin's endpoint and its check, and close the gaps around them in `apps/api/lib/organization-hooks.ts`:
 
-- **A live subscription blocks the deletion**, also one that is canceled but still running. It can also be unpaid or paused. The user cancels it from Billing, which shows each of them. Stripe decides, not the database, where a lost webhook leaves a stale row: the page only warns, and still offers the deletion. Canceling it as part of the deletion would hide a decision about money, and could fail halfway.
-- **Open checkouts are expired in `beforeDeleteOrganization`**, by the same function as before a new checkout. The Stripe plugin runs that hook before its own check. The order matters: a checkout paid earlier is found by the check. One paid in between cannot be expired, which stops the deletion, and a retry finds its subscription. If Stripe cannot be reached, nothing is deleted either.
+- **A live subscription blocks the deletion**, also one that is unpaid, paused, or canceled but still running. The user cancels it in Billing. Doing that as part of the deletion would hide a decision about money, and could fail halfway.
+- **Stripe decides, not the database**, where a lost webhook leaves a stale row. So the page only warns, and still offers the deletion.
+- **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The order matters: the check finds the subscription of a checkout paid earlier. One paid in between cannot be expired, which stops the deletion, and a retry finds its subscription. If Stripe cannot be reached, nothing is deleted either.
 - **While billing is off, a live subscription in the database blocks the deletion.** The Stripe plugin is then absent, but Stripe goes on charging.
 - **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Stripe keeps the billing history, and the webhooks ignore rows they cannot find.
 - **The deletion is final.** Typing the name guards against accidents.
@@ -24,7 +25,7 @@ Keep the plugin's endpoint and its check, and close the gaps around them in `app
 
 ## Consequences
 
-Four rare cases can still charge for a deleted organization, and need a refund in Stripe:
+In rare cases, a deleted organization can still be charged, which needs a refund in Stripe:
 
 - An owner or admin starts a checkout in the moment between the expiry and the deletion.
 - The organization's first two checkouts were started at the same moment. The plugin then creates two Stripe customers, but the organization keeps the ID of only one, and only that one is checked.

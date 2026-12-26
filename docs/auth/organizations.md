@@ -34,7 +34,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)`, `organizationHooks(db, …)` | The first checks before creating, accepting, canceling and rejecting invitations, refuses a comma-separated role list, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations). The second checks names and cleans up billing around a [deletion](#deleting) |
+| `organizationHooks` | `invitationHooks(db)`, `organizationHooks(db, …)` | Rules for [invitations](#invitations) and one role per member, and for [names](#renaming) and [deletion](#deleting) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
@@ -107,7 +107,7 @@ export type AuthSession = SessionResponse["session"] & {
 };
 ```
 
-This field is stored in the `session` table and persists across requests. When the user switches organizations, Better Auth updates this field. It is null for a user without an organization, and after Better Auth finds that the user is no longer a member of the active one.
+This field is stored in the `session` table and persists across requests. When the user switches organizations, Better Auth updates this field. It is null for a user without an organization, after the user deletes the active one, and after Better Auth finds that they are no longer a member of it.
 
 Better Auth also leaves it null on every newly created session, so a `databaseHooks.session.create.before` hook in `apps/api/lib/auth.ts` seeds it through `findInitialOrganization()`. The oldest membership wins, with `id` breaking `createdAt` ties so the choice cannot flip between sign-ins. Change the ordering if you want a different default – "last used", for example, means storing that choice yourself.
 

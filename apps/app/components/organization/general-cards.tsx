@@ -140,7 +140,8 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
   if (!active) return null;
   const label = labelOf(active);
 
-  // Never in the way of the button: the row can be stale, and the API asks Stripe
+  // Shows a notice but does not disable the button: the row can be stale, and the
+  // API asks Stripe
   const subscription = billing.data?.enabled && billing.data.subscription;
 
   return (

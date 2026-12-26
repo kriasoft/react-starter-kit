@@ -259,7 +259,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         // invitation must prove the invited address.
         requireEmailVerificationOnInvitation: true,
         invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
-        // Of a hook in both, only the last would run
+        // If both define the same hook, only the last one runs
         organizationHooks: {
           ...invitationHooks(db),
           ...organizationHooks(db, stripeSettings?.client),

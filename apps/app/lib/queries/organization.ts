@@ -466,10 +466,10 @@ export function useDeleteOrganization(
 }
 
 /**
- * Activates the first organization in the switcher, unless the session still names
- * one that another tab switched to. After a switch during the deletion it names
- * none, because Better Auth clears it by what it read before. A failure is not
- * reported: onboarding then offers the choice.
+ * Activates the first organization in the switcher, unless another tab has already
+ * switched to one. A switch during the deletion can be lost: Better Auth then clears
+ * the active organization all the same. A failure is not reported, because
+ * onboarding offers the choice.
  */
 async function activateRemainingOrganization(
   userId: string,

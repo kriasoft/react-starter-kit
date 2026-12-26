@@ -89,8 +89,8 @@ export function getStripeConfig(env: StripeEnv) {
 }
 
 /**
- * The config with a client, or undefined while billing is off. The plugin and the
- * check before deleting an organization share them.
+ * The config with a Stripe client, or undefined while billing is off. Shared by the
+ * plugin and `organizationHooks()`.
  */
 export function createStripeSettings(env: StripeEnv) {
   const config = getStripeConfig(env);
@@ -189,7 +189,7 @@ async function refuseSecondSubscription(
 }
 
 /**
- * Expires the subscription checkouts a customer could still pay. One can be paid
+ * Expires the subscription checkouts a customer could still pay: each stays open
  * for a day, even after a newer one. Call it before looking for subscriptions, or
  * one paid in between is missed. Throws if one is paid before it can be expired.
  */

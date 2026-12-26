@@ -67,7 +67,7 @@ export function organizationHooks(
         });
       }
     },
-    // No foreign key does it. Not earlier, because the plugin can still refuse.
+    // There is no foreign key to cascade. Not earlier: the plugin can still refuse.
     afterDeleteOrganization: async ({ organization }) => {
       await db
         .delete(subscription)
