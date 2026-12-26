@@ -51,17 +51,20 @@ git worktree remove <path>
 
 `bun db:drop` deletes the data without asking and disconnects a running `bun dev`. It drops only this worktree's database and refuses in the main checkout. Running it again does no harm, and `bun db:migrate` creates an empty database again.
 
-Paradev runs it for local workspaces:
+Paradev runs it for local workspaces when you archive or delete one.
 
-- **Archive** drops the database about a minute later. Restoring the workspace runs setup again, which creates and migrates a new database. The old data is gone; run `bun db:seed` if you need the seed data.
-- **Delete** drops it at once, unless Archive already did.
+> [!WARNING]
+> Restoring an archived workspace does not bring its data back. Archive drops the database about a minute later, without asking.
+
+- **Restore** runs setup again, which creates and migrates a new database. Run `bun db:seed` if you need the seed data.
 - **If it fails**, for example because Postgres is down, the database stays. `paradev workspaces delete` removes the workspace anyway and prints the error as a warning. Drop that database with `dropdb`.
+- **To keep databases**, turn this off for yourself with `run = []` under `[archive.local]` in `.paradev/config.local.toml` in the main checkout.
 
 ## Tools
 
 | Tool | What to do |
 | --- | --- |
-| Paradev (local workspaces) | Nothing: `.paradev/config.toml` runs setup, offers `bun dev` as a terminal and [drops the database](#remove-a-worktree) at the end. Have agents wait for setup before they start |
+| Paradev (local workspaces) | Nothing: `.paradev/config.toml` runs setup, offers `bun dev` as a terminal and [drops the database](#remove-a-worktree) on Archive and Delete. Have agents wait for setup before they start |
 | Codex app | Create a local environment with `bun run setup` as its setup script and `bun dev` as an action, then commit the file it generates |
 | Claude Code, Gemini CLI | The agent runs setup, as `AGENTS.md` tells it. Gemini CLI needs worktrees enabled in its settings |
 | Other tools, plain Git | Set the tool's setup command to `bun run setup`, or run it yourself |

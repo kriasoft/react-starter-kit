@@ -5,6 +5,7 @@ run = "bun run setup"
 run = "bun dev"
 default = true
 
-# Local only: a cloud workspace's database goes away with its machine.
+# Runs on Archive and on Delete, so a restored workspace starts with a new
+# database. Local only: a cloud workspace's goes away with its machine.
 [archive.local]
 run = "bun db:drop"
