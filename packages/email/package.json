@@ -7,16 +7,16 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "dev": "bunx react-email dev --port 3001",
-    "export": "bunx react-email export",
+    "dev": "email dev --port 3001",
+    "export": "email export",
     "typecheck": "tsc --build"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-email": "^6.11.21"
+    "react-email": "^6.11.23"
   },
   "devDependencies": {
-    "@react-email/ui": "^6.11.21",
+    "@react-email/ui": "^6.11.23",
     "@repo/typescript-config": "workspace:*",
     "@types/react": "^19.3.4",
     "typescript": "~7.1.2"

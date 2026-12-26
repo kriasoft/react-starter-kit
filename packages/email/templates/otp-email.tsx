@@ -1,6 +1,7 @@
 import { Heading, Section, Text } from "react-email";
 
-import { EmailLayout, colors } from "../components/email-layout";
+import { EmailLayout } from "../components/email-layout";
+import { colors, heading, paragraph } from "../components/styles";
 
 export type OTPEmailType =
   | "sign-in"
@@ -79,26 +80,12 @@ export function OTPEmail({
   );
 }
 
-const heading = {
-  fontSize: "24px",
-  fontWeight: "600",
-  color: colors.text,
-  margin: "0 0 24px",
-};
-
-const paragraph = {
-  fontSize: "16px",
-  lineHeight: "24px",
-  color: colors.textMuted,
-  margin: "0 0 16px",
-};
-
 const otpContainer = {
   textAlign: "center" as const,
   margin: "32px 0",
   padding: "20px 12px",
-  backgroundColor: "#f8f9fa",
-  border: "2px solid #e9ecef",
+  backgroundColor: colors.panel,
+  border: `2px solid ${colors.panelBorder}`,
   borderRadius: "8px",
 };
 

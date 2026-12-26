@@ -7,7 +7,9 @@ Transactional emails are built with [React Email](https://react.email/) and deli
 ```bash
 packages/email/
 ├── components/
-│   └── email-layout.tsx         # Shared header, footer, and styling
+│   ├── email-layout.tsx         # Shared header and footer
+│   ├── link-button.tsx          # Button with its URL below
+│   └── styles.ts                # Shared colors and text styles
 ├── templates/
 │   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
 │   ├── verification-email.tsx   # Link-based email verification
@@ -15,7 +17,7 @@ packages/email/
 │   └── invitation-email.tsx     # Organization invitation
 ├── emails/                      # Preview files for dev server (sample data)
 ├── lib/
-│   └── render.ts                # renderEmailToHtml() / renderEmailToText()
+│   └── render.ts                # renderEmail(): HTML and plain text
 ├── index.ts                     # Public exports
 └── package.json
 ```
@@ -51,12 +53,7 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 
 ```ts
 // apps/api/lib/email.ts
-import {
-  getOTPEmailSubject,
-  OTPEmail,
-  renderEmailToHtml,
-  renderEmailToText,
-} from "@repo/email";
+import { getOTPEmailSubject, OTPEmail, renderEmail } from "@repo/email";
 
 const element = OTPEmail({
   otp,
@@ -65,14 +62,11 @@ const element = OTPEmail({
   appName: env.APP_NAME,
   appUrl: env.APP_ORIGIN,
 });
-const html = await renderEmailToHtml(element);
-const text = await renderEmailToText(element);
 
 await sendEmail(env, {
   to: email,
   subject: getOTPEmailSubject({ otp, type, appName: env.APP_NAME }),
-  html,
-  text,
+  ...(await renderEmail(element)),
 });
 ```
 
@@ -87,7 +81,7 @@ Available sender functions:
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
 > [!WARNING]
-> `EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. Render both with `renderEmailToHtml()` and `renderEmailToText()`.
+> `EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. `renderEmail()` returns both.
 
 ### Local Delivery
 
@@ -108,8 +102,11 @@ To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender deliv
 
 ```tsx
 // packages/email/templates/welcome-email.tsx
-import { Button, Heading, Text } from "react-email";
+import { Heading, Text } from "react-email";
+
 import { EmailLayout } from "../components/email-layout";
+import { LinkButton } from "../components/link-button";
+import { heading, paragraph } from "../components/styles";
 
 interface WelcomeEmailProps {
   userName: string;
@@ -130,15 +127,9 @@ export function WelcomeEmail({
       appName={appName}
       appUrl={appUrl}
     >
-      <Heading
-        style={{ fontSize: "24px", fontWeight: "600", margin: "0 0 24px" }}
-      >
-        Welcome
-      </Heading>
-      <Text style={{ fontSize: "16px", lineHeight: "24px" }}>
-        Hi {userName}, your account is ready.
-      </Text>
-      <Button href={dashboardUrl}>Open Dashboard</Button>
+      <Heading style={heading}>Welcome</Heading>
+      <Text style={paragraph}>Hi {userName}, your account is ready.</Text>
+      <LinkButton href={dashboardUrl}>Open Dashboard</LinkButton>
     </EmailLayout>
   );
 }
@@ -170,7 +161,7 @@ On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM
 | Layer | Files |
 | --- | --- |
 | Templates | `packages/email/templates/*.tsx` |
-| Shared layout | `packages/email/components/email-layout.tsx` |
+| Shared layout and styles | `packages/email/components/` |
 | Rendering | `packages/email/lib/render.ts` |
 | Sending | `apps/api/lib/email.ts` |
 | Auth integration | `emailOTP` and `organization` callbacks in `apps/api/lib/auth.ts` |

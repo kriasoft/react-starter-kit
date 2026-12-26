@@ -5,8 +5,7 @@ import {
   PasswordResetEmail,
   InvitationEmail,
   getOTPEmailSubject,
-  renderEmailToHtml,
-  renderEmailToText,
+  renderEmail,
   type OTPEmailType,
 } from "@repo/email";
 import { Resend } from "resend";
@@ -84,14 +83,10 @@ export async function sendVerificationEmail(
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(element);
-  const text = await renderEmailToText(element);
-
   return sendEmail(env, {
     to: options.user.email,
     subject: "Verify your email address",
-    html,
-    text,
+    ...(await renderEmail(element)),
   });
 }
 
@@ -110,14 +105,10 @@ export async function sendPasswordResetEmail(
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(element);
-  const text = await renderEmailToText(element);
-
   return sendEmail(env, {
     to: options.user.email,
     subject: "Reset your password",
-    html,
-    text,
+    ...(await renderEmail(element)),
   });
 }
 
@@ -144,9 +135,6 @@ export async function sendOTPEmail(
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(element);
-  const text = await renderEmailToText(element);
-
   return sendEmail(env, {
     to: options.email,
     subject: getOTPEmailSubject({
@@ -154,8 +142,7 @@ export async function sendOTPEmail(
       type: options.type,
       appName: env.APP_NAME,
     }),
-    html,
-    text,
+    ...(await renderEmail(element)),
   });
 }
 
@@ -192,14 +179,10 @@ export async function sendInvitationEmail(
     appUrl: env.APP_ORIGIN,
   });
 
-  const html = await renderEmailToHtml(element);
-  const text = await renderEmailToText(element);
-
   return sendEmail(env, {
     to: options.email,
     subject: `${options.inviterEmail} invited you to ${env.APP_NAME}`,
-    html,
-    text,
+    ...(await renderEmail(element)),
   });
 }
 

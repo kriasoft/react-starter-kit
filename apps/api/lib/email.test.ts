@@ -83,8 +83,7 @@ describe("sendOTPEmail", () => {
 
     const email = send.mock.calls[0][0];
     expect(email.subject).toBe(subject);
-    // The plain-text renderer wraps lines.
-    const text = email.text.replace(/\s+/g, " ");
+    const text = email.text;
     expect(text).toContain("123456");
     expect(text).toContain("It expires in 5 minutes. Never share this code.");
     // There are no such pages, and Gmail blocks images in data URIs.
@@ -128,7 +127,8 @@ describe("sendInvitationEmail", () => {
     expect(send).toHaveBeenCalledOnce();
     const { html, text } = send.mock.calls[0][0];
     expect(html).toContain('href="http://localhost:5173/invite/abc123"');
-    expect(text).toContain("http://localhost:5173/invite/abc123");
+    // Plain text leaves out the copy of the URL below the button.
+    expect(text.split("http://localhost:5173/invite/abc123")).toHaveLength(2);
   });
 
   it.each(["staging", "production"] as const)(
@@ -182,8 +182,7 @@ describe("sendInvitationEmail", () => {
       { ...invitation, organizationName: ` Acme\r\n\n\t${"🚀".repeat(100)}` },
     );
 
-    // The plain-text renderer wraps lines.
-    const text = send.mock.calls[0][0].text.replace(/\s+/g, " ");
+    const text = send.mock.calls[0][0].text;
     expect(text).toContain(`join Acme ${"🚀".repeat(74)}… on Example.`);
   });
 });

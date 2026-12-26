@@ -6,4 +6,4 @@ export {
   type OTPEmailType,
 } from "./templates/otp-email.js";
 export { InvitationEmail } from "./templates/invitation-email.js";
-export { renderEmailToHtml, renderEmailToText } from "./lib/render.js";
+export { renderEmail } from "./lib/render.js";

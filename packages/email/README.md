@@ -26,7 +26,7 @@ The preview server runs at <http://localhost:3001>.
 ## Usage
 
 ```typescript
-import { VerificationEmail, renderEmailToHtml } from "@repo/email";
+import { VerificationEmail, renderEmail } from "@repo/email";
 
 const element = VerificationEmail({
   userName: "John Doe",
@@ -35,14 +35,14 @@ const element = VerificationEmail({
   appUrl: "https://example.com",
 });
 
-const html = await renderEmailToHtml(element);
+const { html, text } = await renderEmail(element);
 ```
 
 ## Structure
 
 ```bash
 templates/        # React Email component templates
-components/       # Shared components (EmailLayout)
+components/       # Shared layout, link button and styles
 lib/              # Rendering utilities
 emails/           # Preview files for development server
 ```

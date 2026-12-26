@@ -1,6 +1,8 @@
-import { Button, Heading, Section, Text } from "react-email";
+import { Heading, Text } from "react-email";
 
-import { EmailLayout, colors } from "../components/email-layout";
+import { EmailLayout } from "../components/email-layout";
+import { LinkButton } from "../components/link-button";
+import { colors, heading, paragraph } from "../components/styles";
 
 interface PasswordResetEmailProps {
   userName?: string;
@@ -28,19 +30,12 @@ export function PasswordResetEmail({
         choose a new password.
       </Text>
 
-      <Section style={buttonContainer}>
-        <Button href={resetUrl} style={button}>
-          Reset Password
-        </Button>
-      </Section>
+      {/* Red, because a password reset is security-sensitive. */}
+      <LinkButton href={resetUrl} color={colors.danger}>
+        Reset Password
+      </LinkButton>
 
-      <Text style={paragraph}>
-        Or copy and paste this URL into your browser:
-      </Text>
-
-      <Text style={linkText}>{resetUrl}</Text>
-
-      {/* NOTE: 1-hour expiration balances security vs user convenience */}
+      {/* Better Auth's default, `emailAndPassword.resetPasswordTokenExpiresIn` */}
       <Text style={paragraph}>
         <strong>This password reset link will expire in 1 hour</strong> for
         security reasons.
@@ -57,50 +52,6 @@ export function PasswordResetEmail({
     </EmailLayout>
   );
 }
-
-const heading = {
-  fontSize: "24px",
-  fontWeight: "600",
-  color: colors.text,
-  margin: "0 0 24px",
-};
-
-const paragraph = {
-  fontSize: "16px",
-  lineHeight: "24px",
-  color: colors.textMuted,
-  margin: "0 0 16px",
-};
-
-const buttonContainer = {
-  textAlign: "center" as const,
-  margin: "32px 0",
-};
-
-// Red, because a password reset is security-sensitive.
-const button = {
-  backgroundColor: colors.danger,
-  borderRadius: "6px",
-  color: colors.white,
-  fontSize: "16px",
-  fontWeight: "600",
-  textDecoration: "none",
-  textAlign: "center" as const,
-  display: "inline-block",
-  padding: "12px 24px",
-  lineHeight: "20px",
-};
-
-const linkText = {
-  fontSize: "14px",
-  color: colors.textLight,
-  wordBreak: "break-all" as const,
-  margin: "0 0 16px",
-  padding: "12px",
-  backgroundColor: "#f8f9fa",
-  borderRadius: "4px",
-  border: "1px solid #e9ecef",
-};
 
 const securityNote = {
   fontSize: "14px",
