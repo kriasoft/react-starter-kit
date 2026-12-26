@@ -10,7 +10,7 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 | --- | --- |
 | Three-tier plans (Free / Starter / Pro) | Limits in `apps/api/lib/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
-| Customer portal (cancel, change card) | `auth.subscription.billingPortal()` |
+| Customer portal (cancel, change card, switch plan once [turned on](./checkout.md#customer-portal)) | `auth.subscription.billingPortal()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro, once per organization | `freeTrial` in `apps/api/lib/stripe.ts` |
@@ -59,11 +59,11 @@ The billing query key holds the user ID and the same `organizationId` the reques
 
 ## Plans
 
-Three tiers. The member counts are configuration – the API returns them as `limits` alongside the subscription, and nothing enforces them. Check the limit wherever you add a member:
+Three tiers. The member counts are configuration, returned by the API as `limits` and [enforced when inviting and accepting](./plans.md#member-limit):
 
 | Plan    | Members | Trial   | Price ID env var          |
 | ------- | ------- | ------- | ------------------------- |
-| Free    | 1       | –       | –                         |
+| Free    | 2       | –       | –                         |
 | Starter | 5       | –       | `STRIPE_STARTER_PRICE_ID` |
 | Pro     | 50      | 14 days | `STRIPE_PRO_PRICE_ID`     |
 

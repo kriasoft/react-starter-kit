@@ -15,6 +15,7 @@ import {
   useTenantScope,
 } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
+import { formatCount } from "#lib/format-count";
 import {
   formatPlan,
   isSubscriptionExistsError,
@@ -167,7 +168,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               )}
             </p>
             <p className="text-sm text-muted-foreground">
-              Current limit: {formatMembers(billing.limits.members)}
+              Current limit: {formatCount(billing.limits.members, "member")}
             </p>
             {subscription ? (
               <SubscriptionState
@@ -199,7 +200,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">{formatPlan(plan)}</p>
                     <p className="text-sm text-muted-foreground">
-                      Up to {formatMembers(limits.members)}
+                      Up to {formatCount(limits.members, "member")}
                     </p>
                     {trialDays !== null && (
                       <p className="text-sm text-muted-foreground">
@@ -274,10 +275,6 @@ function RedirectError({ error }: { error: Error }) {
       {error.message || "Could not open Stripe. Try again."}
     </p>
   );
-}
-
-function formatMembers(count: number): string {
-  return `${count} ${count === 1 ? "member" : "members"}`;
 }
 
 function formatDate(date: string): string {

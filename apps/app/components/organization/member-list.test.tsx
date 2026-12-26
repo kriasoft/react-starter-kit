@@ -194,7 +194,7 @@ describe("removing a member", () => {
       { memberIdOrEmail: `mem_${acme.slug}_2`, organizationId: acme.id },
     ]);
     expect(userIdHeadersTo("/remove-member")).toEqual([alex.id]);
-    expect(await screen.findByText("1 member")).toBeVisible();
+    expect(await screen.findByText("1 of 5 members")).toBeVisible();
     expect(rowsOf("Priya Shah")).toEqual([]);
     expect(
       await screen.findByText(

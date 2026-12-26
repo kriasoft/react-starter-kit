@@ -13,8 +13,9 @@ organization({
   creatorRole: "owner",
   requireEmailVerificationOnInvitation: true,
   invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
+  membershipLimit: MAX_MEMBERS,
   organizationHooks: {
-    ...invitationHooks(db),
+    ...invitationHooks(db, { enforcePlanLimits }),
     ...organizationHooks(db, stripeSettings?.client),
   },
   sendInvitationEmail: async ({ id, email, organization, invitation }) => {
@@ -30,7 +31,8 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)`, `organizationHooks(db, …)` | Rules for [invitations](#invitations) and one role per member, and for [names](#renaming) and [deletion](#deleting) |
+| `membershipLimit` | 100 | Most members on any plan, and without billing. The plan's own [limit](../billing/plans.md#member-limit) is in the hooks |
+| `organizationHooks` | `invitationHooks(…)`, `organizationHooks(…)` | Rules for [invitations](#invitations), the plan's member limit and one role per member, and for [names](#renaming) and [deletion](#deleting) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](../email.md) |
 
 ## Database Tables
@@ -187,7 +189,7 @@ In staging and production, invites and resends are limited to 5 per hour per rec
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
-The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one.
+The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 
 ### Resending
 
@@ -211,8 +213,9 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/settings/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
-> [!WARNING]
-> [Plan member limits](../billing/plans.md#how-limits-are-exposed) are not enforced, neither when inviting nor when accepting. Only Better Auth's `membershipLimit` applies on accept, 100 by default.
+### Member Limit
+
+With billing configured, the plan limits inviting, resending and accepting. [Plans & Pricing](../billing/plans.md#member-limit) explains what counts for each. Someone who accepts when the organization is full is told so, and can try again until the invitation expires.
 
 ## Client API
 

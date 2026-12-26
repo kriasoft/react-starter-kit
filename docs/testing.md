@@ -353,7 +353,7 @@ bun run test:e2e                                  # Needs the migrated database 
 
 The command uses a POSIX shell, so it runs on macOS and Linux, and one run at a time per worktree.
 
-The run starts the API and app that `bun dev` starts, because the tests read one-time codes and invitation links from their output, in `.cache/e2e/dev.log`. If a server is already on the origin, the run refuses to start: stop your own `bun dev` first.
+The run starts the API and app that `bun dev` starts, because the tests read one-time codes and invitation links from their output, in `.cache/e2e/dev.log`. If a server is already on the origin, the run refuses to start: stop your own `bun dev` first. Billing is off during the run, even with `STRIPE_*` variables set, so that neither a plan's limits nor Stripe can affect the tests.
 
 It refuses a database that is not local, an origin that is not loopback, and a `RESEND_API_KEY` that is set, so the test addresses never get real mail. Every run leaves its users there, under new names, and a failed one also its organizations.
 

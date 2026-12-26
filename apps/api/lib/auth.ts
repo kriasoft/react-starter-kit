@@ -38,8 +38,10 @@ import {
   invitationHooks,
   INVITE_MEMBER_PATH,
   LEAVE_ORGANIZATION_PATH,
+  requirePlaceForInvite,
 } from "./invitations";
 import { organizationHooks } from "./organization-hooks";
+import { MAX_MEMBERS } from "./plans";
 import {
   createStripeSettings,
   requireOrganizationCustomer,
@@ -181,8 +183,10 @@ async function enforceEmailLimit(
 export function createAuth(db: Database, env: AuthEnv): Auth {
   const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
   // Off in development, where one developer signs in with one address all day.
-  const enforceLimits = env.ENVIRONMENT !== "development";
+  const enforceRateLimits = env.ENVIRONMENT !== "development";
   const stripeSettings = createStripeSettings(env);
+  // Without billing, nobody could leave the free plan.
+  const enforcePlanLimits = stripeSettings !== undefined;
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
@@ -252,9 +256,11 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         // invitation must prove the invited address.
         requireEmailVerificationOnInvitation: true,
         invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
+        // For any plan, and without billing. The plan's own limit is in the hooks.
+        membershipLimit: MAX_MEMBERS,
         // If both define the same hook, only the last one runs
         organizationHooks: {
-          ...invitationHooks(db),
+          ...invitationHooks(db, { enforcePlanLimits }),
           ...organizationHooks(db, stripeSettings?.client),
         },
         // Better Auth logs a failure and still reports success.
@@ -322,7 +328,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     // Explicit because the default depends on NODE_ENV, which Workers don't set.
     // Counters are per isolate, so this slows an attacker but is no substitute
     // for a Cloudflare rule.
-    rateLimit: { enabled: enforceLimits },
+    rateLimit: { enabled: enforceRateLimits },
 
     advanced: {
       // Not the default X-Forwarded-For, which Workers don't receive. Cloudflare
@@ -367,7 +373,11 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           const invite = await authorizeInvite(db, ctx);
           const email = getRecipient(ctx);
           if (!invite || !email) return;
-          if (enforceLimits) {
+          // Before the email limits, which a refused invite must not use up
+          if (enforcePlanLimits) {
+            await requirePlaceForInvite(db, invite.organizationId, email);
+          }
+          if (enforceRateLimits) {
             // The sender first: once over their limit, they must not use up the
             // recipient's, which would block invitations from others.
             await enforceEmailLimit(db, ctx, "invite-from", invite.senderId);
@@ -376,7 +386,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           await expireUnusableInvitations(db, invite.organizationId, email);
         } else if (ctx.path === LEAVE_ORGANIZATION_PATH) {
           await cancelInvitationsBeforeLeave(db, ctx);
-        } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
+        } else if (enforceRateLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
           // Must run before the endpoint: it renews the code, or issues one
           // with fresh guesses, even if the email is never sent.
           //

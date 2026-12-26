@@ -22,6 +22,7 @@ import { auth } from "../auth";
 import { getErrorStatus, retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
+import { billingQueryKey } from "./billing";
 import {
   activateOrganizationMutationKey,
   membersQueryKey,
@@ -69,15 +70,19 @@ export function usePendingInvitationsQuery(scope: TenantScope) {
 
 /**
  * For `onSettled`. Whatever the answer, the lists may be out of date: a refusal
- * can mean that the person was invited, or has joined, in the meantime.
+ * can mean that the person was invited, or has joined, or that the plan has changed,
+ * in the meantime.
  */
 export function useInvalidateMembership() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
+  return () => {
+    // Not awaited, or a billing failure, with its retries, would hold up every change.
+    void queryClient.invalidateQueries({ queryKey: billingQueryKey });
+    return Promise.all([
       queryClient.invalidateQueries({ queryKey: pendingInvitationsQueryKey }),
       queryClient.invalidateQueries({ queryKey: membersQueryKey }),
     ]);
+  };
 }
 
 /**
@@ -87,6 +92,8 @@ export function useInvalidateMembership() {
  * delivery.
  */
 export function useInviteMember({ userId, organizationId }: TenantScope) {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async ({
       email,
@@ -104,7 +111,17 @@ export function useInviteMember({ userId, organizationId }: TenantScope) {
       });
       if (error) throw error;
     },
-    onSettled: useInvalidateMembership(),
+    // The same as `useInvalidateMembership`, but waits only for the list, or the form
+    // would take another address although the last place is gone. Not for the roster: a
+    // slow one would hold back the confirmation, while the card may already say that
+    // there are no free places.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: billingQueryKey });
+      void queryClient.invalidateQueries({ queryKey: membersQueryKey });
+      return queryClient.invalidateQueries({
+        queryKey: pendingInvitationsQueryKey,
+      });
+    },
   });
 }
 

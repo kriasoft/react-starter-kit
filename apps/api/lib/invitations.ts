@@ -1,6 +1,7 @@
 /**
  * @file Rules for invitations and membership that Better Auth's organization
- * plugin does not enforce. See docs/adr/0012-organization-invitations.md.
+ * plugin does not enforce. See docs/adr/0012-organization-invitations.md and
+ * docs/adr/0019-member-limits.md.
  */
 
 import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
@@ -25,6 +26,7 @@ import {
 } from "drizzle-orm";
 
 import { canManageInvitations, findMemberRole } from "./membership";
+import { findOrganizationPlan, planLimits } from "./plans";
 
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
@@ -115,6 +117,46 @@ export async function authorizeInvite(
   return { organizationId, senderId: session.user.id };
 }
 
+async function findMemberLimit(db: Database, organizationId: string) {
+  const { plan } = await findOrganizationPlan(db, organizationId);
+  return planLimits[plan].members;
+}
+
+const countMembers = (db: Database, organizationId: string) =>
+  db.$count(member, eq(member.organizationId, organizationId));
+
+/**
+ * Refuses an invite or resend that the plan has no place for. Members and usable
+ * invitations each hold one. The recipient's own invitation is left out, so that a
+ * resend needs no second place.
+ *
+ * Only after `authorizeInvite`: the refusal reveals the plan's limit.
+ */
+export async function requirePlaceForInvite(
+  db: Database,
+  organizationId: string,
+  email: string,
+): Promise<void> {
+  const limit = await findMemberLimit(db, organizationId);
+  // Before the members, so that one who joins in between is counted twice, not missed.
+  // One whose invitation is claimed but not yet a member is missed, see ADR-0019.
+  const reserved = await db.$count(
+    invitation,
+    and(
+      eq(invitation.organizationId, organizationId),
+      eq(invitation.status, "pending"),
+      ne(invitation.email, email),
+      not(unusableInvitationCondition(db)),
+    ),
+  );
+  if (reserved + (await countMembers(db, organizationId)) < limit) return;
+
+  throw new APIError("FORBIDDEN", {
+    code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.code,
+    message: `No free places: your plan's member limit is ${limit}, and pending invitations count.`,
+  });
+}
+
 /**
  * Marks a pending invitation that can no longer be accepted as expired. Better
  * Auth would extend it on a resend, or refuse a new one because of it. Expired
@@ -164,7 +206,10 @@ async function claimPending(
 const invitationNotFound = () =>
   APIError.from("BAD_REQUEST", ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND);
 
-export function invitationHooks(db: Database): OrganizationHooks {
+export function invitationHooks(
+  db: Database,
+  { enforcePlanLimits }: { enforcePlanLimits: boolean },
+): OrganizationHooks {
   return {
     // Replaces an expired invitation, which still holds the unique index. Here and
     // not earlier, because the plugin's own checks, such as `invitationLimit`,
@@ -215,6 +260,22 @@ export function invitationHooks(db: Database): OrganizationHooks {
           "BAD_REQUEST",
           ORGANIZATION_ERROR_CODES.USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION,
         );
+      }
+      // Here and not in the plugin's `membershipLimit`, which is checked before this
+      // hook: a member, or the holder of an unusable invitation, would be told that
+      // the organization is full. The plugin has not claimed the invitation yet, so
+      // it stays pending.
+      if (
+        enforcePlanLimits &&
+        (await countMembers(db, organizationId)) >=
+          (await findMemberLimit(db, organizationId))
+      ) {
+        throw new APIError("FORBIDDEN", {
+          code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED
+            .code,
+          message:
+            "This organization has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again.",
+        });
       }
     },
     beforeCancelInvitation: ({ invitation }) =>

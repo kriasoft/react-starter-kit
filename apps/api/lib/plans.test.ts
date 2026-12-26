@@ -3,7 +3,12 @@ import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { findOrganizationPlan, hasUsedTrial } from "./plans";
+import {
+  findOrganizationPlan,
+  hasUsedTrial,
+  MAX_MEMBERS,
+  planLimits,
+} from "./plans";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -14,6 +19,13 @@ const referenceId = "org_acme";
 
 const insert = (...rows: Omit<NewSubscription, "referenceId">[]) =>
   db.insert(subscription).values(rows.map((row) => ({ referenceId, ...row })));
+
+it.each(Object.entries(planLimits))(
+  "%s includes no more members than any organization can have",
+  (_, { members }) => {
+    expect(members).toBeLessThanOrEqual(MAX_MEMBERS);
+  },
+);
 
 describe("findOrganizationPlan", () => {
   it("is free without a subscription", async () => {

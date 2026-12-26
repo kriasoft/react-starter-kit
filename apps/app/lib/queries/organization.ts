@@ -38,9 +38,6 @@ import {
 export const organizationsQueryKey = ["organization", "list"] as const;
 export const membersQueryKey = ["organization", "members"] as const;
 
-// Explicit so an upstream default cannot silently truncate this list.
-const MEMBERS_PAGE_SIZE = 100;
-
 async function listOrganizations(
   userId: string | undefined,
 ): Promise<(OrganizationSummary & { slug: string })[]> {
@@ -99,11 +96,12 @@ export function useActiveOrganizationLabel(): string {
 
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
+    // Without a `limit`, the API returns as many as an organization can have
+    // (`MAX_MEMBERS` in `apps/api/lib/plans.ts`).
     // Oldest first, so a row keeps its place when another one changes. Equal
     // timestamps have no tie-breaker, so their order is not fixed.
     query: {
       organizationId,
-      limit: MEMBERS_PAGE_SIZE,
       sortBy: "createdAt",
       sortDirection: "asc",
     },
