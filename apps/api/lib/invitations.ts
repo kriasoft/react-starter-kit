@@ -13,7 +13,6 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { OrganizationOptions } from "better-auth/plugins";
 import {
   and,
-  DrizzleQueryError,
   eq,
   gt,
   inArray,
@@ -358,17 +357,4 @@ async function isUsable(db: Database, id: string): Promise<boolean> {
     .from(invitation)
     .where(and(eq(invitation.id, id), not(unusableInvitationCondition(db))));
   return row !== undefined;
-}
-
-/**
- * Whether the error is the loser of two concurrent invites to one address. Both
- * passed Better Auth's check, and only the index stopped the second.
- */
-export function isDuplicateInvitationError(error: unknown): boolean {
-  return (
-    error instanceof DrizzleQueryError &&
-    error.cause !== undefined &&
-    "constraint" in error.cause &&
-    error.cause.constraint === "invitation_pending_org_email_unique"
-  );
 }
