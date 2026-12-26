@@ -123,6 +123,13 @@ function OnboardingOptions({
   const [form, setForm] = useState<"closed" | "open" | "requested">("closed");
   if (!isLoading && !hasChoices && form === "closed") setForm("open");
 
+  // What led here can be gone, and the focus with it, as after deleting the last
+  // organization.
+  useEffect(() => {
+    if (isLoading || document.activeElement !== document.body) return;
+    headingRef.current?.focus();
+  }, [isLoading]);
+
   if (isLoading) return <Loading />;
 
   return (

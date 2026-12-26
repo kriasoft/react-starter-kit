@@ -303,6 +303,10 @@ describe("delete", () => {
     await user.click(await prepareDeletion(user));
     await screen.findByText("Set up your organization");
     expect(router.state.location.pathname).toBe("/onboarding");
+    // The dialog took the focus with it
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
+    );
   });
 
   it("is sent once, and locks the dialog meanwhile", async () => {
