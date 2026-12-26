@@ -1,7 +1,13 @@
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Mail } from "lucide-react";
-import { useId, type ComponentProps, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type SubmitEvent,
+} from "react";
 
 import { useSocialProviders } from "#lib/queries/config";
 
@@ -66,7 +72,10 @@ export function AuthForm({
     : undefined;
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full", className)} {...props}>
+    <div
+      className={cn("flex flex-col gap-4 sm:gap-6 w-full", className)}
+      {...props}
+    >
       {/* A document navigation, not a <Link>: "/" inside the SPA is the
           protected dashboard, and only a request that reaches the edge router
           can be answered with the marketing home page. */}
@@ -87,7 +96,7 @@ export function AuthForm({
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          className="text-center text-sm text-balance text-destructive"
         >
           {error}
         </div>
@@ -241,6 +250,14 @@ function EmailInput({
   onBack,
 }: EmailInputProps) {
   const emailId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Disabling the focused input drops focus to the body. Give it back after a failure.
+  useEffect(() => {
+    if (!isDisabled && document.activeElement === document.body) {
+      inputRef.current?.focus();
+    }
+  }, [isDisabled]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -262,6 +279,7 @@ function EmailInput({
         </label>
         <Input
           id={emailId}
+          ref={inputRef}
           type="email"
           placeholder="Enter your email address..."
           value={email}
@@ -299,7 +317,7 @@ interface OtpStepProps extends ComponentProps<typeof OtpVerification> {
 
 function OtpStep({ onBack, ...props }: OtpStepProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <div className="text-center">
         {/* Don't claim an email was sent: the API reports success even when
             delivery fails, or is skipped in local development. */}

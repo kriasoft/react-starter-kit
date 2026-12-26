@@ -6,7 +6,6 @@ import { auth } from "#lib/auth";
 import {
   clearOtpRequest,
   type OtpRequest,
-  endOtpRequest,
   getNextOtpRequest,
   loadOtpRequest,
   saveOtpRequest,
@@ -66,9 +65,10 @@ export function useAuthForm({
   const onAuthSuccess = async () => {
     if (hasSucceededRef.current) return;
     hasSucceededRef.current = true;
-    // Used, so nothing may return to it, even if the rest fails
+    // Used, so nothing may return to it, even if the rest fails. The countdown stays,
+    // because the step is still visible until the page changes.
     clearOtpRequest();
-    setOtpRequest((request) => request && endOtpRequest(request));
+    setOtpRequest((request) => request && { ...request, expiresAt: 0 });
 
     try {
       setIsLoading(true);

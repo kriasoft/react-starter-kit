@@ -90,10 +90,9 @@ const container = {
 };
 
 const header = {
-  padding: "0 24px",
+  padding: "0 24px 20px",
   textAlign: "center" as const,
   borderBottom: `1px solid ${colors.border}`,
-  paddingBottom: "20px",
   marginBottom: "32px",
 };
 

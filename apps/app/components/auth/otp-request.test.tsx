@@ -1,4 +1,4 @@
-/** @file Returning to the code step after a reload, on the real pages. */
+/** @file The email and code steps on the real pages, reloads included. */
 
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -144,4 +144,31 @@ it("never stores the code, and forgets the address after sign-in", async () => {
     path === "/sign-in/email-otp" ? Response.json({ token: "t" }) : undefined;
   fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
   await waitFor(() => expect(sessionStorage).toHaveLength(0));
+});
+
+it("keeps the countdown while the page changes after sign-in", async () => {
+  await requestCode("/login");
+  fireEvent.change(screen.getByLabelText("Verification code"), {
+    target: { value: "482901" },
+  });
+  server.override = (path) => {
+    if (path === "/sign-in/email-otp") return Response.json({ token: "t" });
+    if (path === "/get-session") return new Promise<Response>(() => {});
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+  await waitFor(() => expect(sessionStorage).toHaveLength(0));
+  expect(screen.getByRole("button", { name: /^Resend code in/ })).toBeVisible();
+});
+
+it("gives the focus back to the address when no code could be requested", async () => {
+  server.override = () => failure(503, "UNAVAILABLE");
+  await renderApp("/login");
+  fireEvent.click(await screen.findByRole("button", { name: /with email/ }));
+  const field = screen.getByLabelText("Email address");
+  fireEvent.change(field, { target: { value: "alex@example.com" } });
+  // Browsers drop the focus of a disabled input, Happy DOM does not
+  field.blur();
+  fireEvent.click(screen.getByRole("button", { name: "Continue with email" }));
+  await screen.findByRole("alert");
+  await waitFor(() => expect(field).toHaveFocus());
 });

@@ -267,15 +267,20 @@ it("does not count the wrong guesses at an expired code against the next", async
 
 it("accepts a new code when only the answer to its request was lost", async () => {
   setup();
-  await submitCode(refused("OTP_EXPIRED"));
+  for (const code of ["111111", "222222", "333333"]) {
+    typeCode(code);
+    await submitCode(refused("INVALID_OTP"));
+  }
   fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   vi.spyOn(console, "error").mockImplementationOnce(() => {});
   fireEvent.click(resendButton());
   expect(await screen.findByText(/^Couldn’t send the code/)).toBeVisible();
   await waitForRequestEnd();
 
+  // With all its attempts
   typeCode("654321");
-  expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
+  await submitCode(refused("INVALID_OTP"));
+  expect(screen.getByRole("alert")).toHaveTextContent(/^That code didn’t work/);
 });
 
 it("keeps the wait the API asked for when the code expires meanwhile", async () => {

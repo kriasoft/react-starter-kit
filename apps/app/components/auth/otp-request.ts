@@ -54,8 +54,8 @@ export function getNextOtpRequest(
 }
 
 /**
- * The state once the code is used or refused for good: nothing to return to, and no
- * email on its way to wait for.
+ * The state once the code is refused for good: nothing to return to, no email on its
+ * way to wait for, and the next code starts with no failed attempts.
  */
 export function endOtpRequest(request: OtpRequest): OtpRequest {
   const now = Date.now();
@@ -66,6 +66,7 @@ export function endOtpRequest(request: OtpRequest): OtpRequest {
     ...request,
     resendAt: isServerWait ? request.resendAt : now,
     expiresAt: now,
+    failedAttempts: 0,
   };
 }
 

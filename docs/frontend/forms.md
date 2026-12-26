@@ -95,7 +95,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          className="text-center text-sm text-balance text-destructive"
         >
           {error}
         </div>
@@ -126,7 +126,7 @@ Errors are shown as alert boxes with `role="alert"` for screen reader announceme
   error && (
     <div
       role="alert"
-      className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+      className="text-center text-sm text-balance text-destructive"
     >
       {error}
     </div>
