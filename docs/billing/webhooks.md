@@ -44,10 +44,12 @@ Stripe webhook verification requires the raw (unparsed) request body. The plugin
 
 ## Production Setup
 
-Store the webhook secret as a Cloudflare Worker secret:
-
-```bash
-bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
-```
+Set `STRIPE_WEBHOOK_SECRET` together with the other Stripe values, as [Cloudflare Workers: Secrets](../deployment/cloudflare.md#secrets) shows.
 
 After deploying, send a test event from the Stripe Dashboard to verify the endpoint is reachable and the signature validates correctly.
+
+## Recovering a Lost Update
+
+Plan and limits follow the `subscription` table, which only webhooks keep up to date after checkout. If the database fails while the plugin handles an event, the plugin logs the error but still answers 200, so Stripe does not retry. An organization can then keep an old plan: one that upgraded still cannot invite, or one that canceled still can.
+
+Find the subscription in the Stripe Dashboard and [resend its newest event](https://docs.stripe.com/webhooks#manual-retries) of those [listed above](#events-handled). Not an older one: the plugin writes what the event says, not the current state.

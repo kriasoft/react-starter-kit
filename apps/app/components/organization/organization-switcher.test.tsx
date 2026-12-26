@@ -255,7 +255,7 @@ it("tells apart organizations with ambiguous names", async () => {
   expect(
     await screen.findByRole("textbox", { name: "Email address" }),
   ).toHaveAccessibleDescription(
-    "Invite people to Acme Inc (tz7a1c) as members.",
+    /^Invite people to Acme Inc \(tz7a1c\) as members\./,
   );
   await user.click(await findSwitcher("Acme Inc (tz7a1c)"));
   for (const name of ["Acme Inc tz7a1c", "acme inc 8e8rv0", "Northwind Labs"]) {

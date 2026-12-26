@@ -1,4 +1,11 @@
-import { emailLimit, invitation, member, organization, user } from "@repo/db";
+import {
+  emailLimit,
+  invitation,
+  member,
+  organization,
+  subscription,
+  user,
+} from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -16,6 +23,7 @@ import { createAuth, type AuthEnv } from "./auth";
 import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
+import { MAX_MEMBERS, planLimits, type PlanName } from "./plans";
 import { getSignInBody } from "./testing";
 
 // Better Auth turns a failed session read into `null`, so the hook can see a
@@ -61,6 +69,13 @@ const env: AuthEnv = {
   RESEND_EMAIL_FROM: "noreply@example.com",
 };
 
+const billingEnv = {
+  STRIPE_SECRET_KEY: "sk_test",
+  STRIPE_WEBHOOK_SECRET: "whsec_test",
+  STRIPE_STARTER_PRICE_ID: "price_starter",
+  STRIPE_PRO_PRICE_ID: "price_pro",
+};
+
 // Better Auth's per-IP limiter outlives a test. A new address per request keeps
 // it out of the way.
 let lastClient = 0;
@@ -72,15 +87,17 @@ interface ApiResponse {
   body: {
     id: string;
     code: string;
+    message: string;
     user: { id: string };
     session: { activeOrganizationId: string | null };
+    members: unknown[];
     result?: { data: unknown };
     error: { data: { code: string } };
   };
 }
 
-function client(ENVIRONMENT: AuthEnv["ENVIRONMENT"] = "development") {
-  const bindings = { ...env, ENVIRONMENT };
+function client(overrides: Partial<AuthEnv> = {}) {
+  const bindings = { ...env, ...overrides };
   const app = createApp(() => ({ db, auth: createAuth(db, bindings) }));
   let cookie = "";
 
@@ -134,10 +151,10 @@ async function signUp(
   email: string,
   {
     verified = true,
-    ENVIRONMENT,
-  }: { verified?: boolean; ENVIRONMENT?: AuthEnv["ENVIRONMENT"] } = {},
+    ...overrides
+  }: { verified?: boolean } & Partial<AuthEnv> = {},
 ) {
-  const api = client(ENVIRONMENT);
+  const api = client(overrides);
   const auth = createAuth(db, env);
   const { body } = await api.request(
     "/auth/sign-in/email-otp",
@@ -162,9 +179,9 @@ const join = (organizationId: string, userId: string, role: string) =>
   db.insert(member).values({ organizationId, userId, role });
 
 /** An organization, its verified owner, and someone to invite. */
-async function setup(ENVIRONMENT?: AuthEnv["ENVIRONMENT"]) {
-  const owner = await signUp("owner@example.com", { ENVIRONMENT });
-  const invitee = await signUp("invitee@example.com", { ENVIRONMENT });
+async function setup(overrides?: Partial<AuthEnv>) {
+  const owner = await signUp("owner@example.com", overrides);
+  const invitee = await signUp("invitee@example.com", overrides);
   const orgId = await createOrganization();
   await join(orgId, owner.id, "owner");
   return { owner, invitee, orgId };
@@ -283,7 +300,7 @@ describe("inviting", () => {
       it.each(["admin", "owner", ["member", "admin"], "member,admin"])(
         "refuses to grant %s",
         async (role) => {
-          const { owner, orgId } = await setup("staging");
+          const { owner, orgId } = await setup({ ENVIRONMENT: "staging" });
 
           expect((await expectRefusal(owner, orgId, { role })).status).toBe(
             403,
@@ -612,7 +629,8 @@ it.each(["beforeCancelInvitation", "beforeRejectInvitation"] as const)(
       invitationId: body.id,
     });
 
-    const hook = invitationHooks(db)[name] as (data: object) => Promise<void>;
+    const hooks = invitationHooks(db, { enforceMemberLimit: false });
+    const hook = hooks[name] as (data: object) => Promise<void>;
     await expect(hook({ invitation: read })).rejects.toThrow(
       "Invitation not found",
     );
@@ -957,7 +975,7 @@ describe("limits", () => {
     );
 
   it("caps invitations and resends to one address, and leaves its sign-in codes alone", async () => {
-    const { owner, invitee, orgId } = await setup("staging");
+    const { owner, invitee, orgId } = await setup({ ENVIRONMENT: "staging" });
 
     for (let i = 0; i < EMAIL_LIMITS["invite-to"]; i++) {
       const { status } = await owner.invite(orgId, invitee.email, {
@@ -985,7 +1003,7 @@ describe("limits", () => {
   });
 
   it("caps a sender across organizations, without using up the recipient's limit", async () => {
-    const { owner, orgId } = await setup("staging");
+    const { owner, orgId } = await setup({ ENVIRONMENT: "staging" });
     const otherOrgId = await createOrganization("other");
     await join(otherOrgId, owner.id, "owner");
     await db.insert(emailLimit).values({
@@ -1003,11 +1021,221 @@ describe("limits", () => {
   });
 
   it("does not count malformed input", async () => {
-    const { owner, orgId } = await setup("staging");
+    const { owner, orgId } = await setup({ ENVIRONMENT: "staging" });
     for (const email of ["nope", `${"a".repeat(250)}@example.com`]) {
       expect((await owner.invite(orgId, email)).status).toBe(400);
     }
     expect(await counts()).toEqual({});
+  });
+});
+
+describe("plan member limits", () => {
+  const FULL = {
+    status: 403,
+    body: { code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED" },
+  };
+
+  /** An organization on Starter, with billing on. */
+  async function setupStarter(overrides?: Partial<AuthEnv>) {
+    const context = await setup({ ...billingEnv, ...overrides });
+    await db.insert(subscription).values({
+      referenceId: context.orgId,
+      plan: "starter",
+      status: "active",
+    });
+    return context;
+  }
+
+  /** Adds members who never sign in. */
+  async function addMembers(orgId: string, count: number) {
+    for (let i = 0; i < count; i++) {
+      const email = `member-${i}@example.com`;
+      const [{ id }] = await db
+        .insert(user)
+        .values({ name: email, email })
+        .returning();
+      await join(orgId, id, "member");
+    }
+  }
+
+  /** Adds members to an organization of one, up to the plan's limit less `free`. */
+  const fill = (orgId: string, plan: PlanName, free = 0) =>
+    addMembers(orgId, planLimits[plan].members - 1 - free);
+
+  const accept = (
+    api: Pick<ReturnType<typeof client>, "request">,
+    invitationId: string,
+  ) => api.request("/auth/organization/accept-invitation", { invitationId });
+
+  it("refuses an invite on a full free plan", async () => {
+    const { owner, orgId } = await setup(billingEnv);
+    await fill(orgId, "free");
+    const refused = await owner.invite(orgId, "new@example.com");
+    expect(refused).toMatchObject(FULL);
+    expect(refused.body.message).toContain(
+      `plan includes ${planLimits.free.members} member`,
+    );
+    expect(await statuses()).toEqual([]);
+  });
+
+  it("counts usable pending invitations, but not one being resent", async () => {
+    const { owner, orgId } = await setupStarter();
+    await fill(orgId, "starter", 2);
+    await owner.invite(orgId, "a@example.com");
+    const last = await owner.invite(orgId, "b@example.com");
+    expect(last.status).toBe(200);
+
+    expect(await owner.invite(orgId, "c@example.com")).toMatchObject(FULL);
+    // Its place is its own
+    expect(
+      await owner.invite(orgId, "B@example.com", { resend: true }),
+    ).toMatchObject({ status: 200, body: { id: last.body.id } });
+    // As without a limit
+    expect(await owner.invite(orgId, "b@example.com")).toMatchObject({
+      status: 400,
+      body: { code: "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION" },
+    });
+
+    await owner.request("/auth/organization/cancel-invitation", {
+      invitationId: last.body.id,
+    });
+    expect((await owner.invite(orgId, "c@example.com")).status).toBe(200);
+  });
+
+  it("frees the place of an expired invitation, and takes one to replace it", async () => {
+    const { owner, orgId } = await setupStarter();
+    await fill(orgId, "starter", 1);
+    const { body } = await owner.invite(orgId, "a@example.com");
+    await expire(body.id);
+
+    const replaced = await owner.invite(orgId, "a@example.com", {
+      resend: true,
+    });
+    expect(replaced.status).toBe(200);
+    expect(await owner.invite(orgId, "b@example.com")).toMatchObject(FULL);
+
+    // Someone else has the place now, so the expired one cannot be renewed
+    await expire(replaced.body.id);
+    expect((await owner.invite(orgId, "b@example.com")).status).toBe(200);
+    expect(
+      await owner.invite(orgId, "a@example.com", { resend: true }),
+    ).toMatchObject(FULL);
+  });
+
+  it("counts neither another organization's places nor an invitation whose inviter has left", async () => {
+    const { owner, orgId } = await setupStarter();
+    const former = await signUp("former@example.com");
+    const otherOrgId = await createOrganization("other");
+    await fill(orgId, "starter", 1);
+    await join(otherOrgId, owner.id, "owner"); // Or the invitation is not usable
+    await insertPendingInvitation(otherOrgId, owner.id, "a@example.com");
+    await insertPendingInvitation(orgId, former.id, "c@example.com");
+    expect((await owner.invite(orgId, "b@example.com")).status).toBe(200);
+  });
+
+  it("refuses to accept into a full organization, and keeps the invitation", async () => {
+    const { owner, invitee, orgId } = await setupStarter();
+    const { body } = await owner.invite(orgId, invitee.email);
+    // Holds a place against invites, but not against accepting
+    await owner.invite(orgId, "other@example.com");
+    await fill(orgId, "starter");
+
+    const refused = await accept(invitee, body.id);
+    expect(refused).toMatchObject(FULL);
+    // Nothing about the plan, which is not the recipient's to know
+    expect(refused.body.message).not.toMatch(/plan|\d/);
+    expect(await statuses()).toEqual(["pending", "pending"]);
+
+    await db
+      .delete(member)
+      .where(
+        eq(
+          member.userId,
+          db
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.email, "member-0@example.com")),
+        ),
+      );
+    // Room to join, but both invitations hold a place, one more than there is
+    expect(
+      await owner.invite(orgId, invitee.email, { resend: true }),
+    ).toMatchObject(FULL);
+    expect((await accept(invitee, body.id)).status).toBe(200);
+  });
+
+  it("tells a member and the holder of a dead invitation the real reason", async () => {
+    const { owner, invitee, orgId } = await setupStarter();
+    const { body } = await owner.invite(orgId, invitee.email);
+    await fill(orgId, "starter");
+    await db.update(invitation).set({ role: "admin" });
+    expect((await accept(invitee, body.id)).body.code).toBe(
+      "INVITATION_NOT_FOUND",
+    );
+    await db.update(invitation).set({ role: "member" });
+    await join(orgId, invitee.id, "member");
+    expect((await accept(invitee, body.id)).body.code).toBe(
+      "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION",
+    );
+  });
+
+  it("removes nobody after a downgrade, and adds nobody", async () => {
+    const { owner, invitee, orgId } = await setupStarter();
+    await fill(orgId, "starter", 1);
+    const { body } = await owner.invite(orgId, invitee.email);
+    await db.update(subscription).set({ status: "canceled" });
+
+    expect(await owner.listPending(orgId)).toMatchObject({
+      invitations: [{ id: body.id, isUsable: true }],
+    });
+    expect(await db.$count(member)).toBe(planLimits.starter.members - 1);
+    expect(await accept(invitee, body.id)).toMatchObject(FULL);
+    // Over the limit, so not even its own place is there to keep
+    expect(
+      await owner.invite(orgId, invitee.email, { resend: true }),
+    ).toMatchObject(FULL);
+  });
+
+  it("refuses before the email limits are charged", async () => {
+    const { owner, orgId } = await setupStarter({ ENVIRONMENT: "staging" });
+    await fill(orgId, "starter");
+    expect(await owner.invite(orgId, "new@example.com")).toMatchObject(FULL);
+    expect(await db.select().from(emailLimit)).toEqual([]);
+  });
+
+  it("does not tell an outsider or a plain member that it is full", async () => {
+    const { invitee, orgId } = await setupStarter();
+    await fill(orgId, "starter");
+    const refusal = {
+      status: 403,
+      body: {
+        code: "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION",
+      },
+    };
+    expect(await invitee.invite(orgId, "new@example.com")).toMatchObject(
+      refusal,
+    );
+    await join(orgId, invitee.id, "member");
+    expect(await invitee.invite(orgId, "new@example.com")).toMatchObject(
+      refusal,
+    );
+  });
+
+  it("without billing, applies no plan but stops at MAX_MEMBERS, all of them listed", async () => {
+    const { owner, invitee, orgId } = await setup();
+    await addMembers(orgId, MAX_MEMBERS - 2);
+    const { body } = await owner.invite(orgId, invitee.email);
+    const other = await signUp("other@example.com");
+    const { body: otherBody } = await owner.invite(orgId, other.email);
+
+    expect((await accept(invitee, body.id)).status).toBe(200);
+    expect(await accept(other, otherBody.id)).toMatchObject(FULL);
+
+    // The Members page relies on the plugin's default page size
+    const { body: roster } = await owner.request(
+      `/auth/organization/list-members?organizationId=${orgId}`,
+    );
+    expect(roster.members).toHaveLength(MAX_MEMBERS);
   });
 });
 

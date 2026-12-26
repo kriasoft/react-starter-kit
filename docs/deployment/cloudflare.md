@@ -72,30 +72,30 @@ bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --en
 bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
 ```
 
-Google sign-in is optional, but set both or neither:
+Google sign-in and billing are optional. Each needs its whole group, set in one request:
 
 ```bash
-bun wrangler secret put GOOGLE_CLIENT_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put GOOGLE_CLIENT_SECRET --config apps/api/wrangler.jsonc --env=""
+bun wrangler secret bulk --config apps/api/wrangler.jsonc --env=""
 ```
 
-Billing is optional, but set all four or none:
+Paste the lines of the group, press Enter, then Ctrl+D:
 
-```bash
-bun wrangler secret put STRIPE_SECRET_KEY --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_WEBHOOK_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_STARTER_PRICE_ID --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put STRIPE_PRO_PRICE_ID --config apps/api/wrangler.jsonc --env=""
+```ini
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
 ```
 
-If you also offer an annual Pro plan:
-
-```bash
-bun wrangler secret put STRIPE_PRO_ANNUAL_PRICE_ID --config apps/api/wrangler.jsonc --env=""
+```ini
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_STARTER_PRICE_ID=price_...
+STRIPE_PRO_PRICE_ID=price_...
 ```
+
+`STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional. See [Billing: Plans](../billing/plans.md).
 
 > [!WARNING]
-> Set all four Stripe values or none. A partial configuration throws when authentication initializes, naming the missing keys, rather than quietly leaving `/api/auth/subscription/*` on 404. `STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional. See [Billing: Plans](../billing/plans.md).
+> Do not add a group with one `secret put` per value. Each one [deploys immediately](https://developers.cloudflare.com/workers/configuration/secrets/), and the API refuses a partial group, naming the missing keys: every API request fails until the last value is set.
 
 Every command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
 

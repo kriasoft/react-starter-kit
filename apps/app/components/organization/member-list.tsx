@@ -30,6 +30,8 @@ import {
   hasRole,
   ROLE_LABELS,
 } from "#lib/member-roles";
+import { pluralize } from "#lib/pluralize";
+import { useMemberLimit } from "#lib/queries/billing";
 import {
   useLeaveOrganization,
   useRemoveMember,
@@ -62,6 +64,7 @@ interface Confirmation {
  */
 export function MemberList({ scope }: { scope: TenantScope }) {
   const { data, error } = useMembersQuery(scope);
+  const { limit } = useMemberLimit(scope);
   const { isSwitching } = useOrganizationSwitcher();
   const organizationLabel = useActiveOrganizationLabel();
   const updateRole = useUpdateMemberRole(scope);
@@ -232,7 +235,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           </h2>
         </CardTitle>
         <CardDescription>
-          {memberCount(data.members.length, data.total)}
+          {memberCount(data.members.length, data.total, limit)}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -495,7 +498,12 @@ function RoleSelect({
 }
 
 /** Says when only part of the team is loaded, rather than a total the list cannot show. */
-function memberCount(shown: number, total: number): string {
+function memberCount(shown: number, total: number, limit?: number): string {
   if (shown < total) return `Showing ${shown} of ${total}`;
-  return `${total} member${total === 1 ? "" : "s"}`;
+  if (limit === undefined) return pluralize(total, "member");
+  // After a downgrade, "7 of 5" would read as a mistake
+  if (total > limit) {
+    return `${pluralize(total, "member")}, but the plan includes ${limit}. Everyone keeps access.`;
+  }
+  return `${total} of ${pluralize(limit, "member")}`;
 }

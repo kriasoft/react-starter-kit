@@ -46,4 +46,4 @@ An unverified owner or admin can still list and cancel pending invitations, beca
 
 Anyone who may invite can use up a recipient's hourly limit and so delay invitations from others. They cannot delay sign-in codes. The sender's budget is charged first, so an exhausted sender cannot use the recipient's; a recipient's rejection can still use the sender's. The limit is off in development.
 
-Plan member limits are not checked, neither when inviting nor when accepting. The plugin's own limits still apply: by default 100 members on accept and 100 pending invitations on create, unless `membershipLimit` or `invitationLimit` are set.
+With billing configured, inviting and accepting also check the plan's member limit ([ADR-0019](./0019-member-limits.md)). The plugin's own limits apply either way: 100 members on accept (`membershipLimit`) and, by default, 100 pending invitations on create (`invitationLimit`).

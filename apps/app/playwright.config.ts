@@ -81,6 +81,14 @@ export default defineConfig({
     // without the one-time codes and invitation links, so the reason shows.
     command: `mkdir -p .cache/e2e && { bun --no-env-file scripts/worktree.ts --strict && bun run --parallel --filter @repo/api --filter @repo/app dev; } > ${devLogFile} 2>&1 || { s=$?; [ "$s" -lt 128 ] && [ -f ${devLogFile} ] && grep -Ev '${codeLinePattern}' ${devLogFile} >&2; exit "$s"; }`,
     cwd: repoRoot,
+    // Billing off, whatever `.env.local` says: a new organization would be on the
+    // free plan and could not invite anyone. Bun keeps an empty value over the file's.
+    env: {
+      STRIPE_SECRET_KEY: "",
+      STRIPE_WEBHOOK_SECRET: "",
+      STRIPE_STARTER_PRICE_ID: "",
+      STRIPE_PRO_PRICE_ID: "",
+    },
     // Through the app's proxy, so it answers once both the app and the API do
     url: new URL("/api/health", env.APP_ORIGIN).href,
     // The default is 60 seconds; startup under load can take longer.

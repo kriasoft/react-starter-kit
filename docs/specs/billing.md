@@ -40,7 +40,7 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 
 **Escape hatch:** The plugin accepts `plans: () => StripePlan[]` for dynamic plans. Switch to this only when a real use case requires runtime plan management (e.g., admin dashboard for plan CRUD).
 
-**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](../billing/plans.md#how-limits-are-exposed). The `limits` in the `billing.subscription` response are for display.
+**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](../billing/plans.md#how-limits-are-exposed). The member limit does so on invite and accept, see [ADR-0019](../adr/0019-member-limits.md). The `limits` in the `billing.subscription` response are for display.
 
 ## Testing
 
@@ -50,6 +50,7 @@ The plugin tests its own internals (webhooks, checkout, subscription lifecycle, 
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
 - **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, and when a checkout is refused
 - **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
+- **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/organization/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
 - **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, and after a refused checkout
 - **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card when the user, the organization or access to it changes

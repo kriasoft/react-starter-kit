@@ -19,7 +19,7 @@ To start in a working app, [sign in](../getting-started/quick-start.md#sign-in) 
 | `charlie@example.com` | Acme Inc | Member |
 | `diana@example.com` and everyone else in `seeds/users.ts` | None |  |
 
-Acme Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
+Acme Inc has three members so that every role is there to try. With Stripe configured, that is over the [member limit](../billing/plans.md#member-limit) of the free plan: all three keep access, but nobody can be added.
 
 With Stripe configured, test billing with an organization you create, not with Acme Inc. Its ID is the same in every database, so all databases on one Stripe test account share its Stripe customer, and a reset database gets the old one back. A subscription started in one database then blocks checkout in the others, and can show up there.
 

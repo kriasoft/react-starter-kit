@@ -51,6 +51,8 @@ For each paid plan, create a **Product** and **Price** in the [Stripe Dashboard]
 | Pro (monthly) | `STRIPE_PRO_PRICE_ID`        | "Pro Plan" – $29/month    |
 | Pro (annual)  | `STRIPE_PRO_ANNUAL_PRICE_ID` | "Pro Plan" – $290/year    |
 
+With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit.
+
 > [!NOTE]
 > Use Stripe **test mode** during development. The price IDs are different between test and live modes.
 
@@ -68,7 +70,7 @@ const { members } = planLimits[plan];
 | `active`, `trialing` | Its own |
 | `past_due` | Its own, because Stripe is still retrying the payment |
 | `unpaid`, `paused` | Free. The subscription is returned as well, since it still has to be settled |
-| `incomplete`, `incomplete_expired`, `canceled` | Free |
+| `incomplete`, `incomplete_expired`, `canceled` | Free. The subscription is ignored |
 
 If there are several subscriptions, the first status in this table wins, then the newest subscription. The function reads only the database, whether or not Stripe is configured.
 
@@ -79,16 +81,31 @@ The `billing.subscription` tRPC procedure returns that plan with its limits, the
 
 Without Stripe configuration, it returns only `enabled: false`. Non-members get `FORBIDDEN` either way, because membership is checked first.
 
+## Member Limit
+
+With Stripe configured, `apps/api/lib/invitations.ts` enforces `members`:
+
+- An invite is refused once members and usable pending invitations fill the plan. A resend needs no second place, so it works at the limit, but not over it. Renewing an expired invitation needs a free place.
+- Accepting is refused once members fill the plan. The invitation stays pending.
+
+Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a downgrade everyone keeps access, but nobody can be added until there is room. The Members page shows the usage, and at the limit replaces the invite form with the reason and a link to Billing. See [ADR-0019](../adr/0019-member-limits.md).
+
+Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
+
+To keep Stripe without the member limit, change both `enforceMemberLimit` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page.
+
 > [!WARNING]
-> Nothing in the starter enforces the member limit: [invitations](../auth/organizations.md#invitations) can be sent and accepted beyond it. Better Auth's own `membershipLimit`, 100 by default, is independent of the plan.
+> The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.
+
+Turning on billing for a live app puts every organization on Free. Nobody loses access, but owners cannot invite, and invitations already sent cannot be accepted until the organization upgrades.
 
 ## Adding or Modifying Plans
 
-1. **Limits** – edit `planLimits` in `apps/api/lib/plans.ts`
+1. **Limits** – edit `planLimits` in `apps/api/lib/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
 2. **Stripe** – add the product and price in the Stripe Dashboard
 3. **Price ID** – add a `STRIPE_*_PRICE_ID` to `envSchema` in `apps/api/lib/env.ts`, to `.env.local` and to the Cloudflare secrets
 4. **Offer it** – in `apps/api/lib/stripe.ts`, add the variable to `StripeEnv` and to the required ones in `getStripeConfig()`, and the plan to its `plans`
-5. **Placeholders** – add a made-up price wherever billing is turned on without Stripe: `apps/api/scripts/print-auth-schema.ts`, `apps/api/routers/billing.test.ts`, and `organization-billing.test.ts` and `organization-hooks.test.ts` in `apps/api/lib/`
+5. **Placeholders** – add a made-up price wherever billing is turned on without Stripe: `apps/api/scripts/print-auth-schema.ts`, `apps/api/routers/billing.test.ts`, and `invitations.test.ts`, `organization-billing.test.ts` and `organization-hooks.test.ts` in `apps/api/lib/`. Add an empty one to `apps/app/playwright.config.ts`, which turns billing off
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 

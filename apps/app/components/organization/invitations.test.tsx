@@ -4,6 +4,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
+  acme,
   alex,
   failure,
   findSwitcher,
@@ -13,10 +14,38 @@ import {
   renderApp,
   requestsTo,
   returnToTab,
+  rosterOf,
   sam,
   server,
   settle,
 } from "#components/test-app";
+
+/** What the plan's limit is compared with, and the limit itself. */
+const limitSources = [
+  "/organization/list-members",
+  "/api/trpc/billing.subscription",
+];
+
+/** Fails only this procedure of a tRPC batch, while `failure` fails all of them. */
+function serverError(path: string) {
+  if (!path.startsWith("/api/trpc")) return failure(500);
+  const data = { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 };
+  const error = { code: -32603, message: "Server error", data };
+  return Response.json([{ error }], { status: 500 });
+}
+
+/** Fails the next request to a path, and holds back its retry until released. */
+function failThenHold(failing: string) {
+  const gate = Promise.withResolvers<undefined>();
+  let hasFailed = false;
+  server.override = (path) => {
+    if (path !== failing) return undefined;
+    if (hasFailed) return gate.promise;
+    hasFailed = true;
+    return serverError(path);
+  };
+  return () => gate.resolve(undefined);
+}
 
 describe("on the Members page", () => {
   it("invites someone as a member, without claiming that the email was sent", async () => {
@@ -108,11 +137,266 @@ describe("on the Members page", () => {
     expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
   });
 
-  it("offers a plain member nothing", async () => {
+  it("moves the focus off a row that someone else removed", async () => {
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: true },
+    ];
+    await renderApp();
+    const button = await screen.findByRole("button", { name: /^Cancel/ });
+    act(() => button.focus());
+    server.pending = [];
+    returnToTab();
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+  });
+
+  it("replaces the form when the last place is taken, and brings it back", async () => {
+    server.pending = [1, 2].map((n) => ({
+      id: `inv_${n}`,
+      email: `pending-${n}@example.com`,
+      isUsable: true,
+    }));
+    const { user } = await renderApp();
+    expect(await screen.findByText("2 of 5 members")).toBeVisible();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    await waitFor(() =>
+      expect(input).toHaveAccessibleDescription(
+        "Invite people to Acme Inc as members. 1 of 5 places left, counting pending invitations.",
+      ),
+    );
+    await user.type(input, "jane@example.com{Enter}");
+
+    expect(
+      await screen.findByText(
+        "The plan includes 5 members, and you have 2, plus 3 pending invitations. You can invite people once there’s a free place on your plan.",
+      ),
+    ).toBeVisible();
+    expect(input).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+    const confirmation = screen.getByText(/^jane@example.com is invited/);
+    expect(confirmation).toBeVisible();
+    const link = screen.getByRole("link", { name: "Go to billing" });
+    expect(link).toHaveAttribute("href", "/settings/billing");
+    // Read first, or the invite would seem refused
+    expect(confirmation.compareDocumentPosition(link)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    // Each already holds its place
+    expect(screen.getAllByRole("button", { name: /^Resend/ })).toHaveLength(3);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Cancel invitation to jane@example.com",
+      }),
+    );
+    expect(
+      await screen.findByRole("textbox", { name: "Email address" }),
+    ).toBeVisible();
+  });
+
+  it("confirms an invite without waiting for the counts", async () => {
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    const release = hold("/organization/list-members");
+    await user.type(input, "jane@example.com{Enter}");
+    expect(
+      await screen.findByText(/^jane@example.com is invited/),
+    ).toBeVisible();
+    release();
+  });
+
+  it("says why an invite was refused when the plan was downgraded meanwhile", async () => {
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    server.override = (path) => {
+      if (path !== "/organization/invite-member") return undefined;
+      server.organizations = [{ ...acme, plan: undefined }];
+      return failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", "No places");
+    };
+    await user.type(input, "jane@example.com{Enter}");
+
+    await screen.findByRole("link", { name: "Go to billing" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("No places");
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+  });
+
+  it("moves the focus off a resend that lost its place to someone else", async () => {
+    const expired = {
+      id: "inv_0",
+      email: "jane@example.com",
+      isUsable: false,
+    };
+    server.pending = [expired];
+    const { user } = await renderApp();
+    const button = await screen.findByRole("button", { name: /^Resend/ });
+    server.override = (path) => {
+      if (path !== "/organization/invite-member") return undefined;
+      const taken = [1, 2, 3].map((n) => ({
+        id: `inv_${n}`,
+        email: `pending-${n}@example.com`,
+        isUsable: true,
+      }));
+      server.pending = [expired, ...taken];
+      return failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", "No places");
+    };
+    await user.click(button);
+
+    // Exactly full: the others can still be resent
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(screen.getAllByRole("button", { name: /^Resend/ })).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("No places");
+  });
+
+  it("does not lose the focus when the form comes back after an upgrade", async () => {
+    server.organizations = [{ ...acme, plan: undefined }];
+    await renderApp();
+    const link = await screen.findByRole("link", { name: "Go to billing" });
+    // On Free, no place can become free
+    expect(
+      screen.getByText(/you need a plan with more members\.$/),
+    ).toBeVisible();
+    act(() => link.focus());
+    server.organizations = [acme]; // Paid for in another tab
+    returnToTab();
+    await screen.findByRole("textbox", { name: "Email address" });
+    expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+  });
+
+  it("does not show the form before it knows that there is room", async () => {
+    server.organizations = [{ ...acme, plan: undefined }];
+    const release = hold("/organization/list-members");
+    const { queryClient } = await renderApp();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    await settle();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    release();
+    await screen.findByRole("link", { name: "Go to billing" });
+  });
+
+  // The sidebar of another page asks for billing first, so the list can overtake it
+  it("does not show the form before it knows the limit", async () => {
+    server.organizations = [{ ...acme, plan: undefined }];
+    const release = hold("/api/trpc/billing.subscription");
+    const { queryClient, user } = await renderApp("/settings/account");
+    await user.click(await screen.findByRole("link", { name: "Members" }));
+    await screen.findByText("Priya Shah");
+    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    await settle();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    release();
+    await screen.findByRole("link", { name: "Go to billing" });
+  });
+
+  it.each(limitSources)(
+    "shows the form when %s fails, at first or on a refresh",
+    async (failing) => {
+      server.organizations = [{ ...acme, plan: undefined }];
+      const fail = (path: string) =>
+        path === failing ? serverError(path) : undefined;
+      const input = { name: "Email address" };
+      server.override = fail;
+      await renderApp();
+      await screen.findByRole("textbox", input);
+
+      server.override = undefined;
+      returnToTab();
+      await screen.findByRole("link", { name: "Go to billing" });
+      expect(screen.queryByRole("textbox", input)).not.toBeInTheDocument();
+
+      server.override = fail;
+      returnToTab();
+      await screen.findByRole("textbox", input);
+    },
+  );
+
+  it("finishes an invite while a failed billing request is retried", async () => {
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    const release = failThenHold("/api/trpc/billing.subscription");
+    await user.type(input, "jane@example.com{Enter}");
+    await screen.findByText(/^jane@example.com is invited/);
+    release();
+  });
+
+  it.each(limitSources)(
+    "shows the form and the list while a failed %s is retried",
+    async (failing) => {
+      server.pending = [
+        { id: "inv_1", email: "jane@example.com", isUsable: true },
+      ];
+      const release = failThenHold(failing);
+      await renderApp();
+      await screen.findByRole("textbox", { name: "Email address" });
+      expect(screen.getByRole("button", { name: /^Cancel/ })).toBeVisible();
+      release();
+    },
+  );
+
+  it("offers no resend while over the limit", async () => {
+    server.organizations = [{ ...acme, plan: undefined }];
+    server.pending = [
+      { id: "inv_1", email: "jane@example.com", isUsable: false },
+      { id: "inv_2", email: "kim@example.com", isUsable: true },
+    ];
+    await renderApp();
+    expect(
+      await screen.findByText(
+        "The link no longer works. You can renew it once there’s a free place on your plan.",
+      ),
+    ).toBeVisible();
+    // Not a count that the two rows below would contradict
+    expect(
+      screen.getByText(
+        /and you have 2, plus 1 pending invitation with a working link\./,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "2 members, but the plan includes 1. Everyone keeps access.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /^Resend/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Cancel/ })).toHaveLength(2);
+  });
+
+  it("offers no resend while invitations outnumber the free places", async () => {
+    server.pending = [1, 2, 3, 4].map((n) => ({
+      id: `inv_${n}`,
+      email: `pending-${n}@example.com`,
+      isUsable: true,
+    }));
+    await renderApp();
+    await screen.findByText(
+      /^The plan includes 5 members, and you have 2, plus 4/,
+    );
+    expect(
+      screen.queryByRole("button", { name: /^Resend/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows no limit while billing is off, and does not wait for the roster", async () => {
+    server.isBillingEnabled = false;
+    server.organizations = [{ ...acme, plan: undefined }];
+    const release = hold("/organization/list-members");
+    const { queryClient } = await renderApp();
+    await screen.findByRole("textbox", { name: "Email address" });
+    release();
+    expect(await screen.findByText("2 members")).toBeVisible();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(
+      screen.getByRole("textbox", { name: "Email address" }),
+    ).toHaveAccessibleDescription("Invite people to Acme Inc as members.");
+  });
+
+  it("shows a plain member the usage, and offers nothing", async () => {
     server.activeId = northwind.id;
     const { queryClient } = await renderApp();
     await screen.findByText("Dana Ortiz");
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(screen.getByText("2 of 50 members")).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Invitations" }),
     ).not.toBeInTheDocument();
@@ -196,7 +480,7 @@ describe("on the Members page", () => {
     server.override = (path) =>
       path === "/organization/invite-member" ? response.promise : undefined;
     await user.click(button);
-    expect(button).toHaveTextContent("Resending...");
+    expect(button).toHaveAccessibleName(/\(resending\)$/);
     response.resolve(failure(400));
     const alert = await screen.findByRole("alert");
     expect(
@@ -205,9 +489,7 @@ describe("on the Members page", () => {
     ).toContainElement(alert);
     const input = screen.getByRole("textbox", { name: "Email address" });
     expect(input).toHaveAttribute("aria-invalid", "false");
-    expect(input).toHaveAccessibleDescription(
-      /^Invite people to .+ as members\.$/,
-    );
+    expect(input).not.toHaveAccessibleDescription(/Server error/);
   });
 
   it("does not leave a canceled invitation when the list cannot be refreshed", async () => {
@@ -473,12 +755,14 @@ describe("the invitation page", () => {
       if (path !== "/organization/accept-invitation") return undefined;
       // Joined, but not switched
       server.organizations = [...server.organizations, harbor];
+      server.members[harbor.id] = rosterOf(harbor);
       server.invitedEmail = null;
       return failure(500);
     };
     await user.click(accept);
     await findSwitcher("Harbor Co");
     expect(server.activeId).toBe(harbor.id);
+    expect(await screen.findByText("Mia Wolf")).toBeVisible();
   });
 
   it("declines", async () => {
@@ -673,6 +957,25 @@ describe("the invitation page", () => {
       expect(server.organizations).not.toContain(harbor);
     },
   );
+
+  it("keeps an invitation to a full organization, and accepts it later", async () => {
+    const message = "This organization has no room for new members right now.";
+    server.override = (path) =>
+      path === "/organization/accept-invitation"
+        ? failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", message)
+        : undefined;
+    const { user } = await renderApp(link);
+    await user.click(await findAccept());
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    // Declining is not the only way out
+    expect(
+      screen.getByRole("link", { name: "Leave invitation page" }),
+    ).toHaveAttribute("href", "/onboarding");
+
+    server.override = undefined;
+    await user.click(await findAccept());
+    await findSwitcher("Harbor Co");
+  });
 
   it("does not offer a declined invitation again on the way back", async () => {
     const { user, router } = await renderApp(link);

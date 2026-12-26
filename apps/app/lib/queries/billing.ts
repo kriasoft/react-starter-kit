@@ -64,6 +64,18 @@ export function useBillingQuery(scope: TenantScope) {
 }
 
 /**
+ * How many members the plan includes. The limit is undefined while billing is off, or
+ * once a request has failed for good: an outdated one could hide the invite form after
+ * an upgrade, while the API decides anyway. During the retries, a known limit stays.
+ * Without one, the first failure ends `isPending`, so that nothing waits for them.
+ */
+export function useMemberLimit(scope: TenantScope) {
+  const { data, isPending, isError, failureCount } = useBillingQuery(scope);
+  const limit = data?.enabled && !isError ? data.limits.members : undefined;
+  return { limit, isPending: isPending && failureCount === 0 };
+}
+
+/**
  * Whether to link to the billing page. Not until the API confirms billing, but also
  * when the request fails, since only an answer proves that there is none. The page
  * then shows the error.

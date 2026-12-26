@@ -9,6 +9,12 @@ export const planLimits = {
   pro: { members: 50 },
 } satisfies Record<string, { members: number }>;
 
+/**
+ * Most members an organization can have, whatever its plan. The Members page loads
+ * them all at once, so paginate it before raising this far.
+ */
+export const MAX_MEMBERS = 100;
+
 export type PlanName = keyof typeof planLimits;
 
 // `in` would also accept inherited keys such as "constructor".

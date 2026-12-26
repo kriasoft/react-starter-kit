@@ -233,9 +233,13 @@ function Invitation({
         </Button>
       </div>
       {failure && (
-        <p role="alert" className="text-sm text-destructive">
-          {failure.message || "Something went wrong."}
-        </p>
+        <>
+          <p role="alert" className="text-sm text-destructive">
+            {failure.message || "Something went wrong."}
+          </p>
+          {/* A way out that keeps the invitation, which may work later */}
+          <ContinueLink variant="outline" label="Leave invitation page" />
+        </>
       )}
     </Notice>
   );
@@ -288,13 +292,19 @@ function Notice({
 }
 
 /** Through the onboarding page, which lets users with an organization pass. */
-function ContinueLink({ variant }: { variant?: "outline" }) {
+function ContinueLink({
+  variant,
+  label = "Continue",
+}: {
+  variant?: "outline";
+  label?: string;
+}) {
   const { returnTo } = Route.useSearch();
 
   return (
     <Button asChild size="lg" variant={variant} className="max-sm:h-11">
       <Link to="/onboarding" search={{ returnTo }}>
-        Continue
+        {label}
       </Link>
     </Button>
   );
