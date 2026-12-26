@@ -26,7 +26,7 @@ export function NotFound() {
         <p className="mb-6 text-muted-foreground">
           This page doesn’t exist, or you don’t have access to it.
         </p>
-        <Button asChild>
+        <Button asChild size="lg" className="max-sm:h-11">
           <Link to="/">Go home</Link>
         </Button>
       </div>
