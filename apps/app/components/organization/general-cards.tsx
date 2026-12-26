@@ -277,7 +277,7 @@ function DeleteForm({
         </p>
       )}
 
-      <DialogFooter>
+      <DialogFooter className="min-[30rem]:flex-row min-[30rem]:justify-end">
         <DialogClose asChild>
           <Button
             type="button"
