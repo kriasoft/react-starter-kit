@@ -335,8 +335,6 @@ describe("auth email limit", () => {
     expect(await known.at(-1)?.json()).toEqual(await unknown.at(-1)?.json());
   });
 
-  // The endpoint renews the code, or issues one with fresh guesses, so a rejected
-  // send must not reach it.
   it("leaves the outstanding code untouched when rejecting", async () => {
     await sendOtpTimes("a@example.com", EMAIL_LIMITS.auth);
     const before = await db.select().from(verification);

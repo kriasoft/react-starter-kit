@@ -58,7 +58,7 @@ function useSecondsUntil(deadline: number) {
 
 interface OtpVerificationProps {
   request: OtpRequest;
-  /** Called after a resend and after a refused code. */
+  /** Called when a resend or a refused code changes the request. */
   onRequestChange: (request: OtpRequest) => void;
   onSuccess: () => void;
   onLoadingChange?: (loading: boolean) => void;
@@ -94,10 +94,9 @@ export function OtpVerification({
     [onLoadingChange],
   );
 
-  // Disabling the focused control drops focus to the body, and only an enabled one
-  // can take it back. Focus the user moved elsewhere stays there. The code is
-  // selected, so that typing replaces it. The error is the fallback for a resend
-  // button that is still counting down.
+  // Disabling the focused control drops focus to the body. Give it back once the form
+  // is enabled, unless the user moved it elsewhere. While the resend button counts
+  // down it cannot take focus, so the error does.
   useEffect(() => {
     if (disabled || document.activeElement !== document.body) return;
     if (needsNewOtp) {
@@ -105,7 +104,7 @@ export function OtpVerification({
       if (resendButtonRef.current?.disabled) errorRef.current?.focus();
     } else {
       inputRef.current?.focus();
-      inputRef.current?.select();
+      inputRef.current?.select(); // Typing replaces a refused code
     }
   }, [disabled, needsNewOtp]);
 

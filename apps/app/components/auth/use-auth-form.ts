@@ -14,8 +14,8 @@ import {
 type AuthStep = "method" | "email" | "otp";
 
 // Minimal state machine for passwordless OTP flow. Intentionally shallow:
-// - Errors are orthogonal to steps (can occur at any step), except those about the
-//   code, which OtpVerification shows under its field
+// - Errors are orthogonal to steps (can occur at any step), except those of the code
+//   step, which OtpVerification shows itself
 // - No terminal state (component unmounts on success)
 // Revisit if adding password fallback or MFA steps.
 const VALID_TRANSITIONS: Record<AuthStep, AuthStep[]> = {
@@ -40,7 +40,8 @@ export function useAuthForm({
   mode = "login",
   returnTo,
 }: UseAuthFormOptions) {
-  // A phone can discard the tab while its user is in the mail app
+  // Start at the code step after a reload: a phone can discard the tab while its user
+  // is in the mail app.
   const pageKey = `${mode} ${returnTo ?? ""}`;
   const [otpRequest, setOtpRequest] = useState(() => loadOtpRequest(pageKey));
   const [step, setStep] = useState<AuthStep>(otpRequest ? "otp" : "method");

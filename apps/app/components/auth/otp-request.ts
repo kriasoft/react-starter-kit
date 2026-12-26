@@ -24,7 +24,7 @@ const otpRequestSchema = z.object({
    * Whether a code still works is for the API to say.
    */
   expiresAt: z.number(),
-  /** At the current code. The API does not report its own count. */
+  /** Wrong guesses at the current code. The API does not report its own count. */
   failedAttempts: z.number(),
 });
 
@@ -59,8 +59,8 @@ export function getNextOtpRequest(
  */
 export function getEndedOtpRequest(request: OtpRequest): OtpRequest {
   const now = Date.now();
-  // Longer than the form's own wait, so the API asked for it. If a shorter one is
-  // cut, the next request only brings it back.
+  // Only the API asks for more than the form's own wait. A shorter one from the API
+  // is dropped too, but then the next 429 brings it back.
   const isServerWait = request.resendAt - now > RESEND_COOLDOWN_SECONDS * 1000;
   return {
     ...request,

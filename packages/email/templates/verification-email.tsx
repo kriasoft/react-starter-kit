@@ -32,7 +32,7 @@ export function VerificationEmail({
 
       <LinkButton href={verificationUrl}>Verify Email Address</LinkButton>
 
-      {/* Better Auth's default, `emailVerification.expiresIn` */}
+      {/* Better Auth's default for `emailVerification.expiresIn` */}
       <Text style={paragraph}>
         This verification link will expire in 1 hour for security reasons.
       </Text>

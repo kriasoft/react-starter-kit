@@ -35,7 +35,7 @@ export function PasswordResetEmail({
         Reset Password
       </LinkButton>
 
-      {/* Better Auth's default, `emailAndPassword.resetPasswordTokenExpiresIn` */}
+      {/* Better Auth's default for `emailAndPassword.resetPasswordTokenExpiresIn` */}
       <Text style={paragraph}>
         <strong>This password reset link will expire in 1 hour</strong> for
         security reasons.

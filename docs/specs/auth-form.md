@@ -72,7 +72,7 @@ The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `
 
 ## Accessibility
 
-- The active input receives focus on the email and OTP steps, and again after a resend or a rejected code, which is then selected, unless the user has moved it. Once the code no longer works, **Get a new code** receives it, or the explanation while that button counts down.
+- The email and OTP steps focus their input, and focus it again after a request, unless the user has moved the focus. A refused code is then selected, so that typing replaces it. Once the code no longer works, **Get a new code** receives the focus, or the explanation while that button counts down.
 - Native forms support Enter submission.
 - Busy states disable conflicting controls.
 - The logo link has an accessible name while its image remains decorative. It is an `<a href="/">`, not a `<Link>`: `/` inside the SPA is the protected dashboard, so only a request reaching the edge router can answer with the marketing page.

@@ -1,7 +1,7 @@
 /**
  * @file Caps on the emails that requests can trigger. Better Auth's limiter keys
- * on IP, so requests spread across IPs could otherwise flood an address and
- * issue unlimited OTPs, one after every few guesses. See
+ * on IP, so requests spread across IPs could otherwise flood an address, or guess
+ * without end by asking for a new code whenever one is used up. See
  * docs/adr/0010-auth-email-limit.md.
  */
 

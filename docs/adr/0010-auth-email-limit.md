@@ -29,6 +29,6 @@ The window trades lockout against volume. Anyone can exhaust an address's limit:
 
 ## Consequences
 
-Reuse needs a stored code that can be read back. With `storeOTP: "hashed"` every send silently issues a new code again; `"encrypted"` works.
+Reuse needs a stored code that can be read back. With `storeOTP: "hashed"` every send silently issues a new code; `"encrypted"` works.
 
 A route that emails an address must be gated on the address it actually mails before it issues a code or link. `AUTH_EMAIL_PATHS` lists the covered routes and the Better Auth options that would add uncovered ones. The guarantee is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. A request that opens a window prunes a bounded batch of expired rows, best effort: errors are logged, and rows may remain during inactivity. The batch bounds rows, not latency; the request awaits the delete unless `advanced.backgroundTasks.handler` runs it in the background.
