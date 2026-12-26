@@ -159,9 +159,9 @@ A name has 1 to 100 characters and no spaces around it. The forms trim it, and `
 
 ### Deleting
 
-The dialog asks for the organization's name. If another tab has switched to another organization and the session still names it after the deletion, `useDeleteOrganization()` keeps it. A switch during the deletion can get lost, because Better Auth clears the session's organization by what it read before. Otherwise the hook activates the first remaining one by name. It then opens the dashboard, or [onboarding](#onboarding) if none is left. A user who has left the page in the meantime stays where they are. After a reported failure it asks for the user's role: if they are no longer a member, the deletion counts as successful. Other members with a page open are sent to onboarding by the guard.
+The owner types the organization's name to confirm. `useDeleteOrganization()` then activates the first remaining organization by name and opens its dashboard, or [onboarding](#onboarding) if none is left. It keeps an organization that another tab has switched to, and does not move a user who has gone to another page. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open are sent to onboarding by the guard.
 
-A [live subscription](/billing/checkout#deleting-an-organization) blocks the deletion until it ends, even if its cancellation is scheduled. While billing is on, the page shows a notice with a link to Billing if the database has one, but still offers the deletion, because the row can be stale if a webhook was lost. The API decides, and the dialog says why it refused.
+A [live subscription](/billing/checkout#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
 Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`, or their rows stay behind. Clean up files and data in other services in `afterDeleteOrganization`.
 
