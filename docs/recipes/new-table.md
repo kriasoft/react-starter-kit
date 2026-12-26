@@ -58,7 +58,7 @@ Key conventions:
 
 ```ts
 // packages/db/schema/index.ts
-export * from "./project"; // [!code ++]
+export * from "./project";
 ```
 
 ## 3. Generate and apply the migration

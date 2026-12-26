@@ -1,7 +1,7 @@
 /**
  * Fails on what a reader of `docs/` would trip over and Git merges cleanly:
- * links that do not resolve on GitHub, `:::` containers, which it shows as
- * text, and misnumbered ADRs. See
+ * links that do not resolve on GitHub, `:::` containers and `[!code ++]` line
+ * markers, which it shows as text, and misnumbered ADRs. See
  * docs/adr/0022-docs-are-github-markdown.md.
  *
  *   bun scripts/docs-check.ts [docs]
@@ -25,8 +25,17 @@ for (const name of [...new Bun.Glob("**/*.md").scanSync(root)].sort()) {
   const slugger = new GitHubSlugger();
   const ids = new Set<string>();
   const links: string[] = [];
-  // Parsed, so that syntax in code samples does not count.
+  // Parsed, so that links, headings and containers in code samples do not count.
   Bun.markdown.render(source, {
+    code: (text) => {
+      const marker = /\[!code\b[^\]\n]*\]/.exec(text)?.[0];
+      if (marker) {
+        problems.push(
+          `${name}: remove "${marker}" from the code, or use a "diff" block`,
+        );
+      }
+      return text;
+    },
     // Keeps `:::` in inline code apart from a container.
     codespan: (text) => `\`${text}\``,
     paragraph: (text) => {

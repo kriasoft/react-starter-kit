@@ -137,7 +137,7 @@ const appRouter = router({
   billing: billingRouter,
   config: configRouter,
   invitation: invitationRouter,
-  post: postRouter, // [!code ++]
+  post: postRouter,
 });
 ```
 

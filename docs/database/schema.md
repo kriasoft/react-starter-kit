@@ -284,7 +284,7 @@ export const productRelations = relations(product, ({ one }) => ({
 
 ```ts
 // packages/db/schema/index.ts
-export * from "./product"; // [!code ++]
+export * from "./product";
 ```
 
 **3. Generate and apply the migration:**
@@ -304,7 +304,7 @@ To add custom columns to authentication tables, update both the Drizzle schema a
 // packages/db/schema/user.ts – add the column
 export const user = pgTable("user", {
   // ... existing fields ...
-  phoneNumber: text(), // [!code ++]
+  phoneNumber: text(),
 });
 ```
 
@@ -313,7 +313,7 @@ export const user = pgTable("user", {
 betterAuth({
   user: {
     additionalFields: {
-      phoneNumber: { type: "string", required: false }, // [!code ++]
+      phoneNumber: { type: "string", required: false },
     },
   },
 });

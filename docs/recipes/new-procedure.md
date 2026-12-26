@@ -58,7 +58,7 @@ const appRouter = router({
   billing: billingRouter,
   config: configRouter,
   invitation: invitationRouter,
-  project: projectRouter, // [!code ++]
+  project: projectRouter,
 });
 ```
 

@@ -12,8 +12,8 @@ module "edge" {
   source = "../../modules/cloudflare"
 
   // …existing arguments
-  uploads_enabled      = true // [!code ++]
-  uploads_cors_origins = ["https://staging.example.com"] // [!code ++]
+  uploads_enabled      = true
+  uploads_cors_origins = ["https://staging.example.com"]
 }
 ```
 
@@ -76,7 +76,7 @@ type CloudflareEnv = {
   // Optional: the binding only exists where uploads are enabled, and the
   // handlers below check for it. Declaring it required would type-check a
   // deployment that cannot work.
-  UPLOADS_BUCKET?: R2Bucket; // [!code ++]
+  UPLOADS_BUCKET?: R2Bucket;
 } & Env;
 ```
 
@@ -85,10 +85,10 @@ Add the S3 API credentials to the env schema in `apps/api/lib/env.ts`:
 ```ts
 export const envSchema = z.object({
   // ...existing vars
-  R2_ACCESS_KEY_ID: z.string().optional(), // [!code ++]
-  R2_SECRET_ACCESS_KEY: z.string().optional(), // [!code ++]
-  R2_S3_ENDPOINT: z.url().optional(), // [!code ++]
-  R2_BUCKET_NAME: z.string().optional(), // [!code ++]
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_S3_ENDPOINT: z.url().optional(),
+  R2_BUCKET_NAME: z.string().optional(),
 });
 ```
 
@@ -127,14 +127,14 @@ Re-export it from the package entrypoint:
 
 ```ts
 // packages/core/index.ts
-export * from "./uploads.js"; // [!code ++]
+export * from "./uploads.js";
 ```
 
 Declare the dependency in both `apps/api/package.json` and `apps/app/package.json`, then run `bun install`:
 
 ```json
 "dependencies": {
-  "@repo/core": "workspace:*" // [!code ++]
+  "@repo/core": "workspace:*"
 }
 ```
 
@@ -308,7 +308,7 @@ import { uploadRouter } from "../routers/upload.js";
 
 const appRouter = router({
   // ...existing routers
-  upload: uploadRouter, // [!code ++]
+  upload: uploadRouter,
 });
 ```
 
@@ -447,7 +447,7 @@ Mount it in `apps/api/lib/app.ts`:
 ```ts
 import { uploads } from "../routes/uploads.js";
 
-routes.route("/", uploads); // [!code ++]
+routes.route("/", uploads);
 ```
 
 Files are served at `/api/uploads/<key>`.

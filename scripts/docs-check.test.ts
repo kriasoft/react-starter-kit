@@ -67,6 +67,17 @@ test("reports containers, which GitHub shows as text", () => {
   ]);
 });
 
+test("reports line markers in code, which GitHub shows as text", () => {
+  const { status, problems } = check({
+    "a.md": "# A\n\n```ts\nadded(); // [!code ++]\n```",
+    "b.md": "# B\n\n`[!code ++]` is a marker.\n\n```diff\n+added();\n```",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual([
+    expect.stringContaining('a.md: remove "[!code ++]"'),
+  ]);
+});
+
 test("reports misnumbered ADRs", () => {
   const { status, problems } = check({
     "adr/0001-first.md": "# ADR-0001 First",

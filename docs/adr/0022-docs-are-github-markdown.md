@@ -10,9 +10,10 @@
 
 - Links are relative and name the file (`../auth/index.md#rate-limiting`). GitHub resolves a leading `/` to the repository root and does not add `.md`.
 - Callouts are alerts (`> [!WARNING]`). GitHub has no custom titles, so a title is a first paragraph in bold; the website turns it back into one.
+- Added lines in a code sample are plain code, or a `diff` block where the text does not make them clear.
 - `docs/README.md` is the table of contents, because GitHub shows it when someone opens the folder. The website leaves it out.
 
-`bun docs:check` covers what the generator's build used to: dead links and anchors, and two ADRs with one number, which Git merges cleanly. It also rejects `:::` containers, which GitHub shows as text. It runs in CI.
+`bun docs:check` covers what the generator's build used to: dead links and anchors, and two ADRs with one number, which Git merges cleanly. It also rejects `:::` containers and `[!code ++]` line markers, which GitHub shows as text. It runs in CI.
 
 ## Alternatives
 

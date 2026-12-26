@@ -75,7 +75,7 @@ Better Auth supports [30+ OAuth providers](https://www.better-auth.com/docs/conc
 ```ts
 return {
   google: { ... },
-  github: { clientId: githubId, clientSecret: githubSecret }, // [!code ++]
+  github: { clientId: githubId, clientSecret: githubSecret },
 };
 ```
 
