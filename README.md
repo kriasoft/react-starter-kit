@@ -116,6 +116,10 @@ If a port is taken, `bun dev` stops with an error. [Change the port](https://rea
 
 To sign in, open the React app, choose **Continue with email**, and enter any email address. Then enter the six-digit code printed in the terminal (`OTP code for …`).
 
+## Make It Yours
+
+Ask your coding agent to run the `make-it-yours` skill (`/make-it-yours` in Claude Code or `$make-it-yours` in Codex). It replaces the kit's name, domains, marketing copy and repository files with your own, and lists what only you can finish. The [Quick Start guide](https://reactstarter.com/getting-started/quick-start#make-it-yours) has the same steps to follow by hand.
+
 ## Keep Your Project Updated
 
 When you want to bring in newer React Starter Kit changes, ask your coding agent to run the `merge-seed` skill (`/merge-seed` in Claude Code or `$merge-seed` in Codex). It merges upstream changes while preserving your project's identity and configuration. Start with a clean working tree; the [Quick Start guide](https://reactstarter.com/getting-started/quick-start#keep-template-updates) explains the workflow and its safety boundary.
