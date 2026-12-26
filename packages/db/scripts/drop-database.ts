@@ -28,10 +28,18 @@ if (!check.success) {
   process.exit(1);
 }
 
-const name = new Client(url).database!;
-const maintenanceUrl = new URL(url);
-maintenanceUrl.pathname = "/postgres"; // Exists on every server by default.
-const client = new Client(maintenanceUrl.href);
+// The settings as the driver resolved them for the check. Editing the URL
+// instead can change how it is parsed, and so which server it names.
+const { database, host, port, user, password, ssl } = new Client(url);
+const name = database!;
+const client = new Client({
+  host,
+  port,
+  user,
+  password,
+  ssl,
+  database: "postgres", // Exists on every server by default.
+});
 // Outside the try: a server without that database also fails with 3D000.
 await client.connect();
 try {
