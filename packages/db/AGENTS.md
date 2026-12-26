@@ -25,7 +25,8 @@
 
 ## Seeds
 
-- Use `onConflictDoNothing()` for idempotent seeds (safe to rerun).
+- Seeds add what is missing and overwrite nothing, so they are safe to rerun. Give a row a fixed ID, unless it has a unique value that nobody edits, and pass that column as the `target` of `onConflictDoNothing()`. Without a target, a conflict on any other unique column skips the row silently.
+- `EXAMPLE_ORGANIZATION_ID` in `seeds/organizations.ts` is the organization to attach tenant data to. Who is in it: `docs/database/seeding.md`.
 
 ## Testing
 

@@ -73,22 +73,25 @@ Create a seed function:
 // packages/db/seeds/projects.ts
 import type { Database } from "../index";
 import { project } from "../schema";
+import { EXAMPLE_ORGANIZATION_ID } from "./organizations";
 
 export async function seedProjects(db: Database) {
-  // Create an organization in the app, then copy its ID from `bun db:studio`
-  const organizationId = "org_...";
+  const organizationId = EXAMPLE_ORGANIZATION_ID;
   // Fixed IDs, so that a second run conflicts instead of adding copies
   const projects = [
     { id: "prj_acmedashboard001", name: "Acme Dashboard", organizationId },
     { id: "prj_mobileapp0000001", name: "Mobile App", organizationId },
   ];
 
-  await db.insert(project).values(projects).onConflictDoNothing();
+  await db
+    .insert(project)
+    .values(projects)
+    .onConflictDoNothing({ target: project.id });
   console.log(`Seeded ${projects.length} projects`);
 }
 ```
 
-Call it from `packages/db/scripts/seed.ts`:
+Call it from `packages/db/scripts/seed.ts`, after `seedOrganizations(db)`:
 
 ```ts
 import { seedProjects } from "../seeds/projects";
