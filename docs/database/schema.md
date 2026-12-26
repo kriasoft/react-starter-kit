@@ -155,8 +155,8 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | --- | --- | --- |
 | `user` | `schema/user.ts` | Users – name, email, verification status |
 | `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](../auth/sessions.md) |
-| `account` | `schema/user.ts` | Linked OAuth provider accounts and password credentials |
-| `verification` | `schema/user.ts` | OTP codes, email verification tokens |
+| `account` | `schema/user.ts` | Linked OAuth provider accounts |
+| `verification` | `schema/user.ts` | Emailed codes and OAuth state |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |
 
 `email_limit` (`schema/email-limit.ts`) is not a Better Auth table: it counts requests for auth and invitation emails, keyed by kind and subject – see [Rate Limiting](../auth/index.md#rate-limiting).

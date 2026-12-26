@@ -11,8 +11,6 @@ import { sendOTPEmail } from "./email";
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
   sendOTPEmail: vi.fn(),
-  sendPasswordResetEmail: vi.fn(),
-  sendVerificationEmail: vi.fn(),
 }));
 
 const { db, reset, close } = await createTestDatabase();

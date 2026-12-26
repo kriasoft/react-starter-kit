@@ -1,5 +1,3 @@
-export { VerificationEmail } from "./templates/verification-email.js";
-export { PasswordResetEmail } from "./templates/password-reset-email.js";
 export {
   getOTPEmailSubject,
   OTPEmail,

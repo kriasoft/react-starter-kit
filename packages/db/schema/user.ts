@@ -77,7 +77,7 @@ export type Session = typeof session.$inferSelect;
 export type NewSession = typeof session.$inferInsert;
 
 /**
- * OAuth provider accounts and password credentials linked to a user.
+ * OAuth provider accounts linked to a user. `password` stays empty (ADR-0023).
  *
  * Better Auth keys an account on `(providerId, accountId)` and throws when a
  * lookup matches two rows, so the pair is unique here.
@@ -126,7 +126,7 @@ export type Account = typeof account.$inferSelect;
 export type NewAccount = typeof account.$inferInsert;
 
 /**
- * Short-lived OTP codes and email verification and password reset tokens.
+ * Short-lived emailed codes and OAuth state.
  */
 export const verification = pgTable(
   "verification",

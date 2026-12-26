@@ -6,19 +6,14 @@ import { colors, paragraph } from "./styles";
 interface LinkButtonProps {
   href: string;
   children: string;
-  color?: string;
 }
 
 /** A button, with its URL below for when the button does not work. */
-export function LinkButton({
-  href,
-  children,
-  color = colors.primary,
-}: LinkButtonProps) {
+export function LinkButton({ href, children }: LinkButtonProps) {
   return (
     <>
       <Section style={buttonContainer}>
-        <Button href={href} style={{ ...button, backgroundColor: color }}>
+        <Button href={href} style={button}>
           {children}
         </Button>
       </Section>
@@ -43,6 +38,7 @@ const button: CSSProperties = {
   // Keeps the padding inside the button's maximum width on a narrow screen.
   boxSizing: "border-box",
   borderRadius: "6px",
+  backgroundColor: colors.primary,
   color: colors.white,
   fontSize: "16px",
   fontWeight: "600",

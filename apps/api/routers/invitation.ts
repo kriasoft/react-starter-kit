@@ -44,7 +44,7 @@ export const invitationRouter = router({
   // which fails for an unverified address and includes ones that cannot be
   // accepted, such as expired ones.
   listReceived: protectedProcedure.query(({ ctx }) => {
-    // Anyone can sign up with an address they don't own.
+    // An unverified address may be someone else's.
     if (!ctx.user.emailVerified) return [];
 
     return ctx.db

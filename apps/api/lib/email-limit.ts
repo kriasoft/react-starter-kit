@@ -28,7 +28,9 @@ export type EmailLimitKind = keyof typeof EMAIL_LIMITS;
 export const EMAIL_LIMIT_WINDOW_SECONDS = 60 * 60;
 
 /**
- * Better Auth endpoints that email a code or link to `body.email`.
+ * Better Auth endpoints that email a code or link to `body.email`. The ones for
+ * passwords and verification links are off, but turning one on must not escape
+ * the cap.
  *
  * Off, so uncovered: senders added by the OTP plugin's
  * `sendVerificationOnSignUp`, `changeEmail` and
@@ -37,8 +39,8 @@ export const EMAIL_LIMIT_WINDOW_SECONDS = 60 * 60;
  * the recipient from the session, a token or `newEmail`, so enabling one means
  * gating the address actually mailed before issuance, not just listing a path.
  *
- * `/forget-password/email-otp` is deprecated by Better Auth but still served and
- * still mails a code, so it stays until the plugin removes the route.
+ * `/forget-password/email-otp` is deprecated by Better Auth, so it stays until
+ * the plugin removes the route.
  */
 export const AUTH_EMAIL_PATHS: ReadonlySet<string> = new Set([
   "/email-otp/send-verification-otp",

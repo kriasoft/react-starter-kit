@@ -21,12 +21,7 @@ import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
 
-import {
-  sendInvitationEmail,
-  sendOTPEmail,
-  sendPasswordResetEmail,
-  sendVerificationEmail,
-} from "./email";
+import { sendInvitationEmail, sendOTPEmail } from "./email";
 import {
   admitEmail,
   AUTH_EMAIL_PATHS,
@@ -211,10 +206,20 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     },
     baseURL: `${env.APP_ORIGIN}/api/auth`,
     trustedOrigins: [env.APP_ORIGIN],
-    // The plugin's cancel endpoint deletes the row of a subscription that is
-    // neither active nor trialing, which hides one that still exists or forgets a
-    // used trial. The portal cancels instead.
-    disabledPaths: ["/subscription/cancel"],
+    disabledPaths: [
+      // The plugin's cancel endpoint deletes the row of a subscription that is
+      // neither active nor trialing, which hides one that still exists or forgets
+      // a used trial. The portal cancels instead.
+      "/subscription/cancel",
+      // Sign-in is passwordless (ADR-0023), but these work without
+      // `emailAndPassword`. To add passwords, see docs/recipes/password-sign-in.md.
+      "/change-password",
+      "/reset-password",
+      "/verify-password",
+      "/email-otp/request-password-reset",
+      "/email-otp/reset-password",
+      "/forget-password/email-otp",
+    ],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -232,21 +237,6 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       },
     }),
 
-    // Email and password authentication
-    emailAndPassword: {
-      enabled: true,
-      sendResetPassword: async ({ user, url }) => {
-        await sendPasswordResetEmail(env, { user, url });
-      },
-    },
-
-    // Email verification
-    emailVerification: {
-      sendVerificationEmail: async ({ user, url }) => {
-        await sendVerificationEmail(env, { user, url });
-      },
-    },
-
     // OAuth providers
     socialProviders: googleProvider(env),
 
@@ -258,8 +248,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
-        // Explicit because the default depends on the ID generator. Email and
-        // password sign-up leaves emails unverified, so accepting an
+        // Explicit because the default depends on the ID generator. Accepting an
         // invitation must prove the invited address.
         requireEmailVerificationOnInvitation: true,
         invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,

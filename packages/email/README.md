@@ -7,8 +7,6 @@ Transactional email templates built with React Email.
 ## Templates
 
 - **OTPEmail** – codes for sign-in, email verification, password reset and email change
-- **VerificationEmail** – link to verify an email address
-- **PasswordResetEmail** – link to reset a password
 - **InvitationEmail** – link to join an organization
 
 ## Development
@@ -26,11 +24,14 @@ The preview server runs at <http://localhost:3001>.
 ## Usage
 
 ```typescript
-import { VerificationEmail, renderEmail } from "@repo/email";
+import { InvitationEmail, renderEmail } from "@repo/email";
 
-const element = VerificationEmail({
-  userName: "John Doe",
-  verificationUrl: "https://example.com/verify?token=abc123",
+const element = InvitationEmail({
+  inviterEmail: "jane@example.com",
+  recipientEmail: "john@example.com",
+  organizationName: "Acme Inc.",
+  invitationUrl: "https://example.com/invite/abc123",
+  expiresInDays: 7,
   appName: "My App",
   appUrl: "https://example.com",
 });

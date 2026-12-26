@@ -17,6 +17,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
+import { getSignInBody } from "./testing";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -87,8 +88,8 @@ async function signIn(path: string, body: object) {
   };
 }
 
-const signUp = (email = "owner@example.com") =>
-  signIn("/sign-up/email", { email, password: "test-password", name: "Alex" });
+const signUp = async (email = "owner@example.com") =>
+  signIn("/sign-in/email-otp", await getSignInBody(auth, email, "Alex"));
 
 async function insertOrganizationWithMember(userId: string, role = "owner") {
   const [{ id }] = await db

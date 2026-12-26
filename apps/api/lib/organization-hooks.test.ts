@@ -14,6 +14,7 @@ import {
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
+import { getSignInBody } from "./testing";
 
 // Vitest loads Stripe's Node build, which would bypass the fake and reach the real
 // API. Workers get the build that uses `fetch`.
@@ -144,11 +145,10 @@ async function signUp(authEnv = billingEnv) {
       },
       authEnv,
     );
-  const response = await post("/sign-up/email", {
-    email: "owner@example.com",
-    password: "test-password",
-    name: "Alex",
-  });
+  const response = await post(
+    "/sign-in/email-otp",
+    await getSignInBody(auth, "owner@example.com", "Alex"),
+  );
   const cookie = response.headers
     .getSetCookie()
     .map((value) => value.split(";")[0])

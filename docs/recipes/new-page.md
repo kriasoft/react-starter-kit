@@ -120,7 +120,7 @@ function Projects() {
 A public page goes in the `(auth)` layout group, and a page for signed-in users who may not have an organization yet in `(setup)`:
 
 ```
-apps/app/routes/(auth)/reset-password.tsx
+apps/app/routes/(auth)/welcome.tsx
 ```
 
 Neither renders the app shell layout. Both still need their path in `APP_PATHS`.

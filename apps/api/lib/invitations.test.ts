@@ -16,6 +16,7 @@ import { createAuth, type AuthEnv } from "./auth";
 import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
+import { getSignInBody } from "./testing";
 
 // Better Auth turns a failed session read into `null`, so the hook can see a
 // signed-in caller as signed out. This makes the hook's read fail once.
@@ -39,8 +40,6 @@ vi.mock("better-auth/api", async (importOriginal) => {
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
   sendOTPEmail: vi.fn(),
-  sendPasswordResetEmail: vi.fn(),
-  sendVerificationEmail: vi.fn(),
 }));
 
 const { db, reset, close } = await createTestDatabase();
@@ -139,14 +138,14 @@ async function signUp(
   }: { verified?: boolean; ENVIRONMENT?: AuthEnv["ENVIRONMENT"] } = {},
 ) {
   const api = client(ENVIRONMENT);
-  const { body } = await api.request("/auth/sign-up/email", {
-    email,
-    password: "test-password",
-    name: email,
-  });
+  const auth = createAuth(db, env);
+  const { body } = await api.request(
+    "/auth/sign-in/email-otp",
+    await getSignInBody(auth, email, email),
+  );
   const { id } = body.user;
-  if (verified) {
-    await db.update(user).set({ emailVerified: true }).where(eq(user.id, id));
+  if (!verified) {
+    await db.update(user).set({ emailVerified: false }).where(eq(user.id, id));
   }
   return { ...api, id, email };
 }
