@@ -24,8 +24,8 @@ export async function seedOrganizations(db: Database) {
     .insert(organization)
     .values({
       id: EXAMPLE_ORGANIZATION_ID,
-      name: "Example Inc",
-      slug: "example-inc",
+      name: "Acme Inc",
+      slug: "acme",
     })
     .onConflictDoNothing({ target: organization.id });
 

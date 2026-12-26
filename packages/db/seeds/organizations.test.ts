@@ -81,7 +81,7 @@ it("restores a missing member and keeps the others", async () => {
 it("fails if another organization has the slug", async () => {
   await db
     .insert(organization)
-    .values({ name: "Not the seed's", slug: "example-inc" });
+    .values({ name: "Not the seed's", slug: "acme" });
 
   await expect(seed()).rejects.toMatchObject({
     cause: { constraint: "organization_slug_unique" },

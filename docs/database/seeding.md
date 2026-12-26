@@ -14,14 +14,14 @@ To start in a working app, [sign in](../getting-started/quick-start.md#sign-in) 
 
 | User | Organization | Role |
 | --- | --- | --- |
-| `alice@example.com` | Example Inc | Owner |
-| `bob@example.com` | Example Inc | Admin |
-| `charlie@example.com` | Example Inc | Member |
+| `alice@example.com` | Acme Inc | Owner |
+| `bob@example.com` | Acme Inc | Admin |
+| `charlie@example.com` | Acme Inc | Member |
 | `diana@example.com` and everyone else in `seeds/users.ts` | None |  |
 
-Example Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
+Acme Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
 
-With Stripe configured, test billing with an organization you create, not with Example Inc. Its ID is the same in every database, so all databases on one Stripe test account share its Stripe customer, and a reset database gets the old one back. A subscription started in one database then blocks checkout in the others, and can show up there.
+With Stripe configured, test billing with an organization you create, not with Acme Inc. Its ID is the same in every database, so all databases on one Stripe test account share its Stripe customer, and a reset database gets the old one back. A subscription started in one database then blocks checkout in the others, and can show up there.
 
 ## Project Structure
 
@@ -29,7 +29,7 @@ With Stripe configured, test billing with an organization you create, not with E
 packages/db/
 ├── seeds/
 │   ├── users.ts          # Creates 10 test users
-│   └── organizations.ts  # Creates Example Inc and its members
+│   └── organizations.ts  # Creates Acme Inc and its members
 └── scripts/
     └── seed.ts           # Entry point – connects to DB, calls seed functions
 ```
