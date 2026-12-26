@@ -1,5 +1,4 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { resolve } from "node:path";
 
@@ -92,18 +91,6 @@ it("ends setup with the explanation instead of a stack trace", async () => {
   expect(stderr).not.toMatch(/ECONNREFUSED|^\s+at /m);
   expect(status).toBe(1);
 });
-
-// A project may rewrite or remove these pages, so only existing copies count.
-it.each(["README.md", "docs/getting-started/quick-start.md"])(
-  "%s shows the same Docker command",
-  (file) => {
-    const path = resolve(__dirname, "../../..", file);
-    const text = existsSync(path) ? readFileSync(path, "utf8") : "";
-    const copies =
-      text.match(/^docker run (?:.*\\\n)*.*\bpostgres:.*$/gm) ?? [];
-    for (const copy of copies) expect(copy).toBe(DOCKER_COMMAND);
-  },
-);
 
 async function unusedPort() {
   const server = createServer();

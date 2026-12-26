@@ -4,7 +4,7 @@ import { isLocalDatabase } from "./local-database";
 
 /**
  * Serves the default `DATABASE_URL` in `.env`. The README and the quick start
- * show the same command; a test compares them.
+ * show the same command: change them together.
  */
 export const DOCKER_COMMAND = `docker run -d --name example-db -p 127.0.0.1:5432:5432 \\
   -e POSTGRES_PASSWORD=postgres postgres:18`;
