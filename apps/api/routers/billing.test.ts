@@ -45,8 +45,8 @@ function testCtx({
   userId: string;
   activeOrgId?: string;
   billingEnabled?: boolean;
-}) {
-  const ctx: TRPCContext = {
+}): TRPCContext {
+  const ctx = {
     req: new Request("http://localhost"),
     info: {} as TRPCContext["info"],
     session: {
@@ -56,7 +56,7 @@ function testCtx({
       userId,
       expiresAt: new Date(Date.now() + 60_000),
       token: "token",
-      activeOrganizationId: activeOrgId,
+      activeOrganizationId: activeOrgId, // Not in the type, but real sessions have it
     },
     user: {
       id: userId,

@@ -49,23 +49,21 @@ export async function loadOrganizations(
 ): Promise<{ userId: string; organizations: Organization[] }> {
   const { queryClient } = args.context;
   const { user } = await requireSession(args);
-  const options = organizationsQueryOptions(user.id);
-  const isCached = queryClient.getQueryData(options.queryKey) !== undefined;
-  const organizations = await queryClient.query({
-    ...options,
-    staleTime: "static",
-  });
-  // A list fetched just now is fresh. The API refuses it if the user has changed.
-  if (!isCached || isEnough(organizations)) {
-    return { userId: user.id, organizations };
+  const { queryKey } = organizationsQueryOptions(user.id);
+  const cached = queryClient.getQueryData(queryKey);
+  if (cached && isEnough(cached)) {
+    return { userId: user.id, organizations: cached };
   }
 
-  // The user can have changed as well.
-  const { user: freshUser } = await requireSession(args, { fresh: true });
+  // The user can have changed since the list was cached. Without a list, the API
+  // refuses the request if they have.
+  const userId = cached
+    ? (await requireSession(args, { fresh: true })).user.id
+    : user.id;
   return {
-    userId: freshUser.id,
+    userId,
     organizations: await queryClient.query({
-      ...organizationsQueryOptions(freshUser.id),
+      ...organizationsQueryOptions(userId),
       staleTime: 0,
     }),
   };

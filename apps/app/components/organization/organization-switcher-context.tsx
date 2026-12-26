@@ -20,7 +20,6 @@ import {
   useOrganizationsQuery,
 } from "#lib/queries/organization";
 import { useSessionQuery } from "#lib/queries/session";
-import { usePathChange } from "#lib/use-path-change";
 
 type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 
@@ -107,13 +106,9 @@ function useSwitcherState(
   const labelOf = (organization: OrganizationSummary) =>
     getOrganizationLabel(organization, organizations);
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
-
-  // The next page can have another switcher, which would take the open menu over
-  usePathChange("leave", () => setIsMenuOpen(false));
 
   return {
     organizations,
@@ -133,16 +128,9 @@ function useSwitcherState(
       isSuccess: createMutation.isSuccess,
       submittedSlug: createMutation.variables?.slug,
     },
-    isMenuOpen,
     isCreateDialogOpen,
     triggerRef,
 
-    openMenu() {
-      setIsMenuOpen(true);
-    },
-    closeMenu() {
-      setIsMenuOpen(false);
-    },
     openCreateDialog() {
       createMutation.reset();
       setIsCreateDialogOpen(true);

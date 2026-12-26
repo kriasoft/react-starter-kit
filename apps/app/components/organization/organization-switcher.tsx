@@ -13,7 +13,7 @@ import {
 } from "@repo/ui";
 import { Link, type LinkProps, useMatches } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
-import { type FocusEvent, type ReactNode, useEffect } from "react";
+import { type FocusEvent, useState } from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
@@ -21,7 +21,7 @@ import {
   getOrganizationIdSuffix,
   sortOrganizations,
 } from "#lib/organization-names";
-import type { Organization } from "#lib/queries/organization";
+import { usePathChange } from "#lib/use-path-change";
 
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
@@ -33,7 +33,7 @@ interface OrganizationSwitcherProps {
   onPick: () => void;
 }
 
-/** Mount one at a time: its state and its trigger are shared. */
+/** Mount one at a time: its trigger is shared. */
 export function OrganizationSwitcher({
   isReachable,
   onPick,
@@ -42,19 +42,28 @@ export function OrganizationSwitcher({
     organizations,
     current,
     labelOf,
-    isMenuOpen,
     isCreateDialogOpen,
     triggerRef,
-    openMenu,
-    closeMenu,
     openCreateDialog,
     restoreFocus,
   } = useOrganizationSwitcher();
 
-  // An effect, because the state belongs to the provider
-  useEffect(() => {
-    if (isMenuOpen && !isReachable) closeMenu();
-  });
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  if (isMenuOpen && !isReachable) setIsMenuOpen(false);
+  usePathChange("leave", () => setIsMenuOpen(false));
+
+  // A switch keeps the section, but not what in it belongs to the organization being
+  // left: a page with more parameters, or the search params. The personal settings
+  // have no counterpart, so they lead to the organization's settings.
+  const section = useMatches({
+    select: (matches) =>
+      matches.findLast(
+        ({ fullPath }) =>
+          fullPath.startsWith("/$organizationSlug") &&
+          fullPath.lastIndexOf("$") === 1,
+      )?.fullPath,
+    // The type has a trailing slash for index routes, which `to` removes itself
+  }) as LinkProps["to"];
 
   // While the pages are held back too, see `MembershipGate`
   if (!current) {
@@ -67,10 +76,7 @@ export function OrganizationSwitcher({
   }
 
   return (
-    <DropdownMenu
-      open={isMenuOpen}
-      onOpenChange={(open) => (open ? openMenu() : closeMenu())}
-    >
+    <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={triggerRef}
@@ -91,7 +97,7 @@ export function OrganizationSwitcher({
         onFocus={focusCheckedItem}
         onKeyDown={(event) => {
           // Radix ignores Tab. `restoreFocus` moves the focus on close.
-          if (event.key === "Tab") closeMenu();
+          if (event.key === "Tab") setIsMenuOpen(false);
         }}
         // As wide as the sidebar inside its padding. The trigger can be narrower.
         className="w-68 max-w-(--radix-dropdown-menu-content-available-width) md:w-60"
@@ -112,22 +118,40 @@ export function OrganizationSwitcher({
               );
               const isCurrent = organization.id === current.id;
               return (
-                <SwitcherItem
+                <DropdownMenuItem
                   key={organization.id}
-                  organization={organization}
-                  isCurrent={isCurrent}
+                  asChild
+                  role="menuitemradio"
+                  aria-checked={isCurrent}
+                  // Typing a name moves the focus to its item. The text content would
+                  // not match, since it starts with the avatar's initial.
                   textValue={labelOf(organization)}
-                  onPick={onPick}
+                  className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
                 >
-                  <OrganizationAvatar
-                    name={organization.name}
-                    isCurrent={isCurrent}
-                  />
-                  <bdi dir="auto" className="min-w-0 wrap-anywhere">
-                    {organization.name}
-                  </bdi>
-                  {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
-                </SwitcherItem>
+                  {/* A link, so that it can also open in a new tab */}
+                  <Link
+                    // As `/` does, for a slug that breaks the rule
+                    to={
+                      getOrganizationSlugError(organization.slug)
+                        ? "/$organizationSlug/settings/general"
+                        : (section ?? "/$organizationSlug/settings")
+                    }
+                    params={{ organizationSlug: organization.slug }}
+                    onClick={(event) => {
+                      if (navigatesInPlace(event)) onPick();
+                    }}
+                  >
+                    <OrganizationAvatar
+                      name={organization.name}
+                      isCurrent={isCurrent}
+                    />
+                    <bdi dir="auto" className="min-w-0 wrap-anywhere">
+                      {organization.name}
+                    </bdi>
+                    {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
+                    {isCurrent && <Check className="ml-auto" />}
+                  </Link>
+                </DropdownMenuItem>
               );
             })}
           </div>
@@ -204,62 +228,6 @@ function focusCheckedItem(event: FocusEvent<HTMLElement>) {
 
   event.preventDefault();
   menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-}
-
-/** A link, so that it can also open the other organization in a new tab. */
-function SwitcherItem({
-  organization,
-  isCurrent,
-  textValue,
-  onPick,
-  children,
-}: {
-  organization: Organization;
-  isCurrent: boolean;
-  textValue: string;
-  onPick: () => void;
-  children: ReactNode;
-}) {
-  // The section stays, but not what in it belongs to the organization being left: a
-  // page with more parameters, or the search params. The personal settings have no
-  // counterpart, so they lead to the organization's settings.
-  const section = useMatches({
-    select: (matches) =>
-      matches.findLast(
-        ({ fullPath }) =>
-          fullPath.startsWith("/$organizationSlug") &&
-          fullPath.lastIndexOf("$") === 1,
-      )?.fullPath,
-    // The type has a trailing slash for index routes, which `to` removes itself
-  }) as LinkProps["to"];
-
-  return (
-    <DropdownMenuItem
-      asChild
-      role="menuitemradio"
-      aria-checked={isCurrent}
-      // Typing a name moves the focus to its item. The text content would not
-      // match, since it starts with the avatar's initial.
-      textValue={textValue}
-      className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
-    >
-      <Link
-        // As `/` does, for a slug that breaks the rule
-        to={
-          getOrganizationSlugError(organization.slug)
-            ? "/$organizationSlug/settings/general"
-            : (section ?? "/$organizationSlug/settings")
-        }
-        params={{ organizationSlug: organization.slug }}
-        onClick={(event) => {
-          if (navigatesInPlace(event)) onPick();
-        }}
-      >
-        {children}
-        {isCurrent && <Check className="ml-auto" />}
-      </Link>
-    </DropdownMenuItem>
-  );
 }
 
 function IdSuffix({ children }: { children: string }) {

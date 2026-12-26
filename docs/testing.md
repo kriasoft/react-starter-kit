@@ -171,7 +171,6 @@ function testCtx(userId: string) {
       userId,
       expiresAt: new Date(Date.now() + 60_000),
       token: "token",
-      activeOrganizationId: undefined,
     },
     user: {
       id: userId,

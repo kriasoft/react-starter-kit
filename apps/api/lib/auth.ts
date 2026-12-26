@@ -169,8 +169,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
   const enforcePlanLimits = stripeSettings !== undefined;
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
-  // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
-  // AuthSession below restores the organization field omitted by widening.
+  // non-portable Stripe internals (TS2742). Plugin factories remain typechecked.
   const options: BetterAuthOptions = {
     // Better Auth would print an unexpected error with its SQL parameters.
     // Throwing hands it to the app's error handler; expected ones still become
@@ -421,13 +420,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
 export type Auth = ReturnType<typeof betterAuth>;
 
-// Base session types from Better Auth - plugin-specific fields added at runtime
+// Without the fields that plugins add. Among them is the session's active
+// organization, which nothing should read, see docs/adr/0020-organization-urls.md.
 type SessionResponse = Auth["$Infer"]["Session"];
 export type AuthUser = SessionResponse["user"];
-// The organization plugin declares this field optional and the column is
-// nullable, so both absent and null are normal: a user belonging to no
-// organization has no active one. Matches what the plugin would infer if
-// widening `BetterAuthOptions` above had not dropped it.
-export type AuthSession = SessionResponse["session"] & {
-  activeOrganizationId?: string | null;
-};
+export type AuthSession = SessionResponse["session"];
