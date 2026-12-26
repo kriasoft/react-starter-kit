@@ -198,10 +198,13 @@ describe("on the Members page", () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });
     const release = hold("/organization/list-members");
+    const loaded = requestsTo("/organization/list-members").length;
     await user.type(input, "jane@example.com{Enter}");
     expect(
       await screen.findByText(/^jane@example.com is invited/),
     ).toBeVisible();
+    // Under way, and held back
+    expect(requestsTo("/organization/list-members")).toHaveLength(loaded + 1);
     release();
   });
 
@@ -329,8 +332,13 @@ describe("on the Members page", () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });
     const release = failThenHold("/api/trpc/billing.subscription");
+    const loaded = requestsTo("/billing.subscription").length;
     await user.type(input, "jane@example.com{Enter}");
     await screen.findByText(/^jane@example.com is invited/);
+    // The failure, and the retry that is held back
+    await waitFor(() =>
+      expect(requestsTo("/billing.subscription")).toHaveLength(loaded + 2),
+    );
     release();
   });
 
