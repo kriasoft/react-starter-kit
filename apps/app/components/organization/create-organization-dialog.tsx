@@ -10,7 +10,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  cn,
 } from "@repo/ui";
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
@@ -110,7 +109,8 @@ function CreateOrganizationForm({
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        // Scripts and extensions can submit past the disabled button.
+        // Scripts and extensions can submit past the disabled button and the browser's
+        // checks.
         if (!canSubmit) return;
         setEditedSlug(slug); // By which a retry finds what a failed attempt created
         createOrganization({ name: trimmed, slug });
@@ -121,23 +121,22 @@ function CreateOrganizationForm({
         <Input
           ref={inputRef}
           id={`${id}-name`}
-          className="h-11 md:h-10"
+          className="h-11 sm:h-10"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Acme Inc"
           autoComplete="organization"
+          // `required` alone accepts spaces. The browser says what is wrong.
           required
+          pattern=".*\S.*"
+          title="Enter at least one non-space character."
           maxLength={MAX_ORGANIZATION_NAME_LENGTH}
           disabled={isLocked || isLimitReached}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         />
         <output
           id={`${id}-hint`}
-          className={cn(
-            "block text-sm text-muted-foreground",
-            // Room for the hint, so that typing does not move the buttons
-            !error && "min-h-5",
-          )}
+          className={hint ? "block text-sm text-muted-foreground" : "sr-only"}
         >
           {hint}
         </output>
@@ -167,7 +166,7 @@ function CreateOrganizationForm({
             type="button"
             variant="outline"
             size="lg"
-            className="max-md:h-11"
+            className="max-sm:h-11"
             disabled={isLocked}
           >
             {isLimitReached ? "Close" : "Cancel"}
@@ -177,8 +176,9 @@ function CreateOrganizationForm({
           <Button
             type="submit"
             size="lg"
-            className="max-md:h-11"
-            disabled={!canSubmit}
+            className="max-sm:h-11"
+            // Not for an empty field: the browser says which one is missing
+            disabled={isLocked}
           >
             {isLocked ? "Creating..." : "Create organization"}
           </Button>

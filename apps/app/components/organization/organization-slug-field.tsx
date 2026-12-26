@@ -38,14 +38,14 @@ export function OrganizationSlugField({
       <div className="flex">
         <span
           id={`${id}-host`}
-          className="flex max-w-1/2 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground"
+          className="flex max-w-1/2 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-foreground/70"
         >
           <span className="truncate">{window.location.host}/</span>
         </span>
         <Input
           ref={inputRef}
           id={id}
-          className="h-11 rounded-l-none md:h-10"
+          className="h-11 rounded-l-none sm:h-10"
           value={value}
           // What a slug cannot have but people type
           onChange={(event) =>

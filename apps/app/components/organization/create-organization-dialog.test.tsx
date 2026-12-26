@@ -21,6 +21,7 @@ import {
   goOffline,
   goOnline,
   hold,
+  requestsTo,
   returnToTab,
   settle,
   fetchMock,
@@ -42,7 +43,6 @@ it("creates an organization from the menu and focuses the switcher", async () =>
   const submit = within(dialog).getByRole("button", {
     name: "Create organization",
   });
-  expect(submit).toBeDisabled();
 
   await user.type(input, "acme inc");
   expect(dialog).toHaveTextContent(
@@ -414,9 +414,9 @@ it("asks for a URL when the name suggests none", async () => {
   await submitCreateDialog(user, "Acme Inc", "東京");
   const slug = screen.getByRole("textbox", { name: "Organization URL" });
   expect(slug).toHaveValue("");
-  expect(
-    screen.getByRole("button", { name: "Create organization" }),
-  ).toBeDisabled();
+  // The button stays enabled, so that the browser says what is missing
+  expect(slug).toBeInvalid();
+  expect(requestsTo("/organization/create")).toEqual([]);
   await user.type(slug, "tokyo{Enter}");
   await findSwitcher("東京");
   expect(router.state.location.pathname).toBe("/tokyo");

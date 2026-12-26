@@ -181,29 +181,28 @@ export function OrganizationSlugCard({
         )}
         {canChange ? (
           <form
-            className="flex flex-col items-start gap-4"
+            className="grid gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (!canSave) return;
               update.mutate({ slug: draft ?? slug });
             }}
           >
-            <div className="w-full">
-              <OrganizationSlugField
-                value={draft ?? slug}
-                onChange={(value) => {
-                  setDraft(value);
-                  update.reset(); // The result was for the old draft
-                }}
-                submitted={submitted}
-                error={slugError}
-                readOnly={update.isPending}
-              />
-            </div>
+            <OrganizationSlugField
+              value={draft ?? slug}
+              onChange={(value) => {
+                setDraft(value);
+                update.reset(); // The result was for the old draft
+              }}
+              submitted={submitted}
+              error={slugError}
+              readOnly={update.isPending}
+            />
             <Button
               type="submit"
               size="lg"
-              className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              // Full width below md, like the name's, and its own width above
+              className="max-sm:h-11 md:justify-self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
               aria-disabled={!canSave} // Keeps the focus, unlike `disabled`
             >
               {update.isPending ? "Saving..." : "Save URL"}
