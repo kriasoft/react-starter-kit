@@ -15,7 +15,7 @@ import {
   useTenantScope,
 } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
-import { pluralize } from "#lib/pluralize";
+import { formatCount } from "#lib/format-count";
 import {
   formatPlan,
   isSubscriptionExistsError,
@@ -168,7 +168,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               )}
             </p>
             <p className="text-sm text-muted-foreground">
-              Current limit: {pluralize(billing.limits.members, "member")}
+              Current limit: {formatCount(billing.limits.members, "member")}
             </p>
             {subscription ? (
               <SubscriptionState
@@ -200,7 +200,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">{formatPlan(plan)}</p>
                     <p className="text-sm text-muted-foreground">
-                      Up to {pluralize(limits.members, "member")}
+                      Up to {formatCount(limits.members, "member")}
                     </p>
                     {trialDays !== null && (
                       <p className="text-sm text-muted-foreground">

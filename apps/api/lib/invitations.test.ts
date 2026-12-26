@@ -629,7 +629,7 @@ it.each(["beforeCancelInvitation", "beforeRejectInvitation"] as const)(
       invitationId: body.id,
     });
 
-    const hooks = invitationHooks(db, { enforceMemberLimit: false });
+    const hooks = invitationHooks(db, { enforcePlanLimits: false });
     const hook = hooks[name] as (data: object) => Promise<void>;
     await expect(hook({ invitation: read })).rejects.toThrow(
       "Invitation not found",

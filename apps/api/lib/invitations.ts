@@ -208,7 +208,7 @@ const invitationNotFound = () =>
 
 export function invitationHooks(
   db: Database,
-  { enforceMemberLimit }: { enforceMemberLimit: boolean },
+  { enforcePlanLimits }: { enforcePlanLimits: boolean },
 ): OrganizationHooks {
   return {
     // Replaces an expired invitation, which still holds the unique index. Here and
@@ -266,7 +266,7 @@ export function invitationHooks(
       // the organization is full. The plugin has not claimed the invitation yet, so
       // it stays pending.
       if (
-        enforceMemberLimit &&
+        enforcePlanLimits &&
         (await countMembers(db, organizationId)) >=
           (await findMemberLimit(db, organizationId))
       ) {

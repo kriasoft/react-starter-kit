@@ -24,13 +24,13 @@ import {
 import { type KeyboardEvent, useRef, useState } from "react";
 
 import { getErrorStatus } from "#lib/errors";
+import { formatCount } from "#lib/format-count";
 import {
   assignableRoles,
   canManage,
   hasRole,
   ROLE_LABELS,
 } from "#lib/member-roles";
-import { pluralize } from "#lib/pluralize";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
   useLeaveOrganization,
@@ -500,10 +500,10 @@ function RoleSelect({
 /** Says when only part of the team is loaded, rather than a total the list cannot show. */
 function memberCount(shown: number, total: number, limit?: number): string {
   if (shown < total) return `Showing ${shown} of ${total}`;
-  if (limit === undefined) return pluralize(total, "member");
+  if (limit === undefined) return formatCount(total, "member");
   // After a downgrade, "7 of 5" would read as a mistake
   if (total > limit) {
-    return `${pluralize(total, "member")}, but the plan includes ${limit}. Everyone keeps access.`;
+    return `${formatCount(total, "member")}, but the plan includes ${limit}. Everyone keeps access.`;
   }
-  return `${total} of ${pluralize(limit, "member")}`;
+  return `${total} of ${formatCount(limit, "member")}`;
 }

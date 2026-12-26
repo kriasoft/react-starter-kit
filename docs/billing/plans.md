@@ -92,7 +92,7 @@ Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a d
 
 Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
 
-To keep Stripe without the member limit, change both `enforceMemberLimit` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page.
+To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page.
 
 > [!WARNING]
 > The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.

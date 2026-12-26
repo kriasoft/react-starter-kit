@@ -14,7 +14,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
 import { getErrorStatus } from "#lib/errors";
-import { pluralize } from "#lib/pluralize";
+import { formatCount } from "#lib/format-count";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
   useCancelInvitation,
@@ -58,7 +58,7 @@ export function Invitations({
   // The form and some Resend buttons go with the last place, which someone else can
   // take too, the notice goes once there is room, and Cancel goes with its row. The
   // cleanup runs before the element is gone. Stable, or it would run after every render.
-  const keepFocus = useCallback((element: HTMLElement | null) => {
+  const focusHeadingOnRemoval = useCallback((element: HTMLElement | null) => {
     return () => {
       if (element?.contains(document.activeElement))
         headingRef.current?.focus();
@@ -165,7 +165,7 @@ export function Invitations({
               ? `${organizationLabel} has no free places.`
               : `Invite people to ${organizationLabel} as members.${
                   usage
-                    ? ` ${usage.free} of ${pluralize(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
+                    ? ` ${usage.free} of ${formatCount(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
                     : ""
                 }`
             : user.isAnonymous
@@ -181,7 +181,7 @@ export function Invitations({
       <CardContent className="flex flex-col gap-4">
         {canInvite && !isFull && (
           <form
-            ref={keepFocus}
+            ref={focusHeadingOnRemoval}
             className="@container grid gap-1.5"
             onSubmit={(event) => {
               event.preventDefault();
@@ -254,14 +254,14 @@ export function Invitations({
         {/* After the messages, or an invite that took the last place would look refused */}
         {canInvite && isFull && (
           <div
-            ref={keepFocus}
+            ref={focusHeadingOnRemoval}
             className="flex flex-col items-start gap-3 text-sm"
           >
             <p>
-              The plan includes {pluralize(usage.limit, "member")}, and you have{" "}
-              {usage.members}
+              The plan includes {formatCount(usage.limit, "member")}, and you
+              have {usage.members}
               {usage.reserved > 0 &&
-                `, plus ${pluralize(usage.reserved, "pending invitation")}${
+                `, plus ${formatCount(usage.reserved, "pending invitation")}${
                   // The list below also has those that hold no place
                   usage.reserved < data.invitations.length
                     ? " with a working link"
@@ -336,7 +336,7 @@ export function Invitations({
                     <div className="flex shrink-0 gap-2">
                       {canResend && (
                         <Button
-                          ref={keepFocus}
+                          ref={focusHeadingOnRemoval}
                           variant="outline"
                           className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                           aria-label={`Resend invitation to ${invitation.email}${isResending ? " (resending)" : ""}`}
@@ -349,7 +349,7 @@ export function Invitations({
                         </Button>
                       )}
                       <Button
-                        ref={keepFocus}
+                        ref={focusHeadingOnRemoval}
                         // Alone, a ghost button would look indented on mobile
                         variant={canResend ? "ghost" : "outline"}
                         className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"

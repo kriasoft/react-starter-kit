@@ -186,7 +186,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
   const enforceRateLimits = env.ENVIRONMENT !== "development";
   const stripeSettings = createStripeSettings(env);
   // Without billing, nobody could leave the free plan.
-  const enforceMemberLimit = stripeSettings !== undefined;
+  const enforcePlanLimits = stripeSettings !== undefined;
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
@@ -260,7 +260,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         membershipLimit: MAX_MEMBERS,
         // If both define the same hook, only the last one runs
         organizationHooks: {
-          ...invitationHooks(db, { enforceMemberLimit }),
+          ...invitationHooks(db, { enforcePlanLimits }),
           ...organizationHooks(db, stripeSettings?.client),
         },
         // Better Auth logs a failure and still reports success.
@@ -374,7 +374,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           const email = getRecipient(ctx);
           if (!invite || !email) return;
           // Before the email limits, which a refused invite must not use up
-          if (enforceMemberLimit) {
+          if (enforcePlanLimits) {
             await requirePlaceForInvite(db, invite.organizationId, email);
           }
           if (enforceRateLimits) {

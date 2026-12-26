@@ -15,7 +15,7 @@ organization({
   invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
   membershipLimit: MAX_MEMBERS,
   organizationHooks: {
-    ...invitationHooks(db, { enforceMemberLimit }),
+    ...invitationHooks(db, { enforcePlanLimits }),
     ...organizationHooks(db, stripeSettings?.client),
   },
   sendInvitationEmail: async ({ id, email, organization, invitation }) => {
