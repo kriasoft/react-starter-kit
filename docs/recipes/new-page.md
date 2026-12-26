@@ -4,17 +4,17 @@ This recipe walks through adding a new route to the app. All routes live in `app
 
 ## 1. Create the route file
 
-Add a file under the `(app)` layout group so it inherits the shell layout and the guard, which requires a session and an active organization:
+Add a file under `(app)/$organizationSlug/`. It inherits the shell layout and the guard, and belongs to the [organization in the URL](../auth/organizations.md#urls):
 
 ```
-apps/app/routes/(app)/projects.tsx
+apps/app/routes/(app)/$organizationSlug/projects.tsx
 ```
 
 ```tsx
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/(app)/projects")({
-  staticData: { title: "Projects" }, // The document title
+export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
+  staticData: { title: "Projects" }, // In the document title, before the organization
   component: Projects,
 });
 
@@ -28,39 +28,30 @@ function Projects() {
 }
 ```
 
-Run `bun app:dev` – TanStack Router regenerates `lib/routeTree.gen.ts` automatically and the page is available at `/projects`.
+Run `bun app:dev` – TanStack Router regenerates `lib/routeTree.gen.ts` automatically and the page is available at `/acme/projects`, for an organization with the slug `acme`. The edge needs no change.
 
-## 2. Let the edge route it
+## 2. Add navigation
 
-The site worker forwards a fixed list of top-level paths to the app worker. Add every new top-level path to `APP_PATHS` in `apps/site/worker.ts`:
-
-```ts
-const APP_PATHS = [
-  "_app",
-  "invite",
-  "login",
-  "members",
-  "onboarding",
-  "projects",
-  "settings",
-  "signup",
-] as const;
-```
-
-Skip this and the page works when you click a link but 404s on direct load or refresh – client-side navigation never reaches the edge. The path must also not collide with a marketing page in `apps/site/pages/`, which the site worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on both mistakes.
-
-## 3. Add navigation
-
-Add a link to `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`:
+In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and this link to `ProductNav`, below the one to the Dashboard:
 
 ```tsx
-<NavLink to="/" icon={Home} label="Dashboard" onPick={onPick} />
-<NavLink to="/projects" icon={Folder} label="Projects" onPick={onPick} />
+<>
+  {/* … the Dashboard link */}
+  {current && (
+    <NavLink
+      to="/$organizationSlug/projects"
+      params={{ organizationSlug: current.slug }}
+      icon={Folder}
+      label="Projects"
+      onPick={onPick}
+    />
+  )}
+</>
 ```
 
-`to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `routes/(app)/settings/` and `SettingsNav` instead, and needs no new entry in `APP_PATHS`. If it is about the account, also add it to `useSettingsScope()` in `apps/app/components/layout/use-settings-scope.ts`, so that the header does not name the organization there.
+`to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `SettingsNav` instead, and in `routes/(app)/settings/` or `routes/(app)/$organizationSlug/settings/`.
 
-## 4. Fetch data
+## 3. Fetch data
 
 Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](./new-procedure.md), which builds both the procedure and the module:
 
@@ -92,7 +83,11 @@ Handle `error` and `isPending` before reading `data` – the app mounts no Suspe
 
 See [State & Data Fetching](../frontend/state.md) for more patterns.
 
-## 5. Add search params (optional)
+### State of an organization
+
+Switching the organization remounts the page, so a draft, an open dialog or a pending mutation does not end up under another one. That needs no code in your page: `OrganizationGate` does it for everything under `$organizationSlug/`. Data of queries is kept, because the scope is part of their key.
+
+## 4. Add search params (optional)
 
 Validate query string parameters with Zod:
 
@@ -104,7 +99,8 @@ const searchSchema = z.object({
   q: z.string().optional(),
 });
 
-export const Route = createFileRoute("/(app)/projects")({
+export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
+  staticData: { title: "Projects" },
   validateSearch: searchSchema,
   component: Projects,
 });
@@ -115,7 +111,7 @@ function Projects() {
 }
 ```
 
-## 6. Pages outside `(app)` (optional)
+## 5. Pages outside an organization (optional)
 
 A public page goes in the `(auth)` layout group, and a page for signed-in users who may not have an organization yet in `(setup)`:
 
@@ -123,9 +119,14 @@ A public page goes in the `(auth)` layout group, and a page for signed-in users 
 apps/app/routes/(auth)/welcome.tsx
 ```
 
-Neither renders the app shell layout. Both still need their path in `APP_PATHS`.
+Neither renders the app shell layout. A new top-level path also needs two entries:
 
-For a marketing page, add an Astro page to `apps/site/pages/` instead.
+- `APP_PATHS` in `apps/site/worker.ts`, or it works when you click a link but 404s on direct load or refresh, because client-side navigation never reaches the edge
+- `RESERVED_SLUGS` in `packages/core/organization-slug.ts`, so that no organization gets a URL that the page takes over. [Look for one that has it](../auth/organizations.md#slugs) first
+
+The path must not collide with a marketing page in `apps/site/pages/`, which the site worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on each of these mistakes.
+
+For a marketing page, add an Astro page to `apps/site/pages/` instead, and its name to `RESERVED_SLUGS`.
 
 ## Reference
 

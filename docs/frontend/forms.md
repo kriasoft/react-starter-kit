@@ -7,18 +7,15 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below comes from [Add a tRPC Procedure](../recipes/new-procedure.md) – no tRPC mutation ships in the starter, so build it first:
 
 ```tsx
-import { useOrganizationSwitcher } from "#components/organization";
+import { useTenantScope } from "#components/organization";
 import { useCreateProject } from "#lib/queries/project";
-import { useSessionQuery } from "#lib/queries/session";
 import { Button, Input, Label } from "@repo/ui";
 import { useId, useState } from "react";
 
-function CreateProjectForm({ organizationId }: { organizationId: string }) {
+function CreateProjectForm() {
   const [name, setName] = useState("");
   const nameId = useId();
-  const { isSwitching } = useOrganizationSwitcher();
-  const { data: session } = useSessionQuery();
-  const createProject = useCreateProject(session?.user.id);
+  const createProject = useCreateProject(useTenantScope());
 
   return (
     <form
@@ -26,10 +23,7 @@ function CreateProjectForm({ organizationId }: { organizationId: string }) {
         e.preventDefault();
         // Clearing the input belongs to this form, not to every caller of the
         // hook, so it rides on the call rather than the module's onSuccess.
-        createProject.mutate(
-          { organizationId, name },
-          { onSuccess: () => setName("") },
-        );
+        createProject.mutate({ name }, { onSuccess: () => setName("") });
       }}
     >
       <Label htmlFor={nameId}>Project name</Label>
@@ -45,7 +39,7 @@ function CreateProjectForm({ organizationId }: { organizationId: string }) {
           {createProject.error.message}
         </p>
       )}
-      <Button type="submit" disabled={isSwitching || createProject.isPending}>
+      <Button type="submit" disabled={createProject.isPending}>
         {createProject.isPending ? "Creating..." : "Create"}
       </Button>
     </form>

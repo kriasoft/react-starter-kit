@@ -71,7 +71,9 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 }
 ```
 
-On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs and forwards the paths in `APP_PATHS` to the app.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app dashboard. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. The rest, such as `/pricing/typo` or `/wp-login.php`, gets the 404 page.
+
+The worker cannot know which organizations exist. A mistyped `/pricng` therefore opens the app, which asks a visitor to log in and tells a user that there is no such page. See [ADR-0020](../adr/0020-organization-urls.md).
 
 ### App Worker
 

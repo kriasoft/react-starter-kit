@@ -26,7 +26,7 @@ Key behaviors:
 
 - Returns `null` when unauthenticated (not an error)
 - 30-second stale time keeps auth state current without excessive requests
-- Refetches each time the browser tab becomes visible again, even while fresh, because another tab can switch the organization or sign out
+- Refetches each time the browser tab becomes visible again, even while fresh, because another tab can sign out, or in as someone else
 - 401/403/409 errors are not retried – retrying won't help for auth failures. The organization, members and billing queries share the rule, `retryUnlessDenied` in `apps/app/lib/errors.ts`
 - Everything else follows the shared `QueryClient` – see [State & Data Fetching](../frontend/state.md)
 
@@ -67,18 +67,13 @@ A request without the header is not compared, so this is no authorization check.
 
 ## Protected Route Guard
 
-The `(app)/route.tsx` layout route requires a session and an [active organization](./organizations.md#onboarding):
+The `(app)/route.tsx` layout route requires a session and an [organization](./organizations.md#onboarding):
 
 ```ts
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
   beforeLoad: async (args) => {
-    if (!(await canEnterApp(args))) {
-      throw redirect({
-        to: "/onboarding",
-        search: { returnTo: args.location.href },
-      });
-    }
+    if (!(await hasOrganization(args))) throw redirect({ to: "/onboarding" });
   },
   component: AppLayout,
   errorComponent: RouteError,
@@ -88,7 +83,9 @@ export const Route = createFileRoute("/(app)")({
 Both checks live in `apps/app/lib/guards.ts`:
 
 - `requireSession()` redirects to `/login` with `returnTo`, so users land back after login. It is all the `(setup)` group asks for.
-- `canEnterApp()` calls it, then compares the session with the organization list. Both are read from the cache, so navigation is instant. Before it denies entry it fetches both again, because another tab can have created or joined an organization.
+- `hasOrganization()` calls it, then checks the list of organizations. A cached organization is enough, so navigation is instant. If the cached list is empty, it fetches both again before it denies entry, because another tab can have created or joined an organization. A list it has just fetched is not fetched twice.
+
+The `$organizationSlug` route uses the same `loadOrganizations()`, so that a slug missing from the cached list is looked up in a fresh one before the page says that it does not exist.
 
 A failed request is not an answer: `RouteError` offers a retry instead of sending the user to onboarding.
 
@@ -106,9 +103,9 @@ function AppLayout() {
     <AuthErrorBoundary>
       <Layout>
         <SessionGate>
-          <OrganizationGate>
+          <MembershipGate>
             <Outlet />
-          </OrganizationGate>
+          </MembershipGate>
         </SessionGate>
       </Layout>
     </AuthErrorBoundary>
@@ -137,7 +134,7 @@ function SessionGate({ children }: { children: ReactNode }) {
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
 
-`OrganizationGate` applies the organization rule to mounted pages, for example when a refetch finds that the user was removed: it holds them back and reruns the guard. Pages below it call `useTenantScope()` from `#components/organization` for `{ userId, organizationId }`, both non-null.
+Two more gates cover a refetch that finds that the user was removed. `MembershipGate` reruns the guard when no organization is left. `OrganizationGate`, in the `$organizationSlug` route, says "Page not found" when the one in the URL is gone. Pages under `$organizationSlug` call `useTenantScope()` from `#components/organization` for `{ userId, organizationId }`, both non-null.
 
 ## Login Page
 

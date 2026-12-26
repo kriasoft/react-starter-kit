@@ -4,17 +4,18 @@
 
 ## Organizations
 
-- ✓ Belong to several organizations and switch between them without leaving the page
-- ✓ Signing in opens the organization you joined first
-- ✓ Onboarding, when none is active: pick an organization, open an invitation or create one
-- ✓ Create an organization and become its owner — not for guests, or once you belong to five
-- ✓ Owners and admins rename an organization in **Settings → General** (`/settings/general`)
+- ✓ Belong to several organizations and switch between them without leaving the section
+- ✓ Every page of an organization has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another organization — the tab names both the page and the organization
+- ✓ Signing in opens the page asked for, or else the organization used last in this browser
+- ✓ Onboarding, for users without an organization: open an invitation or create one, with a hint on how to join an existing one
+- ✓ Create an organization with a URL of your choice, and become its owner — not for guests, or once you belong to five
+- ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
 - ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
 - ○ Teams — available as a [recipe](../recipes/teams.md)
 
 ## Members
 
-**Settings → Members** (`/settings/members`) shows the active organization's members and, to owners and admins, its pending invitations.
+**Settings → Members** (`/<slug>/settings/members`) shows the organization's members and, to owners and admins, its pending invitations.
 
 - ✓ Owners change roles and remove other members, including other owners
 - ✓ Admins do the same for non-owners, but cannot make anyone an owner
@@ -34,7 +35,7 @@
 
 ## Billing
 
-**Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](../billing/index.md).
+**Settings → Billing** (`/<slug>/settings/billing`) is about the organization, and needs [Stripe](../billing/index.md).
 
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
@@ -47,4 +48,4 @@
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)
 - ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](../billing/checkout.md#customer-portal)
 
-[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md)
+[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0020](../adr/0020-organization-urls.md)

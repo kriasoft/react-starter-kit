@@ -1,6 +1,6 @@
 # Organizations & Roles
 
-Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations and switch between them. Every signed-in user works in one: billing and application data belong to organizations, not to users ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
+Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations, each with its own URLs: `/acme`, `/acme/settings/members`. The app requires at least one, because billing and application data belong to organizations, not to users ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
 
 ## Server Configuration
 
@@ -32,7 +32,7 @@ organization({
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
 | `membershipLimit` | 100 | Most members on any plan, and without billing. The plan's own [limit](../billing/plans.md#member-limit) is in the hooks |
-| `organizationHooks` | `invitationHooks(…)`, `organizationHooks(…)` | Rules for [invitations](#invitations), the plan's member limit and one role per member, and for [names](#renaming) and [deletion](#deleting) |
+| `organizationHooks` | `invitationHooks(…)`, `organizationHooks(…)` | Rules for [invitations](#invitations), the plan's member limit and one role per member, and for [names](#renaming), [slugs](#slugs) and [deletion](#deleting) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](../email.md) |
 
 ## Database Tables
@@ -45,7 +45,7 @@ Defined in `packages/db/schema/organization.ts`:
 | ------------------ | ------ | ---------------------------------------------- |
 | `id`               | `text` | Prefixed ID (`org_...`)                        |
 | `name`             | `text` | Display name                                   |
-| `slug`             | `text` | URL-safe unique identifier                     |
+| `slug`             | `text` | Unique, the first segment of its URLs          |
 | `logo`             | `text` | Logo URL (optional)                            |
 | `metadata`         | `text` | JSON string for custom data                    |
 | `stripeCustomerId` | `text` | Stripe customer, created at the first checkout |
@@ -93,29 +93,35 @@ Three built-in roles with hierarchical permissions:
 
 ### Role Checks in API Procedures
 
-Use `organizationProcedure`. It takes the organization ID as input, checks the caller's role in that organization on every request, and rejects non-members. The session's `activeOrganizationId` would not do: another tab can switch it before the request arrives. Inside the procedure, `ctx.memberRole` holds the role.
+Use `organizationProcedure`. It takes the organization ID as input, checks the caller's role in that organization on every request, and rejects non-members. The session's `activeOrganizationId` would not do, because it need not be the organization on the page. Inside the procedure, `ctx.memberRole` holds the role.
 
-## Active Organization
+## URLs
 
-The session tracks which organization is currently active via `activeOrganizationId`:
+The first segment of a URL names the organization: `/<slug>` is its dashboard, `/<slug>/settings/…` its settings. Personal pages, such as `/settings/account`, name none. The URL alone decides whose data a page shows and changes, so links can be shared and two tabs can work in two organizations. [ADR-0020](../adr/0020-organization-urls.md) has the reasons and the costs.
 
-```ts
-export type AuthSession = SessionResponse["session"] & {
-  activeOrganizationId?: string | null;
-};
+`OrganizationGate` looks the slug up in the user's own organizations and provides `{ userId, organizationId }` to the pages through `useTenantScope()`. If it is not there, the page says "Page not found", whether or not such an organization exists. Requests identify it [by the ID](../adr/0020-organization-urls.md#decision).
+
+`/` opens the organization the user opened last. The browser remembers it in `apps/app/lib/last-organization.ts`, first per tab, then for new tabs. In a new browser it is the first one by name.
+
+The app does not use the session's `activeOrganizationId`. Better Auth still sets it on creating an organization or accepting an invitation, and falls back to it when a request names no organization, so always pass `organizationId`.
+
+### Slugs
+
+A slug has 3 to 50 lowercase letters, digits and hyphens, with no hyphen at either end, and is no reserved word. `getOrganizationSlugError()` in `packages/core/organization-slug.ts` is the rule. `apps/api/lib/organization-hooks.ts` enforces it, and the site worker uses it to [route URLs](../architecture/edge.md#site-worker).
+
+Reserved are the top-level routes of the app, the marketing pages, and names either is likely to get. `apps/app/lib/edge-routing.test.ts` fails when a new page is missing. Before you reserve another word, look for an organization that has it, because the page takes over its URL:
+
+```sql
+SELECT id, name FROM organization WHERE slug = 'projects';
 ```
-
-This field is stored in the `session` table and persists across requests. When the user switches organizations, Better Auth updates this field. It is null for a user without an organization, after the user deletes the active one, and after Better Auth finds that they are no longer a member of it.
-
-Better Auth also leaves it null on every newly created session, so a `databaseHooks.session.create.before` hook in `apps/api/lib/auth.ts` seeds it through `findInitialOrganization()`. The oldest membership wins, with `id` breaking `createdAt` ties so the choice cannot flip between sign-ins. Change the ordering if you want a different default – "last used", for example, means storing that choice yourself.
 
 ## Onboarding
 
-The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule; there is no "onboarding completed" flag. The [route guard](./sessions.md#protected-route-guard) sends a user who does not meet it to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
+The pages in `(app)` require that the user belongs to an organization. `canEnterApp()` in `apps/app/lib/guards.ts` is that rule; there is no "onboarding completed" flag. The [route guard](./sessions.md#protected-route-guard) sends a user without one to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
 
-1. The organizations the user is a member of
-2. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
-3. A form for their name and a new organization's name
+1. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
+2. How to join an existing organization: ask to be invited, at the address they are signed in with. Someone who belongs to no organization and follows a colleague's link, or signs in with the wrong account, ends up here
+3. A form for their name and a new organization's name and URL
 
 A guest session is asked to sign in instead.
 
@@ -125,39 +131,39 @@ The menu at the top of the sidebar, or above the organization's sections in Sett
 
 ### Switching
 
-Switching keeps the user on the same page. `revalidateSession()` empties the session cache and reruns the route guards. Meanwhile the page shows its loading state, and the switcher keeps the previous name with a spinner.
+Each organization in the menu is a link to the same section of that organization, so Back returns to the previous one, and it can be opened in a new tab. Search params are dropped, and so are pages with further parameters, such as `/acme/projects/$id`: both can refer to the previous organization's data. From a personal page the link leads to the organization's settings.
 
-A failed switch can still have changed the session: Better Auth clears the active organization before it refuses a former member, and the response to a successful switch can get lost. After a failure `useSwitchOrganization()` therefore refetches the session and the list. If the session could be read, still belongs to the same user and shows the picked organization, the switch counts as successful.
-
-Otherwise a notice above the page names the organization the user could not switch to and, if known, the one they are in now. It offers **Try again** unless the user is no longer a member. It goes away when the user opens another page, or when another tab makes the same switch.
-
-When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can switch and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
+When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can join or leave an organization and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
 
 ### Naming
 
-Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 characters of the ID to equal names, as in "Acme Inc (tz7a1c)". Use `getOrganizationLabel()`, or `useActiveOrganizationLabel()` for the active one, wherever you name an organization.
+Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 characters of the ID to equal names, as in "Acme Inc (tz7a1c)". Use `getOrganizationLabel()`, or `useOrganizationLabel(scope)` for the one on the page, wherever you name an organization.
 
 ### Creating
 
-**Create organization** opens a dialog mounted in the layout. Better Auth makes a new organization active, so creating one also switches to it. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
+**Create organization** opens a dialog mounted in the layout, and then the new organization. The URL is suggested from the name until the user edits it or submits the form. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
-A creation that reports a failure can have worked, because Better Auth activates the organization in a separate write and a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list and activates the organization if it is there. While the dialog stays open, retrying the same name reuses the slug, so it cannot create a duplicate. The [onboarding](#onboarding) form keeps one slug for all its attempts. Both generate a new one only after a lookup shows that the slug belongs to an organization the user is not in.
+A creation that reports a failure can have worked, because a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list. An organization with it that was not in this tab's list before the first attempt with that slug is taken for the one just created. Any other means that the slug is taken, and the form asks for another. A slug that was sent no longer follows the name, so a retry with a corrected name still finds what the first attempt created. Both this dialog and the [onboarding](#onboarding) form work this way.
 
-### Page Actions
-
-`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating, leaving or deleting an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons do.
+If Better Auth creates an organization but fails to add its owner, nobody can open it, and its slug stays taken.
 
 ## General Page
 
-`apps/app/routes/(app)/settings/general.tsx` shows the active organization's name. Owners and admins can change it, and owners can delete the organization. The viewer's role comes from `useOwnRoleQuery()`, not from the roster, which stops at 100 members.
+`apps/app/routes/(app)/$organizationSlug/settings/general.tsx` shows the organization's name and URL. Owners and admins can change them, and owners can delete the organization. The viewer's role comes from `useOwnRoleQuery()`, not from the roster, which stops at 100 members.
 
 ### Renaming
 
-A name has 1 to 100 characters and no spaces around it. The forms trim it, and `apps/api/lib/organization-hooks.ts` refuses any other, on creation too. `useRenameOrganization()` writes the new name into the cached list, from which every label is derived. The Stripe plugin copies it to the Stripe customer, and only logs a failure.
+A name has 1 to 100 characters and no spaces around it. The forms trim it, and `apps/api/lib/organization-hooks.ts` refuses any other, on creation too. `useUpdateOrganization()` writes the new name into the cached list, from which every label is derived. The Stripe plugin copies it to the Stripe customer, and only logs a failure.
+
+### Changing the URL
+
+A new slug takes effect at once, and the old one is free for others. Links and bookmarks with it stop working, which the form says. Open pages of the organization move to the new URL when they next refetch the list.
+
+A stored slug can break the rule, for example when its word was reserved later. `/` and the switcher then open this page instead of the dashboard, and it asks for another URL.
 
 ### Deleting
 
-The owner types the organization's name to confirm. `useDeleteOrganization()` then activates the first remaining organization by name and opens its dashboard, or [onboarding](#onboarding) if none is left. It keeps an organization that another tab has switched to, and does not move a user who has gone to another page. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open are sent to onboarding by the guard.
+The owner types the organization's name to confirm. `useDeleteOrganization()` then opens `/`, which leads to another organization, or to [onboarding](#onboarding) if none is left. It does not move a user who has gone to a page outside the organization, such as Account. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open see "Page not found" after the next refetch, or onboarding if they have no organization left.
 
 A [live subscription](../billing/checkout.md#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
@@ -165,9 +171,9 @@ Tables of your own need a foreign key to `organization.id` with `onDelete: "casc
 
 ## Members Page
 
-`apps/app/routes/(app)/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
+`apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
-Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving sends the user to onboarding, which offers the organizations they still belong to.
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
 
 ## Billing Integration
 
@@ -211,7 +217,7 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 ### Accepting
 
-Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/settings/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
+Accepting creates the `member` row. The app refetches the organization list, then replaces the invitation page with the organization's Members page. If the request reports a failure but the user is a member, `useAcceptInvitation()` counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
 ### Member Limit
 
@@ -236,9 +242,6 @@ await auth.organization.create({
 // List user's organizations
 const { data } = await auth.organization.list({ fetchOptions });
 
-// Set active organization
-await auth.organization.setActive({ organizationId: "org_...", fetchOptions });
-
 // Invite a member. `member` is the only role accepted.
 // Add `resend: true` to renew a pending invitation.
 await auth.organization.inviteMember({
@@ -248,7 +251,5 @@ await auth.organization.inviteMember({
   fetchOptions,
 });
 ```
-
-In the app, change the active organization through `useSwitchOrganization()`, which also updates the cached session and list.
 
 See the [Better Auth organization plugin docs](https://www.better-auth.com/docs/plugins/organization) for the complete client API.
