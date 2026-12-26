@@ -205,6 +205,21 @@ describe("on the Members page", () => {
     release();
   });
 
+  it("takes no other address until the list shows whether a place is left", async () => {
+    const { user } = await renderApp();
+    const input = await screen.findByRole("textbox", { name: "Email address" });
+    const release = hold("/api/trpc/invitation.listPending");
+    await user.type(input, "jane@example.com{Enter}");
+    await waitFor(() => expect(server.pending).toHaveLength(1));
+    await user.type(input, "kim@example.com");
+    expect(input).toHaveValue("jane@example.com");
+    expect(screen.queryByText(/is invited/)).not.toBeInTheDocument();
+    release();
+    await screen.findByText(/^jane@example.com is invited/);
+    expect(screen.getByText("jane@example.com")).toBeVisible();
+    expect(input).toHaveValue("");
+  });
+
   it("says why an invite was refused when the plan was downgraded meanwhile", async () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });
@@ -340,11 +355,8 @@ describe("on the Members page", () => {
       { id: "inv_2", email: "kim@example.com", isUsable: true },
     ];
     await renderApp();
-    expect(
-      await screen.findByText(
-        "The link no longer works. You can renew it once there’s a free place on your plan.",
-      ),
-    ).toBeVisible();
+    // Nor a promise of a free place, which a plan with one member never has
+    expect(await screen.findByText("The link no longer works.")).toBeVisible();
     // Not a count that the two rows below would contradict
     expect(
       screen.getByText(
@@ -363,15 +375,20 @@ describe("on the Members page", () => {
   });
 
   it("offers no resend while invitations outnumber the free places", async () => {
-    server.pending = [1, 2, 3, 4].map((n) => ({
+    server.pending = [1, 2, 3, 4, 5].map((n) => ({
       id: `inv_${n}`,
       email: `pending-${n}@example.com`,
-      isUsable: true,
+      isUsable: n < 5,
     }));
     await renderApp();
     await screen.findByText(
       /^The plan includes 5 members, and you have 2, plus 4/,
     );
+    expect(
+      screen.getByText(
+        "The link no longer works. You can renew it once there’s a free place on your plan.",
+      ),
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: /^Resend/ }),
     ).not.toBeInTheDocument();

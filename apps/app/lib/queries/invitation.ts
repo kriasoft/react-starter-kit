@@ -92,6 +92,7 @@ export function useInvalidateMembership() {
  * delivery.
  */
 export function useInviteMember({ userId, organizationId }: TenantScope) {
+  const queryClient = useQueryClient();
   const invalidateMembership = useInvalidateMembership();
 
   return useMutation({
@@ -111,10 +112,15 @@ export function useInviteMember({ userId, organizationId }: TenantScope) {
       });
       if (error) throw error;
     },
-    // Not awaited: a slow roster would hold back the confirmation, while the card
-    // may already say that there are no free places
+    // Waits for the list, or the form would take another address although the last
+    // place is gone. Not for the roster: a slow one would hold back the confirmation,
+    // while the card may already say that there are no free places.
     onSettled: () => {
       void invalidateMembership();
+      return queryClient.refetchQueries(
+        { queryKey: pendingInvitationsQueryKey, type: "active" },
+        { cancelRefetch: false }, // Joins the refetch just started
+      );
     },
   });
 }

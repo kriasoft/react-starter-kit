@@ -328,6 +328,7 @@ export function Invitations({
                           {canResend
                             ? " Resend the invitation to renew it."
                             : canInvite &&
+                              usage?.limit !== 1 && // Never has a free place
                               " You can renew it once there’s a free place on your plan."}
                         </p>
                       )}
