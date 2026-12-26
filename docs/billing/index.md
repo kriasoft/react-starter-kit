@@ -92,4 +92,4 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | Server | `apps/api/lib/plans.ts` (entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
-| UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx`, pricing page in `apps/site/pages/pricing.astro` |
+| UI | Billing card in `apps/app/routes/(app)/$organizationSlug/settings/billing.tsx`, pricing page in `apps/site/pages/pricing.astro` |

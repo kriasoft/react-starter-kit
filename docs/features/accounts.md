@@ -14,7 +14,7 @@
 
 ## Account settings
 
-**Settings → Account** (`/settings/account`) is the same in every organization, but needs an active one.
+**Settings → Account** (`/settings/account`) is the same in every organization, but you need to belong to one.
 
 - ✓ Change your name
 - ◐ Set a profile picture by URL — API only, and the app does not show it

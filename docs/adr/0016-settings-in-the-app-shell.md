@@ -6,9 +6,9 @@ A multi-tenant app has three kinds of pages: the product, the user's own account
 
 ## Decision
 
-Settings are routes under `/settings/*`, in the same shell as the product. While one is open, `SettingsNav` replaces `ProductNav` in the sidebar, with **Back to app** on top. Both are in `apps/app/components/layout/sidebar-nav.tsx`.
+Settings are routes in the same shell as the product: `/settings/*` for the user, `/<slug>/settings/*` for an organization ([ADR-0020](./0020-organization-urls.md)). While one is open, `SettingsNav` replaces `ProductNav` in the sidebar, with **Back to app** on top. Both are in `apps/app/components/layout/sidebar-nav.tsx`.
 
-`SettingsNav` groups pages by whom they affect. **Personal** comes first and names no organization. **Organization** starts with the switcher, so it is visible which one its pages change, and switching stays on the same page. The header that stands in for a closed sidebar follows the same rule: it names the organization only over pages that belong to it.
+`SettingsNav` groups pages by whom they affect. **Personal** comes first and names no organization. **Organization** starts with the switcher, so it is visible which one its pages change, and switching stays on the same page. Over a personal page, whose URL names no organization, it shows the one used last. The header that stands in for a closed sidebar follows the same rule: it names the organization only over pages that belong to it.
 
 A new page goes in `ProductNav` if people use it to do their work, and in `SettingsNav` if it configures the account or the organization.
 
@@ -21,5 +21,5 @@ A new page goes in `ProductNav` if people use it to do their work, and in `Setti
 
 ## Consequences
 
-- The product pages are one click further away while settings are open. **Back to app** opens `/`, not the page the user came from.
-- The shell needs an active organization, so the account page does too. Users without one cannot manage their account until they create or join an organization, but they can sign out.
+- The product pages are one click further away while settings are open. **Back to app** opens the dashboard of the organization in the switcher, not the page the user came from.
+- The shell needs an organization, so the account page does too. Users without one cannot manage their account until they create or join an organization, but they can sign out.

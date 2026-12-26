@@ -1,6 +1,6 @@
 # Testing
 
-The project uses [Vitest](https://vitest.dev/) for API, database, frontend and repository script tests. Four test projects run from a single root config – API, database and script tests in Node, frontend tests in [Happy DOM](https://github.com/capricorn86/happy-dom).
+The project uses [Vitest](https://vitest.dev/) for API, database, frontend, edge router and repository script tests. Five test projects run from a single root config – frontend tests in [Happy DOM](https://github.com/capricorn86/happy-dom), the others in Node.
 
 Vitest's database-backed tests run against PGlite in-process, with no server to start. `bun install && bun run test` works on a fresh clone. The browser tests below need Postgres.
 
@@ -13,16 +13,17 @@ The root config defines the projects:
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "packages/db", "scripts"],
+    projects: ["apps/api", "apps/app", "apps/site", "packages/db", "scripts"],
   },
 });
 ```
 
-`apps/api` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`; `scripts` uses the defaults:
+`apps/api`, `apps/site` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`; `scripts` uses the defaults:
 
 | Project       | Environment    | Setup file        |
 | ------------- | -------------- | ----------------- |
 | `apps/api`    | Node (default) | –                 |
+| `apps/site`   | Node (default) | –                 |
 | `packages/db` | Node (default) | –                 |
 | `scripts`     | Node (default) | –                 |
 | `apps/app`    | `happy-dom`    | `vitest.setup.ts` |

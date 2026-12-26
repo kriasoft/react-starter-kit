@@ -197,42 +197,50 @@ bun db:migrate
 
 ## 5. Use the teams API
 
-Create a team within the active organization:
+Take both IDs from `useTenantScope()`. Without `organizationId` Better Auth uses the session's active organization, which [the app does not maintain](../auth/organizations.md#urls). The header lets the API [refuse the request](../auth/sessions.md#several-accounts-in-one-browser) if someone else has signed in:
 
 ```ts
+import { useTenantScope } from "#components/organization";
+import { forUser } from "#lib/for-user";
+
+// In the component
+const { userId, organizationId } = useTenantScope();
+const fetchOptions = { headers: forUser(userId) };
+
+// In an event handler or a query
 await auth.organization.createTeam({
   name: "Engineering",
-});
-```
-
-Set the active team for the current session:
-
-```ts
-await auth.organization.setActiveTeam({
-  teamId: "tea_...",
+  organizationId,
+  fetchOptions,
 });
 ```
 
 List teams and manage members:
 
 ```ts
-// List teams in the active organization
-const { data: teams } = await auth.organization.listTeams();
+const { data: teams } = await auth.organization.listTeams({
+  query: { organizationId },
+  fetchOptions,
+});
 
 // Add a member to a team
 await auth.organization.addTeamMember({
   teamId: "tea_...",
   userId: "usr_...",
+  organizationId,
+  fetchOptions,
 });
 
 // Remove a member from a team
 await auth.organization.removeTeamMember({
   teamId: "tea_...",
   userId: "usr_...",
+  organizationId,
+  fetchOptions,
 });
 ```
 
-The active team ID is available in the session as `session.activeTeamId`, alongside the existing `session.activeOrganizationId`.
+Put the team on the page in the URL, such as `/$organizationSlug/teams/$teamId`, rather than using `setActiveTeam()`: all tabs share the session, and the call needs an active organization.
 
 ## Reference
 

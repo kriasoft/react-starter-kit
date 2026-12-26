@@ -42,7 +42,7 @@ export function sessionQueryOptions() {
     },
     // Auth state should stay fresher than general data
     staleTime: 30_000,
-    // Another tab can switch the organization or sign out. Runs when this tab
+    // Another tab can sign out, or sign in as someone else. Runs when this tab
     // becomes visible again, not when its window gets the focus.
     refetchOnWindowFocus: "always",
     // Don't retry 401/403/409 – retrying won't help
@@ -89,13 +89,13 @@ export function useBillingQuery(scope: TenantScope) {
 }
 ```
 
-A `TenantScope` is a user and an organization, both required; pages in `(app)` get it from `useTenantScope()`. `billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. The API does not take it from the session, which another tab can switch before the request arrives. `userId` is in the key because the cache can outlive the session, and the next user needs an entry of their own. It is also sent, as `context`, so that the API can [refuse a request made for another user](../auth/sessions.md#several-accounts-in-one-browser). The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
+A `TenantScope` is a user and an organization, both required; pages of an organization get it from `useTenantScope()`. `billingQueryKey` is the prefix for bulk invalidation. `organizationId` is in the full key and in the request, so switching organizations selects another cache entry. The API does not take it from the session, which need not have the organization on the page. `userId` is in the key because the cache can outlive the session, and the next user needs an entry of their own. It is also sent, as `context`, so that the API can [refuse a request made for another user](../auth/sessions.md#several-accounts-in-one-browser). The same options factory works in a component, a route `beforeLoad`, a prefetch, and a test – which is what keeps the key from drifting.
 
 Not every module wraps tRPC. `apps/app/lib/queries/organization.ts` calls the Better Auth client, because the organization plugin already enforces membership and roles server-side.
 
 ## Reading a Query in a Component
 
-Handle `error` and `isPending` before reading `data`, so a failed request never renders as a known answer. Without those guards `BillingCard` (`apps/app/routes/(app)/settings/billing.tsx`) would tell a paying customer they are on the free plan:
+Handle `error` and `isPending` before reading `data`, so a failed request never renders as a known answer. Without those guards `BillingCard` (`apps/app/routes/(app)/$organizationSlug/settings/billing.tsx`) would tell a paying customer they are on the free plan:
 
 ```tsx
 function BillingCard({ scope }: { scope: TenantScope }) {
