@@ -125,7 +125,7 @@ export const auth = createAuthClient({
 Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Hono app alongside tRPC:
 
 ```
-/api/auth/sign-in/*        Sign-in endpoints (code, passkey, social)
+/api/auth/sign-in/*        Sign-in endpoints (code, social, guest)
 /api/auth/sign-out         Session termination
 /api/auth/get-session      Current session data
 /api/auth/callback/*       OAuth callbacks

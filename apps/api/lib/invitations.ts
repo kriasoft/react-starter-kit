@@ -80,8 +80,7 @@ export async function authorizeInvite(
     throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
   }
 
-  // Anyone can sign up with an address they don't own, or with none. Anonymous
-  // users get a placeholder address.
+  // An unverified address may be someone else's. Anonymous users get a placeholder.
   if (!session.user.emailVerified || session.user.isAnonymous) {
     throw new APIError("FORBIDDEN", {
       code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
@@ -246,8 +245,8 @@ export function invitationHooks(db: Database): OrganizationHooks {
  * no hook for leaving, and cancelling afterwards would leave a user who has left
  * still holding the invitation.
  *
- * A non-member is refused, as the endpoint would refuse them. Anyone can sign up
- * with an address they don't own, and must not cancel an invitation sent to it.
+ * A non-member is refused, as the endpoint would refuse them. An unverified
+ * address may be someone else's, whose invitation they must not cancel.
  * Refusing rather than returning also stops a concurrent acceptance from creating a
  * membership that leaves without its invitation being canceled.
  */

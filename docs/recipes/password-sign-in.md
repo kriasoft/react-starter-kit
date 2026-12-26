@@ -6,19 +6,24 @@ People still sign up with an emailed code, so every address stays verified. They
 
 No migration is needed: Better Auth stores the hash in `account.password`, which the schema already has.
 
-> [!WARNING]
-> Passwords saved while password sign-in was on earlier work again. To start clean, first delete the `account` rows whose `provider_id` is `credential`.
+> [!NOTE]
+> In an app that had password sign-in before, the old passwords of users with a verified address work again. To start clean, first delete the `account` rows whose `provider_id` is `credential`.
 
 ## 1. Turn it on in the API
 
 In `apps/api/lib/auth.ts`, add the option next to `socialProviders`:
 
 ```ts
-// No password sign-up: it would leave the address unverified.
-emailAndPassword: { enabled: true, disableSignUp: true },
+emailAndPassword: {
+  enabled: true,
+  // It would leave the address unverified. People sign up with a code.
+  disableSignUp: true,
+  // Refuses passwords from an earlier sign-up that never verified the address.
+  requireEmailVerification: true,
+},
 ```
 
-In the same file, remove these two entries from `disabledPaths`. Leave `/forget-password/email-otp`, a deprecated duplicate.
+In the same file, remove these two entries from `disabledPaths`. The other password paths stay blocked, because this recipe does not use them.
 
 ```ts
 "/email-otp/request-password-reset",
@@ -186,30 +191,42 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import { auth } from "#lib/auth";
+import { auth, type User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
+import { forUser } from "#lib/for-user";
 
 /** Better Auth answers a refusal with `error`; a mutation needs it thrown. */
 function check({ error }: { error: { message?: string } | null }) {
   if (error) throw new Error(error.message || authConfig.errors.genericError);
 }
 
-export function PasswordCard({ email }: { email: string }) {
+export function PasswordCard({ user }: { user: User }) {
+  const { email } = user;
+  const fetchOptions = { headers: forUser(user.id) };
   const id = useId();
+  // Not `send.isSuccess`: a failed resend leaves the earlier code valid
+  const [isCodeSent, setIsCodeSent] = useState(false);
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const send = useMutation({
     mutationFn: async () =>
-      check(await auth.emailOtp.requestPasswordReset({ email })),
-    onSuccess: () => save.reset(),
+      check(await auth.emailOtp.requestPasswordReset({ email, fetchOptions })),
+    onSuccess: () => setIsCodeSent(true),
   });
   const save = useMutation({
     mutationFn: async () =>
-      check(await auth.emailOtp.resetPassword({ email, otp, password })),
+      check(
+        await auth.emailOtp.resetPassword({
+          email,
+          otp,
+          password,
+          fetchOptions,
+        }),
+      ),
     onSuccess: () => {
       setOtp("");
       setPassword("");
-      send.reset();
+      setIsCodeSent(false);
     },
   });
   const isPending = send.isPending || save.isPending;
@@ -227,11 +244,12 @@ export function PasswordCard({ email }: { email: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {send.isSuccess && (
+        {isCodeSent && (
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault();
+              send.reset();
               save.mutate();
             }}
           >
@@ -285,9 +303,12 @@ export function PasswordCard({ email }: { email: string }) {
           variant="outline"
           className="self-start"
           disabled={isPending}
-          onClick={() => send.mutate()}
+          onClick={() => {
+            save.reset();
+            send.mutate();
+          }}
         >
-          {send.isSuccess ? "Resend code" : "Email me a code"}
+          {isCodeSent ? "Resend code" : "Email me a code"}
         </Button>
       </CardContent>
     </Card>
@@ -299,11 +320,11 @@ Export it from `apps/app/components/account/index.ts`, and show it in `apps/app/
 
 ```diff
            <PasskeysCard user={session.user} />
-+          <PasswordCard email={session.user.email} />
++          <PasswordCard user={session.user} />
            <SessionsCard user={session.user} />
 ```
 
-A new password does not sign out other sessions. People can do that on the same page, or set `emailAndPassword.revokeSessionsOnPasswordReset`, which also ends the session they are in.
+A new password does not sign out other sessions. People can do that on the same page.
 
 ## Before you launch
 

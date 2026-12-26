@@ -275,27 +275,32 @@ describe("createAuth", () => {
     });
   });
 
-  // ADR-0023. The code endpoints would save one even with passwords turned off.
+  // Read from Better Auth, so that a password endpoint that an update adds fails
+  // here until `disabledPaths` has it (ADR-0023).
   it("neither accepts nor saves a password", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const auth = createAuth(db, env);
-    const credentials = { email: "a@example.com", password: "test-password" };
-    await insertUser(credentials.email);
+    const endpoints = Object.values(
+      auth.api as unknown as Record<
+        string,
+        { path?: string; options?: { method: string } }
+      >,
+    );
+    const paths = endpoints.flatMap(({ path, options }) =>
+      path?.includes("password") && options?.method === "POST" ? [path] : [],
+    );
 
     const statuses: Record<string, number> = {};
-    for (const [path, body] of Object.entries({
-      "/sign-up/email": { ...credentials, email: "b@example.com", name: "B" },
-      "/sign-in/email": credentials,
-      "/request-password-reset": credentials,
-      "/email-otp/request-password-reset": credentials,
-      "/forget-password/email-otp": credentials,
-      "/email-otp/reset-password": { ...credentials, otp: "000000" },
-    })) {
+    for (const path of ["/sign-up/email", "/sign-in/email", ...paths]) {
       const response = await auth.handler(
         new Request(`${env.APP_ORIGIN}/api/auth${path}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify({
+            email: "a@example.com",
+            password: "test-password",
+            name: "A",
+          }),
         }),
       );
       statuses[path] = response.status;
@@ -305,11 +310,14 @@ describe("createAuth", () => {
       "/sign-up/email": 400,
       "/sign-in/email": 400,
       "/request-password-reset": 400,
+      "/change-password": 404,
+      "/reset-password": 404,
+      "/verify-password": 404,
       "/email-otp/request-password-reset": 404,
-      "/forget-password/email-otp": 404,
       "/email-otp/reset-password": 404,
+      "/forget-password/email-otp": 404,
     });
-    expect(await db.query.user.findMany()).toHaveLength(1);
+    expect(await db.query.user.findMany()).toEqual([]);
   });
 
   // Tabs share the cookie, so one can go on acting for the previous user

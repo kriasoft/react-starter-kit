@@ -211,8 +211,11 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       // neither active nor trialing, which hides one that still exists or forgets
       // a used trial. The portal cancels instead.
       "/subscription/cancel",
-      // Sign-in is passwordless (ADR-0023), but these would still save a password.
-      // To add passwords, see docs/recipes/password-sign-in.md.
+      // Sign-in is passwordless (ADR-0023), but these work without
+      // `emailAndPassword`. To add passwords, see docs/recipes/password-sign-in.md.
+      "/change-password",
+      "/reset-password",
+      "/verify-password",
       "/email-otp/request-password-reset",
       "/email-otp/reset-password",
       "/forget-password/email-otp",
