@@ -4,7 +4,7 @@ Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.
 
 Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query returns only `enabled: false`, and a production build has no link to the billing page. In development the link stays, and the page says how to set billing up. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
 
-The marketing site's pricing page is static and lists the plans either way. If your app has no billing, remove `apps/site/pages/pricing.astro` and its two links in `apps/site/layouts/BaseLayout.astro`.
+The marketing site's pricing page is static and lists the plans either way. If your app has no billing, remove `apps/site/pages/pricing.astro` and the links to it in `apps/site/layouts/BaseLayout.astro`.
 
 ## What's Included
 

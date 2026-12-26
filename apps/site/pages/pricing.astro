@@ -16,8 +16,8 @@ const title = `Pricing - ${brand.name}`;
 const description =
   "Start for free, and upgrade when more people join your team.";
 
-// No amounts: they are in Stripe, and a copy could differ from what it charges.
-// By plan name, so that a plan without its text here fails to compile.
+// No amounts: they are only in Stripe, see docs/specs/billing.md.
+// Keyed by plan name, so that a plan without its text here fails to compile.
 const plans: Record<
   PlanName,
   { name: string; description: string; members: number; trialDays?: number }
@@ -81,6 +81,7 @@ const questions = [
           </CardHeader>
           <CardContent className="space-y-1">
             <p class="text-lg font-semibold">Up to {members} members</p>
+            {/* Not "once per organization": switching from Starter starts no trial. */}
             {trialDays && (
               <p class="text-sm text-muted-foreground">
                 Free for {trialDays} days on your first subscription

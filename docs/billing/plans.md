@@ -1,6 +1,6 @@
 # Plans & Pricing
 
-What each plan includes is defined in `packages/core/plans.ts`, which the API and the marketing site share, and which plans are for sale, with their price IDs, in `apps/api/lib/stripe.ts`. The amounts are only in Stripe.
+`packages/core/plans.ts`, shared by the API and the marketing site, defines what each plan includes and the length of the Pro trial. `apps/api/lib/stripe.ts` defines which plans are for sale, with their price IDs. The amounts are only in Stripe.
 
 ## Plan Limits
 
@@ -21,7 +21,7 @@ To add a limit, add it to the type and to every plan. It is then part of the `bi
 
 In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
 
-With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit.
+With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit. A switch starts no trial: only checkout does.
 
 ## Which Plan Applies
 
@@ -59,7 +59,7 @@ Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a d
 
 Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
 
-To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page and what `apps/site/pages/pricing.astro` says about members.
+To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove what the billing and pricing pages say about the limit.
 
 > [!WARNING]
 > The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.

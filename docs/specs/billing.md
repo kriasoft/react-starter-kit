@@ -14,7 +14,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 **A grace period for failed payments:** `past_due` keeps the plan, because Stripe is still retrying and an expired card should not cost a team its access at once. It ends with `unpaid` or `canceled`.
 
-**No prices on the billing and pricing pages:** a copy could differ from Stripe's, and fetching them adds latency and a failure mode. Checkout shows them.
+**No prices on the billing and pricing pages:** a copy could differ from Stripe's, and fetching them adds latency and a failure mode. The site cannot read them at build time either, because one build serves every environment. Checkout shows them.
 
 **Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](../adr/0013-every-user-has-an-organization.md).
 
