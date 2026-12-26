@@ -130,7 +130,7 @@ To receive the code by email too, see [Local Delivery](../email.md#local-deliver
 
 ## Make It Yours
 
-Before you launch, replace the kit's identity with your own. Your coding agent can do it: run the repository's `make-it-yours` skill (`/make-it-yours` in Claude Code or `$make-it-yours` in Codex). It asks for your name, domain and product details, edits the files, runs the project checks and lists what only you can finish. It changes nothing outside your working tree.
+Before you launch, replace the kit's identity with your own. Your coding agent can do it: run the repository's `make-it-yours` skill (`/make-it-yours` in Claude Code or `$make-it-yours` in Codex). It asks for your name, domain and product details, edits the files, runs the project checks and lists what only you can finish. It does not commit, deploy or change your accounts.
 
 To do it by hand:
 

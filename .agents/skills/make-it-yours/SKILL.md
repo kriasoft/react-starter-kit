@@ -15,18 +15,19 @@ The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, and step
 
 ## Before you edit
 
-Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it prints nothing, use `HEAD`. Note it as the baseline. Never stash, revert, reformat or commit the user's changes.
+Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it prints nothing, use `HEAD`. Note it as the baseline. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
 
 Values that are no longer the kit's are the user's decisions: keep them, and use them to finish a half-done rename. If two of them disagree, or the request contradicts one, ask.
 
-A new worker name creates a second worker instead of renaming the first, and passkeys stop working on another domain. So ask whether the project is deployed before you change a worker name or domain that is not a placeholder, or any of them once `apps/api/wrangler.jsonc` has a real Hyperdrive ID. Without an answer, leave them.
+A new worker name creates a second worker instead of renaming the first, and passkeys stop working on another domain. So change either only once you know that the project is not deployed, or the user agrees. Placeholders prove nothing: CI can deploy with the domain and Hyperdrive ID from GitHub variables. Without an answer, leave both.
 
 ## Ask once
 
 Take what the request and the repository already answer, then ask for the rest in one message:
 
+- Whether the project is deployed anywhere
 - Product name
-- Slug, the prefix of worker and Terraform workspace names: lowercase letters, digits and hyphens. Suggest one.
+- Slug, the prefix of worker and Terraform workspace names: up to 44 lowercase letters and digits, with hyphens only inside. Suggest one.
 - Production domain: one hostname for the site, app and API. Staging is `staging.` in front of it unless the user says otherwise.
 - Company, for the copyright line
 - Public contact email, and whether security and conduct reports may go there too
@@ -42,12 +43,14 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 - **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.
 - **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product: point to `LICENSE`.
 - **`CONTRIBUTING.md`.** Its schema section is for the kit only; projects follow `docs/database/migrations.md`.
-- **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for reports, delete this file and `CODE_OF_CONDUCT.md`.
+- **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for reports, delete this file and `CODE_OF_CONDUCT.md`, with the links to them.
 - **What stays from the kit.** `LICENSE`, `appInfo`, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/`.
 
 ## Verify
 
-1. Look for leftovers, and explain each hit that remains:
+1. Run `bun install --frozen-lockfile` if `node_modules` is missing. Format the files you changed with `bunx oxfmt <files>`, except those the user had already edited: format your own lines there by hand.
+
+2. Look for leftovers, and explain each hit that remains:
 
    ```bash
    git grep -nIiE 'kriasoft|react ?starter|koistya|discord' -- ':!docs' ':!.agents' ':!LICENSE'
@@ -58,18 +61,17 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 
    The last two only read. On a project that is not set up yet they fail on the Hyperdrive ID; any other error is a missed value or an open answer.
 
-2. Read `git diff <baseline>` in full. It must not touch tests, seeds, email previews, workflows or `bun.lock`, lose a comment in `wrangler.jsonc`, or include an edit the user made.
-
-3. Run `bun install --frozen-lockfile` if `node_modules` is missing, format only the files you changed with `bunx oxfmt <files>`, then:
+3. Run the checks. No test depends on the placeholder name or domain, so fix the cause of a failure, not the test. If the user's own edit causes it, report it.
 
    ```bash
    bun run format:check && bun lint && bun typecheck && bun run test --run && bun run build && bun docs:check
    ```
 
-   No test depends on the placeholder name or domain, so fix the cause of a failure, not the test.
+4. Read `git diff <baseline>` in full. It must not touch tests, seeds, email previews, workflows or `bun.lock`, lose a comment in `wrangler.jsonc`, or include an edit the user made.
 
 ## Report
 
 - What changed, with the values used
-- What you left on purpose, and why
+- What you left on purpose, and why, the Neon referral link included
+- What the site promises that the app cannot do yet
 - What needs a person: open answers, icons, the HCP Terraform organization and Hyperdrive IDs, a verified sender, and a review of the copy and policies
