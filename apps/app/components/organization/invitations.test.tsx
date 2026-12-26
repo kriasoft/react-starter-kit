@@ -199,6 +199,16 @@ describe("on the Members page", () => {
     ).toBeVisible();
   });
 
+  it("links to its own billing while another organization is opening", async () => {
+    server.organizations = [northwind, { ...acme, plan: undefined }];
+    const { router } = await renderApp();
+    const link = await screen.findByRole("link", { name: "Go to billing" });
+    const open = startOpeningMembers(router, northwind);
+    expect(link).toHaveAttribute("href", "/acme/settings/billing");
+    open();
+    await screen.findByText("Dana Ortiz");
+  });
+
   it("confirms an invite without waiting for the roster", async () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });

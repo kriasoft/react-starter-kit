@@ -363,6 +363,27 @@ it("shows the page that Back and Forward lead to, not the drawer or its menu", a
   await waitFor(() => expect(openButton()).toHaveFocus());
 });
 
+it("marks the dashboard as open at a URL with a query", async () => {
+  await renderApp("/acme?utm_source=mail");
+  expect(
+    await screen.findByRole("link", { name: "Dashboard" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+it("closes the drawer when the page follows a new slug", async () => {
+  const consoleError = vi.spyOn(console, "error");
+  const { router } = await renderWithOpenDrawer("/acme/settings/members");
+  server.organizations = [{ ...acme, slug: "acme-labs" }];
+  returnToTab();
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/acme-labs/settings/members"),
+  );
+  await waitFor(() => expectDrawerOpen(false));
+  expect(screen.getByRole("button", { name: "Open sidebar" })).toHaveFocus();
+  // React refuses to flush during the effect that follows the slug
+  expect(consoleError).not.toHaveBeenCalled();
+});
+
 it("closes the switcher on Back, but leaves the sidebar beside the page open", async () => {
   const { user, router } = await renderApp("/");
   await user.click(link("Settings"));

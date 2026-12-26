@@ -69,9 +69,10 @@ function Shell({ openButtonRef, children }: ShellProps) {
     openButtonRef.current?.focus();
   }
 
-  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick
+  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick. In a
+  // microtask, because an effect can navigate too, and React cannot flush during one.
   usePathChange("leave", () => {
-    if (isDrawerOpen) closeSidebar();
+    if (isDrawerOpen) queueMicrotask(closeSidebar);
   });
 
   // The link that led here may be gone with its page, and the focus with it. After

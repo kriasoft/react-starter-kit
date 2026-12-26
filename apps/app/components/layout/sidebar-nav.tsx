@@ -49,7 +49,7 @@ export function ProductNav({
             <NavLink
               to="/$organizationSlug"
               params={{ organizationSlug: current.slug }}
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: true, includeSearch: false }}
               icon={Home}
               label="Dashboard"
               onPick={onPick}

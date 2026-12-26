@@ -8,7 +8,7 @@ import {
   Input,
   Label,
 } from "@repo/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useCallback, useId, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
@@ -34,6 +34,7 @@ export function Invitations({
   user: User;
   organizationId: string;
 }) {
+  const { organizationSlug } = useParams({ from: "/(app)/$organizationSlug" });
   const scope = { userId: user.id, organizationId };
   const { data, error } = usePendingInvitationsQuery(scope);
   const invite = useInviteMember(scope);
@@ -261,8 +262,8 @@ export function Invitations({
             </p>
             <Button asChild variant="outline" size="lg" className="max-sm:h-11">
               <Link
-                from="/$organizationSlug/settings/members"
                 to="/$organizationSlug/settings/billing"
+                params={{ organizationSlug }}
               >
                 Go to billing
               </Link>

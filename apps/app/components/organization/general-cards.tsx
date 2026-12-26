@@ -20,7 +20,7 @@ import {
   Input,
   Label,
 } from "@repo/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
@@ -400,10 +400,12 @@ function DeleteForm({
 }
 
 function BillingLink() {
+  const { organizationSlug } = useParams({ from: "/(app)/$organizationSlug" });
+
   return (
     <Link
-      from="/$organizationSlug/settings/general"
       to="/$organizationSlug/settings/billing"
+      params={{ organizationSlug }}
       className="rounded-sm underline underline-offset-4 outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       Billing

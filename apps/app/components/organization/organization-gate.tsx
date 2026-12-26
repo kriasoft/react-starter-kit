@@ -1,12 +1,5 @@
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
-import {
-  createContext,
-  Fragment,
-  type ReactNode,
-  use,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 
 import { useDocumentTitleOrganization } from "#components/document-title";
 import { NotFound } from "#components/not-found";
@@ -69,6 +62,7 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
       to: ".",
       params: (params) => ({ ...params, organizationSlug: newSlug }),
       search: true,
+      hash: true,
       replace: true,
       resetScroll: false,
     });
@@ -89,11 +83,14 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <TenantScopeContext value={{ userId, organizationId }}>
-      {/* The router keeps a page mounted when only the slug changes. Keyed, so that
-          a draft, an open dialog or a pending change does not end up under another
-          organization. By the ID, which a new slug does not change. */}
-      <Fragment key={`${userId}:${organizationId}`}>{children}</Fragment>
+    // The router keeps a page mounted when only the slug changes. Keyed, so that a
+    // draft, an open dialog or a pending change does not end up under another
+    // organization. By the ID, which a new slug does not change.
+    <TenantScopeContext
+      key={`${userId}:${organizationId}`}
+      value={{ userId, organizationId }}
+    >
+      {children}
     </TenantScopeContext>
   );
 }

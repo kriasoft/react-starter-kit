@@ -219,13 +219,13 @@ it("names the organization in the title, through a switch, a rename and equal na
 });
 
 it("follows a new slug, and keeps the page", async () => {
-  const { router } = await renderApp("/acme/settings/members?tab=1");
+  const { router } = await renderApp("/acme/settings/members?tab=1#people");
   await screen.findByText("Priya Shah");
   server.organizations = [northwind, { ...acme, slug: "acme-labs" }];
   returnToTab();
   await waitFor(() =>
     expect(router.state.location.href).toBe(
-      "/acme-labs/settings/members?tab=1",
+      "/acme-labs/settings/members?tab=1#people",
     ),
   );
   expect(screen.getByText("Priya Shah")).toBeVisible();
