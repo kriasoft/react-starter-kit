@@ -157,7 +157,7 @@ A name has 1 to 100 characters and no spaces around it. The forms trim it, and `
 
 ### Changing the URL
 
-A new slug takes effect at once, and the old one is free for others. Links and bookmarks with it stop working, which the form says. Open pages of the organization move to the new URL when they next refetch the list.
+A new slug takes effect at once, and the old one is free for others. Links and bookmarks with it stop working, which the form says. Open pages of the organization move to the new URL when they next refetch the list, unless another of the user's organizations has the old slug by then: the URL wins, and the page shows that one.
 
 A stored slug can break the rule, for example when its word was reserved later. `/` and the switcher then open this page instead of the dashboard, and it asks for another URL.
 

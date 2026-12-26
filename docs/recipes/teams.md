@@ -201,13 +201,14 @@ Take both IDs from `useTenantScope()`. Without `organizationId` Better Auth uses
 
 ```ts
 import { useTenantScope } from "#components/organization";
+import { auth } from "#lib/auth";
 import { forUser } from "#lib/for-user";
 
 // In the component
 const { userId, organizationId } = useTenantScope();
 const fetchOptions = { headers: forUser(userId) };
 
-// In an event handler or a query
+// In a mutation: a query can run again, and would create another team
 await auth.organization.createTeam({
   name: "Engineering",
   organizationId,

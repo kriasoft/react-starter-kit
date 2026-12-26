@@ -421,7 +421,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 export type Auth = ReturnType<typeof betterAuth>;
 
 // Without the fields that plugins add. Among them is the session's active
-// organization, which nothing should read, see docs/adr/0020-organization-urls.md.
+// organization, which need not be the one on the page (ADR-0020).
 type SessionResponse = Auth["$Infer"]["Session"];
 export type AuthUser = SessionResponse["user"];
 export type AuthSession = SessionResponse["session"];

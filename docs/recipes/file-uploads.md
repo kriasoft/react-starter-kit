@@ -123,16 +123,10 @@ export function isUploadContentType(value: string): value is UploadContentType {
 }
 ```
 
-Re-export it from the package entrypoint:
+Re-export it from the package entrypoint, after the lines that are there:
 
 ```ts
 // packages/core/index.ts
-export {
-  EMAIL_OTP_ALLOWED_ATTEMPTS,
-  EMAIL_OTP_EXPIRES_IN_SECONDS,
-} from "./email-otp.js";
-export { MAX_ORGANIZATION_NAME_LENGTH } from "./organization-name.js";
-export { getOrganizationSlugError } from "./organization-slug.js";
 export * from "./uploads.js";
 ```
 
@@ -441,7 +435,7 @@ Files are served at `/api/uploads/<key>`.
 > [!TIP]
 > **Serving public assets instead**
 >
-> For genuinely public files – avatars, logos, marketing images – drop the session check and use `Cache-Control: public, max-age=31536000, immutable`. Once the response no longer depends on who asked, a long-lived cache is safe again.
+> For genuinely public files – avatars, logos, marketing images – drop the session and membership checks and use `Cache-Control: public, max-age=31536000, immutable`. Once the response no longer depends on who asked, a long-lived cache is safe again.
 >
 > These are also the files you actually want rendered inline rather than downloaded, which means dropping the `attachment` disposition. Do that only once the route serves a type it verified from the bytes, not the one the uploader claimed – on a public URL the stored claim is exactly what an attacker controls.
 >
@@ -449,7 +443,7 @@ Files are served at `/api/uploads/<key>`.
 >
 > To skip the worker entirely, an [R2 custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/) serves objects straight from the bucket. Use it only for a bucket whose **entire contents** are public: public access is a bucket-level switch with no per-prefix rules, so attaching a domain to the `-uploads` bucket above would publish every user's private files along with the avatars. Give public assets their own bucket.
 >
-> Serving a public prefix out of a mixed bucket means keeping the worker and dropping only the session check for that prefix. Either way, do not treat an unguessable key as the authorization mechanism – that works until a URL is pasted into a support ticket or leaks through a `Referer` header.
+> Serving a public prefix out of a mixed bucket means keeping the worker and dropping both checks only for that prefix. Either way, do not treat an unguessable key as the authorization mechanism – that works until a URL is pasted into a support ticket or leaks through a `Referer` header.
 
 ## Retire the bucket
 

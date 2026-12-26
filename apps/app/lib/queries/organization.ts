@@ -273,8 +273,8 @@ export function useCreateOrganization(userId: string | undefined) {
   const queryClient = useQueryClient();
   const { queryKey } = organizationsQueryOptions(userId);
   // The user's organizations before the first attempt with a slug. If one of them has
-  // it, it is taken. Any other that has it was created by an attempt. Kept only until
-  // an answer settles it.
+  // it, it is taken. Not those at a retry, which can include the one that an attempt
+  // created before its answer was lost. Kept only until an answer settles it.
   const previousRef = useRef<{ slug: string; ids: string[] }>(undefined);
 
   return useMutation({

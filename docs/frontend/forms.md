@@ -31,6 +31,7 @@ function CreateProjectForm() {
         id={nameId}
         value={name}
         onChange={(e) => setName(e.target.value)}
+        readOnly={createProject.isPending} // Or a success would clear what was typed since
         required
         aria-invalid={Boolean(createProject.error)}
       />
