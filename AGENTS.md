@@ -4,7 +4,7 @@
 - `apps/app/` – Main SPA (React, TanStack Router file-based routing)
 - `apps/api/` – API server (Hono + tRPC + Better Auth)
 - `packages/ui/` – shadcn/ui components (new-york style)
-- `packages/core/` – Code shared by the app and the API, such as the rules for emailed codes
+- `packages/core/` – Code shared by several apps, such as the rules for emailed codes and what each plan includes
 - `packages/db/` – Drizzle ORM schemas and migrations (Neon PostgreSQL)
 - `packages/email/` – React Email templates, imported by the API
 - `packages/ws-protocol/` – WebSocket message template, not used by the apps

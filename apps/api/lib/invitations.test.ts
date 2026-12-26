@@ -1,3 +1,4 @@
+import { planLimits, type PlanName } from "@repo/core";
 import {
   emailLimit,
   invitation,
@@ -23,7 +24,7 @@ import { createAuth, type AuthEnv } from "./auth";
 import { sendInvitationEmail } from "./email";
 import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
-import { MAX_MEMBERS, planLimits, type PlanName } from "./plans";
+import { MAX_MEMBERS } from "./plans";
 import { getSignInBody } from "./testing";
 
 // Better Auth turns a failed session read into `null`, so the hook can see a

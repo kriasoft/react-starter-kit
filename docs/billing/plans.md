@@ -1,11 +1,11 @@
 # Plans & Pricing
 
-What each plan includes is defined in `apps/api/lib/plans.ts`, and which plans are for sale, with their price IDs and trials, in `apps/api/lib/stripe.ts`. The amounts are only in Stripe.
+`packages/core/plans.ts`, shared by the API and the marketing site, defines what each plan includes and the length of the Pro trial. `apps/api/lib/stripe.ts` defines which plans are for sale, with their price IDs. The amounts are only in Stripe.
 
 ## Plan Limits
 
 ```ts
-// apps/api/lib/plans.ts
+// packages/core/plans.ts
 export const planLimits = {
   free: { members: 2 },
   starter: { members: 5 },
@@ -13,7 +13,7 @@ export const planLimits = {
 } satisfies Record<string, { members: number }>;
 ```
 
-To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response. The billing page shows only `members`, so add the new one there too.
+To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response. The billing and pricing pages show only `members`, so add the new one to both.
 
 ## Paid Plans
 
@@ -21,7 +21,7 @@ To add a limit, add it to the type and to every plan. It is then part of the `bi
 
 In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
 
-With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit.
+With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit. A switch starts no trial: only checkout does.
 
 ## Which Plan Applies
 
@@ -59,7 +59,7 @@ Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a d
 
 Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
 
-To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page.
+To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove what the billing and pricing pages say about the limit.
 
 > [!WARNING]
 > The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.
@@ -68,10 +68,11 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 
 ## Adding or Modifying Plans
 
-1. **Limits** – edit `planLimits` in `apps/api/lib/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
+1. **Limits** – edit `planLimits` in `packages/core/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
 2. **Stripe** – add the product and price in the Stripe Dashboard
 3. **Price ID** – add a `STRIPE_*_PRICE_ID` wherever `git grep STRIPE_STARTER_PRICE_ID` finds one, and to `.env.local` and the Cloudflare secrets. Tests and scripts that turn billing on need a made-up price, and `apps/app/playwright.config.ts`, which turns it off, an empty one
 4. **Offer it** – in `getStripeConfig()`, make the variable required and add the plan to `plans`
+5. **Pricing page** – describe the plan in `apps/site/pages/pricing.astro`, which `bun typecheck` requires for every plan
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 

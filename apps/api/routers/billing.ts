@@ -1,9 +1,7 @@
+import { planLimits } from "@repo/core";
+
 import { canManageOrgBilling } from "../lib/membership.js";
-import {
-  findOrganizationPlan,
-  hasUsedTrial,
-  planLimits,
-} from "../lib/plans.js";
+import { findOrganizationPlan, hasUsedTrial } from "../lib/plans.js";
 import { getStripeConfig } from "../lib/stripe.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 

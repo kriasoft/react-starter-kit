@@ -2,7 +2,7 @@
 
 ## Context
 
-Each plan includes a number of members (`apps/api/lib/plans.ts`). Better Auth compares members with its `membershipLimit` when an invitation is accepted, but not when one is sent. An organization could then send invitations that nobody can accept, and the invited person would be the one to find out. A plan can also shrink while invitations are pending.
+Each plan includes a number of members (`packages/core/plans.ts`). Better Auth compares members with its `membershipLimit` when an invitation is accepted, but not when one is sent. An organization could then send invitations that nobody can accept, and the invited person would be the one to find out. A plan can also shrink while invitations are pending.
 
 ## Decision
 

@@ -31,13 +31,14 @@ Take what the request and the repository already answer, then ask for the rest i
 - Production domain: one hostname for the site, app and API. Staging is `staging.` in front of it unless the user says otherwise.
 - Company, for the copyright line
 - Public contact email, and whether security and conduct reports may go there too
-- What the product does and for whom, plus any prices and public links to show
+- What the product does and for whom, plus any public links to show
+- Whether it will sell the plans in `packages/core/plans.ts`
 
-Say that whatever they skip stays a placeholder, with two exceptions. Text that would be false or send people to Kriasoft, such as the kit's prices, links and contact addresses, is neutralized or removed, and a policy without an address for reports is deleted. Then wait for the answer. If it leaves something open, report it instead of asking again or guessing.
+Say that whatever they skip stays a placeholder, with two exceptions. Text that would be false or send people to Kriasoft, such as the kit's links and contact addresses, is neutralized or removed, and a policy without an address for reports is deleted. Then wait for the answer. If it leaves something open, report it instead of asking again or guessing.
 
 ## Judgment
 
-- **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it.
+- **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it. `pricing.astro` lists the app's own plans, without amounts, which are only in Stripe: keep it unless the user will not sell them.
 - **`example` has several meanings.** Replace it where it names this project: worker names, service bindings, domains, workspace names, and comments that state one of those names. Leave it in tests, seeds, email previews, input placeholders, CI, general explanations, and the local database's name, because renaming that abandons the developer's data.
 - **Terraform `organization`** is the user's HCP Terraform organization, not the slug. Leave it unless they name it.
 - **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.

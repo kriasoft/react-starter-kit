@@ -1,21 +1,13 @@
-/** @file What plans include, and which one an organization is entitled to. */
+/** @file Which plan an organization is entitled to. */
 
+import { planLimits, type PlanName } from "@repo/core";
 import type { Database, Subscription } from "@repo/db";
-
-/** What each plan includes. The paid ones are put up for sale in `stripe.ts`. */
-export const planLimits = {
-  free: { members: 2 }, // So that people can try working together before they pay
-  starter: { members: 5 },
-  pro: { members: 50 },
-} satisfies Record<string, { members: number }>;
 
 /**
  * Most members an organization can have, whatever its plan. The Members page loads
  * them all at once, so paginate it before raising this far.
  */
 export const MAX_MEMBERS = 100;
-
-export type PlanName = keyof typeof planLimits;
 
 // `in` would also accept inherited keys such as "constructor".
 function isPlanName(plan: string): plan is PlanName {
