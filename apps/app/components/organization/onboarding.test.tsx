@@ -1,6 +1,6 @@
 /** @file Who gets into the app, and how the others get an organization. */
 
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -178,6 +178,42 @@ describe("a new user", () => {
     );
     await user.paste("x");
     expect(await organizationField()).toHaveValue("");
+  });
+
+  it.each(["click", "Tab"])(
+    "replaces the suggested organization name by typing after a %s, not a typed one",
+    async (how) => {
+      startWithoutActiveOrganization({ user: alex });
+      const { user } = await renderApp("/");
+      const field = await organizationField();
+      const enter = async () => {
+        await user.click(await nameField());
+        await (how === "Tab" ? user.tab() : user.click(field));
+      };
+      await enter();
+      await user.keyboard("Harbor");
+      expect(field).toHaveValue("Harbor");
+
+      await user.click(await nameField());
+      await user.click(field);
+      await user.keyboard(" Co");
+      expect(field).toHaveValue("Harbor Co");
+    },
+  );
+
+  // The end of a click clears the selection in Safari, unless it is canceled. The
+  // simulated click above does not, so this checks the canceling itself.
+  it("keeps the selection of the first click, and lets the next place the caret", async () => {
+    startWithoutActiveOrganization({ user: alex });
+    await renderApp("/");
+    const field = await organizationField();
+    const click = () => {
+      fireEvent.mouseDown(field);
+      field.focus();
+      return fireEvent.mouseUp(field); // False if canceled
+    };
+    expect(click()).toBe(false);
+    expect(click()).toBe(true);
   });
 
   it("only has to confirm what is known, and returns to the page asked for", async () => {

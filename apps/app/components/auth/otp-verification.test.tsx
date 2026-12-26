@@ -5,8 +5,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import type { CodeRequest } from "./code-request";
 import { OtpVerification } from "./otp-verification";
 
 // Hoisted, because the auth client captures `fetch` when it is imported
@@ -25,23 +27,35 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup() {
-  const onError = vi.fn();
-  render(
-    <OtpVerification
-      email="user@example.com"
-      onSuccess={vi.fn()}
-      onError={onError}
-      onCancel={vi.fn()}
-    />,
-  );
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "123456" },
-  });
-  return { onError };
+function setup({ resendIn = 0 } = {}) {
+  const onRequestChange = vi.fn();
+  function Step() {
+    const [request, setRequest] = useState<CodeRequest>({
+      email: "user@example.com",
+      resendAt: Date.now() + resendIn * 1000,
+      expiresAt: Date.now() + 300_000,
+      wrongGuesses: 0,
+    });
+    onRequestChange.mockImplementation(setRequest);
+    return (
+      <OtpVerification
+        request={request}
+        onRequestChange={onRequestChange}
+        onSuccess={vi.fn()}
+      />
+    );
+  }
+  render(<Step />);
+  typeCode("123456");
+  return { onRequestChange };
 }
 
-const resendButton = () => screen.getByRole("button", { name: /^Resend code/ });
+const codeField = () => screen.getByRole("textbox");
+const typeCode = (value: string) =>
+  fireEvent.change(codeField(), { target: { value } });
+
+const resendButton = () =>
+  screen.getByRole("button", { name: /^(Resend code|Get a new code)/ });
 
 // The input is enabled before the effects that restore focus and start the
 // countdown. `waitFor` cannot wait for those: it polls with the faked
@@ -85,16 +99,17 @@ it.each([
   ["a negative Retry-After", { "Retry-After": "-5" }, "0:30"],
   ["an infinite Retry-After", { "Retry-After": "Infinity" }, "0:30"],
 ])("disables resend after a 429 with %s", async (_, headers, countdown) => {
-  const { onError } = setup();
+  setup();
   await clickResend(rateLimited(headers));
 
   expect(resendButton()).toBeDisabled();
   expect(resendButton()).toHaveTextContent(`Resend code in ${countdown}`);
 
   // Names no wait, so it is still true when the countdown ends
-  expect(onError).toHaveBeenLastCalledWith(
+  expect(screen.getByRole("alert")).toHaveTextContent(
     "Too many requests. No new code was sent.",
   );
+  expect(codeField()).toBeValid();
 
   // The previous code can still be entered
   expect(screen.getByRole("textbox")).toHaveValue("123456");
@@ -116,12 +131,14 @@ it("counts down to the deadline when timers were suspended", async () => {
 });
 
 it("keeps the code and allows another resend after a server error", async () => {
-  const { onError } = setup();
+  setup();
   await clickResend(
     Response.json({ message: "Service unavailable" }, { status: 503 }),
   );
 
-  expect(onError).toHaveBeenLastCalledWith("Service unavailable");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Couldn’t send the code. Please try again.",
+  );
   expect(screen.getByRole("textbox")).toHaveValue("123456");
   expect(resendButton()).toBeEnabled();
 });
@@ -152,38 +169,148 @@ it.each(["123 456", "123-456"])("accepts the formatted code %s", (value) => {
   expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
 });
 
-async function submitInvalidCode(whileInFlight: () => void) {
+it("waits 30 seconds from the first send, and after a reload what is left", () => {
+  setup({ resendIn: 12 });
+  expect(resendButton()).toBeDisabled();
+  expect(resendButton()).toHaveTextContent("Resend code in 0:12");
+  act(() => vi.advanceTimersByTime(12_000));
+  expect(resendButton()).toBeEnabled();
+});
+
+const refused = (code: string, status = 400) =>
+  Response.json({ code, message: "Raw message" }, { status });
+
+async function submitCode(response: Response, whileInFlight = dropFocus) {
   const { promise, resolve } = Promise.withResolvers<Response>();
   fetchMock.mockReturnValueOnce(promise);
-  const input = screen.getByRole("textbox");
-  input.focus();
+  codeField().focus();
   fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
-  expect(input).toBeDisabled();
+  expect(codeField()).toBeDisabled();
   whileInFlight();
-  resolve(
-    Response.json(
-      { code: "INVALID_OTP", message: "Invalid OTP" },
-      { status: 400 },
-    ),
-  );
+  resolve(response);
   await waitForRequestEnd();
 }
 
-it("keeps the code and restores focus after an invalid code", async () => {
-  const { onError } = setup();
-  await submitInvalidCode(dropFocus);
+it("explains a wrong code at the field, ready to be typed over", async () => {
+  setup();
+  expect(codeField()).toHaveAccessibleDescription(
+    "The code lasts 5 minutes. No email? Check your spam folder.",
+  );
+  await submitCode(refused("INVALID_OTP"));
 
-  expect(onError).toHaveBeenLastCalledWith("Invalid OTP");
-  expect(screen.getByRole("textbox")).toHaveValue("123456");
-  expect(screen.getByRole("textbox")).toHaveFocus();
+  expect(screen.getByRole("alert")).toHaveTextContent(/^That code didn’t work/);
+  expect(codeField()).toBeInvalid();
+  expect(codeField()).toHaveAccessibleDescription(/^That code didn’t work/);
+  expect(codeField()).toHaveFocus();
+  expect(codeField()).toHaveProperty("selectionStart", 0);
+  expect(codeField()).toHaveProperty("selectionEnd", 6);
+
+  typeCode("1");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(codeField()).toHaveAttribute("aria-invalid", "false");
+});
+
+it.each([
+  ["TOO_MANY_ATTEMPTS", 403, "Too many wrong codes."],
+  ["OTP_EXPIRED", 400, "This code has expired."],
+])("offers a new code in place after %s", async (code, status, message) => {
+  // No email is on its way that the wait after a send would be for
+  setup({ resendIn: 20 });
+  await submitCode(refused(code, status));
+
+  expect(screen.getByRole("alert")).toHaveTextContent(message);
+  expect(codeField()).toHaveValue("");
+  expect(resendButton()).toBeEnabled();
+  expect(resendButton()).toHaveFocus();
+  // Another try would only replace the explanation with a less helpful one
+  typeCode("123456");
+  expect(screen.getByRole("button", { name: "Verify code" })).toBeDisabled();
+  // A failed request does not make the old code good again
+  await clickResend(new Response(null, { status: 503 }));
+  expect(resendButton()).toHaveTextContent("Get a new code");
+
+  await clickResend(Response.json({ success: true }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(resendButton()).toHaveTextContent("Resend code in 0:30");
+});
+
+// The API answers the third wrong guess like the first, and a resend in between
+// does not give the guesses back.
+it("offers a new code after the third wrong guess, also over a resend", async () => {
+  setup();
+  await submitCode(refused("INVALID_OTP"));
+  typeCode("222222");
+  await submitCode(refused("INVALID_OTP"));
+  await clickResend(Response.json({ success: true }));
+  typeCode("333333");
+  await submitCode(refused("INVALID_OTP"));
+
+  expect(screen.getByRole("alert")).toHaveTextContent("Too many wrong codes.");
+  expect(resendButton()).toHaveTextContent(/^Get a new code/);
+});
+
+it("does not count the wrong guesses at an expired code against the next", async () => {
+  setup();
+  await submitCode(refused("INVALID_OTP"));
+  typeCode("222222");
+  await submitCode(refused("INVALID_OTP"));
+  vi.setSystemTime(Date.now() + 300_000);
+  await clickResend(Response.json({ success: true }));
+  typeCode("333333");
+  await submitCode(refused("INVALID_OTP"));
+
+  expect(screen.getByRole("alert")).toHaveTextContent(/^That code didn’t work/);
+});
+
+it("accepts a new code when only the answer to its request was lost", async () => {
+  setup();
+  await submitCode(refused("OTP_EXPIRED"));
+  fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  vi.spyOn(console, "error").mockImplementationOnce(() => {});
+  fireEvent.click(resendButton());
+  expect(await screen.findByText(/^Couldn’t send the code/)).toBeVisible();
+  await waitForRequestEnd();
+
+  typeCode("654321");
+  expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
+});
+
+it("keeps the wait the API asked for when the code expires meanwhile", async () => {
+  setup();
+  await clickResend(rateLimited({ "Retry-After": "600" }));
+  typeCode("123456");
+  await submitCode(refused("OTP_EXPIRED"));
+  expect(resendButton()).toHaveTextContent("Get a new code in 10:00");
+  expect(resendButton()).toBeDisabled();
+});
+
+it("keeps the focus in the form when no new code can be had yet", async () => {
+  setup();
+  await submitCode(refused("OTP_EXPIRED"));
+  await clickResend(rateLimited({ "Retry-After": "600" }));
+
+  expect(resendButton()).toHaveTextContent("Get a new code in 10:00");
+  expect(codeField()).toHaveFocus();
+});
+
+// Better Auth's limit per client, whose answer has no code
+it("keeps the entry when checking is rate limited", async () => {
+  setup();
+  await submitCode(rateLimited({ "X-Retry-After": "60" }));
+
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Too many attempts. Wait a minute, then try again.",
+  );
+  expect(codeField()).toHaveValue("123456");
+  expect(codeField()).toHaveAttribute("aria-invalid", "false");
 });
 
 it("leaves focus the user moved during verification", async () => {
   setup();
   render(<button type="button">Elsewhere</button>);
   const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
-  await submitInvalidCode(() => elsewhere.focus());
+  await submitCode(refused("INVALID_OTP"), () => elsewhere.focus());
 
-  expect(screen.getByRole("textbox")).toHaveValue("123456");
+  expect(codeField()).toHaveValue("123456");
   expect(elsewhere).toHaveFocus();
 });

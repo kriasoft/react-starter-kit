@@ -38,6 +38,7 @@ export function AuthForm({
   const {
     step,
     email,
+    codeRequest,
     isDisabled,
     error,
     changeEmail,
@@ -46,21 +47,16 @@ export function AuthForm({
     sendOtp,
     goToEmailStep,
     goToMethodStep,
-    resetToEmail,
+    backToEmailStep,
+    updateCodeRequest,
     setChildBusy,
     mode: formMode,
-  } = useAuthForm({ onSuccess, mode });
+  } = useAuthForm({ onSuccess, mode, returnTo });
 
   // Clear error when user changes email
   const handleEmailChange = (value: string) => {
     if (error) setError(null);
     changeEmail(value);
-  };
-
-  // Voluntary back from OTP clears error; forced back (via onCancel) preserves it
-  const handleOtpBack = () => {
-    setError(null);
-    resetToEmail();
   };
 
   const isSignup = formMode === "signup";
@@ -125,15 +121,14 @@ export function AuthForm({
       )}
 
       {/* Step: OTP Verification */}
-      {step === "otp" && (
+      {step === "otp" && codeRequest && (
         <OtpStep
-          email={email}
+          request={codeRequest}
           isDisabled={isDisabled}
+          onRequestChange={updateCodeRequest}
           onSuccess={onAuthSuccess}
-          onError={setError}
           onLoadingChange={setChildBusy}
-          onBack={handleOtpBack}
-          onCancel={resetToEmail}
+          onBack={backToEmailStep}
         />
       )}
     </div>
@@ -298,25 +293,11 @@ function EmailInput({
 }
 
 // Step 3: OTP Verification
-interface OtpStepProps {
-  email: string;
-  isDisabled: boolean;
-  onSuccess: () => void;
-  onError: (error: string | null) => void;
-  onLoadingChange: (loading: boolean) => void;
+interface OtpStepProps extends ComponentProps<typeof OtpVerification> {
   onBack: () => void;
-  onCancel: () => void;
 }
 
-function OtpStep({
-  email,
-  isDisabled,
-  onSuccess,
-  onError,
-  onLoadingChange,
-  onBack,
-  onCancel,
-}: OtpStepProps) {
+function OtpStep({ onBack, ...props }: OtpStepProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center">
@@ -326,21 +307,14 @@ function OtpStep({
         <p className="text-muted-foreground mt-1">
           Use the 6-digit email code for{" "}
           <strong className="inline-block max-w-full wrap-anywhere">
-            {email}
+            {props.request.email}
           </strong>
         </p>
       </div>
 
-      <OtpVerification
-        email={email}
-        onSuccess={onSuccess}
-        onError={onError}
-        onLoadingChange={onLoadingChange}
-        onCancel={onCancel}
-        isDisabled={isDisabled}
-      />
+      <OtpVerification {...props} />
 
-      <BackButton onClick={onBack} disabled={isDisabled}>
+      <BackButton onClick={onBack} disabled={props.isDisabled}>
         Back to email
       </BackButton>
     </div>

@@ -17,6 +17,7 @@
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
     "@better-auth/stripe": "^1.7.31",
+    "@repo/core": "workspace:*",
     "@repo/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",

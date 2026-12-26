@@ -46,7 +46,7 @@ export function InvitationEmail({
       <Text style={linkText}>{invitationUrl}</Text>
 
       <Text style={paragraph}>
-        Sign in or sign up as {recipientEmail}. The invitation works only for
+        Log in or sign up as {recipientEmail}. The invitation works only for
         that address.
       </Text>
 

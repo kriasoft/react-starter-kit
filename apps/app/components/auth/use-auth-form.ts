@@ -3,6 +3,14 @@ import { useCallback, useRef, useState } from "react";
 
 import { auth } from "#lib/auth";
 
+import {
+  clearCodeRequest,
+  type CodeRequest,
+  getNextCodeRequest,
+  loadCodeRequest,
+  saveCodeRequest,
+} from "./code-request";
+
 type AuthStep = "method" | "email" | "otp";
 
 // Minimal state machine for passwordless OTP flow. Intentionally shallow:
@@ -23,11 +31,20 @@ interface UseAuthFormOptions {
   onSuccess: () => Promise<void>;
   /** Copy and passkey availability. Both modes run the same OTP flow. */
   mode?: "login" | "signup";
+  returnTo?: string;
 }
 
-export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
-  const [step, setStep] = useState<AuthStep>("method");
-  const [email, setEmail] = useState("");
+export function useAuthForm({
+  onSuccess,
+  mode = "login",
+  returnTo,
+}: UseAuthFormOptions) {
+  // A phone can discard the tab while its user reads the code in the mail app, so a
+  // reload has to come back to the code step.
+  const page = `${mode} ${returnTo ?? ""}`;
+  const [codeRequest, setCodeRequest] = useState(() => loadCodeRequest(page));
+  const [step, setStep] = useState<AuthStep>(codeRequest ? "otp" : "method");
+  const [email, setEmail] = useState(codeRequest?.email ?? "");
   const [isLoading, setIsLoading] = useState(false);
   // Counter-based to handle overlapping child operations (e.g., rapid double-click)
   const [pendingOps, setPendingOps] = useState(0);
@@ -38,6 +55,7 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
   const hasSucceededRef = useRef(false);
   // Track child loading via counter to correctly handle overlapping operations
   const setChildBusy = useCallback((busy: boolean) => {
+    if (busy) setError(null);
     setPendingOps((c) => (busy ? c + 1 : Math.max(0, c - 1)));
   }, []);
 
@@ -47,9 +65,13 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
   const onAuthSuccess = async () => {
     if (hasSucceededRef.current) return;
     hasSucceededRef.current = true;
+    clearCodeRequest();
+    // Used, so going back must not return to it if the rest fails
+    setCodeRequest((request) => request && { ...request, expiresAt: 0 });
 
     try {
       setIsLoading(true);
+      setError(null);
       await onSuccess();
     } catch (err) {
       console.error("Post-auth error:", err);
@@ -62,7 +84,7 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
 
   // Validates transitions to prevent invalid step jumps.
   // Returning to "method" resets the success guard to allow fresh auth attempts.
-  const transitionTo = (next: AuthStep, clearErr = true) => {
+  const transitionTo = (next: AuthStep) => {
     if (!VALID_TRANSITIONS[step].includes(next)) {
       return;
     }
@@ -70,13 +92,20 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
       hasSucceededRef.current = false;
     }
     setStep(next);
-    if (clearErr) setError(null);
+    setError(null);
   };
 
   const goToEmailStep = () => transitionTo("email");
   const goToMethodStep = () => transitionTo("method");
-  // Go back to email step, preserving error message
-  const resetToEmail = () => transitionTo("email", false);
+  const backToEmailStep = () => {
+    clearCodeRequest();
+    transitionTo("email");
+  };
+
+  const updateCodeRequest = (request: CodeRequest) => {
+    setCodeRequest(request);
+    saveCodeRequest(page, request);
+  };
 
   const sendOtp = async (e?: SubmitEvent) => {
     e?.preventDefault();
@@ -85,6 +114,18 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) return;
     setEmail(normalizedEmail);
+
+    // Back and forth with the same address. The code step can resend. Another email
+    // here would use up the limit, and once past it nobody could get back to a code
+    // that still works.
+    if (
+      codeRequest?.email === normalizedEmail &&
+      Date.now() < codeRequest.expiresAt
+    ) {
+      saveCodeRequest(page, codeRequest);
+      transitionTo("otp");
+      return;
+    }
 
     try {
       setIsLoading(true);
@@ -97,13 +138,16 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
       });
 
       if (result.data) {
+        updateCodeRequest(getNextCodeRequest(normalizedEmail));
         transitionTo("otp");
       } else if (result.error) {
-        setError(result.error.message || "Failed to send OTP");
+        setError(
+          result.error.message || "Couldn’t send the code. Please try again.",
+        );
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      setError("Failed to send verification code");
+      setError("Couldn’t send the code. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -117,6 +161,7 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
     // State
     step,
     email,
+    codeRequest,
     isDisabled,
     error,
     mode,
@@ -128,7 +173,8 @@ export function useAuthForm({ onSuccess, mode = "login" }: UseAuthFormOptions) {
     sendOtp,
     goToEmailStep,
     goToMethodStep,
-    resetToEmail,
+    backToEmailStep,
+    updateCodeRequest,
     setChildBusy,
   };
 }

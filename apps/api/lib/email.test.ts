@@ -71,6 +71,27 @@ describe("sendOTPEmail", () => {
   );
 });
 
+it.each([
+  ["sign-in", "123456 is your Example code"],
+  ["email-verification", "123456 is your Example email verification code"],
+  ["forget-password", "123456 is your Example password reset code"],
+  ["change-email", "123456 is your Example email change code"],
+] as const)("writes the %s code email", async (type, subject) => {
+  await sendOTPEmail(
+    { ...env, RESEND_API_KEY: "re_test" },
+    { ...message, type },
+  );
+
+  const email = send.mock.calls[0][0];
+  expect(email.subject).toBe(subject);
+  // The plain-text renderer wraps lines.
+  const text = email.text.replace(/\s+/g, " ");
+  expect(text).toContain("123456");
+  expect(text).toContain("It expires in 5 minutes. Never share this code.");
+  // The kit has no pages for these, and Gmail blocks images in data URIs.
+  expect(email.html).not.toMatch(/unsubscribe|privacy|data:image/i);
+});
+
 it("fails to send a password reset link in development without a key", async () => {
   await expect(
     sendPasswordResetEmail(env, {

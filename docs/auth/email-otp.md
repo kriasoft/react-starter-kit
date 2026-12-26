@@ -16,14 +16,17 @@ emailOTP({
     await sendOTPEmail(env, { email, otp, type });
   },
   otpLength: 6,
-  expiresIn: 300,      // 5 minutes
-  allowedAttempts: 3,   // max wrong guesses before code is invalidated
+  expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS, // 5 minutes
+  allowedAttempts: EMAIL_OTP_ALLOWED_ATTEMPTS, // 3 wrong guesses
+  resendStrategy: "reuse",
 }),
 ```
 
-OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
+The two constants live in `packages/core`, because the emails and the code screen state them too.
 
-In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
+Codes are stored in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. Reuse needs a `storeOTP` that can be read back, so not `"hashed"`.
+
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting the requests also limits the guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
 
 ::: warning Unverified accounts lose their password
 
@@ -93,21 +96,26 @@ The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode
 
 ## Error Handling
 
-Verification errors carry codes the form maps to messages; a send past the [email limit](./#rate-limiting) returns 429:
+The code step explains every failure in its own words, under the field. Past the [email limit](./#rate-limiting), a request for a code returns 429:
 
-| Error Code | User Message | Behavior |
+| Error | User message | Behavior |
 | --- | --- | --- |
-| `TOO_MANY_ATTEMPTS` | "Too many failed attempts. Please request a new code." | Returns to email step |
-| `OTP_EXPIRED` | "Code has expired. Please request a new one." | Returns to email step |
-| `INVALID_OTP` | Server message or "Invalid verification code" fallback | Stays on OTP step (can retry) |
-| 429 on send | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on email step |
-| 429 on resend | "Too many requests. No new code was sent." | Stays on OTP step, Resend counts down |
+| `INVALID_OTP` | "That code didn’t work. Check the latest email or resend the code." | Selects the code, to type over it |
+| `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | "Too many wrong codes. Get a new code to continue." | Offers a new code, without the 30-second wait |
+| `OTP_EXPIRED` | "This code has expired. Get a new code to continue." | Offers a new code, without the 30-second wait |
+| 429 on verify | "Too many attempts. Wait a minute, then try again." | Keeps the code |
+| 429 on resend | "Too many requests. No new code was sent." | Keeps the code, Resend counts down |
+| 429 on send | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on the email step |
 
-When `TOO_MANY_ATTEMPTS` or `OTP_EXPIRED` occurs, the form automatically returns to the email step so the user can request a fresh code.
+Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next try says `TOO_MANY_ATTEMPTS`, and Better Auth's own limit of 3 checks per minute and client usually refuses that one with a 429. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
 ### Resend Cooldown
 
-After a successful resend, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one.
+After every send, the first included, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one. Going back and continuing with the same address returns to the code step without another email while the code is valid, because a request past the limit would leave the user on the email step.
+
+### Reloads
+
+Phones can discard the tab while the user is in the mail app. `code-request.ts` therefore keeps the address, the two deadlines and the number of wrong guesses in `sessionStorage`, never the code, and a reload returns to the code step with its countdown. The entry counts only for the same page (login or signup, and `returnTo`) and until the code expires. It is deleted when the code is accepted or refused for good, and when the user goes back.
 
 ## Component Architecture
 

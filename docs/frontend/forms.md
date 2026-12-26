@@ -87,6 +87,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
   const { step, email, isDisabled, error /* actions */ } = useAuthForm({
     onSuccess,
     mode,
+    returnTo,
   });
 
   return (
@@ -111,9 +112,10 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
 Key design decisions in `useAuthForm`:
 
 - **Counter-based pending ops** – handles overlapping child operations (e.g., a rapid double-click)
+- **Reload** – starts at the code step while a requested code is valid, from `code-request.ts`
 - **Success guard** (`hasSucceededRef`) – prevents concurrent auth completion from multiple methods
 - **Email normalization** – trims whitespace and lowercases before API calls
-- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level
+- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level, except those about the code, which the code step shows under its field
 
 ## Error Display
 

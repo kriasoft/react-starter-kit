@@ -1,10 +1,13 @@
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
 import {
   VerificationEmail,
   OTPEmail,
   PasswordResetEmail,
   InvitationEmail,
+  getOTPEmailSubject,
   renderEmailToHtml,
   renderEmailToText,
+  type OTPEmailType,
 } from "@repo/email";
 import { Resend } from "resend";
 import { z } from "zod";
@@ -124,7 +127,7 @@ export async function sendOTPEmail(
   options: {
     email: string;
     otp: string;
-    type: "sign-in" | "email-verification" | "forget-password" | "change-email";
+    type: OTPEmailType;
   },
 ) {
   if (env.ENVIRONMENT === "development") {
@@ -136,6 +139,7 @@ export async function sendOTPEmail(
   const element = OTPEmail({
     otp: options.otp,
     type: options.type,
+    expiresInMinutes: EMAIL_OTP_EXPIRES_IN_SECONDS / 60,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
@@ -143,16 +147,13 @@ export async function sendOTPEmail(
   const html = await renderEmailToHtml(element);
   const text = await renderEmailToText(element);
 
-  const typeLabels = {
-    "sign-in": "Sign In",
-    "email-verification": "Email Verification",
-    "forget-password": "Password Reset",
-    "change-email": "Email Change",
-  };
-
   return sendEmail(env, {
     to: options.email,
-    subject: `Your ${typeLabels[options.type]} code`,
+    subject: getOTPEmailSubject({
+      otp: options.otp,
+      type: options.type,
+      appName: env.APP_NAME,
+    }),
     html,
     text,
   });

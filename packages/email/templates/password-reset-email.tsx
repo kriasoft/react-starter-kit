@@ -106,7 +106,7 @@ const linkText = {
 const securityNote = {
   fontSize: "14px",
   lineHeight: "20px",
-  color: "#6c757d",
+  color: colors.textMuted,
   margin: "24px 0 0",
   padding: "16px",
   backgroundColor: colors.warning,

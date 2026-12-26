@@ -78,7 +78,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         origin: env.APP_ORIGIN,
         authenticatorSelection: { residentKey: "required" },
       }),
-      emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3 }),
+      emailOTP({ otpLength: 6, resendStrategy: "reuse" /* ... */ }),
       ...stripePlugin(db, stripeSettings),
     ],
   });

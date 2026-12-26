@@ -22,7 +22,9 @@ packages/email/
 
 ## Templates
 
-Every template is wrapped in `EmailLayout`, which holds the branding. Replace its placeholder logo with a hosted PNG: Gmail blocks SVG images and data URIs.
+Every template is wrapped in `EmailLayout`, which holds the branding: `APP_NAME` as a text header, because text shows where images are blocked and leaves no file to replace. If you add a logo, link to a hosted PNG: Gmail blocks SVG images and data URIs.
+
+The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because these emails are transactional.
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
@@ -31,7 +33,7 @@ Every template is wrapped in `EmailLayout`, which holds the branding. Replace it
 | `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 | `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, `123456 is your Example code`, so that mail apps do not group different codes into one thread and the code can be read from the notification. The cost is that a locked phone and the mail provider's logs can show it. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
 ## Development
 
@@ -49,11 +51,17 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 
 ```ts
 // apps/api/lib/email.ts
-import { OTPEmail, renderEmailToHtml, renderEmailToText } from "@repo/email";
+import {
+  getOTPEmailSubject,
+  OTPEmail,
+  renderEmailToHtml,
+  renderEmailToText,
+} from "@repo/email";
 
 const element = OTPEmail({
   otp,
   type,
+  expiresInMinutes: EMAIL_OTP_EXPIRES_IN_SECONDS / 60,
   appName: env.APP_NAME,
   appUrl: env.APP_ORIGIN,
 });
@@ -62,7 +70,7 @@ const text = await renderEmailToText(element);
 
 await sendEmail(env, {
   to: email,
-  subject: `Your ${typeLabel} code`,
+  subject: getOTPEmailSubject({ otp, type, appName: env.APP_NAME }),
   html,
   text,
 });

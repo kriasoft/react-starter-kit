@@ -9,6 +9,7 @@ outline: [2, 3]
 ## Sign-in
 
 - ✓ Sign in or sign up with a 6-digit email code
+- ✓ Resending a code sends the same one while it is valid, and a reload returns to the code step
 - ✓ Email codes expire, allow only a few wrong guesses and, outside development, are [limited per address](/auth/#rate-limiting)
 - ✓ Sign in or sign up with Google, when Google credentials are configured
 - ✓ Sign in with a passkey, without entering an email — not on sign-up

@@ -12,5 +12,8 @@ Object.defineProperty(window, "localStorage", {
   value: new window.Storage(),
 });
 
+// A form under test must not come back at the code step of the previous test.
+afterEach(() => sessionStorage.clear());
+
 // Testing Library only auto-cleans when Vitest globals are enabled.
 afterEach(cleanup);
