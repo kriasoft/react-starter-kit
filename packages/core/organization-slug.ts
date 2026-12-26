@@ -17,7 +17,7 @@
 const RESERVED_SLUGS: ReadonlySet<string> = new Set(
   [
     // App routes
-    "invite login onboarding settings signup",
+    "invite login onboarding settings signup unsubscribe",
 
     // Marketing pages
     "about features pricing",
@@ -33,7 +33,7 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set(
     "privacy product products profile projects register reset-password resources",
     "roadmap sales search security share sign-in sign-out sign-up signin signout",
     "solutions sso status store subscribe subscription subscriptions support team",
-    "teams templates terms trust unsubscribe user users verify verify-email welcome",
+    "teams templates terms trust user users verify verify-email welcome",
     "workspace workspaces",
 
     // Infrastructure and static files. Cloudflare answers /cdn-cgi/ itself.
