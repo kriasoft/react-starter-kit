@@ -11,7 +11,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   type ReactNode,
   type Ref,
-  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -131,36 +130,14 @@ const choices: Record<
 function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   const { isSuppressed } = data;
   const change = useSetEmailSuppressed(token);
-  const { reset } = change;
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // The query never refetches loaded data, so new data is a choice saved here
+  const [loaded] = useState(data);
+  const isSavedHere = data !== loaded;
 
-  // Where the choice on the page came from. A refetch can bring one made in
-  // another tab, which the page must not confirm as its own.
-  const [shown, setShown] = useState<{
-    isSuppressed: boolean;
-    from: "load" | "here" | "elsewhere";
-  }>({ isSuppressed, from: "load" });
-  if (shown.isSuppressed !== isSuppressed) {
-    const isOwn = !change.isError && change.variables === isSuppressed;
-    setShown({ isSuppressed, from: isOwn ? "here" : "elsewhere" });
-  }
-  const isSavedHere = shown.from === "here";
-
-  // The cleanup runs before the button is gone. Stable, or it would run after every
-  // render.
-  const focusTitleOnRemoval = useCallback((action: HTMLElement | null) => {
-    return () => {
-      if (action === document.activeElement) titleRef.current?.focus();
-    };
-  }, []);
   useLayoutEffect(() => {
-    if (shown.from === "load" ? focusTitle : isSavedHere) {
-      takeLostFocus(titleRef.current);
-    }
-    // Forget the last change made here, or a later refetch could revive its Undo
-    // or its error
-    if (shown.from === "elsewhere") reset();
-  }, [shown, isSavedHere, focusTitle, reset]);
+    if (focusTitle || isSavedHere) takeLostFocus(titleRef.current);
+  }, [data, isSavedHere, focusTitle]);
 
   const address = (
     <strong className="font-medium text-foreground">{data.email}</strong>
@@ -175,9 +152,8 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
     >
       <Button
         // Another button for the opposite action, so that a key or press meant for
-        // this one cannot trigger it
+        // this one cannot trigger it. The title takes the focus that this one loses.
         key={String(isSuppressed)}
-        ref={focusTitleOnRemoval}
         type="submit"
         size="lg"
         variant={isSuppressed || isSavedHere ? "outline" : "default"}
@@ -193,8 +169,7 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
               ? "Undo"
               : "Turn invitation emails back on"}
       </Button>
-      {/* Not when a refetch shows that the choice was saved after all */}
-      {change.isError && change.variables !== isSuppressed && (
+      {change.isError && (
         <p role="alert" className="mt-4 text-sm text-destructive">
           {change.error.message} Try again.
         </p>
@@ -202,63 +177,54 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
     </form>
   );
 
-  return (
-    <>
-      <output className="sr-only">
-        {shown.from === "elsewhere" &&
-          `Invitation emails are now ${isSuppressed ? "off" : "on"}.`}
-      </output>
-      {isSuppressed ? (
-        <Notice
-          titleRef={titleRef}
-          title="Invitation emails are off"
-          description={
-            <>
-              {address} no longer gets invitation emails from any organization
-              on {APP_NAME}.
-            </>
-          }
-          note={
-            <>
-              People can still invite you, and are not told about this. If you
-              already belong to an organization, you will not see those
-              invitations in {APP_NAME} either.
-              {isSavedHere &&
-                " The link you used also turns the emails back on."}
-            </>
-          }
-        >
-          {form}
-        </Notice>
-      ) : isSavedHere ? (
-        <Notice
-          titleRef={titleRef}
-          title="Invitation emails are on"
-          description={
-            <>
-              {address} gets an email again when someone invites you to an
-              organization on {APP_NAME}.
-            </>
-          }
-        >
-          {form}
-        </Notice>
-      ) : (
-        <Notice
-          titleRef={titleRef}
-          title="Stop all invitation emails?"
-          description={
-            <>
-              This stops invitation emails to {address} from every organization
-              on {APP_NAME}.
-            </>
-          }
-          note="It does not decline any invitation, and you still get sign-in codes."
-        >
-          {form}
-        </Notice>
-      )}
-    </>
+  return isSuppressed ? (
+    <Notice
+      titleRef={titleRef}
+      title="Invitation emails are off"
+      description={
+        <>
+          {address} no longer gets invitation emails from any organization on{" "}
+          {APP_NAME}.
+        </>
+      }
+      note={
+        <>
+          People can still invite you, and are not told about this. If you
+          already belong to an organization, you will not see those invitations
+          in {APP_NAME} either.
+          {isSavedHere && " The link you used also turns the emails back on."}
+        </>
+      }
+    >
+      {form}
+    </Notice>
+  ) : isSavedHere ? (
+    <Notice
+      titleRef={titleRef}
+      title="Invitation emails are on"
+      description={
+        <>
+          {address} gets an email again when someone invites you to an
+          organization on {APP_NAME}.
+        </>
+      }
+    >
+      {form}
+    </Notice>
+  ) : (
+    <Notice
+      titleRef={titleRef}
+      title="Stop all invitation emails?"
+      description={
+        <>
+          This stops invitation emails to {address} from every organization on{" "}
+          {APP_NAME}.
+        </>
+      }
+      note="It does not decline any invitation, and you still get sign-in codes."
+    >
+      {form}
+    </Notice>
   );
 }
 

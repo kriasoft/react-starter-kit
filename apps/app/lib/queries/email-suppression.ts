@@ -27,10 +27,13 @@ export function emailSuppressionQueryOptions(token: string) {
   return queryOptions({
     queryKey: ["emailSuppression", { token }] as const,
     queryFn: () => getEmailSuppression(token),
-    // Fail when offline. The default waits, and "Try again" would seem to do nothing.
+    // Fail at once, also when offline: the page has its own "Try again"
     networkMode: "always",
-    // The choice can change in another tab, so check it on each return to this one
-    staleTime: 0,
+    retry: false,
+    // Once loaded, only a change made on the page updates it, so the page can tell
+    // what it saved. A page left open is harmless: its button still does what it says.
+    staleTime: Infinity,
+    refetchOnReconnect: true, // Only while there is no data, unlike "always"
   });
 }
 
@@ -57,10 +60,8 @@ export function useSetEmailSuppressed(token: string) {
         return status;
       }
     },
-    onSuccess: async (status) => {
+    onSuccess: (status) => {
       const { queryKey } = emailSuppressionQueryOptions(token);
-      // A refetch under way could bring the old choice back
-      await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, status);
     },
   });

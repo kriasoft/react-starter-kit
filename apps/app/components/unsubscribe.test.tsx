@@ -1,7 +1,6 @@
 /** @file The page behind the unsubscribe link in invitation emails. */
 
-import { onlineManager } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
 import {
@@ -14,7 +13,6 @@ import {
   server,
   settle,
 } from "#components/test-app";
-import { emailSuppressionQueryOptions } from "#lib/queries/email-suppression";
 
 let isSuppressed = false;
 
@@ -90,151 +88,38 @@ it("offers to turn the emails back on when the link is opened again", async () =
   expect(changes()).toEqual([{ 0: { token: "abc", isSuppressed: false } }]);
 });
 
-/** The choice changes in another tab, and the visitor returns to this one. */
-function changeElsewhere(value: boolean) {
-  isSuppressed = value;
-  returnToTab();
-}
-
-it("takes the focus off an action that another tab has reversed", async () => {
+it("keeps the page as it is when the visitor returns to the tab", async () => {
   const { user } = await renderApp("/unsubscribe?token=abc");
   await heading("Stop all invitation emails?");
   await user.click(button("Unsubscribe"));
   await heading("Invitation emails are off");
   button("Undo").focus();
 
-  changeElsewhere(false);
-  // Not "are on", which confirms a change made here
-  expect(await heading("Stop all invitation emails?")).toHaveFocus();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Invitation emails are now on.",
-  );
-  await user.keyboard("{Enter}");
-  await user.keyboard(" ");
-  await settle();
-  expect(changes()).toHaveLength(1);
-
-  // A deliberate press still works
-  await user.tab();
-  expect(button("Unsubscribe")).toHaveFocus();
-  await user.keyboard("{Enter}");
-  expect(await heading("Invitation emails are off")).toHaveFocus();
-  expect(changes()).toHaveLength(2);
-  expect(screen.getByRole("status")).toBeEmptyDOMElement();
-});
-
-it("also takes the focus off an action that follows an Undo", async () => {
-  isSuppressed = true;
-  const { user } = await renderApp("/unsubscribe?token=abc");
-  await heading("Invitation emails are off");
-  await user.click(button("Turn invitation emails back on"));
-  await heading("Invitation emails are on");
-  button("Unsubscribe").focus();
-
-  changeElsewhere(true);
-  expect(await heading("Invitation emails are off")).toHaveFocus();
-  await user.keyboard("{Enter}");
-  await settle();
-  expect(changes()).toHaveLength(1);
-});
-
-it("ignores a press that began on an action another tab has reversed", async () => {
-  const { user } = await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  await user.click(button("Unsubscribe"));
-  await heading("Invitation emails are off");
-
-  await user.pointer({ keys: "[MouseLeft>]", target: button("Undo") });
-  changeElsewhere(false);
-  await heading("Stop all invitation emails?");
-  await user.pointer({ keys: "[/MouseLeft]", target: button("Unsubscribe") });
-  await settle();
-  expect(changes()).toHaveLength(1);
-});
-
-it("does not offer Undo again when other tabs reverse the choice twice", async () => {
-  const { user } = await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  await user.click(button("Unsubscribe"));
-  await heading("Invitation emails are off");
-
-  changeElsewhere(false);
-  await heading("Stop all invitation emails?");
-  changeElsewhere(true);
-  await heading("Invitation emails are off");
-  expect(button("Turn invitation emails back on")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Invitation emails are now off.",
-  );
-});
-
-it("drops an error once another tab changes the choice", async () => {
-  const answer = server.override;
-  const { user } = await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  server.override = (path) =>
-    path.endsWith("emailSuppression.set") ? failure(500) : answer?.(path);
-  await user.click(button("Unsubscribe"));
-  await screen.findByRole("alert");
-
-  changeElsewhere(true);
-  await heading("Invitation emails are off");
-  expect(button("Turn invitation emails back on")).toBeVisible(); // Not "Undo"
-  changeElsewhere(false);
-  await heading("Stop all invitation emails?");
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
-it("leaves other focus alone when another tab changes the choice", async () => {
-  await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  const home = screen.getByRole("link");
-  home.focus();
-
-  changeElsewhere(true);
-  await heading("Invitation emails are off");
-  expect(home).toHaveFocus();
-});
-
-it("keeps the action and its focus when a refetch changes nothing", async () => {
-  const { user } = await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  await user.click(button("Unsubscribe"));
-  await heading("Invitation emails are off");
-  button("Undo").focus();
-
-  const requests = statusRequests().length;
+  isSuppressed = false; // In another tab
   returnToTab();
-  await waitFor(() =>
-    expect(statusRequests().length).toBeGreaterThan(requests),
-  );
+  goOffline();
+  goOnline();
   await settle();
+  expect(statusRequests()).toHaveLength(1);
   expect(button("Undo")).toHaveFocus();
-  expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
-it("ignores an older status that arrives after a save", async () => {
+it("leaves other focus alone when a change is saved", async () => {
   const answer = server.override;
   const { user } = await renderApp("/unsubscribe?token=abc");
   await heading("Stop all invitation emails?");
   const gate = Promise.withResolvers<undefined>();
-  const requests = statusRequests().length;
   server.override = async (path) => {
-    const response = answer?.(path);
-    if (path.endsWith("emailSuppression.get")) await gate.promise;
-    return response;
+    await gate.promise;
+    return answer?.(path);
   };
-  returnToTab();
-  await waitFor(() =>
-    expect(statusRequests().length).toBeGreaterThan(requests),
-  );
   await user.click(button("Unsubscribe"));
-  await heading("Invitation emails are off");
+  const home = screen.getByRole("link");
+  home.focus();
 
   gate.resolve(undefined);
-  await settle();
-  expect(button("Undo")).toBeVisible();
+  await heading("Invitation emails are off");
+  expect(home).toHaveFocus();
 });
 
 it("checks before it reports a save whose response was lost", async () => {
@@ -283,9 +168,8 @@ it("says that it does not know when the check fails too", async () => {
   );
   expect(button("Unsubscribe")).toHaveFocus();
 
-  // As when the connection returns
   server.override = answer;
-  returnToTab();
+  await user.click(button("Unsubscribe"));
   expect(await heading("Invitation emails are off")).toHaveFocus();
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -386,28 +270,12 @@ it("says so when a retry fails offline, and recovers once online", async () => {
   goOffline();
   const requests = statusRequests().length;
   await user.click(retry);
-  await waitFor(() =>
-    expect(statusRequests().length).toBeGreaterThan(requests),
-  );
-  expect(await screen.findByRole("button", { name: "Try again" })).toBe(retry);
+  await waitFor(() => expect(retry).toHaveTextContent("Try again"));
+  await settle();
+  // At once: the default retries would show "Loading..." for seconds
+  expect(statusRequests()).toHaveLength(requests + 1);
 
   goOnline();
   server.override = answer;
   expect(await heading("Stop all invitation emails?")).toBeVisible();
-});
-
-it("leaves the focus alone when a refetch in the background fails", async () => {
-  const { queryClient } = await renderApp("/unsubscribe?token=abc");
-  await heading("Stop all invitation emails?");
-  const unsubscribe = button("Unsubscribe");
-  unsubscribe.focus();
-
-  goOffline();
-  act(() => onlineManager.setOnline(true)); // Back online, but the API is not
-  const { queryKey } = emailSuppressionQueryOptions("abc");
-  await waitFor(() =>
-    expect(queryClient.getQueryState(queryKey)?.status).toBe("error"),
-  );
-  await settle();
-  expect(unsubscribe).toHaveFocus();
 });
