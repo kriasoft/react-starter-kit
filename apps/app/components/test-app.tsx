@@ -224,8 +224,9 @@ function billingOf(organization: Organization): Billing {
   };
 }
 
-// Requests that are not about a user, or find out who it is
-const withoutUser = /^\/(get-session|sign-|email-otp\/|api\/trpc\/config\.)/;
+// Requests that are not about the signed-in user, or find out who it is
+const withoutUser =
+  /^\/(get-session|sign-|email-otp\/|api\/trpc\/(config|emailSuppression)\.)/;
 /** Requests that do not say for which user they are, as `forUser()` does. */
 let unnamed: string[] = [];
 beforeEach(() => void (unnamed = []));
