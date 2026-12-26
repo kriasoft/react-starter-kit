@@ -17,7 +17,9 @@ To add a limit, add it to the type and to every plan. It is then part of the `bi
 
 ## Paid Plans
 
-`getStripeConfig()` in `apps/api/lib/stripe.ts` returns the paid plans, or nothing while [billing is off](./index.md). Checkout and the billing page both use its list. The marketing site's `apps/site/pages/pricing.astro` always lists the plans, so remove that page if your app has no billing. Free is not in it: an organization is on Free when no subscription [entitles it to more](#which-plan-applies).
+`getStripeConfig()` in `apps/api/lib/stripe.ts` returns the paid plans, or nothing while [billing is off](./index.md). Checkout and the billing page both use its list. Free is not in it: an organization is on Free when no subscription [entitles it to more](#which-plan-applies).
+
+The marketing site's `apps/site/pages/pricing.astro` always lists the plans. If your app has no billing, remove that page and its two links in `apps/site/layouts/BaseLayout.astro`.
 
 In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
 
@@ -59,7 +61,7 @@ Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a d
 
 Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
 
-To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page.
+To keep Stripe without the member limit, change both `enforcePlanLimits` in `apps/api/lib/auth.ts` and `useMemberLimit()` in `apps/app/lib/queries/billing.ts`, and remove the member counts from the billing page and what `apps/site/pages/pricing.astro` says about members.
 
 > [!WARNING]
 > The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.
