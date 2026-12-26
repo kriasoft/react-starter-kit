@@ -17,7 +17,7 @@ import { auth } from "#lib/auth";
 
 import {
   type OtpRequest,
-  endOtpRequest,
+  getEndedOtpRequest,
   getNextOtpRequest,
   RESEND_COOLDOWN_SECONDS,
 } from "./otp-request";
@@ -110,7 +110,7 @@ export function OtpVerification({
   }, [disabled, needsNewOtp]);
 
   const requireNewOtp = (message: string) => {
-    onRequestChange(endOtpRequest(request));
+    onRequestChange(getEndedOtpRequest(request));
     setOtp("");
     setNeedsNewOtp(true);
     setError({ message });

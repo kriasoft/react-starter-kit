@@ -62,15 +62,15 @@ async function signIn(otp: string): Promise<string | undefined> {
 
 const wrong = (otp: string) => (otp === "000000" ? "111111" : "000000");
 
-/** Moves the expiry, as if `seconds` had passed. */
-const passTime = (seconds: number) =>
+/** Moves the expiry of the code, as if it were `seconds` older. */
+const ageCode = (seconds: number) =>
   db.update(verification).set({
     expiresAt: sql`${verification.expiresAt} - make_interval(secs => ${seconds})`,
   });
 
 it("resends the same code and renews its five minutes", async () => {
   const code = await send();
-  await passTime(290);
+  await ageCode(290);
   expect(await send()).toBe(code);
 
   const rows = await db.select().from(verification);
@@ -101,7 +101,7 @@ it.each([
       for (let i = 0; i < 3; i++) await signIn(wrong(code));
     },
   ],
-  ["its expiry", () => passTime(301)],
+  ["its expiry", () => ageCode(301)],
   ["its use", signIn],
 ])("issues another code after %s", async (_, end) => {
   const code = await send();

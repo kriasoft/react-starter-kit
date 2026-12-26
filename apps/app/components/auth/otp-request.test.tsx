@@ -25,13 +25,11 @@ const sendCount = () =>
 
 async function requestCode(url: string) {
   await renderApp(url);
-  const next = () =>
-    screen.getByRole("button", { name: "Continue with email" });
   fireEvent.click(await screen.findByRole("button", { name: /with email/ }));
   fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: "Alex@example.com" },
   });
-  fireEvent.click(next());
+  fireEvent.click(screen.getByRole("button", { name: "Continue with email" }));
   await screen.findByLabelText("Verification code");
 }
 

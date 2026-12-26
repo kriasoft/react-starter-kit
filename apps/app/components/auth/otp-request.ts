@@ -57,7 +57,7 @@ export function getNextOtpRequest(
  * The state once the code is refused for good: nothing to return to, and no email on
  * its way to wait for.
  */
-export function endOtpRequest(request: OtpRequest): OtpRequest {
+export function getEndedOtpRequest(request: OtpRequest): OtpRequest {
   const now = Date.now();
   // Longer than the form's own wait, so the API asked for it. If a shorter one is
   // cut, the next request only brings it back.
