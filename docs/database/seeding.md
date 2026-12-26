@@ -4,16 +4,32 @@ Seed scripts populate your database with test data for development. They live in
 
 ## Running Seeds
 
-`bun db:seed` seeds the development database, and `bun db:seed:staging` seeds staging. They are safe to rerun: an existing email is skipped.
+`bun db:seed` seeds the development database, and `bun db:seed:staging` seeds staging. They are safe to rerun: they add what is missing and overwrite nothing you edited.
 
 There is deliberately no `db:seed:production`, and the script refuses to seed production. These scripts create test users, and a command that inserts `alice@example.com` into a live database is a mistake waiting to happen. If you need real reference data in production – plan tiers, feature flags, a first admin account – write it as a migration, where it is reviewed and applied once.
+
+## Who Is Who
+
+To start in a working app, [sign in](../getting-started/quick-start.md#sign-in) locally as `alice@example.com`. To try onboarding, sign in as someone without an organization, such as `diana@example.com`.
+
+| User | Organization | Role |
+| --- | --- | --- |
+| `alice@example.com` | Example Inc | Owner |
+| `bob@example.com` | Example Inc | Admin |
+| `charlie@example.com` | Example Inc | Member |
+| `diana@example.com` and the other six in `seeds/users.ts` | None |  |
+
+Example Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
+
+Its ID is the same in every database. Databases that use the same Stripe test account therefore share its Stripe customer, even after a reset. To test billing with a new customer, create another organization.
 
 ## Project Structure
 
 ```
 packages/db/
 ├── seeds/
-│   └── users.ts          # Creates 10 test users
+│   ├── users.ts          # Creates 10 test users
+│   └── organizations.ts  # Creates Example Inc and its members
 └── scripts/
     └── seed.ts           # Entry point – connects to DB, calls seed functions
 ```
@@ -28,10 +44,19 @@ The seed runner imports your Drizzle config for environment resolution, connects
 // packages/db/seeds/products.ts
 import type { Database } from "../index";
 import { product } from "../schema";
+import { EXAMPLE_ORGANIZATION_ID } from "./organizations";
 
 export async function seedProducts(db: Database) {
-  // Use the IDs of an existing organization and user
-  const owner = { organizationId: "org_...", createdBy: "usr_..." };
+  // User IDs are random, so look the user up by email
+  const alice = await db.query.user.findFirst({
+    where: (u, { eq }) => eq(u.email, "alice@example.com"),
+  });
+  if (!alice) throw new Error("Seed user alice@example.com not found");
+
+  const owner = {
+    organizationId: EXAMPLE_ORGANIZATION_ID,
+    createdBy: alice.id,
+  };
   // Fixed IDs, so that a second run conflicts instead of adding copies
   const data = [
     {
@@ -48,7 +73,10 @@ export async function seedProducts(db: Database) {
     },
   ];
 
-  await db.insert(product).values(data).onConflictDoNothing();
+  await db
+    .insert(product)
+    .values(data)
+    .onConflictDoNothing({ target: product.id });
   console.log(`Seeded ${data.length} products`);
 }
 ```
@@ -57,18 +85,20 @@ export async function seedProducts(db: Database) {
 
 ```diff
  // packages/db/scripts/seed.ts
+ import { seedOrganizations } from "../seeds/organizations";
  import { seedUsers } from "../seeds/users";
 +import { seedProducts } from "../seeds/products";
 
  // Inside the `try` block:
  await seedUsers(db);
+ await seedOrganizations(db);
 +await seedProducts(db);
 ```
 
 ## Guidelines
 
 - Use realistic but obviously fake data (`alice@example.com`, not real addresses)
-- Make seeds safe to rerun: use `onConflictDoNothing()`, and give each row a fixed ID or another unique value to conflict on
-- Provide variety – mix of verified/unverified users, different roles, multiple orgs
+- Make seeds safe to rerun: give each row a fixed ID, or use a unique value that nobody edits, and pass that column as the `target` of `onConflictDoNothing()`. A conflict on any other unique column then fails instead of skipping the row silently
+- Provide variety – mix of verified/unverified users, different roles
 - Keep seed datasets small but representative of real usage patterns
 - Order seed calls by dependency – users before organizations before memberships

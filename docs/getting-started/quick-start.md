@@ -80,7 +80,7 @@ Then install the dependencies, create the database and apply the migrations:
 bun run setup
 ```
 
-Optionally, add sample data with `bun db:seed`.
+Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](../database/seeding.md#who-is-who).
 
 If the database is hosted, it must already exist: setup migrates it but never creates it.
 

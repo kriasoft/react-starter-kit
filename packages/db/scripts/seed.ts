@@ -7,6 +7,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import * as schema from "../schema";
+import { seedOrganizations } from "../seeds/organizations";
 import { seedUsers } from "../seeds/users";
 // Import drizzle config to trigger environment loading
 import "../drizzle.config";
@@ -21,6 +22,7 @@ console.log("🌱 Starting database seeding...");
 
 try {
   await seedUsers(db);
+  await seedOrganizations(db);
   console.log("✅ Database seeding completed successfully!");
 } catch (error) {
   console.error("❌ Database seeding failed:");

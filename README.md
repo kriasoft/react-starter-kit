@@ -92,7 +92,7 @@ Then install the dependencies, create the database and apply the migrations:
 bun run setup
 ```
 
-Optionally, add sample data with `bun db:seed`.
+Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](https://reactstarter.com/database/seeding#who-is-who).
 
 Put any other credentials, such as Google or Stripe keys, in `.env.local` as well: `.env` is committed and holds only shared defaults.
 
