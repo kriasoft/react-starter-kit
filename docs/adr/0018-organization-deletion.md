@@ -14,9 +14,9 @@ Keep the plugin's endpoint and its check, and close the gaps around them in `app
 
 - **A live subscription blocks the deletion**, also one that is unpaid, paused, or canceled but still running. The user cancels it in Billing first.
 - **Stripe decides, not the database**, where a lost webhook leaves a stale row. So the page only warns, and still offers the deletion.
-- **While billing is off, the database decides**, because there is nothing better to ask. A stale row then blocks the deletion until an operator corrects it.
-- **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The order matters: the check then finds the subscription of a checkout that was paid earlier. One paid at that very moment cannot be expired, which stops the deletion, and a retry finds its subscription. An error from Stripe stops the deletion too.
-- **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Stripe keeps the billing history, and later webhooks find nothing to update.
+- **While billing is off, the database decides.** A stale row then blocks the deletion until an operator corrects it.
+- **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The check then finds the subscription of a checkout that was paid earlier. One paid at that very moment cannot be expired. Like any error from Stripe, that stops the deletion, and a retry finds the subscription.
+- **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Later webhooks find nothing to update, and Stripe keeps the customer with its invoices.
 - **The deletion is final.** Typing the name guards against accidents.
 
 ## Alternatives
@@ -32,10 +32,8 @@ An owner whose subscription is canceled for the end of its period has to wait un
 In rare cases, a deleted organization can still be charged, and again in every period. The app no longer shows that subscription, so an operator has to cancel and refund it in Stripe:
 
 - An owner or admin starts a checkout while the deletion runs.
-- The organization's first two checkouts were started at the same moment. The plugin then creates two Stripe customers, but the organization keeps the ID of only one, and only that one is checked.
+- The organization's first two checkouts were started at the same moment. The plugin then creates two Stripe customers, but the organization keeps, and the deletion checks, only one.
 - A subscription is `incomplete` in Stripe, and its first payment is completed later. A new checkout is refused for it, but a deletion is not: Billing does not show it, so the owner could not cancel it, only wait for Stripe to expire it.
 - Billing is turned off while a checkout is open, or before the webhook of a paid one arrives. The row then stays `incomplete`, which does not block the deletion, because an abandoned checkout leaves the same row.
 
-The Stripe customer stays, with its invoices.
-
-The adapter runs without transactions, as is Better Auth's default. If the deletion fails after the members are gone, the organization stays without anyone in it, and nobody can open it. A foreign key to `organization.id` that does not cascade causes this whenever its table has a row for the organization. If only removing the `subscription` rows fails, the request reports an error, but the organization is gone. In both cases the user is no longer a member, so the app moves them on, and an operator has to remove the leftovers.
+The adapter runs without transactions, as is Better Auth's default. If the deletion fails after the members are gone, the organization stays without anyone in it, and nobody can open it. If only removing the `subscription` rows fails, the request reports an error, but the organization is gone. In both cases the user is no longer a member, so the app moves them on, and an operator has to remove the leftovers.

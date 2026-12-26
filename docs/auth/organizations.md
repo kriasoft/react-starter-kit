@@ -163,7 +163,7 @@ The owner types the organization's name to confirm. `useDeleteOrganization()` th
 
 A [live subscription](/billing/checkout#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
-Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`, or their rows stay behind. Clean up files and data in other services in `afterDeleteOrganization`.
+Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`. Without the key their rows stay behind, and without the cascade they stop the deletion after the members are gone. Clean up files and data in other services in `afterDeleteOrganization`.
 
 ## Members Page
 
