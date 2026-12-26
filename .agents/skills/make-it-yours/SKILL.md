@@ -27,7 +27,7 @@ Take what the request and the repository already answer, then ask for the rest i
 
 - Whether the project is deployed anywhere, or has Terraform workspaces
 - Product name
-- Slug, the prefix of worker and Terraform workspace names: up to 44 lowercase letters and digits, with hyphens only inside. Suggest one.
+- Slug, the prefix of worker and Terraform workspace names. Suggest one within the checklist's limits.
 - Production domain: one hostname for the site, app and API. Staging is `staging.` in front of it unless the user says otherwise.
 - Company, for the copyright line
 - Public contact email, and whether security and conduct reports may go there too
