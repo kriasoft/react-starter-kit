@@ -21,7 +21,7 @@ To start in a working app, [sign in](../getting-started/quick-start.md#sign-in) 
 
 Example Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
 
-Its ID is the same in every database, so databases that use the same Stripe test account share its Stripe customer, even after a reset. While that customer has a subscription started in one of them, checkout is refused in the others. To test billing with a new customer, create another organization.
+With Stripe configured, test billing with an organization you create, not with Example Inc. Its ID is the same in every database, so all databases on one Stripe test account share its Stripe customer, and a reset database gets the old one back. A subscription started in one database then blocks checkout in the others, and can show up there.
 
 ## Project Structure
 
