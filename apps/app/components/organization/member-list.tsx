@@ -24,6 +24,7 @@ import {
 import { type KeyboardEvent, useRef, useState } from "react";
 
 import { getErrorStatus } from "#lib/errors";
+import { focusFirstReachable } from "#lib/focus";
 import { formatCount } from "#lib/format-count";
 import {
   assignableRoles,
@@ -39,12 +40,10 @@ import {
 } from "#lib/queries/member";
 import {
   type Member,
-  useActiveOrganizationLabel,
   useMembersQuery,
+  useOrganizationLabel,
 } from "#lib/queries/organization";
 import type { TenantScope } from "#lib/queries/session";
-
-import { useOrganizationSwitcher } from "./organization-switcher-context";
 
 interface Confirmation {
   title: string;
@@ -65,11 +64,10 @@ interface Confirmation {
 export function MemberList({ scope }: { scope: TenantScope }) {
   const { data, error } = useMembersQuery(scope);
   const { limit } = useMemberLimit(scope);
-  const { isSwitching } = useOrganizationSwitcher();
-  const organizationLabel = useActiveOrganizationLabel();
+  const organizationLabel = useOrganizationLabel(scope);
   const updateRole = useUpdateMemberRole(scope);
   const remove = useRemoveMember(scope);
-  const leave = useLeaveOrganization(scope.userId);
+  const leave = useLeaveOrganization(scope);
   const [confirmation, setConfirmation] = useState<Confirmation>();
   // Separate from `confirmation`, which stays while the dialog animates out
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
@@ -133,7 +131,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   );
 
   function prepareAction() {
-    if (isBusy || isSwitching) return false;
+    if (isBusy) return false;
     updateRole.reset();
     remove.reset();
     leave.reset();
@@ -222,7 +220,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
       description: "You’ll lose access to this organization immediately.",
       confirmLabel: "Leave",
       isDestructive: true,
-      onConfirm: () => leave.mutate(scope.organizationId),
+      onConfirm: () => leave.mutate(),
     });
   }
 
@@ -301,7 +299,6 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             isUpdating ? updateRole.variables.role : member.role
                           }
                           options={roleOptions}
-                          disabled={isSwitching}
                           isBusy={isBusy}
                           onChange={(role, trigger) =>
                             changeRole(trigger, member, role)
@@ -327,7 +324,6 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             // The visible word stays first, so a voice user can still find the control
                             aria-label={`Remove ${label}${isRemoving ? " (removing)" : ""}`}
                             aria-disabled={isBusy}
-                            disabled={isSwitching}
                             onClick={({ currentTarget }) =>
                               confirmRemoval(currentTarget, member)
                             }
@@ -346,7 +342,6 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                                 : undefined
                             }
                             aria-disabled={isBusy}
-                            disabled={isSwitching}
                             onClick={({ currentTarget }) =>
                               confirmLeave(currentTarget)
                             }
@@ -370,14 +365,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            // Focus returns after the close animation. By then the trigger may be gone,
-            // or disabled by a pending leave.
-            const trigger = confirmationTriggerRef.current;
-            const usable =
-              trigger?.isConnected && !trigger.matches(":disabled")
-                ? trigger
-                : null;
-            (usable ?? headingRef.current)?.focus();
+            // Focus returns after the close animation. By then the trigger may be gone.
+            focusFirstReachable(
+              confirmationTriggerRef.current,
+              headingRef.current,
+            );
           }}
         >
           <DialogHeader>
@@ -398,7 +390,6 @@ export function MemberList({ scope }: { scope: TenantScope }) {
               variant={confirmation?.isDestructive ? "destructive" : "default"}
               size="lg"
               className="max-sm:h-11"
-              disabled={isSwitching}
               onClick={() => {
                 if (!isConfirmationOpen) return; // A double click, while animating out
                 setIsConfirmationOpen(false);
@@ -443,14 +434,12 @@ function RoleSelect({
   label,
   role,
   options,
-  disabled,
   isBusy,
   onChange,
 }: {
   label: string;
   role: string;
   options: string[];
-  disabled: boolean;
   isBusy: boolean;
   onChange: (role: string, trigger: HTMLElement) => void;
 }) {
@@ -463,7 +452,6 @@ function RoleSelect({
       open={open}
       // Refused while busy, but the trigger stays enabled so that it keeps focus
       onOpenChange={(next) => setOpen(next && !isBusy)}
-      disabled={disabled}
       onValueChange={(next) => {
         if (triggerRef.current) onChange(next, triggerRef.current);
       }}

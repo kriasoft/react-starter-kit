@@ -266,11 +266,11 @@ describe("subscription endpoints", () => {
     const alex = await signUp();
     const response = await alex.request(
       "GET",
-      "/subscription/success?callbackURL=%2Fsettings%2Fbilling",
+      "/subscription/success?callbackURL=%2Facme%2Fsettings%2Fbilling",
     );
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
-      `${env.APP_ORIGIN}/settings/billing`,
+      `${env.APP_ORIGIN}/acme/settings/billing`,
     );
   });
 

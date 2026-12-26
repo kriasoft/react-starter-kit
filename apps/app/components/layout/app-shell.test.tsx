@@ -17,6 +17,7 @@ import {
   server,
   settle,
 } from "#components/test-app";
+import { revalidateSession } from "#lib/queries/session";
 
 const link = (name: string) => screen.getByRole("link", { name });
 const findAccountMenu = () =>
@@ -54,8 +55,9 @@ const expectDrawerOpen = (isOpen: boolean) =>
   ).toBe(isOpen);
 
 it.each([
-  { from: "/members", to: "/settings/members", heading: "Members" },
+  { from: "/", to: "/acme", heading: "Welcome, Alex Kim" },
   { from: "/settings", to: "/settings/account", heading: "Account" },
+  { from: "/acme/settings", to: "/acme/settings/general", heading: "General" },
 ])("redirects $from to $to", async ({ from, to, heading }) => {
   const { router } = await renderApp(from);
   await screen.findByRole("heading", { level: 1, name: heading });
@@ -89,19 +91,19 @@ it("opens the members from the switcher, whose next trigger takes the focus", as
   act(() => item.focus());
   await user.keyboard("{Enter}");
   await screen.findByRole("heading", { level: 1, name: "Members" });
-  expect(router.state.location.pathname).toBe("/settings/members");
+  expect(router.state.location.pathname).toBe("/acme/settings/members");
   const trigger = await findSwitcher("Acme Inc");
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
 it("stays in the section when switching, with the billing link in place", async () => {
   stubProductionBuild();
-  const { user, router } = await renderApp("/settings/billing");
+  const { user, router } = await renderApp("/acme/settings/billing");
   await screen.findByRole("link", { name: "Billing" });
   const release = hold("/api/trpc/billing.subscription");
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await findSwitcher("Northwind Labs");
-  expect(router.state.location.pathname).toBe("/settings/billing");
+  expect(router.state.location.pathname).toBe("/northwind/settings/billing");
   expect(link("Billing")).toBeVisible();
   release();
   await screen.findByText(/^Only owners and admins of Northwind Labs/);
@@ -135,7 +137,7 @@ it("does not bring billing back when a refetch fails after it was reported off",
 it("has no billing link without billing, and says so on a direct visit", async () => {
   stubProductionBuild();
   server.isBillingEnabled = false;
-  await renderApp("/settings/billing");
+  await renderApp("/acme/settings/billing");
   await screen.findByText("Billing is not set up for this app.");
   expect(link("Members")).toBeVisible();
   expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
@@ -143,7 +145,7 @@ it("has no billing link without billing, and says so on a direct visit", async (
 
 it("links to billing in development, where the page says how to set it up", async () => {
   server.isBillingEnabled = false;
-  await renderApp("/settings/billing");
+  await renderApp("/acme/settings/billing");
   expect(
     await screen.findByRole("link", { name: "billing guide" }),
   ).toBeVisible();
@@ -154,7 +156,7 @@ it("keeps the billing link when billing cannot be loaded", async () => {
   stubProductionBuild();
   server.override = (path) =>
     path === "/api/trpc/billing.subscription" ? failure(500) : undefined;
-  await renderApp("/settings/billing");
+  await renderApp("/acme/settings/billing");
   await screen.findByText("Could not load billing.");
   expect(await screen.findByRole("link", { name: "Billing" })).toBeVisible();
 });
@@ -201,7 +203,7 @@ it("says so when signing out fails, and stays signed in", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not sign out: Try later",
   );
-  expect(router.state.location.pathname).toBe("/");
+  expect(router.state.location.pathname).toBe("/acme");
   expect(await findAccountMenu()).toHaveFocus();
 });
 
@@ -226,7 +228,7 @@ it("shows a late sign-out failure on the page once the drawer is closed", async 
 it.each([
   { path: "/", hasOrganization: true, hasSettings: false },
   { path: "/settings/account", hasOrganization: false, hasSettings: true },
-  { path: "/settings/members", hasOrganization: true, hasSettings: true },
+  { path: "/acme/settings/members", hasOrganization: true, hasSettings: true },
 ])(
   "names what $path belongs to in the header",
   async ({ path, hasOrganization, hasSettings }) => {
@@ -257,23 +259,15 @@ it("closes only the menu, then the drawer, with Escape", async () => {
   expect(screen.getByRole("button", { name: "Open sidebar" })).toHaveFocus();
 });
 
-it("closes the drawer on a switch, and shows its failure on the page", async () => {
-  const { user } = await renderWithOpenDrawer("/settings/members");
-  server.override = (path) =>
-    path === "/organization/set-active" ? failure(500) : undefined;
+it("closes the drawer on a switch, and says where the user is", async () => {
+  const { user } = await renderWithOpenDrawer("/acme/settings/members");
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
-  const alert = await screen.findByRole("alert");
+  await expectAnnouncement("Switched to Northwind Labs");
   expectDrawerOpen(false);
-  expect(alert.closest("[inert]")).toBeNull();
+  // The switcher itself is out of reach
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Open sidebar" })).toHaveFocus(),
   );
-
-  server.override = undefined;
-  await user.click(within(alert).getByRole("button", { name: "Try again" }));
-  await expectAnnouncement("Switched to Northwind Labs");
-  // The switcher itself is out of reach
-  expect(screen.getByRole("button", { name: "Open sidebar" })).toHaveFocus();
   expect(
     within(screen.getByRole("banner")).getByText("Northwind Labs"),
   ).toBeVisible();
@@ -286,7 +280,11 @@ it("returns from the create dialog to the page, not to the closed drawer", async
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
-  await waitFor(() => expect(screen.getByRole("textbox")).toHaveFocus());
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: "Organization name" }),
+    ).toHaveFocus(),
+  );
   expectDrawerOpen(false);
   await user.keyboard("{Escape}");
   await waitFor(() =>
@@ -313,18 +311,17 @@ it.each([
   },
 );
 
-it("does not reopen the account menu once a switch has reloaded the session", async () => {
-  const { user } = await renderApp("/");
-  const release = hold("/organization/set-active");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+it("does not reopen the account menu once the session has reloaded", async () => {
+  const { user, queryClient, router } = await renderApp("/");
   await user.click(await findAccountMenu());
   await screen.findByRole("menu");
-  const releaseSession = hold("/get-session");
-  release();
+  const release = hold("/get-session");
+  // As "Try Again" does after an expired session
+  act(() => void revalidateSession(queryClient, router));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  releaseSession();
-  await findSwitcher("Northwind Labs");
+  release();
   await findAccountMenu();
+  await settle();
   expect(screen.queryByRole("menu")).toBeNull();
 });
 
@@ -378,7 +375,7 @@ it("closes the switcher on Back, but leaves the sidebar beside the page open", a
 });
 
 it("keeps the drawer open when the page only reloads", async () => {
-  const { router } = await renderWithOpenDrawer("/settings/members");
+  const { router } = await renderWithOpenDrawer("/acme/settings/members");
   await act(() => router.invalidate());
   expectDrawerOpen(true);
 });
@@ -386,8 +383,10 @@ it("keeps the drawer open when the page only reloads", async () => {
 it("names each page, and focuses its heading when the link that led there is gone", async () => {
   const { user } = await renderApp("/");
   const title = (page: string) =>
-    waitFor(() => expect(document.title).toMatch(new RegExp(`^${page} – `)));
-  await title("Dashboard");
+    waitFor(() =>
+      expect(document.title).toBe(`${page} – ${import.meta.env.VITE_APP_NAME}`),
+    );
+  await title("Dashboard – Acme Inc");
   expect(document.body).toHaveFocus();
 
   (await screen.findByRole("link", { name: /^Members/ })).focus();
@@ -397,7 +396,7 @@ it("names each page, and focuses its heading when the link that led there is gon
     name: "Members",
   });
   await waitFor(() => expect(heading).toHaveFocus());
-  await title("Members");
+  await title("Members – Acme Inc");
 
   // This link stays, and so does the focus
   link("Account").focus();
@@ -406,11 +405,14 @@ it("names each page, and focuses its heading when the link that led there is gon
   expect(link("Account")).toHaveFocus();
 });
 
-it.each(["/nope", "/settings/account/nope", "/onboarding/nope"])(
-  "shows the 404 page at %s on its own, not in its parent",
+it.each(["/acme/nope", "/settings/account/nope", "/onboarding/nope"])(
+  "says at %s that the page is not found, outside every layout",
   async (path) => {
     await renderApp(path);
-    await screen.findByRole("heading", { level: 1, name: "404" });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Page not found",
+    });
     await waitFor(() => expect(document.title).toMatch(/^Page not found – /));
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.queryByRole("navigation")).toBeNull();
@@ -418,7 +420,7 @@ it.each(["/nope", "/settings/account/nope", "/onboarding/nope"])(
 );
 
 it("leaves the heading alone when Back returns to a scrolled page", async () => {
-  const { user, router } = await renderApp("/settings/members");
+  const { user, router } = await renderApp("/acme/settings/members");
   await user.click(link("Back to app"));
   await screen.findByRole("heading", { level: 1, name: /^Welcome/ });
   act(() => (document.activeElement as HTMLElement).blur());
@@ -448,7 +450,7 @@ it.each([
     if (draft) await user.type(input, draft);
 
     act(() => router.history.back());
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme"));
     await settle();
     if (isKept) {
       // Queried again, because a removed input would keep its value

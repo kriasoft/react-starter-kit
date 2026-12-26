@@ -1,49 +1,99 @@
-import { useRouter } from "@tanstack/react-router";
-import { createContext, type ReactNode, use, useEffect } from "react";
-
+import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import {
-  hasActiveOrganization,
-  useOrganizationsQuery,
-} from "#lib/queries/organization";
+  createContext,
+  Fragment,
+  type ReactNode,
+  use,
+  useEffect,
+  useState,
+} from "react";
+
+import { useDocumentTitleOrganization } from "#components/document-title";
+import { NotFound } from "#components/not-found";
+import { rememberOrganization } from "#lib/last-organization";
+import { getOrganizationLabel } from "#lib/organization-names";
+import { useOrganizationsQuery } from "#lib/queries/organization";
 import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 
 const TenantScopeContext = createContext<TenantScope | null>(null);
 
-/** The user and their active organization, for the pages in `(app)`. */
+/** The user and the organization in the URL, for the pages under its slug. */
 export function useTenantScope(): TenantScope {
   const scope = use(TenantScopeContext);
-  if (!scope) throw new Error("OrganizationGate is missing");
+  if (!scope) throw new Error("This page is not under $organizationSlug");
   return scope;
 }
 
 /**
- * Applies the rule of `beforeLoad` to the mounted pages: a refetch can find that
- * the user was removed from the organization, or that another tab switched to one
- * the list does not have yet. The guard then decides on fresh data, and either
- * redirects or brings the pages back.
+ * Finds the organization of the URL in the user's list, which the guard refetches
+ * before a slug counts as missing from it. A missing slug gets the same answer
+ * whether or not the organization exists.
  */
 export function OrganizationGate({ children }: { children: ReactNode }) {
-  const { data: session } = useSessionQuery();
-  const { data: organizations } = useOrganizationsQuery(session?.user.id);
   const router = useRouter();
-  const isAllowed = hasActiveOrganization(session, organizations);
-
+  const { organizationSlug: slug } = useParams({
+    from: "/(app)/$organizationSlug",
+  });
+  const { data: session } = useSessionQuery();
   const userId = session?.user.id;
-  const organizationId = session?.session.activeOrganizationId;
+  const { data: organizations = [] } = useOrganizationsQuery(userId);
 
-  // Not on every new `session`: each refetch creates one, because of its dates,
-  // and the guard refetches it, which would never end.
+  const [last, setLast] = useState<{ slug: string; id: string }>();
+  const matched = organizations.find((o) => o.slug === slug);
+  // Renamed, here or by someone else: the page stays, and its URL follows. Not if
+  // another organization has the slug now.
+  const renamed =
+    !matched && last?.slug === slug
+      ? organizations.find(({ id }) => id === last.id)
+      : undefined;
+  const organization = matched ?? renamed;
+  const organizationId = organization?.id;
+
+  // From here, because the shell's `current` also names one on personal pages
+  useDocumentTitleOrganization(
+    organization && getOrganizationLabel(organization, organizations),
+  );
+
+  if (matched && (last?.slug !== slug || last.id !== matched.id)) {
+    setLast({ slug, id: matched.id });
+  } else if (last && !organization) {
+    setLast(undefined); // Its page is closed, so a rename from now on is not followed
+  }
+
+  const isNavigating = useRouterState({ select: (state) => state.isLoading });
+  const newSlug = renamed?.slug;
   useEffect(() => {
-    if (!isAllowed) void router.invalidate();
-  }, [isAllowed, userId, organizationId, router]);
+    // Not before the next page is open, or this would change its URL instead
+    if (!newSlug || isNavigating) return;
+    void router.navigate({
+      to: ".",
+      params: (params) => ({ ...params, organizationSlug: newSlug }),
+      search: true,
+      replace: true,
+      resetScroll: false,
+    });
+  }, [newSlug, isNavigating, router]);
 
-  if (!isAllowed || !userId || !organizationId) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading...</p>;
+  // An effect, because a guard also runs to preload a page that is never opened
+  useEffect(() => {
+    if (userId && organizationId) rememberOrganization(userId, organizationId);
+  }, [userId, organizationId]);
+
+  if (!userId || !organizationId) {
+    // While navigating, it was left or deleted, and the next page is on its way
+    return isNavigating ? (
+      <p className="p-6 text-sm text-muted-foreground">Loading...</p>
+    ) : (
+      <NotFound />
+    );
   }
 
   return (
     <TenantScopeContext value={{ userId, organizationId }}>
-      {children}
+      {/* The router keeps a page mounted when only the slug changes. Keyed, so that
+          a draft, an open dialog or a pending change does not end up under another
+          organization. By the ID, which a new slug does not change. */}
+      <Fragment key={`${userId}:${organizationId}`}>{children}</Fragment>
     </TenantScopeContext>
   );
 }

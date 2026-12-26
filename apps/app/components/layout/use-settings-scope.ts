@@ -8,10 +8,10 @@ export function useSettingsScope(): "personal" | "organization" | undefined {
   return useMatches({
     select: (matches) => {
       const routeId = matches.at(-1)?.routeId;
-      if (!routeId?.startsWith("/(app)/settings/")) return undefined;
-      return routeId === "/(app)/settings/account"
-        ? "personal"
-        : "organization";
+      if (routeId?.startsWith("/(app)/settings/")) return "personal";
+      return routeId?.startsWith("/(app)/$organizationSlug/settings/")
+        ? "organization"
+        : undefined;
     },
   });
 }

@@ -2,7 +2,7 @@ import { Button } from "@repo/ui";
 import { PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
 
-import { ActiveOrganization } from "#components/organization";
+import { CurrentOrganization } from "#components/organization";
 
 import { SIDEBAR_ID } from "./constants";
 import { useSettingsScope } from "./use-settings-scope";
@@ -40,7 +40,7 @@ export function Header({
       {settingsScope === "personal" ? (
         <span className="text-sm font-semibold">Settings</span>
       ) : (
-        <ActiveOrganization />
+        <CurrentOrganization />
       )}
       {settingsScope === "organization" && (
         <span className="shrink-0 text-sm text-muted-foreground">

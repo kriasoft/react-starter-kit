@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 
@@ -14,7 +20,6 @@ import {
   expectAnnouncement,
   goOffline,
   goOnline,
-  recordAnnouncements,
   hold,
   returnToTab,
   settle,
@@ -23,14 +28,16 @@ import {
 } from "#components/test-app";
 
 it("creates an organization from the menu and focuses the switcher", async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
 
   const dialog = await screen.findByRole("dialog");
-  const input = within(dialog).getByRole("textbox");
+  const input = within(dialog).getByRole("textbox", {
+    name: "Organization name",
+  });
   await waitFor(() => expect(input).toHaveFocus());
   const submit = within(dialog).getByRole("button", {
     name: "Create organization",
@@ -56,22 +63,12 @@ it("creates an organization from the menu and focuses the switcher", async () =>
   await user.keyboard("{Escape}");
   expect(dialog).toBeInTheDocument();
 
-  // The session request that follows, during which its cache is empty. By label,
-  // because the dialog hides the sidebar from role queries.
-  const releaseSession = hold("/get-session");
   release();
-  await screen.findByText("Loading...");
-  expect(
-    screen.getByLabelText("Switch organization, current: Acme Inc"),
-  ).toBeInTheDocument();
-
-  releaseSession();
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(await findSwitcher("Harbor Studio")).toHaveFocus();
-  await expectAnnouncement("Created and switched to Harbor Studio");
-  expect(
-    await screen.findByText("People with access to Harbor Studio."),
-  ).toBeVisible();
+  await expectAnnouncement("Switched to Harbor Studio");
+  await screen.findByRole("heading", { name: /^Welcome/ });
+  expect(router.state.location.pathname).toBe("/harbor-studio");
 });
 
 it("returns focus to the switcher on cancel and on success", async () => {
@@ -94,7 +91,10 @@ it("returns focus to the switcher on cancel and on success", async () => {
   await waitFor(() => expect(trigger).toHaveFocus());
 
   await open();
-  await user.type(await screen.findByRole("textbox"), "Harbor Studio{Enter}");
+  await user.type(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+    "Harbor Studio{Enter}",
+  );
   expect(await findSwitcher("Harbor Studio")).toHaveFocus();
 });
 
@@ -105,13 +105,14 @@ it("only lets the user close the dialog at the organization limit", async () => 
     slug: `organization-${index}`,
     role: "owner",
   }));
-  server.activeId = "org_0";
-  const { user } = await renderApp();
+  const { user } = await renderApp("/organization-0");
   await user.click(await findSwitcher("Organization 0"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
-  const input = await screen.findByRole("textbox");
+  const input = await screen.findByRole("textbox", {
+    name: "Organization name",
+  });
   await user.type(input, "Harbor Studio{Enter}");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -131,7 +132,9 @@ it("only lets the user close the dialog at the organization limit", async () => 
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
-  expect(await screen.findByRole("textbox")).toHaveValue("");
+  expect(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+  ).toHaveValue("");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
@@ -143,7 +146,9 @@ it("keeps the name for another try when creating fails", async () => {
   );
   server.override = (path) =>
     path === "/organization/create" ? failure(500) : undefined;
-  const input = await screen.findByRole("textbox");
+  const input = await screen.findByRole("textbox", {
+    name: "Organization name",
+  });
   await user.type(input, "Harbor Studio{Enter}");
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
@@ -166,7 +171,10 @@ async function submitCreateDialog(
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
-  await user.type(await screen.findByRole("textbox"), `${name}{Enter}`);
+  await user.type(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+    `${name}{Enter}`,
+  );
 }
 
 const countNamed = (name: string) =>
@@ -180,10 +188,7 @@ it.each(["activation", "response"] as const)(
     await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
     expect(await findSwitcher("Harbor Studio")).toHaveFocus();
-    await expectAnnouncement("Created and switched to Harbor Studio");
-    expect(
-      await screen.findByText("People with access to Harbor Studio."),
-    ).toBeVisible();
+    await expectAnnouncement("Switched to Harbor Studio");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(countNamed("Harbor Studio")).toBe(1);
   },
@@ -218,7 +223,9 @@ it.each([
     returnToTab();
     await screen.findByText("You already have an organization with this name.");
 
-    await user.click(screen.getByRole("textbox"));
+    await user.click(
+      screen.getByRole("textbox", { name: "Organization name" }),
+    );
     await user.keyboard("{Enter}");
     expect(await findSwitcher("Harbor Studio")).toHaveFocus();
     expect(countNamed("Harbor Studio")).toBe(1);
@@ -228,41 +235,6 @@ it.each([
     ).toHaveLength(1);
   },
 );
-
-it("retries activating an organization that was created", async () => {
-  const others = ["a", "b"].map((id) => ({
-    id,
-    name: id,
-    slug: id,
-    role: "x",
-  }));
-  server.organizations = [northwind, acme, ...others];
-  const { user } = await renderApp();
-  server.createFailsAt = "activation";
-  server.override = (path) =>
-    path === "/organization/set-active"
-      ? failure(503, undefined, "Unavailable")
-      : undefined;
-  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await screen.findByRole("alert");
-
-  // This time the creation is refused for the limit, which the user reached
-  // with the organization in question
-  await user.keyboard("{Enter}");
-  await waitFor(() => expect(screen.getByRole("textbox")).toBeEnabled());
-  expect(screen.getByRole("alert")).toHaveTextContent("Unavailable");
-
-  // It exists, so the menu has it even if the user gives up
-  await user.keyboard("{Escape}");
-  await user.click(await findSwitcher("Acme Inc"));
-  await screen.findByRole("menuitemradio", { name: "Harbor Studio" });
-  server.override = undefined;
-  await user.click(
-    screen.getByRole("menuitemradio", { name: "Harbor Studio" }),
-  );
-  await findSwitcher("Harbor Studio");
-  expect(countNamed("Harbor Studio")).toBe(1);
-});
 
 it("is not stuck with an organization that got no owner", async () => {
   const { user } = await renderApp();
@@ -278,32 +250,176 @@ it("is not stuck with an organization that got no owner", async () => {
   await screen.findByText("Down");
   server.override = undefined;
   await user.keyboard("{Enter}");
-  await screen.findByText("Already exists");
+  await screen.findByText(/^“harbor-studio” is already taken/);
 
-  await user.keyboard("{Enter}");
+  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  expect(slug).toHaveFocus();
+  await user.type(slug, "-2{Enter}");
   await findSwitcher("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
 });
 
-it("does not take one organization for another when the name was changed", async () => {
-  const { user } = await renderApp();
-  server.createFailsAt = "activation";
-  server.override = (path) =>
-    path === "/organization/list" ? failure(500) : undefined;
-  await submitCreateDialog(user, "Acme Inc", "東京");
-  await screen.findByRole("alert");
-
-  server.createFailsAt = undefined;
-  server.override = undefined;
-  const input = screen.getByRole("textbox");
-  await user.clear(input);
-  await user.type(input, "大阪{Enter}");
-
-  await findSwitcher("大阪");
-  expect(countNamed("大阪")).toBe(1);
-  expect(server.organizations.find((o) => o.name === "大阪")?.id).toBe(
-    server.activeId,
+it("suggests a URL from the name until the user edits it", async () => {
+  const { user, router } = await renderApp();
+  await user.click(await findSwitcher("Acme Inc"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
   );
+  const name = await screen.findByRole("textbox", {
+    name: "Organization name",
+  });
+  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  await user.type(name, "Zoë’s Café");
+  expect(slug).toHaveValue("zoes-cafe");
+  await user.clear(slug);
+  await user.type(slug, "Zoe Berlin");
+  expect(slug).toHaveValue("zoe-berlin");
+  await user.type(name, " 2{Enter}");
+  await findSwitcher("Zoë’s Café 2");
+  expect(router.state.location.pathname).toBe("/zoe-berlin");
+});
+
+it("does not take an organization the user already had for the new one", async () => {
+  const { user, router } = await renderApp();
+  await user.click(await findSwitcher("Acme Inc"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  await user.type(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+    "Northwind{Enter}",
+  );
+  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  await waitFor(() =>
+    expect(slug).toHaveAccessibleDescription(
+      /“northwind” is already taken. Try adding a word/,
+    ),
+  );
+  expect(slug).toBeInvalid();
+  expect(router.state.location.pathname).toBe("/acme/settings/members");
+  // The message is about the refused value only
+  await user.type(slug, "-berlin");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("does not take an organization it created before for a new one", async () => {
+  const { user, router } = await renderApp();
+  await submitCreateDialog(user, "Acme Inc", "Harbor");
+  await findSwitcher("Harbor");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await act(() => router.navigate({ to: "/settings/account" }));
+  await submitCreateDialog(user, "Harbor", "Harbor");
+  expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/settings/account");
+});
+
+it("does not take one joined after a refusal in an earlier dialog for the new one", async () => {
+  const { user, router } = await renderApp();
+  server.override = (path) =>
+    path === "/organization/create"
+      ? failure(400, "ORGANIZATION_ALREADY_EXISTS")
+      : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor");
+  await screen.findByText(/is already taken/);
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  server.organizations = [
+    ...server.organizations,
+    { id: "org_harbor", name: "Harbor", slug: "harbor", role: "member" },
+  ];
+  returnToTab();
+  await settle();
+  await submitCreateDialog(user, "Acme Inc", "Harbor");
+  expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/acme/settings/members");
+});
+
+it("opens the new organization when another one had its URL before", async () => {
+  const { user, router } = await renderApp();
+  // Another admin renames it, and this tab still has the old slug
+  server.organizations = server.organizations.map((organization) =>
+    organization.id === northwind.id
+      ? { ...organization, slug: "northwind-old" }
+      : organization,
+  );
+  await submitCreateDialog(user, "Acme Inc", "Northwind");
+
+  expect(await findSwitcher("Northwind")).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/northwind");
+});
+
+it("does not take an organization joined in another tab for the new one", async () => {
+  const { user } = await renderApp();
+  await user.click(await findSwitcher("Acme Inc"));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Create organization" }),
+  );
+  server.organizations = [
+    ...server.organizations,
+    { id: "org_harbor", name: "Harbor", slug: "harbor", role: "member" },
+  ];
+  await returnToTab();
+  await settle();
+  await user.type(screen.getByLabelText("Organization name"), "Harbor{Enter}");
+  expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
+});
+
+it("does not take one joined after a refused URL for the new one", async () => {
+  const { user, router } = await renderApp();
+  await submitCreateDialog(user, "Acme Inc", "Northwind");
+  await screen.findByText(/is already taken/);
+  server.organizations = [
+    ...server.organizations,
+    { id: "org_harbor", name: "Harbor", slug: "harbor", role: "member" },
+  ];
+  returnToTab();
+  await settle();
+  const slug = screen.getByLabelText("Organization URL");
+  await user.clear(slug);
+  await user.type(slug, "harbor{Enter}");
+  await screen.findByText(/“harbor” is already taken/);
+  expect(router.state.location.pathname).toBe("/acme/settings/members");
+});
+
+it("keeps a refused URL, and the focus, while the user edits the name", async () => {
+  server.ownerlessSlugs = ["harbor"];
+  const { user } = await renderApp();
+  await submitCreateDialog(user, "Acme Inc", "Harbor");
+  await screen.findByText(/is already taken/);
+  const nameInput = screen.getByLabelText("Organization name");
+  await user.clear(nameInput);
+  await user.type(nameInput, "Harbor Two");
+  expect(nameInput).toHaveValue("Harbor Two");
+  expect(screen.getByLabelText("Organization URL")).toHaveValue("harbor");
+  expect(nameInput).toHaveFocus();
+});
+
+it("says at the field why the API refuses a URL", async () => {
+  const { user } = await renderApp();
+  server.override = (path) =>
+    path === "/organization/create"
+      ? failure(400, "INVALID_ORGANIZATION_SLUG", "“login” is reserved.")
+      : undefined;
+  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "“login” is reserved.",
+  );
+  expect(
+    screen.getByRole("textbox", { name: "Organization URL" }),
+  ).toHaveFocus();
+});
+
+it("asks for a URL when the name suggests none", async () => {
+  const { user, router } = await renderApp();
+  await submitCreateDialog(user, "Acme Inc", "東京");
+  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  expect(slug).toHaveValue("");
+  expect(
+    screen.getByRole("button", { name: "Create organization" }),
+  ).toBeDisabled();
+  await user.type(slug, "tokyo{Enter}");
+  await findSwitcher("東京");
+  expect(router.state.location.pathname).toBe("/tokyo");
 });
 
 it("does not duplicate an organization when the user tries another name in between", async () => {
@@ -314,7 +430,7 @@ it("does not duplicate an organization when the user tries another name in betwe
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
   await screen.findByRole("alert");
 
-  const input = screen.getByRole("textbox");
+  const input = screen.getByRole("textbox", { name: "Organization name" });
   server.override = () => failure(503, undefined, "Unavailable");
   await user.clear(input);
   await user.type(input, "Port Studio{Enter}");
@@ -326,21 +442,6 @@ it("does not duplicate an organization when the user tries another name in betwe
   await user.type(input, "Harbor Studio{Enter}");
   await findSwitcher("Harbor Studio");
   expect(countNamed("Harbor Studio")).toBe(1);
-});
-
-it("shows where the user is when an activation changed the session and failed", async () => {
-  const { user } = await renderApp();
-  server.createFailsAt = "activation";
-  server.override = (path) => {
-    if (path !== "/organization/set-active") return undefined;
-    server.activeId = server.organizations.at(-1)?.id ?? null;
-    return failure(500);
-  };
-  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await screen.findByRole("alert");
-  await user.keyboard("{Escape}");
-
-  await findSwitcher("Harbor Studio");
 });
 
 it("lets the user leave the dialog after a creation submitted offline", async () => {
@@ -383,48 +484,13 @@ it("adds a new organization to the list of the user who created it", async () =>
       ?.map((o) => o.name);
   await waitFor(() => expect(names(alex.id)).toContain("Harbor Studio"));
   expect(names(sam.id)).toEqual(["Northwind Labs", "Acme Inc"]);
-  // Nor is that user's session reset, which would unmount their page
+  // Nor is that user's session asked for again
   await waitFor(() => expect(queryClient.isMutating()).toBe(0));
   expect(
     fetchMock.mock.calls.filter(([input]) =>
       String(input).endsWith("/get-session"),
     ),
   ).toEqual([]);
-});
-
-it("does not activate the organization for the next user if the account changes during the lookup", async () => {
-  const { queryClient, user } = await renderApp();
-  await findSwitcher("Acme Inc");
-  server.createFailsAt = "activation";
-  const lookup = Promise.withResolvers<Response>();
-  server.override = (path) =>
-    path === "/organization/list" ? lookup.promise : undefined;
-  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await waitFor(() => expect(countNamed("Harbor Studio")).toBe(1));
-
-  server.override = undefined;
-  server.user = sam;
-  returnToTab();
-  await screen.findByText("sam@example.com");
-  lookup.resolve(Response.json(server.organizations));
-  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
-  expect(server.activeId).toBe(acme.id);
-});
-
-it("does not claim to have switched when another tab does so during a creation", async () => {
-  const { user } = await renderApp();
-  const announcements = recordAnnouncements();
-  const release = hold("/get-session");
-  await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await screen.findByText("Loading...");
-  server.activeId = northwind.id;
-  release();
-
-  await findSwitcher("Northwind Labs");
-  await expectAnnouncement("Created Harbor Studio");
-  expect(announcements()).not.toContain(
-    "Created and switched to Harbor Studio",
-  );
 });
 
 it("submits neither a blank name nor a second time", async () => {
@@ -434,7 +500,7 @@ it("submits neither a blank name nor a second time", async () => {
       String(input).endsWith("/organization/create"),
     ).length;
   await submitCreateDialog(user, "Acme Inc", "   ");
-  const input = screen.getByRole("textbox");
+  const input = screen.getByRole("textbox", { name: "Organization name" });
   const form = input.closest("form")!;
   fireEvent.submit(form);
   await settle();
@@ -461,9 +527,6 @@ it("names a new organization when the list cannot be refetched", async () => {
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
   await findSwitcher("Harbor Studio");
-  expect(
-    await screen.findByText("People with access to Harbor Studio."),
-  ).toBeVisible();
 });
 
 it("keeps a new organization when an older list arrives after it", async () => {

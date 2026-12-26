@@ -1,67 +1,293 @@
-/** @file What the pages show when the active organization, or access to it, changes. */
+/** @file Whose data the pages show and change, by URL, tab, access and account. */
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import type { UserEvent } from "@testing-library/user-event";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 
 import {
+  expectAnnouncement,
   acme,
   alex,
   northwind,
   sam,
   server,
   failure,
+  fetchMock,
   renderApp,
   findSwitcher,
   hold,
   pickOrganization,
   requestsTo,
+  rosterOf,
+  harbor,
+  settle,
+  userIdHeadersTo,
   returnToTab,
-  fetchMock,
 } from "#components/test-app";
 
-it("shows lost access to billing when the user returns to the tab", async () => {
-  await renderApp("/settings/billing");
+it("shows and changes the organization in the URL, whatever another tab does", async () => {
+  server.organizations = [acme, { ...northwind, role: "owner" }];
+  const { user } = await renderApp("/acme/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
-  server.organizations = [northwind];
-  // Once it arrives, the app leaves the page
-  const release = hold("/organization/list");
-  returnToTab();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    /^You don’t have access to this organization/,
-  );
 
-  release();
-  expect(await screen.findByText("Choose an organization")).toBeVisible();
+  // All tabs share these
+  server.activeId = northwind.id;
+  localStorage.setItem(`last-organization:${alex.id}`, northwind.id);
+  returnToTab();
+  await settle();
+  await findSwitcher("Acme Inc");
+  expect(
+    screen.getByText("Manage the subscription for Acme Inc."),
+  ).toBeVisible();
+  server.override = (path) =>
+    path === "/subscription/billing-portal"
+      ? failure(500, undefined, "Stripe is down")
+      : undefined;
+  await user.click(screen.getByRole("button", { name: "Manage billing" }));
+  await screen.findByText("Stripe is down");
+  expect(requestsTo("/subscription/billing-portal")).toMatchObject([
+    { referenceId: acme.id },
+  ]);
+
+  await user.click(screen.getByRole("link", { name: "Members" }));
+  await user.type(
+    await screen.findByRole("textbox", { name: "Email address" }),
+    "jane@example.com{Enter}",
+  );
+  await screen.findByText(/^jane@example.com is invited/);
+  expect(requestsTo("/organization/invite-member")).toMatchObject([
+    { organizationId: acme.id },
+  ]);
+
+  // Nor on a page whose URL names none
+  await user.click(screen.getByRole("link", { name: "Account" }));
+  await screen.findByRole("heading", { name: "Account" });
+  await findSwitcher("Acme Inc");
+});
+
+it("does not take a draft along to another organization", async () => {
+  server.organizations = [acme, { ...northwind, role: "owner" }];
+  const { user } = await renderApp("/northwind/settings/members");
+  const findField = (name: string) => screen.findByRole("textbox", { name });
+  // Loaded once, or the other page would drop the draft while it loads
+  await findField("Email address");
+  await user.click(screen.getByRole("link", { name: "General" }));
+  await findField("Organization name");
+  await pickOrganization(user, "Northwind Labs", "Acme Inc");
+  await screen.findByText("Settings of Acme Inc.");
+
+  await user.type(await findField("Organization name"), " draft");
+  await user.type(await findField("Organization URL"), "-draft");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await screen.findByText("Settings of Northwind Labs.");
+  expect(await findField("Organization name")).toHaveValue("Northwind Labs");
+  expect(await findField("Organization URL")).toHaveValue("northwind");
+
+  await user.click(screen.getByRole("link", { name: "Members" }));
+  await user.type(await findField("Email address"), "jane@example.com");
+  await pickOrganization(user, "Northwind Labs", "Acme Inc");
+  await screen.findByText("People with access to Acme Inc.");
+  expect(await findField("Email address")).toHaveValue("");
+});
+
+it("never sets an active organization", async () => {
+  const { user } = await renderApp("/");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await findSwitcher("Northwind Labs");
+  expect(requestsTo("/set-active")).toEqual([]);
 });
 
 it.each([
-  { path: "/settings/billing", plan: "starter", names: ["Manage billing"] },
-  {
-    path: "/settings/billing",
-    plan: undefined,
-    names: ["Upgrade to Starter", "Upgrade to Pro"],
-  },
-  { path: "/settings/members", plan: "starter", names: ["Invite"] },
-] as const)(
-  "locks $names on $path while the user is switching organizations",
-  async ({ path, plan, names }) => {
-    server.organizations = [northwind, { ...acme, plan }];
-    const { user } = await renderApp(path);
-    const buttons = await Promise.all(
-      names.map((name) => screen.findByRole("button", { name })),
-    );
-    const gate = Promise.withResolvers<Response>();
-    server.override = (requested) =>
-      requested === "/organization/set-active" ? gate.promise : undefined;
-    await pickOrganization(user, "Acme Inc", "Northwind Labs");
-    for (const button of buttons) expect(button).toBeDisabled();
+  { stored: northwind.id, opened: "/northwind" },
+  { stored: "org_gone", opened: "/acme" },
+  { stored: null, opened: "/acme" },
+])("opens $opened at / when $stored was used last", async (test) => {
+  if (test.stored) {
+    localStorage.setItem(`last-organization:${alex.id}`, test.stored);
+  }
+  const { router } = await renderApp("/");
+  await screen.findByRole("heading", { name: /^Welcome/ });
+  expect(router.state.location.pathname).toBe(test.opened);
+});
 
-    gate.resolve(failure(500));
-    await screen.findByText(/^Couldn’t switch/);
-    for (const button of buttons) expect(button).toBeEnabled();
+// A stored slug can break the rule, and a reserved one can be a page that leads to `/`
+it.each(["login", "signup", "onboarding", "settings", "invite", "Acme_Inc"])(
+  "opens an only organization at %s where its URL can be changed",
+  async (slug) => {
+    server.organizations = [{ ...acme, slug }];
+    const { user, router } = await renderApp("/");
+    const input = await screen.findByLabelText("Organization URL");
+    expect(router.state.location.pathname).toBe(`/${slug}/settings/general`);
+    expect(screen.getByText(/^This URL is not allowed/)).toBeVisible();
+    await user.clear(input);
+    await user.type(input, "acme{Enter}");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/acme/settings/general"),
+    );
+    await act(() => router.navigate({ to: "/" }));
+    await screen.findByRole("heading", { name: /^Welcome/ });
+    expect(router.state.location.pathname).toBe("/acme");
   },
 );
+
+it("tells a member whom to ask about a reserved URL", async () => {
+  server.organizations = [acme, { ...northwind, slug: "login" }];
+  const { user, router } = await renderApp("/acme");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  expect(
+    await screen.findByText(
+      /^This URL is not allowed .* Ask an owner or admin/,
+    ),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe("/login/settings/general");
+  await user.click(screen.getByRole("link", { name: "Members" }));
+  await screen.findByRole("heading", { name: "Members" });
+  // Leads through the login page
+  await user.click(screen.getByRole("link", { name: "Back to app" }));
+  await screen.findByText(/^This URL is not allowed/);
+});
+
+it("works without browser storage", async () => {
+  const blocked = () => {
+    throw new DOMException("Blocked", "SecurityError");
+  };
+  onTestFinished(() => void vi.restoreAllMocks());
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+  const { user, router } = await renderApp("/");
+  await findSwitcher("Acme Inc");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await findSwitcher("Northwind Labs");
+  expect(router.state.location.pathname).toBe("/northwind");
+});
+
+it.each(["/nobody", "/nobody/settings/billing", "/nobody/settings/typo"])(
+  "says at %s that there is no such page, or no access",
+  async (path) => {
+    const { router, user } = await renderApp(path);
+    await screen.findByRole("heading", { name: "Page not found" });
+    // A link to an organization without access must not say that it exists. Only
+    // the user's own list is asked, so the server cannot answer differently.
+    const asked = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(
+      asked.filter((url) => /\/organization\/(?!list$)|nobody/.test(url)),
+    ).toEqual([]);
+    expect(document.title).toBe(
+      `Page not found – ${import.meta.env.VITE_APP_NAME}`,
+    );
+    expect(router.state.location.pathname).toBe(path);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    await user.click(screen.getByRole("link", { name: "Go home" }));
+    await findSwitcher("Acme Inc");
+    expect(router.state.location.pathname).toBe("/acme");
+    await waitFor(() => expect(document.title).toMatch(/^Dashboard/));
+  },
+);
+
+it("opens an organization that another tab has just joined", async () => {
+  const { router } = await renderApp("/acme");
+  await findSwitcher("Acme Inc");
+  server.organizations = [acme, northwind, harbor];
+  server.members[harbor.id] = rosterOf(harbor);
+  await act(() =>
+    router.navigate({
+      to: "/$organizationSlug/settings/members",
+      params: { organizationSlug: "harbor" },
+    }),
+  );
+  expect(await screen.findByText("Mia Wolf")).toBeVisible();
+});
+
+it("names the organization in the title, through a switch, a rename and equal names", async () => {
+  const title = (page: string) =>
+    waitFor(() =>
+      expect(document.title).toBe(`${page} – ${import.meta.env.VITE_APP_NAME}`),
+    );
+  const { user } = await renderApp("/acme/settings/members");
+  await title("Members – Acme Inc");
+  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await title("Members – Northwind Labs");
+
+  // Somebody else renames it, and changes its URL
+  server.organizations = [acme, { ...northwind, name: "Globex", slug: "gx" }];
+  returnToTab();
+  await title("Members – Globex");
+  server.organizations = [acme, { ...northwind, name: "acme inc", slug: "gx" }];
+  returnToTab();
+  await title(`Members – acme inc (${northwind.id.slice(-6)})`);
+  // The switch alone was announced, once
+  await expectAnnouncement("Switched to Northwind Labs");
+});
+
+it("follows a new slug, and keeps the page", async () => {
+  const { router } = await renderApp("/acme/settings/members?tab=1");
+  await screen.findByText("Priya Shah");
+  server.organizations = [northwind, { ...acme, slug: "acme-labs" }];
+  returnToTab();
+  await waitFor(() =>
+    expect(router.state.location.href).toBe(
+      "/acme-labs/settings/members?tab=1",
+    ),
+  );
+  expect(screen.getByText("Priya Shah")).toBeVisible();
+});
+
+it.each([
+  { elsewhere: "/settings/account", heading: "Account" },
+  { elsewhere: "/missing/settings/members", heading: "Page not found" },
+])(
+  "does not follow a new slug that came while $elsewhere was open",
+  async ({ elsewhere, heading }) => {
+    const { router } = await renderApp(elsewhere);
+    await screen.findByRole("heading", { name: heading });
+    await act(() =>
+      router.navigate({
+        to: "/$organizationSlug/settings/members",
+        params: { organizationSlug: "acme" },
+      }),
+    );
+    await screen.findByText("Priya Shah");
+    act(() => router.history.back());
+    await screen.findByRole("heading", { name: heading });
+    server.organizations = [northwind, { ...acme, slug: "acme-labs" }];
+    returnToTab();
+    await settle();
+    // As for anyone who opens an old link
+    act(() => router.history.forward());
+    await waitFor(() =>
+      expect(router.state.resolvedLocation?.pathname).toBe(
+        "/acme/settings/members",
+      ),
+    );
+    await settle();
+    await screen.findByRole("heading", { name: "Page not found" });
+    expect(router.state.location.pathname).toBe("/acme/settings/members");
+  },
+);
+
+it("stays at its URL when another organization of the user takes the slug over", async () => {
+  const { router } = await renderApp("/acme/settings/members");
+  await screen.findByText("Priya Shah");
+  server.organizations = [
+    { ...northwind, slug: "acme" },
+    { ...acme, slug: "acme-labs" },
+  ];
+  returnToTab();
+  expect(await screen.findByText("Dana Ortiz")).toBeVisible();
+  await settle();
+  expect(router.state.location.pathname).toBe("/acme/settings/members");
+  expect(screen.queryByText("Priya Shah")).toBeNull();
+});
+
+it("takes the billing page down when the user returns without access", async () => {
+  await renderApp("/acme/settings/billing");
+  await screen.findByText("Manage the subscription for Acme Inc.");
+  server.organizations = [northwind];
+  returnToTab();
+  await screen.findByRole("heading", { name: "Page not found" });
+  expect(screen.queryByText(/Acme/)).not.toBeInTheDocument();
+  // The switcher falls back to it, but the page did not open it
+  expect(screen.queryByText(/^Switched to/)).not.toBeInTheDocument();
+});
 
 it("updates the member count and the plan on a switch", async () => {
   server.organizations = [
@@ -84,7 +310,7 @@ it("updates the member count and the plan on a switch", async () => {
 });
 
 it("says whose subscription the billing card shows", async () => {
-  const { user } = await renderApp("/settings/billing");
+  const { user } = await renderApp("/acme/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   expect(screen.getByText(/^Starter plan/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
@@ -97,24 +323,6 @@ it("says whose subscription the billing card shows", async () => {
   expect(
     screen.queryByRole("button", { name: "Manage billing" }),
   ).not.toBeInTheDocument();
-});
-
-it("drops a failed portal redirect when another tab switches the organization", async () => {
-  server.organizations = [acme, { ...northwind, role: "owner" }];
-  const { user } = await renderApp("/settings/billing");
-  server.override = (path) =>
-    path === "/subscription/billing-portal"
-      ? failure(500, undefined, "Stripe is down")
-      : undefined;
-  await user.click(
-    await screen.findByRole("button", { name: "Manage billing" }),
-  );
-  await screen.findByText("Stripe is down");
-
-  server.activeId = northwind.id;
-  returnToTab();
-  await screen.findByText("Manage the subscription for Northwind Labs.");
-  expect(screen.queryByText("Stripe is down")).not.toBeInTheDocument();
 });
 
 it("leaves for the login page when the user turns out to be signed out", async () => {
@@ -131,7 +339,7 @@ it("leaves for the login page when the user turns out to be signed out", async (
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   expect(router.state.location.search).toEqual({
-    returnTo: "/settings/members",
+    returnTo: "/acme/settings/members",
   });
 });
 
@@ -204,7 +412,7 @@ it.each([503, 401])(
 
 it("does not show or act on the billing of the next user", async () => {
   server.organizations = [{ ...acme, plan: undefined }];
-  const { user } = await renderApp("/settings/billing");
+  const { user } = await renderApp("/acme/settings/billing");
   const upgrade = await screen.findByRole("button", { name: "Upgrade to Pro" });
   server.user = sam;
 
@@ -215,52 +423,17 @@ it("does not show or act on the billing of the next user", async () => {
 
   const release = hold("/get-session");
   returnToTab();
-  await screen.findByText("Could not load billing.");
+  expect(await screen.findByText("Could not load billing.")).toHaveAttribute(
+    "role",
+    "alert",
+  );
   release();
   await screen.findByText("sam@example.com");
   expect(await screen.findByText("Free plan")).toBeVisible();
 });
 
-it.each([
-  {
-    button: "Upgrade to Pro",
-    plan: undefined,
-    path: "/subscription/upgrade",
-    urls: ["successUrl", "cancelUrl", "returnUrl"],
-  },
-  {
-    button: "Manage billing",
-    plan: "starter",
-    path: "/subscription/billing-portal",
-    urls: ["returnUrl"],
-  },
-] as const)(
-  "returns from Stripe to the billing page after $button",
-  async ({ button, plan, path, urls }) => {
-    // The test router keeps its history in memory
-    const before = window.location.href;
-    window.history.replaceState(null, "", "/settings/billing");
-    onTestFinished(() => window.history.replaceState(null, "", before));
-    server.organizations = [northwind, { ...acme, plan }];
-    const { user } = await renderApp("/settings/billing");
-    server.override = (requested) =>
-      requested === path ? failure(500, undefined, "No Stripe") : undefined;
-    await user.click(await screen.findByRole("button", { name: button }));
-    await screen.findByText("No Stripe");
-
-    const [body] = requestsTo(path);
-    expect(body).toMatchObject({
-      referenceId: acme.id,
-      customerType: "organization",
-    });
-    for (const url of urls) {
-      expect(body[url]).toBe(`${window.location.origin}/settings/billing`);
-    }
-  },
-);
-
 it("does not open the billing portal of the next user", async () => {
-  const { user } = await renderApp("/settings/billing");
+  const { user } = await renderApp("/acme/settings/billing");
   const manage = await screen.findByRole("button", { name: "Manage billing" });
   server.user = sam;
   await user.click(manage);
@@ -281,54 +454,37 @@ it("does not show the next user's view of the members", async () => {
   expect(await screen.findByText("Sam Lee")).toBeVisible();
 });
 
-it("does not switch or create an organization for the next user", async () => {
+it("does not create an organization for the next user", async () => {
   const { user } = await renderApp();
-  await findSwitcher("Acme Inc");
-  server.user = sam;
-  // Who is signed in comes to light only after the refusal
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
-  await screen.findByText("sam@example.com");
-  expect(server.activeId).toBe(acme.id);
-
-  server.user = alex;
   await user.click(await findSwitcher("Acme Inc"));
   await user.click(
     screen.getByRole("menuitem", { name: "Create organization" }),
   );
-  await user.type(await screen.findByRole("textbox"), "Harbor{Enter}");
+  server.user = sam;
+  // Who is signed in comes to light only after the refusal
+  await user.type(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+    "Harbor{Enter}",
+  );
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
   expect(server.organizations).toEqual([northwind, acme]);
-  expect(server.activeId).toBe(acme.id);
 });
 
-// The cache has the next user before React renders them
-it.each([
-  {
-    action: "switch",
-    path: "/organization/set-active",
-    prepare: async (user: UserEvent) => {
-      await user.click(await findSwitcher("Acme Inc"));
-      return screen.findByRole("menuitemradio", { name: "Northwind Labs" });
-    },
-  },
-  {
-    action: "creation",
-    path: "/organization/create",
-    prepare: async (user: UserEvent) => {
-      await user.click(await findSwitcher("Acme Inc"));
-      await user.click(
-        screen.getByRole("menuitem", { name: "Create organization" }),
-      );
-      await user.type(await screen.findByRole("textbox"), "Harbor");
-      return screen.getByRole("button", { name: "Create organization" });
-    },
-  },
-])("makes a $action for the user on the page", async ({ path, prepare }) => {
+it("makes a creation for the user on the page", async () => {
   const { user, queryClient } = await renderApp();
-  const button = await prepare(user);
+  await user.click(await findSwitcher("Acme Inc"));
+  await user.click(
+    screen.getByRole("menuitem", { name: "Create organization" }),
+  );
+  await user.type(
+    await screen.findByRole("textbox", { name: "Organization name" }),
+    "Harbor",
+  );
+  const button = screen.getByRole("button", { name: "Create organization" });
 
+  // The cache has the next user before React renders them
   server.user = sam;
   queryClient.setQueryData(["auth", "session"], {
     user: sam,
@@ -339,30 +495,22 @@ it.each([
   fireEvent.click(button);
 
   await screen.findByText(sam.email);
-  const request = fetchMock.mock.calls.find(([input]) =>
-    String(input).endsWith(path),
-  );
-  expect(new Headers(request?.[1]?.headers).get("X-User-Id")).toBe(alex.id);
-  expect(server.activeId).toBe(acme.id);
+  expect(userIdHeadersTo("/organization/create")).toEqual([alex.id]);
   expect(server.organizations).toEqual([northwind, acme]);
 });
 
 it("drops the roster of an organization the user was removed from, without retrying", async () => {
   await renderApp();
   await screen.findByText("Priya Shah");
-
-  const requests = () =>
-    fetchMock.mock.calls.filter(([input]) =>
-      String(input).includes("/list-members"),
-    ).length;
-  const before = requests();
-  server.organizations = [northwind];
+  // The roster is refused before the list says why
+  server.members[acme.id] = [];
+  const before = requestsTo("/list-members").length;
   returnToTab();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /^You don’t have access to this organization/,
   );
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
-  expect(requests()).toBe(before + 1);
+  expect(requestsTo("/list-members")).toHaveLength(before + 1);
 });
 
 it("asks for the roster again when the user comes back to the page", async () => {
@@ -371,32 +519,10 @@ it("asks for the roster again when the user comes back to the page", async () =>
   await user.click(screen.getByRole("link", { name: "Account" }));
   await screen.findByRole("heading", { name: "Account" });
 
-  server.organizations = [northwind];
+  server.members[acme.id] = [];
   await user.click(screen.getByRole("link", { name: "Members" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /^You don’t have access to this organization/,
   );
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
-});
-
-it("follows another tab's switch when visible again, but not a failed refetch", async () => {
-  await renderApp();
-  await findSwitcher("Acme Inc");
-
-  server.activeId = northwind.id;
-  returnToTab();
-  await findSwitcher("Northwind Labs");
-
-  const requests = () =>
-    fetchMock.mock.calls.filter(([input]) =>
-      String(input).includes("/get-session"),
-    ).length;
-  const before = requests();
-  server.override = () => failure(503);
-  returnToTab();
-  // The first attempt and three retries
-  await waitFor(() => expect(requests()).toBe(before + 4));
-  await act(async () => {});
-  await findSwitcher("Northwind Labs");
-  expect(screen.getByRole("heading", { name: "Members" })).toBeVisible();
 });

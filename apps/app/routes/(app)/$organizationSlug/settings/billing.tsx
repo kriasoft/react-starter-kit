@@ -7,13 +7,17 @@ import {
   CardTitle,
   cn,
 } from "@repo/ui";
-import { createFileRoute } from "@tanstack/react-router";
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
-  useOrganizationSwitcher,
-  useTenantScope,
-} from "#components/organization";
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
+
+import { useTenantScope } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import {
@@ -25,10 +29,12 @@ import {
   useBillingQuery,
   useUpgradeSubscription,
 } from "#lib/queries/billing";
-import { useActiveOrganizationLabel } from "#lib/queries/organization";
+import { useOrganizationLabel } from "#lib/queries/organization";
 import type { TenantScope } from "#lib/queries/session";
 
-export const Route = createFileRoute("/(app)/settings/billing")({
+export const Route = createFileRoute(
+  "/(app)/$organizationSlug/settings/billing",
+)({
   staticData: { title: "Billing" },
   component: Billing,
 });
@@ -39,12 +45,7 @@ function Billing() {
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-bold">Billing</h1>
-      {/* Keyed, so that a failed checkout does not outlive its organization
-          when another tab switches. */}
-      <BillingCard
-        key={`${scope.userId}:${scope.organizationId}`}
-        scope={scope}
-      />
+      <BillingCard scope={scope} />
     </div>
   );
 }
@@ -91,7 +92,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const { data: billing, isPending, error } = useBillingQuery(scope);
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
-  const organizationLabel = useActiveOrganizationLabel();
+  const organizationLabel = useOrganizationLabel(scope);
+
+  const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const offersId = useId();
 
@@ -106,6 +109,31 @@ function BillingCard({ scope }: { scope: TenantScope }) {
       headingRef.current?.focus();
     }
   }, [wasRefused]);
+
+  // Called from `mutate()`, which skips it once this page is gone. While the next page
+  // loads, this one is still here, but the location is already where the user is going.
+  const openStripe = (url: string, reset: () => void) => {
+    const { location, resolvedLocation } = router.state;
+    if (location.pathname === resolvedLocation?.pathname) {
+      window.location.href = url;
+    } else {
+      reset(); // They can still come back
+    }
+  };
+
+  // Back from Stripe can restore the page as it was left, with its buttons busy. A
+  // refusal still holds, and without it the button that has the focus would go.
+  const handlePageShow = useEffectEvent(
+    ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) return;
+      if (!wasRefused) upgrade.reset();
+      portal.reset();
+    },
+  );
+  useEffect(() => {
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   // An unknown subscription must not fall through to the free-plan branch
   // below: that is how a paying customer gets told they have no plan.
@@ -129,8 +157,11 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   const { subscription } = billing;
 
-  // Ends when Better Auth answers, just before it navigates to Stripe
-  const isBusy = upgrade.isPending || portal.isPending;
+  // Also after a success, until the browser has left for Stripe: another upgrade
+  // would expire the checkout that is opening
+  const isOpeningCheckout = upgrade.isPending || upgrade.isSuccess;
+  const isOpeningPortal = portal.isPending || portal.isSuccess;
+  const isBusy = isOpeningCheckout || isOpeningPortal;
 
   return (
     <Card>
@@ -210,9 +241,13 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                   </div>
                   <StripeButton
                     isBusy={isBusy}
-                    onClick={() => upgrade.mutate(plan)}
+                    onClick={() =>
+                      upgrade.mutate(plan, {
+                        onSuccess: (url) => openStripe(url, upgrade.reset),
+                      })
+                    }
                   >
-                    {upgrade.isPending && upgrade.variables === plan
+                    {isOpeningCheckout && upgrade.variables === plan
                       ? "Opening checkout..."
                       : `Upgrade to ${formatPlan(plan)}`}
                   </StripeButton>
@@ -230,8 +265,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {portal.error && <RedirectError error={portal.error} />}
 
         {billing.canManage && (subscription || wasRefused) && (
-          <StripeButton isBusy={isBusy} onClick={() => portal.mutate()}>
-            {portal.isPending ? "Opening portal..." : "Manage billing"}
+          <StripeButton
+            isBusy={isBusy}
+            onClick={() =>
+              portal.mutate(undefined, {
+                onSuccess: (url) => openStripe(url, portal.reset),
+              })
+            }
+          >
+            {isOpeningPortal ? "Opening portal..." : "Manage billing"}
           </StripeButton>
         )}
       </CardContent>
@@ -239,7 +281,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   );
 }
 
-/** Opens a Stripe page for the active organization. */
 function StripeButton({
   isBusy,
   onClick,
@@ -249,8 +290,6 @@ function StripeButton({
   onClick: () => void;
   children: ReactNode;
 }) {
-  const { isSwitching } = useOrganizationSwitcher();
-
   return (
     <Button
       size="lg"
@@ -261,7 +300,6 @@ function StripeButton({
       }}
       // Not `disabled`, which would drop the focus
       aria-disabled={isBusy}
-      disabled={isSwitching}
     >
       {children}
     </Button>

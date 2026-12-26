@@ -1,3 +1,4 @@
+import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/core";
 import {
   Button,
   Card,
@@ -26,24 +27,17 @@ import {
 } from "react";
 
 import { SignInAgain } from "#components/auth";
+import { OrganizationSlugField } from "#components/organization";
 import type { User } from "#lib/auth";
-import { authConfig, returnToSearchSchema } from "#lib/auth-config";
-import { canEnterApp } from "#lib/guards";
-import {
-  getOrganizationLabel,
-  MAX_ORGANIZATION_NAME_LENGTH,
-  type OrganizationSummary,
-} from "#lib/organization-names";
+import { authConfig } from "#lib/auth-config";
+import { canEnterApp, hasOrganization } from "#lib/guards";
+import { getOrganizationLabel } from "#lib/organization-names";
+import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
-  activateOrganizationMutationKey,
-  generateOrganizationSlug,
-  hasActiveOrganization,
-  isSlugTakenError,
+  getSlugErrorMessage,
   useCreateOrganization,
-  useIsActivatingOrganization,
   useOrganizationsQuery,
-  useSwitchOrganization,
 } from "#lib/queries/organization";
 import {
   sessionQueryKey,
@@ -51,16 +45,12 @@ import {
   useSessionQuery,
 } from "#lib/queries/session";
 
-// Where the guard of `(app)` sends users without a valid active organization.
-// The page never opens the app itself: whatever makes an organization active also
-// re-runs the guard, which applies the same rule as the one of `(app)`.
+// Where the guard of `(app)` sends users without an organization. This guard applies
+// the same rule, so the two cannot redirect to each other forever.
 export const Route = createFileRoute("/(setup)/onboarding")({
   staticData: { title: "Get started" },
-  validateSearch: returnToSearchSchema,
-  beforeLoad: async ({ context, location, search }) => {
-    if (await canEnterApp({ context, location })) {
-      throw redirect({ href: search.returnTo ?? "/" });
-    }
+  beforeLoad: async (args) => {
+    if (await hasOrganization(args)) throw redirect({ to: "/" });
   },
   component: Onboarding,
 });
@@ -71,9 +61,10 @@ function Onboarding() {
     session?.user.id,
   );
   const router = useRouter();
-  const canLeave = hasActiveOrganization(session, organizations);
+  const canLeave = canEnterApp(organizations);
 
-  // Another tab was faster, or a refetch found that a failed attempt had worked.
+  // The form has worked, another tab was faster, or a refetch found that a failed
+  // attempt had worked. The guard then opens the organization.
   useEffect(() => {
     if (canLeave) void router.invalidate();
   }, [canLeave, router]);
@@ -84,44 +75,30 @@ function Onboarding() {
   if (session.user.isAnonymous) return <GuestNotice />;
 
   // Keyed, so that a draft does not outlive its user.
-  return (
-    <OnboardingOptions
-      key={session.user.id}
-      user={session.user}
-      organizations={organizations}
-    />
-  );
+  return <OnboardingOptions key={session.user.id} user={session.user} />;
 }
 
-function OnboardingOptions({
-  user,
-  organizations,
-}: {
-  user: User;
-  organizations: OrganizationSummary[];
-}) {
+function OnboardingOptions({ user }: { user: User }) {
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
-  const invitations = invitationsQuery.data ?? [];
-  const switchOrganization = useSwitchOrganization(user.id);
   const organizationsQuery = useOrganizationsQuery(user.id);
+  // All that are named here, to tell apart equal names
+  const invitedOrganizations = (invitationsQuery.data ?? []).map(
+    ({ organizationId, organizationName }) => ({
+      id: organizationId,
+      name: organizationName,
+    }),
+  );
+  const invitations = invitationsQuery.data ?? [];
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const isActivating = useIsActivatingOrganization(user.id);
 
   // Not while retrying, which would drop a draft.
   const isLoading =
     invitationsQuery.isPending && invitationsQuery.errorUpdateCount === 0;
-  // All that are named here, to tell apart equal names
-  const knownOrganizations = [
-    ...organizations,
-    ...invitations.map(({ organizationId, organizationName }) => ({
-      id: organizationId,
-      name: organizationName,
-    })),
-  ];
-  const hasChoices = organizations.length > 0 || invitations.length > 0;
   // Once open it stays open, so that a refetch cannot drop a draft.
   const [form, setForm] = useState<"closed" | "open" | "requested">("closed");
-  if (!isLoading && !hasChoices && form === "closed") setForm("open");
+  if (!isLoading && invitations.length === 0 && form === "closed") {
+    setForm("open");
+  }
 
   // What led here can be gone, and the focus with it, as after deleting the last
   // organization.
@@ -142,32 +119,6 @@ function OnboardingOptions({
         Welcome to {import.meta.env.VITE_APP_NAME}
       </h1>
 
-      {organizations.length > 0 && (
-        <Section
-          title="Choose an organization"
-          description="You’re a member, but none is active right now."
-        >
-          <ul className="space-y-2">
-            {organizations.map((organization) => (
-              <li key={organization.id}>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="h-auto min-h-11 w-full justify-start py-2 text-left wrap-anywhere whitespace-normal aria-disabled:opacity-50"
-                  aria-disabled={isActivating} // Keeps the focus, unlike `disabled`
-                  onClick={() => {
-                    if (!isActivating) switchOrganization.mutate(organization);
-                  }}
-                >
-                  {getOrganizationLabel(organization, knownOrganizations)}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      {/* Outside the section, which goes with the last organization. */}
-      <ErrorMessage error={switchOrganization.error} />
       {organizationsQuery.isError && (
         <RetryNotice
           query={organizationsQuery}
@@ -186,10 +137,10 @@ function OnboardingOptions({
           <ul className="space-y-2">
             {invitations.map(({ id, organizationId, organizationName }) => (
               <li key={id}>
-                <InvitationLink id={id} disabled={isActivating}>
+                <InvitationLink id={id}>
                   {getOrganizationLabel(
                     { id: organizationId, name: organizationName },
-                    knownOrganizations,
+                    invitedOrganizations,
                   )}
                 </InvitationLink>
               </li>
@@ -209,6 +160,13 @@ function OnboardingOptions({
         </RetryNotice>
       )}
 
+      {/* For whoever followed a colleague's link, or signed in to the wrong account */}
+      <p className="px-3 text-center text-sm wrap-anywhere text-muted-foreground">
+        To join {invitations.length > 0 ? "another" : "an existing"}{" "}
+        organization, ask to be invited as {user.email}, the address you’re
+        signed in with.
+      </p>
+
       {form === "closed" ? (
         <Button
           variant="ghost"
@@ -221,7 +179,6 @@ function OnboardingOptions({
       ) : (
         <CreateForm
           user={user}
-          isLocked={isActivating}
           // The button that had the focus is gone.
           focusOnMount={form === "requested"}
         />
@@ -232,11 +189,9 @@ function OnboardingOptions({
 
 function CreateForm({
   user,
-  isLocked,
   focusOnMount,
 }: {
   user: User;
-  isLocked: boolean;
   focusOnMount: boolean;
 }) {
   const id = useId();
@@ -248,33 +203,41 @@ function CreateForm({
   const organizationName =
     editedOrganizationName ??
     (suggestion.length > MAX_ORGANIZATION_NAME_LENGTH ? "" : suggestion);
+  // Follows the organization's name until edited or sent.
+  const [editedSlug, setEditedSlug] = useState<string>();
+  // Nothing to suggest from "東京’s organization", or everyone whose name has no
+  // Latin letters would start from "s-organization".
+  const canSuggestSlug =
+    editedOrganizationName !== undefined ||
+    suggestOrganizationSlug(name) !== "";
+  const slug =
+    editedSlug ??
+    (canSuggestSlug ? suggestOrganizationSlug(organizationName) : "");
   const isFocusingClickRef = useRef(false);
-  // One for all attempts, also after a change of name: it identifies the
-  // organization if a failed attempt created it, and so prevents a second one.
-  const slugRef = useRef<string>(undefined);
   const queryClient = useQueryClient();
   const { mutateAsync: createOrganization } = useCreateOrganization(user.id);
 
   const submit = useMutation({
-    mutationKey: activateOrganizationMutationKey(user.id), // Locks while saving the name too
-    mutationFn: async (input: { name: string; organizationName: string }) => {
+    mutationFn: async (input: {
+      name: string;
+      organizationName: string;
+      slug: string;
+    }) => {
       // First, so that a reload after a failure still has it. Also when it looks
       // unchanged: the session can predate the name saved by a failed attempt.
       await updateUserName(user.id, input.name);
-      slugRef.current ??= generateOrganizationSlug(input.organizationName);
       await createOrganization({
         name: input.organizationName,
-        slug: slugRef.current,
+        slug: input.slug,
       });
     },
-    onError: (error) => {
-      // Better Auth creates an organization before its owner, and the second write
-      // can fail.
-      if (isSlugTakenError(error)) slugRef.current = undefined;
-      // The name can be refused because another tab changed the account.
-      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
-    },
+    // Has the new name. Or another tab changed the account, which refuses it.
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
   });
+  const slugError = getSlugErrorMessage(submit.error, submit.variables?.slug);
+  // Until the guard has opened the organization
+  const isLocked = submit.isPending || submit.isSuccess;
 
   return (
     <Section
@@ -286,9 +249,11 @@ function CreateForm({
         onSubmit={(event) => {
           event.preventDefault();
           if (isLocked) return;
+          setEditedSlug(slug); // By which a retry finds what a failed attempt created
           submit.mutate({
             name: name.trim(),
             organizationName: organizationName.trim(),
+            slug,
           });
         }}
       >
@@ -299,6 +264,7 @@ function CreateForm({
             className="h-11 sm:h-10"
             value={name}
             onChange={(event) => setName(event.target.value)}
+            readOnly={isLocked}
             autoComplete="name"
             // oxlint-disable-next-line jsx-a11y/no-autofocus
             autoFocus={focusOnMount}
@@ -312,6 +278,7 @@ function CreateForm({
             className="h-11 sm:h-10"
             value={organizationName}
             onChange={(event) => setOrganizationName(event.target.value)}
+            readOnly={isLocked}
             // Typing replaces the suggestion, but never a name the user typed.
             onFocus={({ currentTarget }) => {
               if (editedOrganizationName === undefined) currentTarget.select();
@@ -337,14 +304,21 @@ function CreateForm({
             {...notBlank}
           />
         </div>
-        <ErrorMessage error={submit.error} />
+        <OrganizationSlugField
+          value={slug}
+          onChange={setEditedSlug}
+          submitted={submit.variables?.slug}
+          error={slugError}
+          readOnly={isLocked}
+        />
+        {!slugError && <ErrorMessage error={submit.error} />}
         <Button
           type="submit"
           size="lg"
           className="max-sm:h-11 aria-disabled:opacity-50"
           aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
         >
-          {submit.isPending ? "Creating..." : "Continue"}
+          {isLocked ? "Creating..." : "Continue"}
         </Button>
       </form>
     </Section>
@@ -358,31 +332,15 @@ const notBlank = {
   title: "Enter at least one non-space character.",
 };
 
-function InvitationLink({
-  id,
-  disabled,
-  children,
-}: {
-  id: string;
-  // A creation or switch that ends later would replace the organization joined.
-  disabled: boolean;
-  children: ReactNode;
-}) {
-  const { returnTo } = Route.useSearch();
-
+function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
   return (
     <Button
       asChild
       variant="outline"
       size="lg"
-      className="h-auto min-h-11 w-full justify-start py-2 wrap-anywhere whitespace-normal aria-disabled:opacity-50"
+      className="h-auto min-h-11 w-full justify-start py-2 wrap-anywhere whitespace-normal"
     >
-      <Link
-        to="/invite/$invitationId"
-        params={{ invitationId: id }}
-        search={{ returnTo }}
-        disabled={disabled}
-      >
+      <Link to="/invite/$invitationId" params={{ invitationId: id }}>
         {children}
         <ChevronRight className="ml-auto text-muted-foreground" />
       </Link>

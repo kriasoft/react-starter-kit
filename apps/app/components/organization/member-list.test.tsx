@@ -7,6 +7,7 @@ import {
   acme,
   alex,
   failure,
+  findSwitcher,
   fetchMock,
   hold,
   northwind,
@@ -17,6 +18,8 @@ import {
   returnToTab,
   type FakeMember,
   server,
+  settle,
+  startOpeningMembers,
 } from "#components/test-app";
 
 const rowsOf = (name: string) =>
@@ -170,8 +173,7 @@ describe("changing a role", () => {
   });
 
   it("gives a member no controls over others", async () => {
-    server.activeId = northwind.id;
-    await renderApp();
+    await renderApp("/northwind/settings/members");
     await screen.findByText(/^Dana Ortiz/);
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
@@ -206,22 +208,19 @@ describe("removing a member", () => {
     );
   });
 
-  it("sends a member removed in another tab to onboarding", async () => {
+  it("takes the page down for a member removed in another tab", async () => {
     server.organizations = [northwind, acme];
-    const { router } = await renderApp();
+    await renderApp();
     await screen.findByText(/^Priya Shah/);
 
-    // Another tab removes Alex. The session still names Acme, and the list
-    // no longer shows Alex.
     server.members[acme.id] = server.members[acme.id].filter(
       (m) => m.userId !== alex.id,
     );
     server.organizations = [northwind];
     returnToTab();
 
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/onboarding"),
-    );
+    await screen.findByRole("heading", { name: "Page not found" });
+    expect(screen.queryByText(/^Priya Shah/)).not.toBeInTheDocument();
   });
 });
 
@@ -283,16 +282,11 @@ describe("naming a member in a confirmation", () => {
 });
 
 describe("leaving", () => {
-  it("lets a member leave, then sends them to onboarding with their other organizations", async () => {
+  it("lets a member leave, then opens another organization", async () => {
     server.organizations = [northwind, acme];
-    server.activeId = northwind.id;
-    const { user, router } = await renderApp();
-
-    const rosterRequests = () =>
-      fetchMock.mock.calls.filter(([input]) =>
-        String(input).includes("/list-members"),
-      ).length;
-    const before = rosterRequests();
+    const { user, router } = await renderApp("/northwind/settings/members");
+    await rowOf("Alex Kim");
+    fetchMock.mockClear();
     await user.click(
       within(await rowOf("Alex Kim")).getByRole("button", { name: "Leave" }),
     );
@@ -302,29 +296,27 @@ describe("leaving", () => {
       { organizationId: northwind.id },
     ]);
     expect(userIdHeadersTo("/organization/leave")).toEqual([alex.id]);
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/onboarding"),
-    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme"));
     // The roster of the organization just left is not asked for again
-    expect(rosterRequests()).toBe(before);
-    expect(server.organizations.map(({ id }) => id)).toEqual([acme.id]);
     expect(
-      await screen.findByRole("button", { name: "Acme Inc" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Northwind Labs" }),
-    ).not.toBeInTheDocument();
+      fetchMock.mock.calls.filter(
+        ([input]) =>
+          String(input).includes("/list-members") &&
+          String(input).includes(northwind.id),
+      ),
+    ).toEqual([]);
+    await user.click(await findSwitcher("Acme Inc"));
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(1);
   });
 
-  it("returns focus to the Team heading when a delayed leave fails", async () => {
+  it("keeps the focus on “Leave” when a delayed leave fails", async () => {
     server.organizations = [northwind, acme];
-    server.activeId = northwind.id;
     const gate = Promise.withResolvers<undefined>();
     server.override = (path) =>
       path === "/organization/leave"
         ? gate.promise.then(() => failure(500))
         : undefined;
-    const { user } = await renderApp();
+    const { user } = await renderApp("/northwind/settings/members");
 
     await user.click(
       within(await rowOf("Alex Kim")).getByRole("button", { name: "Leave" }),
@@ -334,29 +326,80 @@ describe("leaving", () => {
       name: /^Leave .+ \(leaving\)$/,
     });
     expect(leaving).toHaveTextContent(/^Leave$/);
-    expect(leaving).toBeDisabled();
-    const team = screen.getByRole("heading", { name: "Team" });
-    await waitFor(() => expect(team).toHaveFocus());
+    expect(leaving).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(leaving).toHaveFocus());
 
     gate.resolve(undefined);
     expect(await screen.findByText("Server error")).toBeVisible();
-    expect(team).toHaveFocus();
+    expect(leaving).toHaveFocus();
   });
 
-  it("moves on when the leave worked but its response was lost", async () => {
-    server.activeId = northwind.id;
-    const { user, router } = await renderApp();
+  it("takes the page down when the leave worked but its response was lost", async () => {
+    const { user } = await renderApp("/northwind/settings/members");
     const row = await rowOf("Alex Kim");
     server.override = (path) => {
       if (path !== "/organization/leave") return undefined;
       server.organizations = [acme];
-      server.activeId = null;
       return failure(500);
     };
 
     await user.click(within(row).getByRole("button", { name: "Leave" }));
     await confirm(user, "Leave");
+    await screen.findByRole("heading", { name: "Page not found" });
+  });
 
+  it("does not pull back a user who moved on while leaving", async () => {
+    const { user, router } = await renderApp("/northwind/settings/members");
+    const row = await rowOf("Alex Kim");
+    const release = hold("/organization/leave");
+    await user.click(within(row).getByRole("button", { name: "Leave" }));
+    await confirm(user, "Leave");
+    await user.click(await screen.findByRole("link", { name: "Account" }));
+    await screen.findByRole("heading", { name: "Account" });
+    release();
+    await findSwitcher("Acme Inc");
+    expect(router.state.location.pathname).toBe("/settings/account");
+  });
+
+  it("does not pull back a user whose next page is still loading", async () => {
+    const { user, router } = await renderApp("/northwind/settings/members");
+    const row = await rowOf("Alex Kim");
+    const release = hold("/organization/leave");
+    await user.click(within(row).getByRole("button", { name: "Leave" }));
+    await confirm(user, "Leave");
+    const finishOpening = startOpeningMembers(router, acme);
+    release();
+    await settle();
+    finishOpening();
+    await screen.findByText("Priya Shah");
+    await settle();
+    expect(router.state.location.pathname).toBe("/acme/settings/members");
+  });
+
+  it("keeps the page and a draft of the organization opened while leaving", async () => {
+    const { user } = await renderApp("/northwind/settings/members");
+    const row = await rowOf("Alex Kim");
+    const release = hold("/organization/leave");
+    await user.click(within(row).getByRole("button", { name: "Leave" }));
+    await confirm(user, "Leave");
+    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await user.click(await screen.findByRole("link", { name: "General" }));
+    const input = await screen.findByLabelText("Organization name");
+    await user.type(input, " draft");
+    release();
+    await waitFor(() => expect(server.organizations).toHaveLength(1));
+    await settle();
+    expect(screen.getByLabelText("Organization name")).toHaveValue(
+      "Acme Inc draft",
+    );
+  });
+
+  it("opens onboarding after leaving the last organization", async () => {
+    server.organizations = [northwind];
+    const { user, router } = await renderApp("/northwind/settings/members");
+    const row = await rowOf("Alex Kim");
+    await user.click(within(row).getByRole("button", { name: "Leave" }));
+    await confirm(user, "Leave");
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/onboarding"),
     );
@@ -450,24 +493,6 @@ it("lists members without controls when the viewer is beyond the loaded page", a
 
   expect(await screen.findByText("Showing 1 of 101")).toBeVisible();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-});
-
-describe("while switching", () => {
-  it("disables the member actions", async () => {
-    const { user } = await renderApp();
-    await screen.findByText(/^Priya Shah/);
-    const release = hold("/organization/set-active");
-
-    await pickOrganization(user, "Acme Inc", "Northwind Labs");
-
-    expect(
-      screen.getByRole("combobox", { name: /^Role of Priya Shah/ }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: /^Remove Priya Shah/ }),
-    ).toBeDisabled();
-    release();
-  });
 });
 
 describe("keyboard", () => {

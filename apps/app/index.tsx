@@ -3,7 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { NotFound } from "./components/not-found";
+import { NotFoundPage } from "./components/not-found";
 import { queryClient } from "./lib/query";
 import { routeTree } from "./lib/routeTree.gen";
 import { StoreProvider } from "./lib/store";
@@ -18,7 +18,7 @@ const router = createRouter({
   // The app shell scrolls its `<main>`, which stays mounted between pages
   scrollRestoration: true,
   scrollToTopSelectors: ["main"],
-  defaultNotFoundComponent: NotFound,
+  defaultNotFoundComponent: NotFoundPage,
   // The 404 page brings its own `<main>`, so it must not render inside a layout
   notFoundMode: "root",
 });

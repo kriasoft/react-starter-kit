@@ -48,7 +48,7 @@ export function sessionQueryOptions() {
     // Shorter freshness than global 2min – auth state should stay current
     staleTime: 30_000,
     // "always", not the default `true`, which honours staleTime: another tab can
-    // switch the organization or sign out, however fresh this copy is. Despite the
+    // sign out, or in as someone else, however fresh this copy is. Despite the
     // name, TanStack Query refetches when the tab becomes visible again, not when
     // a window that was visible all along gets the focus.
     refetchOnWindowFocus: "always",
@@ -64,20 +64,6 @@ export function getCachedSession(
   queryClient: QueryClient,
 ): SessionData | null | undefined {
   return queryClient.getQueryData(sessionQueryKey);
-}
-
-/**
- * Whether the cached session is this user's. Check it in a mutation before
- * `revalidateSession()`: the mutation can outlive an account change, and would
- * then unmount the next user's page.
- */
-export function isCurrentUser(
-  queryClient: QueryClient,
-  userId: string | undefined,
-): boolean {
-  return (
-    userId !== undefined && getCachedSession(queryClient)?.user.id === userId
-  );
 }
 
 /**
