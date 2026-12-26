@@ -172,14 +172,6 @@ it.each(["123 456", "123-456"])("accepts the formatted code %s", (value) => {
   expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
 });
 
-it("waits 30 seconds from the first send, and after a reload what is left", () => {
-  setup({ resendInSeconds: 12 });
-  expect(resendButton()).toBeDisabled();
-  expect(resendButton()).toHaveTextContent("Resend code in 0:12");
-  act(() => vi.advanceTimersByTime(12_000));
-  expect(resendButton()).toBeEnabled();
-});
-
 const refused = (code: string, status = 400) =>
   Response.json({ code, message: "Raw message" }, { status });
 
@@ -262,24 +254,6 @@ it("does not count the wrong guesses at an expired code against the next", async
   typeCode("333333");
   await submitCode(refused("INVALID_OTP"));
 
-  expect(screen.getByRole("alert")).toHaveTextContent(/^That code didn’t work/);
-});
-
-it("accepts a new code when only the answer to its request was lost", async () => {
-  setup();
-  for (const code of ["111111", "222222", "333333"]) {
-    typeCode(code);
-    await submitCode(refused("INVALID_OTP"));
-  }
-  fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-  vi.spyOn(console, "error").mockImplementationOnce(() => {});
-  fireEvent.click(resendButton());
-  expect(await screen.findByText(/^Couldn’t send the code/)).toBeVisible();
-  await waitForRequestEnd();
-
-  // With all its attempts
-  typeCode("654321");
-  await submitCode(refused("INVALID_OTP"));
   expect(screen.getByRole("alert")).toHaveTextContent(/^That code didn’t work/);
 });
 

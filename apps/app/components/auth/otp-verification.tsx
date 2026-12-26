@@ -85,7 +85,6 @@ export function OtpVerification({
   const inputRef = useRef<HTMLInputElement>(null);
   const resendButtonRef = useRef<HTMLButtonElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const shouldRestoreFocusRef = useRef(false);
 
   const setLoading = useCallback(
     (loading: boolean) => {
@@ -100,9 +99,7 @@ export function OtpVerification({
   // selected, so that typing replaces it. The error is the fallback for a resend
   // button that is still counting down.
   useEffect(() => {
-    if (disabled || !shouldRestoreFocusRef.current) return;
-    shouldRestoreFocusRef.current = false;
-    if (document.activeElement !== document.body) return;
+    if (disabled || document.activeElement !== document.body) return;
     if (needsNewOtp) {
       resendButtonRef.current?.focus();
       if (resendButtonRef.current?.disabled) errorRef.current?.focus();
@@ -166,11 +163,9 @@ export function OtpVerification({
       } else {
         setError({ message: "Couldn’t check the code. Please try again." });
       }
-      shouldRestoreFocusRef.current = true;
     } catch (err) {
       console.error("OTP verification error:", err);
       setError({ message: "Couldn’t check the code. Please try again." });
-      shouldRestoreFocusRef.current = true;
     } finally {
       setLoading(false);
     }
@@ -218,13 +213,10 @@ export function OtpVerification({
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      // Perhaps only the answer was lost, and a new code arrives
-      setNeedsNewOtp(false);
       setError({
         message: "Couldn’t send the code. Please try again.",
       });
     } finally {
-      shouldRestoreFocusRef.current = true;
       setLoading(false);
     }
   };
