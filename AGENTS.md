@@ -67,7 +67,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 - Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as Vitest tests, can go on.
 - In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
-- Before you remove a worktree, run `bun db:drop` in it. It deletes that worktree's database and its data.
+- Before you remove a worktree, run `bun db:drop` in it.
 - Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
 - If a port is taken, never stop another checkout's processes: stop this worktree's `bun dev`, change the port in its `.env.local` block and restart.
 - Do not read or copy another checkout's `.env*.local` files yourself.

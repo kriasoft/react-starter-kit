@@ -30,7 +30,7 @@ Each worktree has a random ID in its private Git directory, which keeps it throu
 - **The database** is on the same server as the main checkout's local `DATABASE_URL`, or the default in `.env`, named after the main database, the worktree and its ID, such as `example_wt_fix_login_9ea01c36`. `bun db:migrate` creates it.
 - **Sessions** stay apart because auth cookies are named after the port.
 
-Setup writes the block once and keeps it, so you can edit the ports, database server and credentials; the database must stay local, keep its `_wt_…` suffix and have a name of at most 63 characters. Stop `bun dev` first, since each server restarts on its own. Delete the block, or the file, and the next `bun dev` writes it again from the same ID, without your edits: the same generated database while the main server and database name are unchanged, and usually the same ports. Nothing else is copied from the main checkout: to bring other settings, such as API keys, copy or symlink `.env.local` before setup. Its other lines stay, and a symlink is replaced by a copy, so its target is not changed.
+Setup writes the block once and keeps it, so you can edit the ports, database server and credentials; the database must stay local and keep its `_wt_…` suffix. Stop `bun dev` first, since each server restarts on its own. Delete the block, or the file, and the next `bun dev` writes it again from the same ID, without your edits: the same generated database while the main server and database name are unchanged, and usually the same ports. Nothing else is copied from the main checkout: to bring other settings, such as API keys, copy or symlink `.env.local` before setup. Its other lines stay, and a symlink is replaced by a copy, so its target is not changed.
 
 The root `bun dev`, each app's `dev` (`bun app:dev`, `bun api:dev`, `bun site:dev`, or `bun dev` in `apps/*`) and every development database command that connects repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. The API checks again on every watch restart and the app on every Vite restart, so neither falls back to `.env` if the block disappears while they run. The check stops on:
 
@@ -54,10 +54,10 @@ git worktree remove <path>
 Paradev runs it for local workspaces when you archive or delete one.
 
 > [!WARNING]
-> Restoring an archived workspace does not bring its data back. Archive drops the database about a minute later, without asking.
+> Archive drops the database about a minute later, so restoring the workspace does not bring its data back.
 
 - **Restore** runs setup again, which creates and migrates a new database. Run `bun db:seed` if you need the seed data.
-- **If it fails**, for example because Postgres is down, the database stays. `paradev workspaces delete` removes the workspace anyway and prints the error as a warning. Drop that database with `dropdb`.
+- **If it fails**, for example because Postgres is down, the database stays. `paradev workspaces delete` removes the workspace anyway and prints the error as a warning.
 - **To keep databases**, turn this off for yourself with `run = []` under `[archive.local]` in `.paradev/config.local.toml` in the main checkout.
 
 ## Tools

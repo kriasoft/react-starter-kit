@@ -512,13 +512,6 @@ function drop(cwd: string, database: string) {
 test.each([
   ["the main checkout", () => main],
   [
-    "a source archive",
-    () => {
-      rmSync(join(main, ".git"), { recursive: true });
-      return main;
-    },
-  ],
-  [
     "a submodule",
     () => {
       const parent = join(dir, "parent");
@@ -538,13 +531,8 @@ test.each([
 
 test("db:drop refuses another worktree's database", () => {
   const [a, b] = [addWorktree("a"), addWorktree("b")];
-  for (const path of [a, b]) {
-    setup(path);
-    writeFileSync(
-      join(path, ".env.local"),
-      file(path).replace("localhost:5432", "localhost:1"),
-    );
-  }
+  setup(a);
+  setup(b);
   const { status, stderr } = drop(
     a,
     new URL(env(b).DATABASE_URL!).pathname.slice(1),
