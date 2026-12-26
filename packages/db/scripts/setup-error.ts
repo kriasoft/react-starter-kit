@@ -14,7 +14,7 @@ export const DOCKER_COMMAND = `docker run -d --name example-db -p 127.0.0.1:5432
  * Returns `undefined` for any other error, which the caller must rethrow: a
  * wrong guess would hide the details.
  */
-export function explainConnectionError(
+export function explainSetupError(
   error: unknown,
   databaseUrl: string,
 ): string | undefined {

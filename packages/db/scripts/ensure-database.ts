@@ -10,15 +10,15 @@
 import { Client, DatabaseError, escapeIdentifier } from "pg";
 
 import "../drizzle.config";
-import { explainConnectionError } from "./connection-error";
 import { isLocalDatabase } from "./local-database";
+import { explainSetupError } from "./setup-error";
 
 const url = process.env.DATABASE_URL!;
 
 try {
   await ensureDatabase();
 } catch (error) {
-  const explanation = explainConnectionError(error, url);
+  const explanation = explainSetupError(error, url);
   if (!explanation) throw error;
   console.error(`\n${explanation}\n`);
   process.exit(1);

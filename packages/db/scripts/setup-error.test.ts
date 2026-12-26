@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { DatabaseError } from "pg";
 import { describe, expect, it } from "vitest";
 
-import { DOCKER_COMMAND, explainConnectionError } from "./connection-error";
+import { DOCKER_COMMAND, explainSetupError } from "./setup-error";
 
 const LOCAL = "postgres://ann:s3cret@localhost:5432/app";
 const HOSTED = "postgres://ann:s3cret@db.example.com:5432/app";
@@ -33,30 +33,30 @@ const noCreateDb = databaseError(
   "permission denied to create database",
 );
 
-describe("explainConnectionError", () => {
+describe("explainSetupError", () => {
   it("offers Docker when a local server is down", () => {
-    const message = explainConnectionError(refused, LOCAL);
+    const message = explainSetupError(refused, LOCAL);
     expect(message).toContain("localhost:5432");
     expect(message).toContain(DOCKER_COMMAND);
     expect(message).not.toContain("s3cret");
   });
 
   it("does not offer Docker for a hosted server", () => {
-    const message = explainConnectionError(refused, HOSTED);
+    const message = explainSetupError(refused, HOSTED);
     expect(message).toContain("db.example.com:5432");
     expect(message).not.toMatch(/docker/i);
     expect(message).not.toContain("s3cret");
   });
 
   it.each([wrongPassword, unknownRole])("explains: $message", (error) => {
-    const message = explainConnectionError(error, LOCAL);
+    const message = explainSetupError(error, LOCAL);
     expect(message).toContain(error.message);
     expect(message).toContain("DATABASE_URL");
     expect(message).not.toContain("s3cret");
   });
 
-  it("says how to get a database that the role can't create", () => {
-    const message = explainConnectionError(noCreateDb, LOCAL);
+  it("offers two fixes for a role without CREATEDB", () => {
+    const message = explainSetupError(noCreateDb, LOCAL);
     expect(message).toContain('ALTER ROLE "ann" CREATEDB;');
     expect(message).toContain('CREATE DATABASE "app" OWNER "ann";');
     expect(message).not.toContain("s3cret");
@@ -65,7 +65,7 @@ describe("explainConnectionError", () => {
   it.each([
     ["an unknown error", new Error("Connection terminated unexpectedly")],
     [
-      "a server that requires SSL",
+      "a connection that pg_hba.conf rejects",
       databaseError("28000", "ClientAuthentication", "no pg_hba.conf entry"),
     ],
     [
@@ -73,7 +73,7 @@ describe("explainConnectionError", () => {
       databaseError("42501", "CheckMyDatabase", "permission denied"),
     ],
   ])("leaves %s to the caller", (_, error) => {
-    expect(explainConnectionError(error, LOCAL)).toBeUndefined();
+    expect(explainSetupError(error, LOCAL)).toBeUndefined();
   });
 });
 
