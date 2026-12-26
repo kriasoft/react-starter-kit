@@ -217,14 +217,14 @@ it.each([
   ["TOO_MANY_ATTEMPTS", 403, "Too many wrong codes."],
   ["OTP_EXPIRED", 400, "This code has expired."],
 ])("offers a new code in place after %s", async (code, status, message) => {
-  // No email is on its way that the wait after a send would be for
+  // The wait after a send must not hold up a new code
   setup({ resendInSeconds: 20 });
   await submitCode(refused(code, status));
 
   expect(screen.getByRole("alert")).toHaveTextContent(message);
   expect(resendButton()).toBeEnabled();
   expect(resendButton()).toHaveFocus();
-  // Nothing invites another try, which could not succeed
+  // Another attempt could not succeed
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button", { name: "Verify code" })).toBeNull();
   // A failed request does not make the old code good again

@@ -16,7 +16,7 @@ Count requests for auth emails per lowercased address: 5 per hour, in a fixed wi
 
 The cap bounds the codes issued, and so the guesses, only while every route that sends to an address is covered and Better Auth keeps its per-code attempt limit.
 
-Renewal lets a code live longer than five minutes, but not without end: a code needs a send at least every five minutes, and two adjacent windows admit nine in a row, so it lasts about 45 minutes at most. That gives no more guesses, because they are counted per code and not per minute. It does give someone who has seen the code more time to use it.
+Renewal lets a code live longer than five minutes, but for about 45 minutes at most: it needs a send every five minutes, and two adjacent windows admit nine in a row. That adds no guesses, which are counted per code, but gives someone who has seen the code more time to use it.
 
 The window trades lockout against volume. Anyone can exhaust an address's limit: one exhausted window delays legitimate email requests by up to an hour, and repeated exhaustion extends that. A longer window would allow fewer emails and guesses but lock out for longer. Passkeys and Google help only users who have set them up.
 

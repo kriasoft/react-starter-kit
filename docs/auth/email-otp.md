@@ -22,7 +22,7 @@ emailOTP({
 }),
 ```
 
-The two constants live in `packages/core`, because the emails and the code screen state the lifetime, and the screen counts the guesses.
+The two constants live in `packages/core`, because the code screen needs them too.
 
 Codes are stored in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. Reuse needs a `storeOTP` that can be read back, so not `"hashed"`.
 
@@ -96,18 +96,18 @@ The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode
 
 ## Error Handling
 
-The code step explains every failure in its own words, under the field. Past the [email limit](./#rate-limiting), a request for a code returns 429:
+The code step explains failures in its own words, in place:
 
-| Error | User message | Behavior |
-| --- | --- | --- |
-| `INVALID_OTP` | "That code didn’t work. Check the latest email or resend the code." | Selects the code, to type over it |
-| `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | "Too many wrong codes. Get a new code to continue." | Offers a new code, without the 30-second wait |
-| `OTP_EXPIRED` | "This code has expired. Get a new code to continue." | Offers a new code, without the 30-second wait |
-| 429 on verify | "Too many attempts. Wait a minute, then try again." | Keeps the code |
-| 429 on resend | "Too many requests. No new code was sent." | Keeps the code, Resend counts down |
-| 429 on send | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on the email step |
+| Error | Behavior |
+| --- | --- |
+| `INVALID_OTP` | Selects the code, to type over it |
+| `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | Only offers a new code |
+| `OTP_EXPIRED` | Only offers a new code |
+| 429 on verify | Keeps the code and asks to wait |
+| 429 on resend | Keeps the code, Resend counts down |
+| 429 on the first send | Stays on the email step with the server's message, which names the wait |
 
-Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next try says `TOO_MANY_ATTEMPTS`, and Better Auth's own limit of 3 checks per minute and client usually refuses that one with a 429. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
+Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next one gets `TOO_MANY_ATTEMPTS`, or a 429 from Better Auth's own limit per client. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
 The wait between sends, going back and reloads are described in the [auth form spec](/specs/auth-form#otp).
 

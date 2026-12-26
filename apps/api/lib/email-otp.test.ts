@@ -89,7 +89,7 @@ it("keeps the count of wrong guesses over a resend", async () => {
   expect(await send()).toBe(code);
   expect(await signIn(wrong(code))).toBe("INVALID_OTP");
 
-  // The app counts to three by this: the third answer does not say it was the last
+  // Why the app counts for itself: the third answer does not say it was the last
   expect(await signIn(code)).toBe("TOO_MANY_ATTEMPTS");
   expect(await signIn(code)).toBe("INVALID_OTP");
 });

@@ -41,8 +41,7 @@ export function useAuthForm({
   mode = "login",
   returnTo,
 }: UseAuthFormOptions) {
-  // A phone can discard the tab while its user reads the code in the mail app, so a
-  // reload has to come back to the code step.
+  // A phone can discard the tab while its user is in the mail app
   const pageKey = `${mode} ${returnTo ?? ""}`;
   const [otpRequest, setOtpRequest] = useState(() => loadOtpRequest(pageKey));
   const [step, setStep] = useState<AuthStep>(otpRequest ? "otp" : "method");
@@ -56,9 +55,8 @@ export function useAuthForm({
   // not synchronous, so two completions can still land before React rerenders.
   const hasSucceededRef = useRef(false);
   // Track child loading via counter to correctly handle overlapping operations.
-  // A new attempt clears the form's error.
   const setChildBusy = useCallback((busy: boolean) => {
-    if (busy) setError(null);
+    if (busy) setError(null); // A new attempt
     setPendingOps((c) => (busy ? c + 1 : Math.max(0, c - 1)));
   }, []);
 
@@ -118,9 +116,8 @@ export function useAuthForm({
     if (!normalizedEmail) return;
     setEmail(normalizedEmail);
 
-    // Back and forth with the same address. The code step can resend. Another email
-    // here would use up the limit, and once past it nobody could get back to a code
-    // that still works.
+    // Back, then the same address again. Sending here could hit the email limit and
+    // bar the way to a code that still works. The code step can resend.
     if (
       otpRequest?.email === normalizedEmail &&
       Date.now() < otpRequest.expiresAt

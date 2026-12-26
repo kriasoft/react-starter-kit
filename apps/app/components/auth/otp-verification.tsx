@@ -58,7 +58,7 @@ function useSecondsUntil(deadline: number) {
 
 interface OtpVerificationProps {
   request: OtpRequest;
-  /** Called after another request or a wrong guess. */
+  /** Called after a resend and after a refused code. */
   onRequestChange: (request: OtpRequest) => void;
   onSuccess: () => void;
   onLoadingChange?: (loading: boolean) => void;
@@ -76,7 +76,7 @@ export function OtpVerification({
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<OtpError | null>(null);
-  // For good: only a new code helps
+  // The current code has expired or has no guesses left
   const [needsNewOtp, setNeedsNewOtp] = useState(false);
   const cooldownSecondsLeft = useSecondsUntil(request.resendAt);
   const isCoolingDown = cooldownSecondsLeft > 0;
@@ -95,10 +95,10 @@ export function OtpVerification({
     [onLoadingChange],
   );
 
-  // Disabling the focused control drops focus to the body, and only an enabled
-  // input can take it back. Focus the user moved elsewhere stays there. Selected, so
-  // that typing replaces a refused code, which already fills the field. Without a
-  // usable code, the next step is the button, or the explanation while it counts down.
+  // Disabling the focused control drops focus to the body, and only an enabled one
+  // can take it back. Focus the user moved elsewhere stays there. The code is
+  // selected, so that typing replaces it. The error is the fallback for a resend
+  // button that is still counting down.
   useEffect(() => {
     if (disabled || !shouldRestoreFocusRef.current) return;
     shouldRestoreFocusRef.current = false;
@@ -145,7 +145,7 @@ export function OtpVerification({
 
       if (
         errorCode === "TOO_MANY_ATTEMPTS" ||
-        // The API says so only on the next try, which its rate limit may refuse
+        // The API says so only on the next attempt, which its rate limit may refuse
         failedAttempts >= EMAIL_OTP_ALLOWED_ATTEMPTS
       ) {
         requireNewOtp("Too many wrong codes. Get a new code to continue.");
@@ -153,7 +153,7 @@ export function OtpVerification({
         requireNewOtp("This code has expired. Get a new code to continue.");
       } else if (errorCode === "INVALID_OTP") {
         onRequestChange({ ...request, failedAttempts });
-        // Not only a typo: also the answer when no code is left to compare with
+        // Don't blame a typo: this is also the answer when the API has no code left
         setError({
           message:
             "That code didn’t work. Check the latest email or resend the code.",
@@ -218,8 +218,7 @@ export function OtpVerification({
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      // Only the answer can be lost, as when a phone leaves for the mail app, so a
-      // new code may arrive and must not be shut out
+      // Perhaps only the answer was lost, and a new code arrives
       setNeedsNewOtp(false);
       setError({
         message: "Couldn’t send the code. Please try again.",
@@ -234,7 +233,6 @@ export function OtpVerification({
 
   return (
     <form onSubmit={handleOtpVerification} className="flex flex-col gap-3">
-      {/* Without a usable code there is nothing to enter, only a new one to get */}
       {!needsNewOtp && (
         <>
           <label htmlFor={id} className="sr-only">
@@ -288,7 +286,7 @@ export function OtpVerification({
           >
             Verify code
           </Button>
-          {/* Not that an email was sent; see `OtpStep` */}
+          {/* Don't claim an email was sent; see `OtpStep` */}
           <p
             id={`${id}-hint`}
             className="text-center text-sm text-balance text-muted-foreground"

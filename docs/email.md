@@ -33,7 +33,7 @@ The layout is fluid from 320 px without media queries, which some Gmail apps dro
 | `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 | `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, `123456 is your Example code`, so that mail apps do not group different codes into one thread and the code can be read from the notification. The cost is that a locked phone and the mail provider's logs can show it. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, so that mail apps keep different codes in separate threads and show the code in the notification. The cost is that a locked phone and the mail provider's logs can show it too. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
 ## Development
 

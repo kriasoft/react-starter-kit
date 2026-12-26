@@ -38,8 +38,8 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Continue with email" }).click();
   const code = await waitForOtpCode(email);
-  // As a phone does when it has discarded the tab behind the mail app. The API
-  // prints the code before the page has the response, and so the code step.
+  // The API prints the code before the page has the response, so wait for the code
+  // step. Then reload, as a phone does that discarded the tab.
   await expect(page.getByLabel("Verification code")).toBeVisible();
   await page.reload();
   await page.getByLabel("Verification code").fill(code);

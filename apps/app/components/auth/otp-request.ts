@@ -24,7 +24,7 @@ const otpRequestSchema = z.object({
    * Whether a code still works is for the API to say.
    */
   expiresAt: z.number(),
-  /** At the current code. The API counts them too, but does not tell. */
+  /** At the current code. The API does not report its own count. */
   failedAttempts: z.number(),
 });
 
@@ -37,7 +37,7 @@ const storedSchema = z.object({
 
 /**
  * The state after an accepted request. While the previous code is valid, a resend
- * renews its lifetime but not its guesses. Otherwise there is a new code.
+ * renews its lifetime but not its attempts. Otherwise there is a new code.
  */
 export function getNextOtpRequest(
   email: string,

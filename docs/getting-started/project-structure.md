@@ -46,7 +46,7 @@ Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](h
 | `packages/db` | Drizzle ORM table definitions (`schema/`), migrations (`migrations/`) and seed scripts (`seeds/`) for Neon PostgreSQL. See [Database Overview](/database/). |
 | `packages/email` | [React Email](https://react.email) templates for OTP codes and other transactional emails. Preview with `bun email:dev`. See [Email](/email). |
 | `packages/ui` | [shadcn/ui](https://ui.shadcn.com) components (new-york style) with Tailwind CSS v4. Add components with `bun ui:add <name>`. |
-| `packages/core` | Code that more than one workspace needs, such as the lifetime of emailed codes. |
+| `packages/core` | Code that more than one workspace needs, such as the rules for emailed codes. |
 | `packages/ws-protocol` | WebSocket message protocol template for real-time features. |
 | `packages/typescript-config` | Shared `tsconfig.json` presets for consistent compiler settings. |
 

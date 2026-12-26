@@ -1,6 +1,6 @@
 /**
- * @file Rules for emailed codes. The API enforces them. The emails and the app's
- * code screen state the lifetime, and the screen counts the guesses.
+ * @file Rules for emailed codes. The API enforces them, and the app follows them
+ * on the code screen.
  */
 
 /** Counted from the last send, because a resend renews the same code. */

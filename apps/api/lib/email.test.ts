@@ -87,7 +87,7 @@ describe("sendOTPEmail", () => {
     const text = email.text.replace(/\s+/g, " ");
     expect(text).toContain("123456");
     expect(text).toContain("It expires in 5 minutes. Never share this code.");
-    // The kit has no pages for these, and Gmail blocks images in data URIs.
+    // There are no such pages, and Gmail blocks images in data URIs.
     expect(email.html).not.toMatch(/unsubscribe|privacy|data:image/i);
   });
 });
