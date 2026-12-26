@@ -50,15 +50,12 @@ From the repository root:
 
 Coverage uses the [V8 provider](https://vitest.dev/guide/coverage), printing a table and writing HTML to gitignored `coverage/`. The totals count every source file matched by `coverage.include`, not only the ones a test imported, so an untested module pulls the number down instead of disappearing from it.
 
-::: warning
-
-Use `bun run test`, not `bun test`. The latter invokes Bun's test runner instead of the root Vitest script, so it ignores the Happy DOM environment and `vitest.setup.ts`; DOM-dependent frontend tests fail with `document is not defined`. The `bun api:test` and `bun app:test` shorthands are safe because both names resolve to package scripts.
-
-The script itself is `bun --bun vitest` – still Vitest, with `--bun` only choosing the faster runtime to run it on. `bun run coverage` is the exception and runs on Node, because merging v8 coverage for this suite overflows Bun's stack.
-
-Only the root, `apps/api`, `apps/app` and `packages/db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
-
-:::
+> [!WARNING]
+> Use `bun run test`, not `bun test`. The latter invokes Bun's test runner instead of the root Vitest script, so it ignores the Happy DOM environment and `vitest.setup.ts`; DOM-dependent frontend tests fail with `document is not defined`. The `bun api:test` and `bun app:test` shorthands are safe because both names resolve to package scripts.
+>
+> The script itself is `bun --bun vitest` – still Vitest, with `--bun` only choosing the faster runtime to run it on. `bun run coverage` is the exception and runs on Node, because merging v8 coverage for this suite overflows Bun's stack.
+>
+> Only the root, `apps/api`, `apps/app` and `packages/db` define a `test` script. In a workspace that does not, `bun run test` may resolve a system command named `test` instead of reporting a missing script.
 
 ## File Conventions
 
@@ -90,11 +87,10 @@ Each call returns its own in-memory instance, so test files never see one anothe
 
 Because it applies migrations rather than pushing the schema, a migration that will not apply fails here instead of on deploy. It does not comprehensively compare `packages/db/schema` against the migrated result: an unmigrated table is caught when `reset()` tries to truncate it, but an existing column or constraint can drift unless a test exercises it. The suite covers the committed migrations and the invariants it asserts explicitly – not full schema-to-migration equivalence.
 
-::: tip Why not mock `db.query`?
-
-A mocked `findFirst` proves which lookups a procedure runs and what it does with the rows it gets back, but not that those were the right rows. For example, `billing.subscription` reads an organization's plan only after matching `member(organizationId, userId)`. Against a mock that check can pass even if the lookup forgets the user; against the test database it fails.
-
-:::
+> [!TIP]
+> **Why not mock `db.query`?**
+>
+> A mocked `findFirst` proves which lookups a procedure runs and what it does with the rows it gets back, but not that those were the right rows. For example, `billing.subscription` reads an organization's plan only after matching `member(organizationId, userId)`. Against a mock that check can pass even if the lookup forgets the user; against the test database it fails.
 
 Writes go through Drizzle, so `$defaultFn` fills in prefixed IDs and `.returning()` hands back what the database actually stored:
 
@@ -116,13 +112,12 @@ await expect(db.insert(member).values(values)).rejects.toMatchObject({
 });
 ```
 
-::: warning What PGlite does not cover
-
-PGlite is one connection in one process, built with its own locale and extension set. It does not model multi-connection concurrency or advisory locks, the node-postgres and Hyperdrive path in front of the deployed database, ICU collation ordering, extensions, or behaviour specific to Neon's Postgres version. Those belong to a deployed environment.
-
-For the Postgres features these tests do exercise – schema, constraints, query scoping – it is high-fidelity in a way no mock can be.
-
-:::
+> [!WARNING]
+> **What PGlite does not cover**
+>
+> PGlite is one connection in one process, built with its own locale and extension set. It does not model multi-connection concurrency or advisory locks, the node-postgres and Hyperdrive path in front of the deployed database, ICU collation ordering, extensions, or behaviour specific to Neon's Postgres version. Those belong to a deployed environment.
+>
+> For the Postgres features these tests do exercise – schema, constraints, query scoping – it is high-fidelity in a way no mock can be.
 
 ## Testing tRPC Procedures
 
@@ -293,11 +288,8 @@ describe("MyComponent", () => {
 });
 ```
 
-::: tip
-
-Use `userEvent` over `fireEvent` for user interactions – it simulates real browser behavior (focus, keyboard events, pointer events) rather than dispatching synthetic events.
-
-:::
+> [!TIP]
+> Use `userEvent` over `fireEvent` for user interactions – it simulates real browser behavior (focus, keyboard events, pointer events) rather than dispatching synthetic events.
 
 ## Mocking
 
@@ -337,21 +329,18 @@ vi.mock(import("./some-module.js"), async (importOriginal) => {
 });
 ```
 
-::: warning
-
-Module mocks are hoisted – they run before imports regardless of where you write them. A factory that closes over a normal `const` throws `Cannot access '...' before initialization`. Declare the shared mock with `vi.hoisted()` so it is lifted too:
-
-```ts
-const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }));
-
-vi.mock(import("../auth"), () => ({
-  auth: { signOut } as unknown as AuthModule["auth"],
-}));
-```
-
-See [Vitest mocking docs](https://vitest.dev/guide/mocking) for details.
-
-:::
+> [!WARNING]
+> Module mocks are hoisted – they run before imports regardless of where you write them. A factory that closes over a normal `const` throws `Cannot access '...' before initialization`. Declare the shared mock with `vi.hoisted()` so it is lifted too:
+>
+> ```ts
+> const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }));
+>
+> vi.mock(import("../auth"), () => ({
+>   auth: { signOut } as unknown as AuthModule["auth"],
+> }));
+> ```
+>
+> See [Vitest mocking docs](https://vitest.dev/guide/mocking) for details.
 
 ## Browser Tests
 

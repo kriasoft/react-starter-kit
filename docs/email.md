@@ -28,7 +28,7 @@ The layout is fluid from 320 px without media queries, which some Gmail apps dro
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
-| `OTPEmail` | [Email & OTP](/auth/email-otp) auth flow | `emailOTP` plugin callback |
+| `OTPEmail` | [Email & OTP](./auth/email-otp.md) auth flow | `emailOTP` plugin callback |
 | `VerificationEmail` | Link-based email verification | `sendVerificationEmail()` |
 | `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 | `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
@@ -86,11 +86,8 @@ Available sender functions:
 | `sendInvitationEmail()` | Organization invitation links |
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
-::: warning
-
-`EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. Render both with `renderEmailToHtml()` and `renderEmailToText()`.
-
-:::
+> [!WARNING]
+> `EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. Render both with `renderEmailToHtml()` and `renderEmailToText()`.
 
 ### Local Delivery
 
@@ -166,7 +163,7 @@ export { WelcomeEmail } from "./templates/welcome-email.js";
 | `APP_NAME` | Yes | Used in email subject lines and branding |
 | `APP_ORIGIN` | Yes | Used for invitation and footer links |
 
-On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](/getting-started/environment-variables).
+On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](./getting-started/environment-variables.md).
 
 ## File Map
 

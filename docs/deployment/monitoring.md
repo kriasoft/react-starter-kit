@@ -49,11 +49,8 @@ bun wrangler rollback --config apps/api/wrangler.jsonc \
 
 Repeat for each affected worker (`apps/app/`, `apps/site/`).
 
-::: warning
-
-Wrangler rollback reverts worker code but not database migrations. If a deploy included schema changes that the previous code depends on differently, you may need to deploy a fix-forward migration instead. See [Database: Migrations](/database/migrations).
-
-:::
+> [!WARNING]
+> Wrangler rollback reverts worker code but not database migrations. If a deploy included schema changes that the previous code depends on differently, you may need to deploy a fix-forward migration instead. See [Database: Migrations](../database/migrations.md).
 
 ## Troubleshooting
 
@@ -73,7 +70,7 @@ Wrangler rollback reverts worker code but not database migrations. If a deploy i
 
 - Verify `BETTER_AUTH_SECRET` is set (`bun wrangler secret list --config apps/api/wrangler.jsonc --env=""`)
 - Check `APP_ORIGIN` matches your actual domain (affects cookie domain)
-- Confirm OAuth redirect URIs include your production URL. See [Social Providers](/auth/social-providers)
+- Confirm OAuth redirect URIs include your production URL. See [Social Providers](../auth/social-providers.md)
 
 ## Cost Monitoring
 

@@ -12,7 +12,7 @@ Count requests for auth emails per lowercased address: 5 per hour, in a fixed wi
 - **Admission before issuance.** A Better Auth `hooks.before` middleware decides before the endpoint runs, because the endpoint renews the code, or issues one with fresh guesses, even when the email is never sent. A rejected request leaves any outstanding code untouched.
 - **One limit per address, shared by every auth email route and OTP type**, so switching route, type or letter case gains nothing. The 429 is the same for registered and unknown addresses.
 - **A resend renews the code** (`resendStrategy: "reuse"`). It sends the same code while that is valid, sets its expiry to five minutes from now and keeps its count of wrong guesses. A resend therefore does not cancel the email on its way, and one send still allows at most three wrong guesses.
-- **Separate budgets for other emails.** The key of a counter starts with its kind. Organization invitations are counted the same way but under their own kinds ([ADR-0012](/adr/0012-organization-invitations)), because sharing this budget would let an invitation lock someone out of sign-in.
+- **Separate budgets for other emails.** The key of a counter starts with its kind. Organization invitations are counted the same way but under their own kinds ([ADR-0012](./0012-organization-invitations.md)), because sharing this budget would let an invitation lock someone out of sign-in.
 
 The cap bounds the codes issued, and so the guesses, only while every route that sends to an address is covered and Better Auth keeps its per-code attempt limit.
 

@@ -1,6 +1,6 @@
 # Database
 
-The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). On Workers, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections; the [container image](/deployment/container) keeps its own pool.
+The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://orm.drizzle.team/) and [Neon PostgreSQL](https://neon.tech/). On Workers, [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) pools the connections; the [container image](../deployment/container.md) keeps its own pool.
 
 ## Workspace Structure
 
@@ -21,7 +21,7 @@ Schema files are organized by domain – one file per entity group (e.g., `user.
 
 The API worker connects to Neon through the `HYPERDRIVE` binding. Hyperdrive pools the connections. Its query cache is turned off: it isn't invalidated on write, so a session or role check could read a stale row. Cache in TanStack Query instead, or with `Cache-Control` on public responses.
 
-The client is exposed in [tRPC context](/api/context) as `ctx.db`, and Better Auth uses the same one:
+The client is exposed in [tRPC context](../api/context.md) as `ctx.db`, and Better Auth uses the same one:
 
 ```ts
 // apps/api/lib/db.ts (simplified)
@@ -31,15 +31,12 @@ export function createDb(connectionString: string, { max = 1 } = {}) {
 }
 ```
 
-With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls. The [container image](/deployment/container) instead shares one pool across requests, five connections by default.
+With `max: 1`, a request's queries run one at a time, including those from batched tRPC calls. The [container image](../deployment/container.md) instead shares one pool across requests, five connections by default.
 
 The driver is [node-postgres](https://node-postgres.com/) (`pg`). Don't replace it with postgres.js: Cloudflare [doesn't support](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/) that driver with Drizzle over Hyperdrive.
 
-::: info
-
-In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive binding and connects straight to Postgres, without Hyperdrive's pooling. All requests share one client.
-
-:::
+> [!NOTE]
+> In development, the API and the `db:*` commands share one connection string, `DATABASE_URL`. Wrangler's `getPlatformProxy()` emulates the Hyperdrive binding and connects straight to Postgres, without Hyperdrive's pooling. All requests share one client.
 
 ## Database Roles
 
@@ -48,7 +45,7 @@ The starter connects with one role, which is fine locally and worth splitting be
 | Role | Used by | Privileges |
 | --- | --- | --- |
 | the database owner | Drizzle Kit and the `db:*` commands | Owns every table; applies migrations |
-| `app_{environment}` | Hyperdrive, or the [container image](/deployment/container) | `SELECT`/`INSERT`/`UPDATE`/`DELETE` only |
+| `app_{environment}` | Hyperdrive, or the [container image](../deployment/container.md) | `SELECT`/`INSERT`/`UPDATE`/`DELETE` only |
 
 The app role holds no DDL privileges – it cannot create, alter or drop anything, temporary tables included – so the schema only ever changes through a migration run with the owner credential. A SQL-injection bug that reaches the database can still read and write rows, but it cannot drop a table or add one to hide in.
 
@@ -63,7 +60,7 @@ psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
 
 Run it as the owner: `ALTER DEFAULT PRIVILEGES` binds to whoever runs it, so any other runner leaves the next migration's tables unreachable by the app. The script checks that rather than trusting it, because Postgres answers a `REVOKE` the caller is not entitled to make with a warning and a successful exit – the wrong runner would otherwise report a role that looks provisioned with none of the boundary around it. It also refuses a role name that already exists with privileges of its own, since it only ever grants.
 
-The app role's name and password go to Hyperdrive as Terraform variables – see [Production Database](/deployment/production-database) – or to the container inside its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
+The app role's name and password go to Hyperdrive as Terraform variables – see [Production Database](../deployment/production-database.md) – or to the container inside its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
 
 ## Commands
 
@@ -96,7 +93,7 @@ bun db:migrate
 
 `bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
 
-In a linked worktree, every development database command that connects checks that the block names a local database with the worktree's suffix and refuses an exported `DATABASE_URL` that differs from the block. See [Worktrees](/getting-started/worktrees).
+In a linked worktree, every development database command that connects checks that the block names a local database with the worktree's suffix and refuses an exported `DATABASE_URL` that differs from the block. See [Worktrees](../getting-started/worktrees.md).
 
 Staging and production do not cascade. `bun db:migrate:production` reads `.env.production.local` and only that file, and those values override anything already exported. If the file is missing the command fails instead of falling through, so an environment-named command can never end up on another environment's database.
 
@@ -117,9 +114,9 @@ The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` con
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
 ```
 
-There is deliberately no `test` environment. Tests run against [PGlite](/testing#database-tests) in-process, so they never resolve a connection string.
+There is deliberately no `test` environment. Tests run against [PGlite](../testing.md#database-tests) in-process, so they never resolve a connection string.
 
-See [Environment Variables](/getting-started/environment-variables) for full details.
+See [Environment Variables](../getting-started/environment-variables.md) for full details.
 
 ## Importing Schemas
 

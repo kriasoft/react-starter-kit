@@ -1,22 +1,17 @@
----
-outline: [2, 3]
----
-
 # Quick Start
 
-::: tip TL;DR
-
-```bash
-git clone -o seed -b main --single-branch \
-  https://github.com/kriasoft/react-starter-kit.git my-app
-cd my-app
-bun run setup
-bun dev
-```
-
-This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
-
-:::
+> [!TIP]
+> **TL;DR**
+>
+> ```bash
+> git clone -o seed -b main --single-branch \
+>   https://github.com/kriasoft/react-starter-kit.git my-app
+> cd my-app
+> bun run setup
+> bun dev
+> ```
+>
+> This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 ## Prerequisites
 
@@ -24,7 +19,7 @@ This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; o
 - **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
-Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it. Only [`bun run coverage`](/testing) requires it.
+Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it. Only [`bun run coverage`](../testing.md) requires it.
 
 ## Create Your Project
 
@@ -39,11 +34,8 @@ git clone https://github.com/YOUR_USERNAME/YOUR_PROJECT.git
 cd YOUR_PROJECT
 ```
 
-::: tip
-
-This creates a clean repository without the template's commit history.
-
-:::
+> [!TIP]
+> This creates a clean repository without the template's commit history.
 
 ### Option B: Git Clone
 
@@ -68,11 +60,8 @@ Run the repository's `merge-seed` skill when you want to bring newer React Start
 
 Commit or stash your work first – the workflow requires a clean working tree. This works whether you started from the GitHub template or cloned with `-o seed`.
 
-::: warning
-
-Treat upstream migrations and changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases.
-
-:::
+> [!WARNING]
+> Treat upstream migrations and changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases.
 
 ## Set Up the Database
 
@@ -128,9 +117,9 @@ Open `http://localhost:5173`, choose **Continue with email**, and enter any emai
 OTP code for you@example.com: 482901
 ```
 
-A new account then asks for your name and an [organization](/auth/organizations#onboarding).
+A new account then asks for your name and an [organization](../auth/organizations.md#onboarding).
 
-To receive the code by email too, see [Local Delivery](/email#local-delivery).
+To receive the code by email too, see [Local Delivery](../email.md#local-delivery).
 
 ## Explore the Stack
 
@@ -157,8 +146,5 @@ To receive the code by email too, see [Local Delivery](/email#local-delivery).
 | `bun typecheck` | TypeScript type checking (`tsc --build`) |
 | `bun run build` | Production build for all deployable workspaces |
 
-::: info
-
-After modifying tRPC routes, types update automatically – no manual sync needed. After editing `packages/db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.
-
-:::
+> [!NOTE]
+> After modifying tRPC routes, types update automatically – no manual sync needed. After editing `packages/db/schema/`, run `bun db:generate` then `bun db:migrate` to apply changes.

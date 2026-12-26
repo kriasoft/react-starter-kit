@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Project Structure
 
 The project is a Bun monorepo with three applications, the packages they share, and infrastructure configuration. `apps/` holds what is deployed; `packages/` holds what is imported.
@@ -20,7 +16,7 @@ my-app/
 │   ├── ws-protocol/   # WebSocket protocol template
 │   └── typescript-config/  # Shared tsconfig presets
 ├── infra/             # Terraform (Hyperdrive, R2)
-├── docs/              # Documentation (VitePress)
+├── docs/              # Documentation
 ├── scripts/           # Build and utility scripts
 └── package.json       # Monorepo root
 ```
@@ -29,7 +25,7 @@ my-app/
 
 ### `apps/site` – Marketing Site and Edge Router
 
-Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](/adr/0001-auth-hint-cookie) to decide whether `/` shows the app or the landing page.
+Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](../adr/0001-auth-hint-cookie.md) to decide whether `/` shows the app or the landing page.
 
 ### `apps/app` – Frontend SPA
 
@@ -37,20 +33,20 @@ React 19 single-page application built with Vite. Uses TanStack Router for file-
 
 ### `apps/api` – API Server
 
-Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](https://trpc.io) for type-safe RPC. Handles authentication (Better Auth), database queries (Drizzle ORM via Hyperdrive), and Stripe webhooks. Has `nodejs_compat` enabled – the other workers do not. The same API also runs as a Bun server in a [container image](/deployment/container).
+Cloudflare Worker running [Hono](https://hono.dev) for HTTP routing and [tRPC](https://trpc.io) for type-safe RPC. Handles authentication (Better Auth), database queries (Drizzle ORM via Hyperdrive), and Stripe webhooks. Has `nodejs_compat` enabled – the other workers do not. The same API also runs as a Bun server in a [container image](../deployment/container.md).
 
 ## Packages
 
 | Package | Description |
 | --- | --- |
-| `packages/db` | Drizzle ORM table definitions (`schema/`), migrations (`migrations/`) and seed scripts (`seeds/`) for Neon PostgreSQL. See [Database Overview](/database/). |
-| `packages/email` | [React Email](https://react.email) templates for OTP codes and other transactional emails. Preview with `bun email:dev`. See [Email](/email). |
+| `packages/db` | Drizzle ORM table definitions (`schema/`), migrations (`migrations/`) and seed scripts (`seeds/`) for Neon PostgreSQL. See [Database Overview](../database/index.md). |
+| `packages/email` | [React Email](https://react.email) templates for OTP codes and other transactional emails. Preview with `bun email:dev`. See [Email](../email.md). |
 | `packages/ui` | [shadcn/ui](https://ui.shadcn.com) components (new-york style) with Tailwind CSS v4. Add components with `bun ui:add <name>`. |
 | `packages/core` | Code that more than one workspace needs, such as the rules for emailed codes. |
 | `packages/ws-protocol` | WebSocket message protocol template for real-time features. |
 | `packages/typescript-config` | Shared `tsconfig.json` presets for consistent compiler settings. |
 
-Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. Add every new app or code package to `references` in the root `tsconfig.json` too, or `bun typecheck` can miss it. See [ADR-0008](/adr/0008-workspace-layout).
+Code packages export TypeScript source, so none has a build step. To use one, declare it in the consumer's `package.json` as `"@repo/<name>": "workspace:*"` and add it to `references` in the consumer's `tsconfig.json`; only what the package lists under `exports` can be imported. Add every new app or code package to `references` in the root `tsconfig.json` too, or `bun typecheck` can miss it. See [ADR-0008](../adr/0008-workspace-layout.md).
 
 ## Key Configuration Files
 

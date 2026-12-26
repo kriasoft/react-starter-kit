@@ -2,7 +2,7 @@
 
 The login and signup pages share `AuthForm`, a three-step passwordless flow. They differ only in copy, the account-switch link, and passkey availability.
 
-The form shows no terms-of-service notice. Either page can create an account, so a notice belongs on both – but the starter ships no legal pages to link to, and a link to a page that does not exist is worse on the account-creation path than no notice at all. Add both when you add the documents; the [security checklist](/security/checklist) carries it as a pre-launch item.
+The form shows no terms-of-service notice. Either page can create an account, so a notice belongs on both – but the starter ships no legal pages to link to, and a link to a page that does not exist is worse on the account-creation path than no notice at all. Add both when you add the documents; the [security checklist](../security/checklist.md) carries it as a pre-launch item.
 
 ## Methods
 
@@ -54,7 +54,7 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 - Every failure stays on the step and is explained in the form's own words. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess leave only the explanation and **Get a new code**, without a wait unless the API asked for a longer one.
 - The step says how long the code lasts and to check the spam folder.
 - The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
-- The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
+- The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](../auth/index.md#rate-limiting) for the server side.
 - Back, then the same address again while the code is valid, returns to the step without another email. A request past the email limit would bar the way to a code that still works.
 - A reload returns to the step while the code is valid, on the same page and with the same `returnTo`, because phones can discard the tab while the user is in the mail app. `sessionStorage` holds the address, the deadlines and the number of wrong guesses, never the code. It is cleared when the code is accepted or refused for good, and on going back.
 

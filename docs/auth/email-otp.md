@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Email & OTP
 
 The primary sign-in method is passwordless email OTP. Users enter their email, receive a 6-digit code, and enter it to authenticate. The same flow handles both login and signup – if the email doesn't exist, Better Auth creates the user automatically.
@@ -26,19 +22,18 @@ The two constants live in `packages/core`, because the code screen needs them to
 
 Codes are stored in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. Reuse needs a `storeOTP` that can be read back, so not `"hashed"`.
 
-In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting the requests also limits the guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting the requests also limits the guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./index.md#rate-limiting).
 
-::: warning Unverified accounts lose their password
-
-Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
-
-:::
+> [!WARNING]
+> **Unverified accounts lose their password**
+>
+> Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
 
 ### Email Delivery
 
 `sendOTPEmail()` in `apps/api/lib/email.ts` renders the HTML and plain-text versions with [React Email](https://react.email/) and sends them through [Resend](https://resend.com/).
 
-In development, enter the code printed in the terminal. To receive it by email too, see [Local Delivery](/email#local-delivery).
+In development, enter the code printed in the terminal. To receive it by email too, see [Local Delivery](../email.md#local-delivery).
 
 ## Client Flow
 
@@ -109,7 +104,7 @@ The code step explains failures in its own words, in place:
 
 Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next one gets `TOO_MANY_ATTEMPTS`, or a 429 from Better Auth's own limit per client. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
-The wait between sends, going back and reloads are described in the [auth form spec](/specs/auth-form#otp).
+The wait between sends, going back and reloads are described in the [auth form spec](../specs/auth-form.md#otp).
 
 ## Component Architecture
 
@@ -124,10 +119,7 @@ AuthForm
     └── OtpVerification      Code entry and verification
 ```
 
-The `AuthForm` accepts a `mode` prop (`"login"` or `"signup"`). Both modes run the same OTP flow; the difference is headings, the account-switch link, and passkey availability – see the [auth form spec](/specs/auth-form).
+The `AuthForm` accepts a `mode` prop (`"login"` or `"signup"`). Both modes run the same OTP flow; the difference is headings, the account-switch link, and passkey availability – see the [auth form spec](../specs/auth-form.md).
 
-::: info
-
-The form offers passkeys only for login. They require an existing account with a registered passkey – see [Passkeys](./passkeys).
-
-:::
+> [!NOTE]
+> The form offers passkeys only for login. They require an existing account with a registered passkey – see [Passkeys](./passkeys.md).

@@ -55,14 +55,14 @@ export async function seedProducts(db: Database) {
 
 **2. Register in the seed runner:**
 
-```ts
-// packages/db/scripts/seed.ts
-import { seedUsers } from "../seeds/users";
-import { seedProducts } from "../seeds/products"; // [!code ++]
+```diff
+ // packages/db/scripts/seed.ts
+ import { seedUsers } from "../seeds/users";
++import { seedProducts } from "../seeds/products";
 
-// Inside the `try` block:
-await seedUsers(db);
-await seedProducts(db); // [!code ++]
+ // Inside the `try` block:
+ await seedUsers(db);
++await seedProducts(db);
 ```
 
 ## Guidelines

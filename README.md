@@ -48,7 +48,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 │   ├── ws-protocol/        WebSocket message template, not used by the apps
 │   └── typescript-config/  Shared tsconfig.json presets
 ├── infra/                  Terraform (Hyperdrive, optional R2 storage)
-├── docs/                   VitePress documentation and architecture decision records
+├── docs/                   Documentation and architecture decision records
 └── scripts/                Repository scripts, such as the deploy
 ```
 

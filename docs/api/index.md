@@ -1,10 +1,6 @@
----
-outline: [2, 3]
----
-
 # API Overview
 
-The API (`apps/api/`) handles all backend logic: authentication, data access, and billing webhooks. It runs as a Cloudflare Worker, or as a Bun server in a [container image](/deployment/container). It combines two frameworks:
+The API (`apps/api/`) handles all backend logic: authentication, data access, and billing webhooks. It runs as a Cloudflare Worker, or as a Bun server in a [container image](../deployment/container.md). It combines two frameworks:
 
 - **[Hono](https://hono.dev/)** – lightweight HTTP router for auth endpoints, webhooks, and health checks
 - **[tRPC](https://trpc.io/)** – typed procedures for application-owned operations
@@ -18,7 +14,7 @@ Better Auth owns its own endpoints under `/api/auth/*` – sessions, organizatio
 | File | Runtime | Description |
 | --- | --- | --- |
 | `worker.ts` | Cloudflare Workers | Default deployment |
-| `server.ts` | Bun | [Container image](/deployment/container) entrypoint |
+| `server.ts` | Bun | [Container image](../deployment/container.md) entrypoint |
 | `dev.ts` | Bun | Local dev server via `wrangler` platform proxy |
 
 All three share one structure:
@@ -71,7 +67,7 @@ const appRouter = router({
 });
 ```
 
-Each sub-router lives in `routers/` and exports a single router instance. See [Procedures](./procedures) for details on adding your own.
+Each sub-router lives in `routers/` and exports a single router instance. See [Procedures](./procedures.md) for details on adding your own.
 
 ## Project Structure
 
@@ -117,4 +113,4 @@ export const trpcClient = createTRPCClient({
 
 Components never call `trpcClient` directly. Each concern gets a module in `apps/app/lib/queries/` that owns its cache key and freshness rules, so a key cannot be spelled two different ways in two components.
 
-See [Query Modules](/frontend/state#query-modules) for an example, and the rest of that page for the component side.
+See [Query Modules](../frontend/state.md#query-modules) for an example, and the rest of that page for the component side.

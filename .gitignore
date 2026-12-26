@@ -50,10 +50,6 @@ tmp/
 # TanStack Router
 .tanstack/
 
-# VitePress
-docs/.vitepress/cache
-docs/.vitepress/dist
-
 # React Email
 .react-email/
 packages/email/out/

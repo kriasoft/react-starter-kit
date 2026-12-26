@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Billing
 
 Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. The auth system manages the full subscription lifecycle – customer creation, checkout, webhooks, and status tracking – so billing state lives alongside sessions and organizations in the same database.
@@ -47,13 +43,10 @@ Mutations (upgrade, portal) go through the auth client because the plugin handle
 
 ## Billing Reference
 
-Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and the API [refuses a second subscription](./checkout#one-subscription-per-organization).
+Only organizations have subscriptions ([ADR-0013](../adr/0013-every-user-has-an-organization.md)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and the API [refuses a second subscription](./checkout.md#one-subscription-per-organization).
 
-::: warning
-
-The app cannot show or manage subscriptions whose `referenceId` is a user ID. Stripe can still charge for them.
-
-:::
+> [!WARNING]
+> The app cannot show or manage subscriptions whose `referenceId` is a user ID. Stripe can still charge for them.
 
 Authorization is enforced in two places:
 
@@ -62,7 +55,7 @@ Authorization is enforced in two places:
 
 The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
 
-The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](/frontend/state#query-modules) explains why.
+The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](../frontend/state.md#query-modules) explains why.
 
 ## Plans
 
@@ -74,7 +67,7 @@ Three tiers. The member counts are configuration – the API returns them as `li
 | Starter | 5       | –       | `STRIPE_STARTER_PRICE_ID` |
 | Pro     | 50      | 14 days | `STRIPE_PRO_PRICE_ID`     |
 
-See [Plans & Pricing](./plans) for configuration details.
+See [Plans & Pricing](./plans.md) for configuration details.
 
 ## Environment Variables
 
@@ -86,7 +79,7 @@ See [Plans & Pricing](./plans) for configuration details.
 | `STRIPE_PRO_PRICE_ID` | For billing | Stripe price ID for Pro plan (`price_...`) |
 | `STRIPE_PRO_ANNUAL_PRICE_ID` | Optional | Annual discount price for Pro plan (`price_...`) |
 
-Set in `.env.local` for development, Cloudflare secrets for staging/production. See [Environment Variables](/getting-started/environment-variables).
+Set in `.env.local` for development, Cloudflare secrets for staging/production. See [Environment Variables](../getting-started/environment-variables.md).
 
 ## File Map
 
