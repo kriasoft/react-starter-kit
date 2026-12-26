@@ -5,9 +5,6 @@ export interface OrganizationSummary {
   name: string;
 }
 
-/** The API refuses longer names, see `apps/api/lib/organization-hooks.ts`. */
-export const MAX_ORGANIZATION_NAME_LENGTH = 100;
-
 /**
  * As HTML shows it, where any run of whitespace is one space. An accented letter
  * looks the same as one character or two. Straight and curly quotes look alike too:
@@ -30,12 +27,6 @@ const normalize = (name: string) => asShown(name).toLowerCase();
  */
 export const matchesName = (typed: string, name: string) =>
   asShown(typed) !== "" && asShown(typed) === asShown(name);
-
-/** By name. The ID keeps the order of equal ones stable. */
-export const compareOrganizations = (
-  a: OrganizationSummary,
-  b: OrganizationSummary,
-) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
 /**
  * The last 6 characters of the ID when the name alone is ambiguous, because names
@@ -67,5 +58,13 @@ export function hasOrganizationNamed(
 ): boolean {
   return organizations.some(
     (organization) => normalize(organization.name) === normalize(name),
+  );
+}
+
+export function sortOrganizations<T extends OrganizationSummary>(
+  organizations: readonly T[],
+): T[] {
+  return organizations.toSorted(
+    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
   );
 }

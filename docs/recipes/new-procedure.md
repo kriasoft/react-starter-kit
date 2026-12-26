@@ -45,7 +45,7 @@ export const projectRouter = router({
 
 Use `organizationProcedure` for organization data. It takes `organizationId` as input, checks the caller's membership before the handler runs, and puts the verified `organizationId` and `memberRole` in `ctx`. Use `protectedProcedure` for signed-in data that belongs to no organization, and `publicProcedure` for unauthenticated ones.
 
-The organization is an input, not `ctx.session.activeOrganizationId`, because another tab can switch the session before the request arrives. Both procedures scope their queries by `ctx.organizationId`, not by the input.
+The organization is an input, not `ctx.session.activeOrganizationId`, because all tabs share the session, and each can show another organization. Both procedures scope their queries by `ctx.organizationId`, not by the input.
 
 ## 2. Register the router
 
@@ -100,12 +100,15 @@ export function useProjectList(scope: TenantScope) {
   return useQuery(projectListOptions(scope));
 }
 
-export function useCreateProject(userId: string) {
+export function useCreateProject({ userId, organizationId }: TenantScope) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { organizationId: string; name: string }) =>
-      trpcClient.project.create.mutate(input, { context: { userId } }),
+    mutationFn: ({ name }: { name: string }) =>
+      trpcClient.project.create.mutate(
+        { organizationId, name },
+        { context: { userId } },
+      ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: projectQueryKey }),
   });
@@ -121,7 +124,7 @@ import { useTenantScope } from "#components/organization";
 import { useProjectList } from "#lib/queries/project";
 
 function ProjectList() {
-  const scope = useTenantScope(); // non-null in every (app) page
+  const scope = useTenantScope(); // non-null under /$organizationSlug
   const { data, isPending, error } = useProjectList(scope);
 
   if (error) return <p>Could not load projects.</p>;
@@ -139,24 +142,19 @@ function ProjectList() {
 
 ## 4. Call a mutation
 
-The module owns the invalidation, so the component only picks a hook. Send the organization on the page, and disable the button while the user is switching to another one (`isSwitching`):
+The module owns the request and the invalidation, so the component only passes its scope:
 
 ```tsx
-import {
-  useOrganizationSwitcher,
-  useTenantScope,
-} from "#components/organization";
+import { useTenantScope } from "#components/organization";
 import { useCreateProject } from "#lib/queries/project";
 
 function CreateProjectButton() {
-  const { userId, organizationId } = useTenantScope();
-  const { isSwitching } = useOrganizationSwitcher();
-  const createProject = useCreateProject(userId);
+  const createProject = useCreateProject(useTenantScope());
 
   return (
     <button
-      onClick={() => createProject.mutate({ organizationId, name: "Roadmap" })}
-      disabled={isSwitching || createProject.isPending}
+      onClick={() => createProject.mutate({ name: "Roadmap" })}
+      disabled={createProject.isPending}
     >
       {createProject.isPending ? "Creating..." : "Create Project"}
     </button>

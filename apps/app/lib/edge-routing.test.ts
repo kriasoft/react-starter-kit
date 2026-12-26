@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
+import { getOrganizationSlugError } from "@repo/core";
 import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
@@ -115,17 +116,19 @@ function topLevelRoutes(): string[] {
     // APP_PATHS.
     .filter(Boolean);
 
+  // Routed by the slug rule instead of APP_PATHS, see `worker.test.ts` of the site
+  const names = segments.filter((segment) => segment !== "$organizationSlug");
+
   // `$slug` required, `{-$slug}` optional – both carry the parameter marker.
-  const dynamic = segments.filter((segment) => segment.includes("$"));
+  const dynamic = names.filter((segment) => segment.includes("$"));
   if (dynamic.length > 0) {
     throw new Error(
-      `A top-level dynamic route (${dynamic.join(", ")}) cannot be edge-routed: ` +
-        "APP_PATHS lists literal paths, and forwarding every unmatched URL " +
-        "would swallow the marketing site. Nest it under a static segment.",
+      `A top-level dynamic route (${dynamic.join(", ")}) cannot be told apart ` +
+        "from /$organizationSlug. Nest it under a static segment.",
     );
   }
 
-  return [...new Set(segments)];
+  return [...new Set(names)];
 }
 
 type Environment = {
@@ -161,11 +164,6 @@ describe("edge routing", () => {
     ).toEqual([]);
   });
 
-  it("forwards the app's bundle to the app worker", () => {
-    // Vite writes bundled assets under `_app/`; see `apps/app/vite.config.ts`.
-    expect(forwardedPaths()).toContain("_app");
-  });
-
   it("defines no app route that a marketing page shadows", () => {
     // Static files are served before the site worker runs, so on direct load the
     // marketing page wins even over APP_PATHS. Rename the route instead.
@@ -177,13 +175,22 @@ describe("edge routing", () => {
     ).toEqual([]);
   });
 
-  it("matches whole path segments, not bare prefixes", () => {
-    // A bare `/${path}*` would answer /members-only with the SPA shell, since
-    // the app worker serves a single-page-application fallback.
-    const prefixRoutes = workerSource.match(/app\.all\(`\/\$\{path\}\*`/g);
-    expect(prefixRoutes).toBeNull();
-    expect(workerSource).toContain("app.all(`/${path}`");
-    expect(workerSource).toContain("app.all(`/${path}/*`");
+  it("reserves the names of routes, marketing pages and public files", () => {
+    // They win over an organization's URL. The names of files have a dot, which no
+    // slug can have, so only folders and files without an extension can fail here.
+    const names = [
+      "api",
+      ...forwardedPaths(),
+      ...topLevelRoutes(),
+      ...MARKETING_OWNED,
+      ...readdirSync(join(repoRoot, "apps/site/public")),
+    ];
+    const possibleSlugs = names.filter((n) => !getOrganizationSlugError(n));
+
+    expect(
+      possibleSlugs,
+      `Add these to RESERVED_SLUGS in packages/core/organization-slug.ts, and check that no organization has one: ${possibleSlugs.join(", ")}`,
+    ).toEqual([]);
   });
 
   it("does not forward paths the marketing site owns", () => {

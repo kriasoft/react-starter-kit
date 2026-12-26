@@ -18,17 +18,21 @@ apps/app/routes/
 │   └── onboarding.tsx      → /onboarding
 └── (app)/
     ├── route.tsx           → Layout for all (app) routes
-    ├── index.tsx           → / (dashboard)
-    ├── members.tsx         → /members (redirects to /settings/members)
-    └── settings/
-        ├── index.tsx       → /settings (redirects to /settings/account)
-        ├── account.tsx     → /settings/account
-        ├── billing.tsx     → /settings/billing
-        ├── general.tsx     → /settings/general
-        └── members.tsx     → /settings/members
+    ├── index.tsx           → / (redirects to the organization used last)
+    ├── settings/
+    │   ├── index.tsx       → /settings (redirects to /settings/account)
+    │   └── account.tsx     → /settings/account
+    └── $organizationSlug/
+        ├── route.tsx       → Loads the organizations for the pages below
+        ├── index.tsx       → /:organizationSlug (dashboard)
+        └── settings/
+            ├── index.tsx   → /:organizationSlug/settings (redirects to general)
+            ├── general.tsx → /:organizationSlug/settings/general
+            ├── billing.tsx → /:organizationSlug/settings/billing
+            └── members.tsx → /:organizationSlug/settings/members
 ```
 
-Parenthesized directories like `(app)` and `(auth)` are **route groups** – they create layout boundaries without affecting the URL. `/settings/account` is the URL, not `/(app)/settings/account`.
+Parenthesized directories like `(app)` and `(auth)` are **route groups** – they create layout boundaries without affecting the URL. `/settings/account` is the URL, not `/(app)/settings/account`. A static segment wins over `$organizationSlug`, so `/settings` is never taken for an organization.
 
 The generated route tree lives at `apps/app/lib/routeTree.gen.ts`. Don't edit it – run `bun app:dev` and TanStack Router regenerates it on file changes.
 
@@ -38,13 +42,13 @@ The route groups differ in what they require:
 
 | Group | Purpose | Auth behavior |
 | --- | --- | --- |
-| `(app)` | Pages of an organization | Redirects to `/login` without a session, and to `/onboarding` without an [active organization](../auth/organizations.md#onboarding) |
+| `(app)` | Pages in the app shell. Those of an organization go in `$organizationSlug/` | Redirects to `/login` without a session, and to `/onboarding` without an [organization](../auth/organizations.md#onboarding) |
 | `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
 | `(auth)` | Login/signup pages | Redirects to `returnTo`, or `/`, if already authenticated |
 
 ## Root Route
 
-The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Beside it, `DocumentTitle` names the tab after the `staticData.title` of the open page.
+The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Beside it, `DocumentTitle` names the tab after the `staticData.title` of the open page and, under `$organizationSlug`, the organization: "Members – Acme Inc – App". Tabs of two organizations are then easy to tell apart.
 
 The `queryClient` in context is what makes `beforeLoad` guards possible – route guards can prefetch or read cached data before rendering.
 
@@ -69,12 +73,7 @@ The `(app)/route.tsx` layout guards every page under it, so a new page is protec
 // apps/app/routes/(app)/route.tsx
 export const Route = createFileRoute("/(app)")({
   beforeLoad: async (args) => {
-    if (!(await canEnterApp(args))) {
-      throw redirect({
-        to: "/onboarding",
-        search: { returnTo: args.location.href },
-      });
-    }
+    if (!(await hasOrganization(args))) throw redirect({ to: "/onboarding" });
   },
   component: AppLayout,
   errorComponent: RouteError,
@@ -120,8 +119,6 @@ export const returnToSearchSchema = z.object({
 });
 ```
 
-An explicit `/` is kept, because not every page defaults to it: an accepted invitation opens `/settings/members`.
-
 Access validated search params in the component:
 
 ```tsx
@@ -166,10 +163,10 @@ await router.navigate({ to: "/settings/account" });
 1. Create a route file:
 
 ```tsx
-// apps/app/routes/(app)/projects.tsx
+// apps/app/routes/(app)/$organizationSlug/projects.tsx
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/(app)/projects")({
+export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
   staticData: { title: "Projects" }, // The document title
   component: Projects,
 });
@@ -183,9 +180,9 @@ function Projects() {
 }
 ```
 
-2. The route tree regenerates automatically during `bun app:dev`. The new page is available at `/projects` and protected by the `(app)` layout guard.
+2. The route tree regenerates automatically during `bun app:dev`. The new page is available at `/acme/projects` and protected by the `(app)` layout guard.
 
-3. Add `projects` to `APP_PATHS` in `apps/site/worker.ts`. The site worker forwards only the paths listed there, so an unlisted route reaches the app on client-side navigation but 404s on direct load. The path must not collide with a marketing page in `apps/site/pages/` – `apps/app/lib/edge-routing.test.ts` fails on either mistake.
+3. A page of an organization needs nothing at the edge. A new top-level path, such as `/reset-password`, goes in `APP_PATHS` in `apps/site/worker.ts` and in `RESERVED_SLUGS` in `packages/core/organization-slug.ts`, and must not collide with a marketing page in `apps/site/pages/`. `apps/app/lib/edge-routing.test.ts` fails if any of it is missing.
 
 4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](../adr/0016-settings-in-the-app-shell.md)). See [State & Data Fetching](./state.md) for loading data in your new route.
 

@@ -3,8 +3,8 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## Routing
 
 - File-based routing in `routes/`. `lib/routeTree.gen.ts` is auto-generated – never edit it.
-- Route groups: `(app)/` = pages of an organization, guarded for session and organization, so put new pages there; `(setup)/` = session only (onboarding, invitations); `(auth)/` = public. Parentheses don't affect URLs.
-- A new top-level path also goes in `APP_PATHS` in `apps/site/worker.ts`, or it 404s on direct load in production. `lib/edge-routing.test.ts` checks this.
+- Route groups: `(app)/` = pages in the shell, guarded for a session and at least one organization. Pages of an organization go in `(app)/$organizationSlug/`, so put new pages there; `(setup)/` = session only (onboarding, invitations); `(auth)/` = public. Parentheses don't affect URLs.
+- A new top-level path also goes in `APP_PATHS` in `apps/site/worker.ts`, or it 404s on direct load in production, and in `RESERVED_SLUGS` in `packages/core/organization-slug.ts`. `lib/edge-routing.test.ts` checks both.
 - `route.tsx` in a group = layout with shared `beforeLoad`; individual files for pages.
 
 ## Authentication
@@ -20,10 +20,11 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 ## Organizations
 
-- Entering `(app)` and leaving `/onboarding` follow one rule, `hasActiveOrganization()`: the session's active organization is in the user's list. Do not add an "onboarding completed" flag.
-- Pages in `(app)` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`.
-- Name an organization through `lib/organization-names.ts`, or `useActiveOrganizationLabel()` from `lib/queries/organization.ts` for the active one, which tells apart equal names. Never render `organization.name` alone.
-- The switch, its failure notice and the create dialog live in `components/organization/`, mounted by the layout, because pages unmount when `revalidateSession()` empties the session cache. Disable actions that belong to the active organization while `isSwitching` from `useOrganizationSwitcher()` is true.
+- The URL names the organization, see `docs/adr/0020-organization-urls.md`. Never read or set the session's active organization, and identify the organization in requests by its ID, not its slug.
+- Entering `(app)` and leaving `/onboarding` follow one rule, `canEnterApp()` in `lib/guards.ts`, which `MembershipGate` applies to mounted pages. Do not add an "onboarding completed" flag.
+- Pages in `$organizationSlug` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`. It remounts them on a switch, so their local state needs no key. A component outside it that holds state of an organization does.
+- Name an organization through `lib/organization-names.ts`, or `useOrganizationLabel(scope)` from `lib/queries/organization.ts` for the one on the page, which tells apart equal names. Never render `organization.name` alone.
+- `useOrganizationSwitcher()` is for the shell: outside organization pages, its `current` is the one used last. After an organization is gone, leave its pages with `exitOrganization()`.
 
 ## tRPC Client
 
@@ -36,10 +37,10 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## Components
 
 - Named exports, functional only. shadcn/ui from `@repo/ui`.
-- Navigation: `<Link>` from TanStack Router with `activeProps` for active styling, for every route this SPA owns. Crossing to an edge-owned URL needs a document navigation – `<a href="/">` in `auth-form.tsx` is the one case, because `/` is this app's protected dashboard and only the edge router can answer it with the marketing page.
-- Name a page in its route's `staticData: { title }`, which becomes the document title, and give it an `<h1>`: the shell focuses it when the link that led there is gone.
+- Navigation: `<Link>` from TanStack Router with `activeProps` for active styling, for every route this SPA owns. Crossing to an edge-owned URL needs a document navigation – `<a href="/">` in `auth-form.tsx` is the one case, because `/` is a protected route of this app and only the edge router can answer it with the marketing page.
+- Name a page in its route's `staticData: { title }`, which becomes the document title, followed by the organization on its pages, and give it an `<h1>`: the shell focuses it when the link that led there is gone.
 - Route context: `Route.useSearch()` for search params, `Route.useRouteContext()` for data a route's `beforeLoad` actually returns.
-- `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it under `/settings/*`. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.
+- `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it in the settings. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.
 - A closed sidebar is `inert`, and so is the page under an open drawer. Give a menu in the sidebar `onPick`, which closes the drawer, and return its focus with `focusFirstReachable()`.
 - Keep state local until it crosses a component or route boundary. Jotai is for what genuinely does: `lib/theme.tsx` is the shipped case. The sidebar stays `useState` in `components/layout/index.tsx` because only that subtree reads it.
 

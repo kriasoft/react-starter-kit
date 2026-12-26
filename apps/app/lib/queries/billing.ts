@@ -2,8 +2,8 @@
  * @file Subscription state and Stripe redirects.
  *
  * Reads go through tRPC, which joins the subscription row with plan limits.
- * Writes go through the Better Auth client, because the Stripe plugin owns the
- * checkout session, the organization authorization check, and the redirect.
+ * Writes go through the Better Auth client, because the Stripe plugin
+ * creates the checkout session and checks access to the organization.
  */
 
 import {
@@ -110,7 +110,9 @@ export function isSubscriptionExistsError(error: unknown): boolean {
 }
 
 /**
- * Sends the user to Stripe Checkout.
+ * Creates a Stripe Checkout, and resolves with its URL. The page opens it, because
+ * the user can have moved on: Better Auth's own redirect does not look, hence
+ * `disableRedirect`.
  *
  * Better Auth resolves with `{ error }` instead of throwing, so both mutations
  * here rethrow it. Discarding it leaves the button looking functional while an
@@ -132,7 +134,7 @@ export function useUpgradeSubscription({
         : undefined,
     mutationFn: async (plan: PaidPlan) => {
       const returnUrl = window.location.href;
-      const { error } = await auth.subscription.upgrade({
+      const { data, error } = await auth.subscription.upgrade({
         referenceId: organizationId,
         customerType: "organization", // The API refuses any other
         plan,
@@ -141,24 +143,31 @@ export function useUpgradeSubscription({
         // Used when the plugin opens the portal instead, because the organization
         // already has an active subscription that this tab does not know of
         returnUrl,
+        disableRedirect: true,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
+      // The type allows it for checkouts embedded in the app
+      if (!data.url)
+        throw new Error("Stripe sent no checkout page. Try again.");
+      return data.url;
     },
   });
 }
 
-/** Sends the user to the Stripe customer portal to manage an existing subscription. */
+/** The same for the customer portal, to manage an existing subscription. */
 export function useBillingPortal({ userId, organizationId }: TenantScope) {
   return useMutation({
     mutationFn: async () => {
-      const { error } = await auth.subscription.billingPortal({
+      const { data, error } = await auth.subscription.billingPortal({
         referenceId: organizationId,
         customerType: "organization", // The API refuses any other
         returnUrl: window.location.href,
+        disableRedirect: true,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
+      return data.url;
     },
   });
 }

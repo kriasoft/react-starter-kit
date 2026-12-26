@@ -4,7 +4,7 @@
 - `apps/app/` – Main SPA (React, TanStack Router file-based routing)
 - `apps/api/` – API server (Hono + tRPC + Better Auth)
 - `packages/ui/` – shadcn/ui components (new-york style)
-- `packages/core/` – Code shared by the app and the API, such as the rules for emailed codes
+- `packages/core/` – Code shared at runtime, such as the rules for emailed codes and organization slugs
 - `packages/db/` – Drizzle ORM schemas and migrations (Neon PostgreSQL)
 - `packages/email/` – React Email templates, imported by the API
 - `packages/ws-protocol/` – WebSocket message template, not used by the apps
@@ -72,7 +72,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 ## Architecture
 
-- The site worker is the only public one. It sends `/api/*` to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. The rest are marketing pages and static files.
+- The site worker is the only public one. It sends `/api/*` to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) and what can be an organization's URL (`/<slug>/…`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. Marketing pages and static files win over organization URLs.
 - It reaches the other two through service bindings, which every Wrangler environment declares itself.
 - Only the API worker has `nodejs_compat`.
 - `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/0008-workspace-layout.md`.

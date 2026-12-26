@@ -1,5 +1,5 @@
 # Core Package
 
-Code that more than one workspace needs, such as the rules for emailed codes.
+Code that more than one workspace needs, such as the rules for emailed codes and organization slugs. The API enforces the slug rule, the app's forms suggest by it, and the site worker routes by it.
 
 Export it from `index.ts`, then declare `"@repo/core": "workspace:*"` in each consumer and add the package to `references` in its `tsconfig.json`.

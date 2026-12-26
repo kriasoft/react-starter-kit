@@ -127,6 +127,12 @@ Re-export it from the package entrypoint:
 
 ```ts
 // packages/core/index.ts
+export {
+  EMAIL_OTP_ALLOWED_ATTEMPTS,
+  EMAIL_OTP_EXPIRES_IN_SECONDS,
+} from "./email-otp.js";
+export { MAX_ORGANIZATION_NAME_LENGTH } from "./organization-name.js";
+export { getOrganizationSlugError } from "./organization-slug.js";
 export * from "./uploads.js";
 ```
 
@@ -134,7 +140,7 @@ The API and the app already depend on the package.
 
 Plain constants rather than a Zod schema: this file is imported by the browser bundle, and the API turns the same list into `z.enum(...)` at the boundary where validation belongs.
 
-Every key starts with the ID of the organization that owns the file, taken from the request and never from the session's `activeOrganizationId`: another tab can switch it, and the user may have left the organization. `createUrl` takes the ID through `organizationProcedure`, which checks membership and puts the verified `ctx.organizationId` in the key. `confirm` and the download route get only the key, so they read the organization from its prefix and check membership with `findMemberRole()`.
+Every key starts with the ID of the organization that owns the file, taken from the request and never from the session's `activeOrganizationId`: it need not be the one on the page, and the user may have left it. `createUrl` takes the ID through `organizationProcedure`, which checks membership and puts the verified `ctx.organizationId` in the key. `confirm` and the download route get only the key, so they read the organization from its prefix and check membership with `findMemberRole()`.
 
 Then add a router that generates presigned PUT URLs and confirms uploads:
 
@@ -343,18 +349,14 @@ async function uploadFile(file: File, scope: TenantScope) {
 }
 ```
 
-Wire it to a file input. Upload for the organization on the page, and disable the input while the user is switching to another one (`isSwitching`):
+Wire it to a file input. Upload for the organization on the page:
 
 ```tsx
 import { UPLOAD_ACCEPT } from "@repo/core";
-import {
-  useOrganizationSwitcher,
-  useTenantScope,
-} from "#components/organization";
+import { useTenantScope } from "#components/organization";
 
 function FileUpload() {
   const scope = useTenantScope();
-  const { isSwitching } = useOrganizationSwitcher();
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -364,14 +366,7 @@ function FileUpload() {
     console.log("Uploaded:", result.key);
   }
 
-  return (
-    <input
-      type="file"
-      accept={UPLOAD_ACCEPT}
-      onChange={handleChange}
-      disabled={isSwitching}
-    />
-  );
+  return <input type="file" accept={UPLOAD_ACCEPT} onChange={handleChange} />;
 }
 ```
 
@@ -397,9 +392,8 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
   const session = await auth?.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Unauthorized" }, 401);
 
-  // Scope the read to members. The key names the organization, so a link works
-  // whichever organization is active. Inaccessible and missing files both get
-  // a 404.
+  // Scope the read to members of the organization whose ID starts the key.
+  // Inaccessible and missing files both get a 404.
   const key = c.req.param("key");
   const [organizationId] = key.split("/", 1);
   if (!(await findMemberRole(c.get("db"), organizationId, session.user.id))) {

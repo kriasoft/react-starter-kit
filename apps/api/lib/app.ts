@@ -5,6 +5,7 @@
 
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
+import { DrizzleQueryError } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
@@ -15,7 +16,6 @@ import { configRouter } from "../routers/config.js";
 import { invitationRouter } from "../routers/invitation.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
-import { isDuplicateInvitationError } from "./invitations.js";
 import {
   accessLog,
   errorHandler,
@@ -25,6 +25,26 @@ import {
   requestIdGenerator,
 } from "./middleware.js";
 import { router } from "./trpc.js";
+
+/**
+ * Better Auth's own answer for the loser of two concurrent requests. Both passed its
+ * check, and only the constraint stopped the second.
+ */
+function getDuplicateAnswer(error: unknown) {
+  if (
+    !(error instanceof DrizzleQueryError) ||
+    !error.cause ||
+    !("constraint" in error.cause)
+  ) {
+    return undefined;
+  }
+  switch (error.cause.constraint) {
+    case "invitation_pending_org_email_unique":
+      return ORGANIZATION_ERROR_CODES.USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION;
+    case "organization_slug_unique":
+      return ORGANIZATION_ERROR_CODES.ORGANIZATION_SLUG_ALREADY_TAKEN;
+  }
+}
 
 // tRPC API router
 const appRouter = router({
@@ -65,11 +85,9 @@ routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
   try {
     return await c.get("auth").handler(c.req.raw);
   } catch (error) {
-    if (!isDuplicateInvitationError(error)) throw error;
-    // Better Auth's own answer when the other invite came first
-    const { code, message } =
-      ORGANIZATION_ERROR_CODES.USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION;
-    return c.json({ code, message }, 400);
+    const answer = getDuplicateAnswer(error);
+    if (!answer) throw error;
+    return c.json({ code: answer.code, message: answer.message }, 400);
   }
 });
 

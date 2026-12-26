@@ -151,7 +151,7 @@ Your users never see these, so they can stay: `appInfo`, which only Stripe recei
 
 Now build your product:
 
-1. Edit the homepage at `apps/app/routes/(app)/index.tsx`
+1. Edit the homepage at `apps/app/routes/(app)/$organizationSlug/index.tsx`
 2. Add API procedures in `apps/api/routers/`
 3. Define data models in `packages/db/schema/`
 

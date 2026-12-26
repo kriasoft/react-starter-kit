@@ -154,7 +154,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | Table | File | Purpose |
 | --- | --- | --- |
 | `user` | `schema/user.ts` | Users – name, email, verification status |
-| `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](../auth/sessions.md) |
+| `session` | `schema/user.ts` | Active sessions with device tracking and [the plugin’s active organization](../auth/organizations.md#urls), which the app does not use |
 | `account` | `schema/user.ts` | Linked OAuth provider accounts |
 | `verification` | `schema/user.ts` | Emailed codes and OAuth state |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |

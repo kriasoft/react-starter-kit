@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Building2,
@@ -18,7 +18,6 @@ import {
 import { navigatesInPlace } from "#lib/link-click";
 import { useIsBillingLinkVisible } from "#lib/queries/billing";
 import type { TenantScope } from "#lib/queries/session";
-import type { FileRoutesByTo } from "#lib/routeTree.gen";
 
 interface NavProps {
   ref: Ref<HTMLDivElement>;
@@ -34,6 +33,8 @@ export function ProductNav({
   closeButton,
   onPick,
 }: NavProps) {
+  const { current } = useOrganizationSwitcher();
+
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       <TopRow closeButton={closeButton}>
@@ -44,7 +45,16 @@ export function ProductNav({
         className="flex min-h-0 flex-1 flex-col short:overflow-y-auto"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 short:min-h-fit">
-          <NavLink to="/" icon={Home} label="Dashboard" onPick={onPick} />
+          {current && (
+            <NavLink
+              to="/$organizationSlug"
+              params={{ organizationSlug: current.slug }}
+              activeOptions={{ exact: true }}
+              icon={Home}
+              label="Dashboard"
+              onPick={onPick}
+            />
+          )}
         </div>
         {/* Outside the scrolling list, so that it stays in view, unless that would
             leave the list no room */}
@@ -61,19 +71,28 @@ export function ProductNav({
   );
 }
 
-/** What belongs to the user, then what belongs to the active organization. */
+/** What belongs to the user, then what belongs to the organization in the switcher. */
 export function SettingsNav({
   ref,
   isSidebarOpen,
   closeButton,
   onPick,
 }: NavProps) {
-  const { scope } = useOrganizationSwitcher();
+  const { current, scope } = useOrganizationSwitcher();
 
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       <TopRow closeButton={closeButton}>
-        <NavLink to="/" icon={ArrowLeft} label="Back to app" onPick={onPick} />
+        {current && (
+          <NavLink
+            to="/$organizationSlug"
+            params={{ organizationSlug: current.slug }}
+            activeOptions={{ exact: true }}
+            icon={ArrowLeft}
+            label="Back to app"
+            onPick={onPick}
+          />
+        )}
       </TopRow>
       <nav
         aria-label="Settings"
@@ -91,19 +110,31 @@ export function SettingsNav({
         <div className="flex flex-col gap-1">
           <GroupHeading>Organization</GroupHeading>
           <OrganizationSwitcher isReachable={isSidebarOpen} onPick={onPick} />
-          <NavLink
-            to="/settings/general"
-            icon={Building2}
-            label="General"
-            onPick={onPick}
-          />
-          <NavLink
-            to="/settings/members"
-            icon={Users}
-            label="Members"
-            onPick={onPick}
-          />
-          {scope && <BillingLink scope={scope} onPick={onPick} />}
+          {current && (
+            <>
+              <NavLink
+                to="/$organizationSlug/settings/general"
+                params={{ organizationSlug: current.slug }}
+                icon={Building2}
+                label="General"
+                onPick={onPick}
+              />
+              <NavLink
+                to="/$organizationSlug/settings/members"
+                params={{ organizationSlug: current.slug }}
+                icon={Users}
+                label="Members"
+                onPick={onPick}
+              />
+            </>
+          )}
+          {current && scope && (
+            <BillingLink
+              scope={scope}
+              organizationSlug={current.slug}
+              onPick={onPick}
+            />
+          )}
         </div>
       </nav>
     </div>
@@ -112,16 +143,19 @@ export function SettingsNav({
 
 function BillingLink({
   scope,
+  organizationSlug,
   onPick,
 }: {
   scope: TenantScope;
+  organizationSlug: string;
   onPick: () => void;
 }) {
   if (!useIsBillingLinkVisible(scope)) return null;
 
   return (
     <NavLink
-      to="/settings/billing"
+      to="/$organizationSlug/settings/billing"
+      params={{ organizationSlug }}
       icon={CreditCard}
       label="Billing"
       onPick={onPick}
@@ -153,19 +187,18 @@ function GroupHeading({ children }: { children: string }) {
 }
 
 function NavLink({
-  to,
   icon: Icon,
   label,
   onPick,
-}: {
-  to: keyof FileRoutesByTo;
+  ...link
+}: Pick<LinkProps, "to" | "params" | "activeOptions"> & {
   icon: LucideIcon;
   label: string;
   onPick: () => void;
 }) {
   return (
     <Link
-      to={to}
+      {...link}
       onClick={(event) => {
         if (navigatesInPlace(event)) onPick();
       }}

@@ -4,7 +4,7 @@ Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
-Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](../frontend/state.md#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
+Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](../frontend/state.md#query-modules), because all tabs share the session, which need not name the organization on the page. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
 
 ```ts
 export const productRouter = router({

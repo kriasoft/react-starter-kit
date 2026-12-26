@@ -6,8 +6,12 @@
  * - Otherwise: serve marketing site
  *
  * See docs/adr/0001-auth-hint-cookie.md
+ *
+ * Marketing pages and static files are served before this worker runs, so it sees
+ * only the paths that have none, and those in `run_worker_first`.
  */
 
+import { getOrganizationSlugError } from "@repo/core";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 
@@ -21,8 +25,8 @@ interface Env {
  * Paths forwarded to the app worker.
  *
  * Keep route entries in sync with the app-owned top-level routes under
- * `apps/app/routes/`. Missing entries fall through to the marketing site on a
- * direct request, even though client-side navigation still works.
+ * `apps/app/routes/`. Missing entries 404 on a direct request, even though
+ * client-side navigation still works. Organization URLs have their own route below.
  *
  * `/` is handled below using the auth hint. Everything under `apps/site/pages/`
  * is marketing-owned and must not appear here. `apps/app/lib/edge-routing.test.ts`
@@ -32,7 +36,6 @@ const APP_PATHS = [
   "_app", // Vite build output (JS, CSS, assets)
   "invite",
   "login",
-  "members",
   "onboarding",
   "settings",
   "signup",
@@ -45,7 +48,7 @@ const app = new Hono<{ Bindings: Env }>();
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
 // Match each exact path and its slash-delimited children. A bare `/${path}*`
-// also matches shared prefixes such as `/members-only`, which would get the app's
+// also matches shared prefixes such as `/settings.php`, which would get the app's
 // SPA fallback instead of a 404.
 for (const path of APP_PATHS) {
   app.all(`/${path}`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
@@ -74,7 +77,21 @@ app.on(["GET", "HEAD"], "/", async (c) => {
   });
 });
 
-// Marketing pages
-app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
+// What can be an organization's URL, such as `/acme/settings`, goes to the app, which
+// alone can tell whether it is one. Only the first segment counts, so a missing
+// `/acme/report.pdf` gets the app too. The rest gets the marketing site's 404: a
+// file name or a reserved word as the first segment, such as `/wp-login.php` or
+// `/pricing/typo`. See docs/adr/0020-organization-urls.md.
+app.all("*", async (c) => {
+  if (getOrganizationSlugError(c.req.path.split("/")[1])) {
+    return c.env.ASSETS.fetch(c.req.raw);
+  }
+
+  const upstream = await c.env.APP_SERVICE.fetch(c.req.raw);
+  // The app answers 200 for any path, and nothing here is for search engines
+  const response = new Response(upstream.body, upstream);
+  response.headers.set("X-Robots-Tag", "noindex");
+  return response;
+});
 
 export default app;

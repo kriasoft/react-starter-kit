@@ -1,8 +1,13 @@
 /**
  * @file Rules for naming and deleting an organization that Better Auth's plugins
- * do not enforce. See docs/adr/0018-organization-deletion.md.
+ * do not enforce. See docs/adr/0018-organization-deletion.md and, for the slug,
+ * docs/adr/0020-organization-urls.md.
  */
 
+import {
+  getOrganizationSlugError,
+  MAX_ORGANIZATION_NAME_LENGTH,
+} from "@repo/core";
 import { subscription, type Database } from "@repo/db";
 import { APIError } from "better-auth/api";
 import type { OrganizationOptions } from "better-auth/plugins";
@@ -13,9 +18,6 @@ import { findOrganizationPlan } from "./plans";
 import { expireSubscriptionCheckouts } from "./stripe";
 
 type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
-
-/** Mirrored by `apps/app/lib/organization-names.ts`. */
-const MAX_ORGANIZATION_NAME_LENGTH = 100;
 
 /**
  * The plugin accepts any non-empty name. Refused rather than trimmed: the forms
@@ -37,16 +39,33 @@ function assertValidName(name: string | undefined) {
   }
 }
 
+/** The plugin accepts any slug. */
+function assertValidSlug(slug: string | undefined) {
+  // An update without a slug keeps the stored one, even if it breaks the rule
+  if (slug === undefined) return;
+  const message = getOrganizationSlugError(slug);
+  if (message) {
+    throw new APIError("BAD_REQUEST", {
+      code: "INVALID_ORGANIZATION_SLUG",
+      message,
+    });
+  }
+}
+
 /** `stripeClient` is undefined while billing is off. */
 export function organizationHooks(
   db: Database,
   stripeClient: Stripe | undefined,
 ) {
   return {
-    beforeCreateOrganization: async ({ organization }) =>
-      assertValidName(organization.name),
-    beforeUpdateOrganization: async ({ organization }) =>
-      assertValidName(organization.name),
+    beforeCreateOrganization: async ({ organization }) => {
+      assertValidName(organization.name);
+      assertValidSlug(organization.slug);
+    },
+    beforeUpdateOrganization: async ({ organization }) => {
+      assertValidName(organization.name);
+      assertValidSlug(organization.slug);
+    },
     // The Stripe plugin runs this before its own check for a live subscription. A
     // failure stops the deletion.
     beforeDeleteOrganization: async ({ organization }) => {

@@ -14,12 +14,11 @@ import {
   useInvalidateMembership,
 } from "./invitation";
 import {
-  activateOrganizationMutationKey,
   membersQueryKey,
-  organizationsQueryOptions,
+  exitOrganization,
   useInvalidateOrganizationAccess,
 } from "./organization";
-import { isCurrentUser, revalidateSession, type TenantScope } from "./session";
+import type { TenantScope } from "./session";
 
 export function useUpdateMemberRole({ userId, organizationId }: TenantScope) {
   return useMutation({
@@ -58,39 +57,29 @@ export function useRemoveMember({ userId, organizationId }: TenantScope) {
   });
 }
 
-/**
- * Leaves an organization. The list is updated before the session is revalidated,
- * so the `(app)` guard sends the user to onboarding with the organizations they
- * still belong to.
- */
-export function useLeaveOrganization(userId: string) {
+/** Leaves the organization in scope, and its pages for `/`. */
+export function useLeaveOrganization({ userId, organizationId }: TenantScope) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return useMutation({
-    mutationKey: activateOrganizationMutationKey(userId),
-    mutationFn: async (organizationId: string) => {
+    mutationFn: async () => {
       const { error } = await auth.organization.leave({
         organizationId,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
     },
-    onSuccess: async (_, organizationId) => {
+    onSuccess: async () => {
       // Dropped, not refetched: a later rejoin must not show this roster or its invitations
-      queryClient.removeQueries({ queryKey: membersQueryKey });
-      queryClient.removeQueries({ queryKey: pendingInvitationsQueryKey });
-      const { queryKey } = organizationsQueryOptions(userId);
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, (organizations) =>
-        organizations?.filter(({ id }) => id !== organizationId),
-      );
-      await queryClient.invalidateQueries({ queryKey });
-      if (isCurrentUser(queryClient, userId)) {
-        await revalidateSession(queryClient, router);
-      }
+      const scope = { userId, organizationId };
+      queryClient.removeQueries({ queryKey: [...membersQueryKey, scope] });
+      queryClient.removeQueries({
+        queryKey: [...pendingInvitationsQueryKey, scope],
+      });
+      await exitOrganization(queryClient, router, scope);
     },
-    // A failed answer can hide a leave that worked, so refetch and let the guards react
+    // A failed answer can hide a leave that worked, which a refetch finds out
     onError: useInvalidateOrganizationAccess(),
   });
 }

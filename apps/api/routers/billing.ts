@@ -8,9 +8,8 @@ import { getStripeConfig } from "../lib/stripe.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 
 export const billingRouter = router({
-  // Plan, limits and subscription of one organization. Explicit rather than read
-  // from the session, which another tab can switch: the client would cache one
-  // organization's plan under another's key.
+  // Plan, limits and subscription of one organization, named by the request: the
+  // session need not name the one on the page.
   subscription: organizationProcedure.query(async ({ ctx }) => {
     const config = getStripeConfig(ctx.env);
     // No plan or limits: without billing, there is no plan to be on

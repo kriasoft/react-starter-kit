@@ -40,7 +40,7 @@ A resend that races a cancel or a decline can still email a link that no longer 
 
 Two invitations to one address can overlap: the first acceptance frees the pending index before its membership exists, so a second invitation can be sent and accepted. If the member is removed between the two membership writes, the second can recreate it. Closing this needs the same lock as the next point, so it is accepted too. An invite that passes the membership check just before a removal or leave can land after its cleanup, leaving a pending invitation. This is accepted: closing it needs a lock on the organization and address.
 
-A member can still have a pending invitation: one sent while they accepted an earlier one, or their own if activating the organization failed after the membership was created. The adapter runs without transactions, so the two writes are not atomic. It grants nothing, and leaving or removal cancels it. The pending list shows it as usable, because it checks the inviter, not the recipient; accepting refuses it.
+A member can still have a pending invitation: one sent while they accepted an earlier one, or their own if a later write failed after the membership was created. The adapter runs without transactions, so the writes are not atomic. It grants nothing, and leaving or removal cancels it. The pending list shows it as usable, because it checks the inviter, not the recipient; accepting refuses it.
 
 An unverified owner or admin can still list and cancel pending invitations, because neither sends anything or gives access.
 

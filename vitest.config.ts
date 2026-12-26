@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   cacheDir: "./.cache/vite",
   test: {
-    projects: ["apps/api", "apps/app", "packages/db", "scripts"],
+    projects: ["apps/api", "apps/app", "apps/site", "packages/db", "scripts"],
 
     // `coverage` runs Vitest on Node while `test` runs it on Bun: merging this
     // suite's v8 coverage overflows the stack inside `@bcoe/v8-coverage`.
@@ -23,6 +23,7 @@ export default defineConfig({
       include: [
         "apps/api/**/*.ts",
         "apps/app/**/*.{ts,tsx}",
+        "apps/site/**/*.ts",
         "packages/db/**/*.ts",
       ],
 

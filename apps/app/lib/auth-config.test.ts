@@ -25,7 +25,6 @@ it.each([
   undefined,
 ])("falls back to / for %j", (url) => {
   expect(getSafeRedirectUrl(url)).toBe("/");
-  // Not "/", which would be a page that was asked for
   expect(returnToSearchSchema.parse({ returnTo: url }).returnTo).toBe(
     undefined,
   );
