@@ -2,7 +2,7 @@ import {
   EMAIL_OTP_ALLOWED_ATTEMPTS,
   EMAIL_OTP_EXPIRES_IN_SECONDS,
 } from "@repo/core";
-import { Button, Input } from "@repo/ui";
+import { Button, cn, Input } from "@repo/ui";
 import type { SubmitEvent } from "react";
 import {
   useCallback,
@@ -83,6 +83,7 @@ export function OtpVerification({
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const newCodeRef = useRef<HTMLButtonElement>(null);
+  const problemRef = useRef<HTMLParagraphElement>(null);
   const shouldRestoreFocusRef = useRef(false);
 
   const setLoading = useCallback(
@@ -96,13 +97,14 @@ export function OtpVerification({
   // Disabling the focused control drops focus to the body, and only an enabled
   // input can take it back. Focus the user moved elsewhere stays there. Selected, so
   // that typing replaces a refused code, which already fills the field. Without a
-  // usable code, the next step is the button.
+  // usable code, the next step is the button, or the explanation while it counts down.
   useEffect(() => {
     if (disabled || !shouldRestoreFocusRef.current) return;
     shouldRestoreFocusRef.current = false;
     if (document.activeElement !== document.body) return;
-    if (isCodeRefused && !newCodeRef.current?.disabled) {
+    if (isCodeRefused) {
       newCodeRef.current?.focus();
+      if (newCodeRef.current?.disabled) problemRef.current?.focus();
     } else {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -122,7 +124,7 @@ export function OtpVerification({
     });
     setOtp("");
     setIsCodeRefused(true);
-    setProblem({ message, isEntryRefused: true });
+    setProblem({ message });
   };
 
   const handleOtpVerification = async (e: SubmitEvent) => {
@@ -240,66 +242,82 @@ export function OtpVerification({
 
   return (
     <form onSubmit={handleOtpVerification} className="flex flex-col gap-3">
-      <label htmlFor={id} className="sr-only">
-        Verification code
-      </label>
-      <Input
-        id={id}
-        ref={inputRef}
-        type="text"
-        placeholder="Enter 6-digit code"
-        value={otp}
-        onChange={(e) => {
-          setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-          // Until the next code, the reason to get one stays
-          if (!isCodeRefused) setProblem(null);
-        }}
-        disabled={disabled}
-        autoComplete="one-time-code"
-        aria-invalid={problem?.isEntryRefused ?? false}
-        aria-describedby={problem ? `${id}-problem ${id}-hint` : `${id}-hint`}
-        required
-        // The step exists only to collect this code, so focusing it is what
-        // a screen reader user expects on arrival, not a context change.
-        // oxlint-disable-next-line jsx-a11y/no-autofocus
-        autoFocus
-        // No `maxLength`: it would cut a pasted "123 456" before `onChange`
-        // strips the separator.
-        pattern="[0-9]{6}"
-        inputMode="numeric"
-        className="max-sm:h-11 text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
-      />
+      {/* Without a usable code there is nothing to enter, only a new one to get */}
+      {!isCodeRefused && (
+        <>
+          <label htmlFor={id} className="sr-only">
+            Verification code
+          </label>
+          <Input
+            id={id}
+            ref={inputRef}
+            type="text"
+            placeholder="Enter 6-digit code"
+            value={otp}
+            onChange={(e) => {
+              setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+              setProblem(null);
+            }}
+            disabled={disabled}
+            autoComplete="one-time-code"
+            aria-invalid={problem?.isEntryRefused ?? false}
+            aria-describedby={
+              problem ? `${id}-problem ${id}-hint` : `${id}-hint`
+            }
+            required
+            // The step exists only to collect this code, so focusing it is what
+            // a screen reader user expects on arrival, not a context change.
+            // oxlint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            // No `maxLength`: it would cut a pasted "123 456" before `onChange`
+            // strips the separator.
+            pattern="[0-9]{6}"
+            inputMode="numeric"
+            className="max-sm:h-11 text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
+          />
+        </>
+      )}
       {problem && (
         <p
+          ref={problemRef}
           id={`${id}-problem`}
           role="alert"
-          className="text-sm text-destructive"
+          tabIndex={-1}
+          className="text-center text-sm text-balance text-destructive outline-none"
         >
           {problem.message}
         </p>
       )}
-      <Button
-        type="submit"
-        variant="default"
-        className="w-full max-sm:h-11"
-        disabled={disabled || isCodeRefused || otp.length !== 6}
-      >
-        Verify code
-      </Button>
-      {/* What to do without an email, not that one was sent: the API reports success
+      {!isCodeRefused && (
+        <>
+          <Button
+            type="submit"
+            variant="default"
+            className="w-full max-sm:h-11"
+            disabled={disabled || otp.length !== 6}
+          >
+            Verify code
+          </Button>
+          {/* What to do without an email, not that one was sent: the API reports success
           even when delivery fails. */}
-      <p
-        id={`${id}-hint`}
-        className="text-center text-sm text-balance text-muted-foreground"
-      >
-        The code lasts {EMAIL_OTP_EXPIRES_IN_SECONDS / 60} minutes. No email?
-        Check your spam folder.
-      </p>
+          <p
+            id={`${id}-hint`}
+            className="text-center text-sm text-balance text-muted-foreground"
+          >
+            The code lasts {EMAIL_OTP_EXPIRES_IN_SECONDS / 60} minutes.{" "}
+            <span className="block">No email? Check your spam folder.</span>
+          </p>
+        </>
+      )}
       <Button
         ref={newCodeRef}
         type="button"
-        variant={isCodeRefused ? "default" : "ghost"}
-        className="w-full text-sm max-sm:h-11"
+        variant={isCodeRefused && !isCoolingDown ? "default" : "ghost"}
+        className={cn(
+          "w-full text-sm max-sm:h-11 tabular-nums",
+          // Disabled, but people read the countdown
+          isCoolingDown && "text-muted-foreground disabled:opacity-100",
+        )}
         onClick={handleResendOtp}
         disabled={disabled || isCoolingDown}
       >

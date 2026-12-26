@@ -47,8 +47,7 @@ export function PasswordResetEmail({
       </Text>
 
       <Text style={paragraph}>
-        If you didn't request a password reset, you can safely ignore this
-        email. Your password will remain unchanged.
+        If you didn't request this, your password remains unchanged.
       </Text>
 
       <Text style={securityNote}>

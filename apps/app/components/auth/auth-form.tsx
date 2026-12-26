@@ -305,10 +305,8 @@ function OtpStep({ onBack, ...props }: OtpStepProps) {
             delivery fails, or is skipped in local development. */}
         <h1 className="text-2xl font-bold">Enter your code</h1>
         <p className="text-muted-foreground mt-1">
-          Use the 6-digit email code for{" "}
-          <strong className="inline-block max-w-full wrap-anywhere">
-            {props.request.email}
-          </strong>
+          Use the 6-digit code for{" "}
+          <strong className="block wrap-anywhere">{props.request.email}</strong>
         </p>
       </div>
 

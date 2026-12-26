@@ -57,11 +57,13 @@ export function EmailLayout({
           <Hr style={hr} />
           <Section style={footer}>
             <Text style={footerText}>
-              This email was sent by{" "}
+              If you didn't expect this email, you can safely ignore it.
+              <br />
+              {/* Last and without a period, which would stick to the URL in plain text */}
+              Sent by{" "}
               <Link href={appUrl} style={footerLink}>
                 {appName}
               </Link>
-              . If you didn't expect this email, you can safely ignore it.
             </Text>
           </Section>
         </Container>
@@ -96,11 +98,10 @@ const header = {
 };
 
 const headerText = {
-  fontSize: "24px",
+  fontSize: "16px",
   fontWeight: "600",
-  color: colors.text,
+  color: colors.textMuted,
   margin: "0",
-  textAlign: "center" as const,
 };
 
 const content = {
@@ -121,7 +122,7 @@ const footerText = {
   fontSize: "12px",
   lineHeight: "16px",
   textAlign: "center" as const,
-  margin: "0 0 8px 0",
+  margin: "0",
 };
 
 const footerLink = {

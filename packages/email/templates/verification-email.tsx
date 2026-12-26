@@ -43,11 +43,6 @@ export function VerificationEmail({
       <Text style={paragraph}>
         This verification link will expire in 24 hours for security reasons.
       </Text>
-
-      <Text style={paragraph}>
-        If you didn't create an account with us, you can safely ignore this
-        email.
-      </Text>
     </EmailLayout>
   );
 }

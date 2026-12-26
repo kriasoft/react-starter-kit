@@ -51,7 +51,7 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 
 - Codes are six numeric digits, expire five minutes after the last send, and are invalidated after three failed attempts. A resend sends the same code again while it is valid.
 - The field uses `autocomplete="one-time-code"`, `inputmode="numeric"`, and autofocus.
-- Every failure stays on the step and is explained in the form's own words under the field. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess empty the field, disable **Verify code** and turn the resend button into **Get a new code**, without a wait unless the API asked for a longer one.
+- Every failure stays on the step and is explained in the form's own words under the field. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess leave only the explanation and **Get a new code**, without a wait unless the API asked for a longer one.
 - The step says how long the code lasts and to check the spam folder.
 - The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
 - The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
@@ -72,7 +72,7 @@ The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `
 
 ## Accessibility
 
-- The active input receives focus on the email and OTP steps, and again after a resend or a rejected code, which is then selected, unless the user has moved it. Once the code no longer works, **Get a new code** receives it, or the field while that button counts down.
+- The active input receives focus on the email and OTP steps, and again after a resend or a rejected code, which is then selected, unless the user has moved it. Once the code no longer works, **Get a new code** receives it, or the explanation while that button counts down.
 - Native forms support Enter submission.
 - Busy states disable conflicting controls.
 - The logo link has an accessible name while its image remains decorative. It is an `<a href="/">`, not a `<Link>`: `/` inside the SPA is the protected dashboard, so only a request reaching the edge router can answer with the marketing page.

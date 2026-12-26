@@ -52,7 +52,7 @@ export function OTPEmail({
   otp,
   type,
   expiresInMinutes,
-  appName = "React Starter Kit",
+  appName,
   appUrl,
 }: OTPEmailProps) {
   const { codeName, purpose } = copy[type];
@@ -74,10 +74,6 @@ export function OTPEmail({
       <Text style={paragraph}>
         <strong>It expires in {expiresInMinutes} minutes.</strong> Never share
         this code. We will never ask you for it.
-      </Text>
-
-      <Text style={paragraph}>
-        If you didn't request this code, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );

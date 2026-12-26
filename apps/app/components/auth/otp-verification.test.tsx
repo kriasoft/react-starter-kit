@@ -27,6 +27,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const onLoadingChange = vi.fn<(loading: boolean) => void>();
+
 function setup({ resendIn = 0 } = {}) {
   const onRequestChange = vi.fn();
   function Step() {
@@ -42,6 +44,7 @@ function setup({ resendIn = 0 } = {}) {
         request={request}
         onRequestChange={onRequestChange}
         onSuccess={vi.fn()}
+        onLoadingChange={onLoadingChange}
       />
     );
   }
@@ -57,11 +60,11 @@ const typeCode = (value: string) =>
 const resendButton = () =>
   screen.getByRole("button", { name: /^(Resend code|Get a new code)/ });
 
-// The input is enabled before the effects that restore focus and start the
+// The request ends before the effects that restore focus and start the
 // countdown. `waitFor` cannot wait for those: it polls with the faked
 // `setInterval`, and focus is no DOM mutation. An empty `act` runs them.
 async function waitForRequestEnd() {
-  await waitFor(() => expect(screen.getByRole("textbox")).toBeEnabled());
+  await waitFor(() => expect(onLoadingChange).toHaveBeenLastCalledWith(false));
   await act(async () => {});
 }
 
@@ -80,7 +83,7 @@ async function clickResend(response: Response) {
   resendButton().focus();
   fireEvent.click(resendButton());
   // In flight, so the wait below cannot pass early
-  expect(screen.getByRole("textbox")).toBeDisabled();
+  expect(onLoadingChange).toHaveBeenLastCalledWith(true);
   dropFocus();
   await waitForRequestEnd();
 }
@@ -219,12 +222,11 @@ it.each([
   await submitCode(refused(code, status));
 
   expect(screen.getByRole("alert")).toHaveTextContent(message);
-  expect(codeField()).toHaveValue("");
   expect(resendButton()).toBeEnabled();
   expect(resendButton()).toHaveFocus();
-  // Another try would only replace the explanation with a less helpful one
-  typeCode("123456");
-  expect(screen.getByRole("button", { name: "Verify code" })).toBeDisabled();
+  // Nothing invites another try, which could not succeed
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Verify code" })).toBeNull();
   // A failed request does not make the old code good again
   await clickResend(new Response(null, { status: 503 }));
   expect(resendButton()).toHaveTextContent("Get a new code");
@@ -232,6 +234,7 @@ it.each([
   await clickResend(Response.json({ success: true }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(resendButton()).toHaveTextContent("Resend code in 0:30");
+  expect(codeField()).toHaveFocus();
 });
 
 // The API answers the third wrong guess like the first, and a resend in between
@@ -290,7 +293,7 @@ it("keeps the focus in the form when no new code can be had yet", async () => {
   await clickResend(rateLimited({ "Retry-After": "600" }));
 
   expect(resendButton()).toHaveTextContent("Get a new code in 10:00");
-  expect(codeField()).toHaveFocus();
+  expect(screen.getByRole("alert")).toHaveFocus();
 });
 
 // Better Auth's limit per client, whose answer has no code
