@@ -34,7 +34,7 @@ Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/inv
 
 ## Consequences
 
-Success of an invite means that the invitation exists, not that the email was sent: the plugin only logs a failed delivery. The UI must not claim otherwise. Recovery is a resend, or the recipient finding the invitation in their own list.
+Success of an invite means that the invitation exists, not that the email was sent: the plugin only logs a failed delivery. Nor is it sent to someone who has [turned these emails off](./0024-email-suppression.md). The UI must not claim otherwise. Recovery is a resend, or the recipient finding the invitation in their own list.
 
 A resend that races a cancel or a decline can still email a link that no longer works. Replacing an invitation expires the old link even when the new invite is then refused. After a rejoin, an older link still opens with a Join button, because the plugin's check for it passes; accepting is refused, so the page shows an error. This is accepted, because it is rare and gives no access.
 

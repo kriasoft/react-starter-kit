@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './../routes/__root'
 import { Route as appRouteRouteImport } from './../routes/(app)/route'
 import { Route as setupRouteRouteImport } from './../routes/(setup)/route'
+import { Route as UnsubscribeRouteImport } from './../routes/unsubscribe'
 import { Route as appIndexRouteImport } from './../routes/(app)/index'
 import { Route as appMembersRouteImport } from './../routes/(app)/members'
 import { Route as authLoginRouteImport } from './../routes/(auth)/login'
@@ -29,6 +30,11 @@ const appRouteRoute = appRouteRouteImport.update({
 } as any)
 const setupRouteRoute = setupRouteRouteImport.update({
   id: '/(setup)',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnsubscribeRoute = UnsubscribeRouteImport.update({
+  id: '/unsubscribe',
+  path: '/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const appIndexRoute = appIndexRouteImport.update({
@@ -89,6 +95,7 @@ const setupInviteInvitationIdRoute = setupInviteInvitationIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof appIndexRoute
+  '/unsubscribe': typeof UnsubscribeRoute
   '/members': typeof appMembersRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof appIndexRoute
+  '/unsubscribe': typeof UnsubscribeRoute
   '/members': typeof appMembersRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/(app)': typeof appRouteRouteWithChildren
   '/(setup)': typeof setupRouteRouteWithChildren
+  '/unsubscribe': typeof UnsubscribeRoute
   '/(app)/members': typeof appMembersRoute
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/signup': typeof authSignupRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/unsubscribe'
     | '/members'
     | '/login'
     | '/signup'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/unsubscribe'
     | '/members'
     | '/login'
     | '/signup'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/(app)'
     | '/(setup)'
+    | '/unsubscribe'
     | '/(app)/members'
     | '/(auth)/login'
     | '/(auth)/signup'
@@ -176,6 +188,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   appRouteRoute: typeof appRouteRouteWithChildren
   setupRouteRoute: typeof setupRouteRouteWithChildren
+  UnsubscribeRoute: typeof UnsubscribeRoute
   authLoginRoute: typeof authLoginRoute
   authSignupRoute: typeof authSignupRoute
 }
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof setupRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unsubscribe': {
+      id: '/unsubscribe'
+      path: '/unsubscribe'
+      fullPath: '/unsubscribe'
+      preLoaderRoute: typeof UnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/': {
@@ -317,6 +337,7 @@ const setupRouteRouteWithChildren = setupRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   appRouteRoute: appRouteRouteWithChildren,
   setupRouteRoute: setupRouteRouteWithChildren,
+  UnsubscribeRoute: UnsubscribeRoute,
   authLoginRoute: authLoginRoute,
   authSignupRoute: authSignupRoute,
 }

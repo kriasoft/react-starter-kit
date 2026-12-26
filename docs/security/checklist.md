@@ -48,7 +48,22 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 - [ ] Confirm `APP_ORIGIN`, Google callback URLs, Stripe webhook URLs, and service-binding targets all use the intended environment.
 - [ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`. `db:push` already refuses a non-local database, so treat reaching for `ALLOW_REMOTE_DB_PUSH=1` as the exception it is.
 - [ ] Give Hyperdrive a [least-privilege database role](../database/index.md#database-roles) rather than the owner credential, so a query-level bug cannot change the schema. `packages/db/scripts/create-app-role.sql` creates it and revokes `CONNECT` from `PUBLIC`.
-- [ ] Publish the legal pages your product needs. The starter has none, so the emails link to none and the auth form ships no terms notice – add one once the documents are real.
+- [ ] Publish the legal pages your product needs. The starter has none, so nothing links to one – add the links once the documents are real. See [Privacy policy](#privacy-policy).
+
+### Privacy policy
+
+A policy states what your company does with personal data, so the starter cannot ship one. It has to answer:
+
+- Who runs the service, and how can people reach you about their data?
+- What do you collect, why, and on what legal basis?
+- Which providers receive it, and in which countries?
+- How long do you keep it?
+- How can people see, correct, export or delete their data, including those who were only invited?
+- Which cookies and browser storage do you use?
+
+[Personal Data](./personal-data.md) lists what the code itself does. Start from a generator or an open policy such as [Basecamp's](https://github.com/basecamp/policies), which asks for credit and describes Basecamp's practices, not yours. Have the result reviewed.
+
+Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `apps/site/layouts/BaseLayout.astro` and from the sign-in page. Google [requires a policy](https://developers.google.com/identity/protocols/oauth2/policies) for a production app with Google sign-in.
 
 ### Edge controls
 

@@ -13,7 +13,8 @@ const devLogPath = fileURLToPath(
  * The lines the API prints in development. Shared with the server-log filters in
  * the config; CI and the docs repeat this pattern because they cannot import it.
  */
-export const codeLinePattern = "OTP code for|Invitation link for";
+export const codeLinePattern =
+  "OTP code for|Invitation link for|Unsubscribe link for";
 const codeLine = new RegExp(codeLinePattern);
 
 /** The API prints these in development only, so the tests read them here. */
@@ -23,6 +24,10 @@ export function waitForOtpCode(email: string) {
 
 export function waitForInvitationPath(email: string) {
   return waitForLogValue(`Invitation link for ${email}: `);
+}
+
+export function waitForUnsubscribePath(email: string) {
+  return waitForLogValue(`Unsubscribe link for ${email}: `);
 }
 
 const LOG_TIMEOUT_MS = 15_000;

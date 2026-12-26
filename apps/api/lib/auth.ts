@@ -28,6 +28,7 @@ import {
   type EmailLimitKind,
   pruneEmailLimits,
 } from "./email-limit";
+import { createUnsubscribeToken, isSuppressed } from "./email-suppression";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
@@ -271,6 +272,17 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           inviter,
           invitation,
         }) => {
+          // Silently: the inviter must not learn it from the answer. Only this
+          // email checks for it, never one that a sign-in depends on.
+          const suppressionKey = { email, category: "invitation" } as const;
+          if (await isSuppressed(db, suppressionKey)) {
+            if (env.ENVIRONMENT === "development") {
+              console.log(
+                `Invitation email skipped: ${email} has turned these off`,
+              );
+            }
+            return;
+          }
           // On a resend, `inviter` is whoever resent it. The invitation page
           // names the original inviter, so the email has to as well.
           const original =
@@ -288,6 +300,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
             organizationName: organization.name,
             invitationId: id,
             expiresInDays: INVITATION_EXPIRES_IN_DAYS,
+            unsubscribeToken: await createUnsubscribeToken(
+              env.BETTER_AUTH_SECRET,
+              suppressionKey,
+            ),
           });
         },
       }),

@@ -18,6 +18,7 @@ export interface EmailOptions {
   text: string;
   html?: string;
   from?: string;
+  headers?: Record<string, string>;
 }
 
 type EmailEnv = Pick<Env, "RESEND_API_KEY" | "RESEND_EMAIL_FROM">;
@@ -53,6 +54,7 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
     subject: options.subject,
     html: options.html,
     text: options.text,
+    headers: options.headers,
   });
 
   if (error) {
@@ -112,14 +114,18 @@ export async function sendInvitationEmail(
     organizationName: string;
     invitationId: string;
     expiresInDays: number;
+    /** From `createUnsubscribeToken()`, for the address in `email`. */
+    unsubscribeToken: string;
   },
 ) {
   // Without the prefix, which the route in the app restores
   const path = `/invite/${options.invitationId.replace(/^inv_/, "")}`;
+  const unsubscribePath = `/unsubscribe?token=${encodeURIComponent(options.unsubscribeToken)}`;
 
   if (env.ENVIRONMENT === "development") {
     // Without the origin: CodeQL reports logging any value from the environment.
     console.log(`Invitation link for ${options.email}: ${path}`);
+    console.log(`Unsubscribe link for ${options.email}: ${unsubscribePath}`);
     if (!env.RESEND_API_KEY) return;
   }
 
@@ -129,6 +135,7 @@ export async function sendInvitationEmail(
     organizationName: shortenName(options.organizationName),
     invitationUrl: env.APP_ORIGIN + path,
     expiresInDays: options.expiresInDays,
+    unsubscribeUrl: env.APP_ORIGIN + unsubscribePath,
     appName: env.APP_NAME,
     appUrl: env.APP_ORIGIN,
   });
@@ -136,6 +143,9 @@ export async function sendInvitationEmail(
   return sendEmail(env, {
     to: options.email,
     subject: `${options.inviterEmail} invited you to ${env.APP_NAME}`,
+    // Mail apps can offer it next to "Report spam". Not one-click: see
+    // docs/adr/0024-email-suppression.md.
+    headers: { "List-Unsubscribe": `<${env.APP_ORIGIN}${unsubscribePath}>` },
     ...(await renderEmail(element)),
   });
 }

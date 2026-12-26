@@ -1,8 +1,9 @@
-import { Heading, Text } from "react-email";
+import type { CSSProperties } from "react";
+import { Heading, Link, Text } from "react-email";
 
 import { EmailLayout } from "../components/email-layout";
 import { LinkButton } from "../components/link-button";
-import { heading, paragraph } from "../components/styles";
+import { colors, heading, paragraph } from "../components/styles";
 
 interface InvitationEmailProps {
   inviterEmail: string;
@@ -10,6 +11,7 @@ interface InvitationEmailProps {
   organizationName: string;
   invitationUrl: string;
   expiresInDays: number;
+  unsubscribeUrl: string;
   appName: string;
   appUrl: string;
 }
@@ -20,6 +22,7 @@ export function InvitationEmail({
   organizationName,
   invitationUrl,
   expiresInDays,
+  unsubscribeUrl,
   appName,
   appUrl,
 }: InvitationEmailProps) {
@@ -45,6 +48,24 @@ export function InvitationEmail({
       <Text style={paragraph}>
         This invitation expires in {expiresInDays} days.
       </Text>
+
+      {/* Here and not in the layout: the other emails cannot be turned off. */}
+      <Text style={unsubscribe}>
+        <Link href={unsubscribeUrl} style={unsubscribeLink}>
+          Unsubscribe from all invitation emails
+        </Link>
+      </Text>
     </EmailLayout>
   );
 }
+
+const unsubscribe: CSSProperties = {
+  ...paragraph,
+  margin: "24px 0 0",
+  fontSize: "14px",
+};
+
+const unsubscribeLink: CSSProperties = {
+  color: colors.primary,
+  textDecoration: "underline",
+};

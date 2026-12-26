@@ -1,4 +1,4 @@
-# ADR-0015 Browser tests read sign-in codes and invitation links from the development log
+# ADR-0015 Browser tests read codes and links from the development log
 
 ## Context
 
@@ -6,7 +6,7 @@ The browser tests sign up with the email code and accept invitations through the
 
 ## Decision
 
-Playwright's `webServer` starts the API and app from `bun dev`, without the marketing site, and writes their output to `.cache/e2e/dev.log`. The tests read the code or invitation path that the API printed for their own address. See `apps/app/e2e/dev-log.ts`.
+Playwright's `webServer` starts the API and app from `bun dev`, without the marketing site, and writes their output to `.cache/e2e/dev.log`. The tests read the code, invitation path or unsubscribe path that the API printed for their own address. See `apps/app/e2e/dev-log.ts`.
 
 Playwright never reuses a running server, because it cannot know that the server writes to this log. See `apps/app/playwright.config.ts`.
 

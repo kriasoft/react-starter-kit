@@ -35,6 +35,7 @@
 - `sendEmail()` is the only function that touches the provider SDK. It builds a fresh `Resend` per invocation – a module-level client would outlive the env it was built from. `sendOTPEmail()` and `sendInvitationEmail()` also check `RESEND_API_KEY`: in development they print the code or link, so they can skip the email. The `RESEND_*` names are part of the env contract (`lib/env.ts`, `AuthEnv`, `wrangler.jsonc`), so swapping providers is not confined to this file.
 - `EmailOptions.text` is required, `html` optional – the type, not a runtime check, is what prevents an HTML-only send. Render both with `renderEmail()` from `@repo/email`.
 - Validates recipients with Zod before sending.
+- A recipient can turn off optional emails by category; the only one is `invitation`. Whoever sends an optional email checks `isSuppressed()` (`lib/email-suppression.ts`) first. Never check it in `sendEmail()`, which also sends sign-in codes. A missing row is not consent to marketing. See `docs/adr/0024-email-suppression.md`.
 
 ## Environment
 

@@ -64,6 +64,7 @@ Each domain gets its own router file in `apps/api/routers/`:
 routers/
 ├── billing.ts         # billing.subscription
 ├── config.ts          # config.socialProviders
+├── email-suppression.ts # emailSuppression.get, .set
 └── invitation.ts      # invitation.listPending
 ```
 

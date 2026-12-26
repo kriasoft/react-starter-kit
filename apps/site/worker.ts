@@ -36,6 +36,7 @@ const APP_PATHS = [
   "onboarding",
   "settings",
   "signup",
+  "unsubscribe",
 ] as const;
 
 const app = new Hono<{ Bindings: Env }>();

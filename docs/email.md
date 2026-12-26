@@ -24,7 +24,7 @@ packages/email/
 
 Every template is wrapped in `EmailLayout`, which holds the branding: `APP_NAME` as a text header, because text shows where images are blocked and leaves no file to replace. If you add a logo, link to a hosted PNG: Gmail blocks SVG images and data URIs.
 
-The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because these emails are transactional.
+The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because most of these emails cannot be turned off. Only `InvitationEmail` has one, in its content: it is the one email that carries no code. See [Turning Off Invitation Emails](./auth/organizations.md#turning-off-invitation-emails). To make another email optional, follow [ADR-0024](./adr/0024-email-suppression.md#consequences).
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
@@ -80,11 +80,12 @@ Available sender functions:
 
 ### Local Delivery
 
-In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvitationEmail()` prints the path of the link, to open on your `APP_ORIGIN`:
+In development, `sendOTPEmail()` prints the code to the terminal, and `sendInvitationEmail()` prints the paths of its two links, to open on your `APP_ORIGIN`:
 
 ```txt
 OTP code for user@example.com: 482901
 Invitation link for user@example.com: /invite/ght4k2jxm7pqbv01
+Unsubscribe link for user@example.com: /unsubscribe?token=9f2c…
 ```
 
 Without `RESEND_API_KEY`, both skip the email.
@@ -147,7 +148,7 @@ export { WelcomeEmail } from "./templates/welcome-email.js";
 | `RESEND_API_KEY` | Staging and production | Resend API key (`re_...`) |
 | `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
 | `APP_NAME` | Yes | Used in email subject lines and branding |
-| `APP_ORIGIN` | Yes | Used for invitation and footer links |
+| `APP_ORIGIN` | Yes | Used for invitation, unsubscribe and footer links |
 
 On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](./getting-started/environment-variables.md).
 

@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-import { waitForInvitationPath, waitForOtpCode } from "./dev-log";
+import {
+  waitForInvitationPath,
+  waitForOtpCode,
+  waitForUnsubscribePath,
+} from "./dev-log";
 
 // The tests leave their rows in the database, so every run needs new names.
 // Long enough not to repeat: a reused address would sign in to an existing account.
@@ -170,6 +174,35 @@ test.describe.serial("main path", () => {
     await expect(otherTab.getByText("1 member", { exact: true })).toBeVisible();
     await expect(otherTab.getByLabel("Email address")).toBeVisible();
     await expect(otherTab.getByText(pendingEmail)).toBeHidden();
+  });
+
+  test("a recipient without an account stops invitation emails, and restores them", async ({
+    page,
+  }) => {
+    const path = await waitForUnsubscribePath(pendingEmail);
+    const unsubscribe = page.getByRole("button", { name: "Unsubscribe" });
+
+    // Opening the link is not enough, because mail scanners do that too
+    await page.goto(path);
+    await expect(unsubscribe).toBeVisible();
+    await page.reload();
+    await unsubscribe.click();
+    const off = page.getByRole("heading", {
+      name: "Invitation emails are off",
+    });
+    await expect(off).toBeFocused();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+
+    await page.goto(path);
+    await expect(off).toBeVisible();
+    await page
+      .getByRole("button", { name: "Turn invitation emails back on" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Invitation emails are on" }),
+    ).toBeFocused();
+    await page.reload();
+    await expect(unsubscribe).toBeVisible();
   });
 
   // Only a real browser refuses to focus what is inert, such as a closed sidebar.
