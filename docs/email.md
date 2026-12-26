@@ -146,7 +146,7 @@ export { WelcomeEmail } from "./templates/welcome-email.js";
 Recipients can turn off optional emails, one category at a time. The kit has one category, [`invitation`](./auth/organizations.md#turning-off-invitation-emails). To add another, such as a digest:
 
 1. Add the category to the `enum` in `packages/db/schema/email-suppression.ts`. It needs no migration.
-2. Where the email is sent, return early if `isEmailSuppressed()`. Otherwise link to `/unsubscribe` with a token from `createUnsubscribeToken()`, in the email and in its `List-Unsubscribe` header, as `sendInvitationEmail()` does.
+2. Where the email is sent, return early if `isEmailSuppressed()`. Otherwise link to `/unsubscribe` with a token from `createUnsubscribeToken()`, in the email and in its `List-Unsubscribe` header, as `sendInvitationEmail()` does. Bulk email, such as a digest, also needs [one-click unsubscribe](./adr/0024-email-suppression.md#alternatives).
 3. Give the category its text in `choices` in `apps/app/routes/unsubscribe.tsx`: until then, `bun typecheck` fails. Take the form out of `InvitationChoice` to share it, and reword the notice for a visitor without a link, which names invitation emails.
 
 Do not rename a category: its old links would stop working, and its emails would start again. A missing row is not consent to marketing. See [ADR-0024](./adr/0024-email-suppression.md).

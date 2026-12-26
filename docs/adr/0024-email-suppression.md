@@ -38,4 +38,4 @@ Someone who has turned invitation emails off gets no newer link. If theirs is lo
 
 If they already belong to an organization, they do not learn of new invitations, because only onboarding lists them. The page says so.
 
-An inviter can tell from the response time, which includes sending the email. This is accepted: hiding it would take sending emails in the background.
+An inviter can tell from the response time that no email was sent, because the response waits for it. This is accepted: hiding it would take sending emails in the background.
