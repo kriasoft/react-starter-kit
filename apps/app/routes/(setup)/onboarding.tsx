@@ -225,13 +225,13 @@ function CreateForm({
     }) => {
       // First, so that a reload after a failure still has it. Also when it looks
       // unchanged: the session can predate the name saved by a failed attempt.
-      await updateUserName(user.id, input.name);
+      await updateUserName(queryClient, user.id, input.name);
       await createOrganization({
         name: input.organizationName,
         slug: input.slug,
       });
     },
-    // Has the new name. Or another tab changed the account, which refuses it.
+    // After a refusal too: another tab can have changed the account
     onSettled: () =>
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
   });

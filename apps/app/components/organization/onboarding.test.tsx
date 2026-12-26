@@ -103,6 +103,8 @@ describe("a new user", () => {
     await user.type(await nameField(), "Alex Kim");
     expect(await organizationField()).toHaveValue("Alex Kim’s organization");
     await user.clear(await organizationField());
+    // The dashboard has the name without it
+    const release = hold("/get-session");
     await user.type(await organizationField(), "Harbor{Enter}");
 
     await findSwitcher("Harbor");
@@ -110,6 +112,7 @@ describe("a new user", () => {
     expect(
       await screen.findByRole("heading", { name: "Welcome, Alex Kim" }),
     ).toBeVisible();
+    release();
     expect(server.organizations).toMatchObject([
       { name: "Harbor", role: "owner" },
     ]);

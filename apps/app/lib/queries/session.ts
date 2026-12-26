@@ -77,12 +77,22 @@ export function isValidSession(
 }
 
 /** Changes the user's name. `userId` is the user on the page. */
-export async function updateUserName(userId: string, name: string) {
+export async function updateUserName(
+  queryClient: QueryClient,
+  userId: string,
+  name: string,
+) {
   const { error } = await auth.updateUser({
     name,
     fetchOptions: { headers: forUser(userId) },
   });
   if (error) throw error;
+  // The next page can open before a refetch has the name, and the refetch can fail
+  queryClient.setQueryData<SessionData | null>(sessionQueryKey, (session) =>
+    session?.user.id === userId
+      ? { ...session, user: { ...session.user, name } }
+      : session,
+  );
 }
 
 /** Ends every session of the user except this one. `userId` is the user on the page. */

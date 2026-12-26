@@ -53,7 +53,10 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
     setLast(undefined); // Its page is closed, so a rename from now on is not followed
   }
 
-  const isNavigating = useRouterState({ select: (state) => state.isLoading });
+  // Only without a match, or each navigation would render the page being left again
+  const isNavigating = useRouterState({
+    select: (state) => !matched && state.isLoading,
+  });
   const newSlug = renamed?.slug;
   useEffect(() => {
     // Not before the next page is open, or this would change its URL instead
