@@ -50,6 +50,13 @@ for (const name of [...new Bun.Glob("**/*.md").scanSync(root)].sort()) {
       }
       return text;
     },
+    blockquote: (text) => {
+      const type = /^\s*\[!(\w+)\]/.exec(text)?.[1];
+      if (type && !/^(NOTE|TIP|IMPORTANT|WARNING|CAUTION)$/i.test(type)) {
+        problems.push(`${name}: "[!${type}]" is not a GitHub alert`);
+      }
+      return text;
+    },
     heading: (text) => {
       ids.add(slugger.slug(text));
       return text;
@@ -89,8 +96,8 @@ if (!pages.size) problems.push(`no Markdown files in ${root}`);
 
 for (const [file, { links }] of pages) {
   for (const href of links) {
-    // The second is a `[SOME_URL]` placeholder in a template.
-    if (REMOTE.test(href) || /^\[[A-Z_]+\]$/i.test(href)) continue;
+    // The second is a `[SOME_URL]` placeholder, as the website recognizes it.
+    if (REMOTE.test(href) || /^\[[A-Z_]+_URL\]$/.test(href)) continue;
 
     const fail = (problem: string) =>
       problems.push(`${file.slice(root.length + 1)}: "${href}" ${problem}`);
@@ -112,7 +119,9 @@ for (const [file, { links }] of pages) {
     } else if (file !== join(root, "README.md") || !existsSync(target)) {
       // Only the table of contents, which the website leaves out, may link to
       // a folder or to a file outside `docs/`: neither has a page there.
-      fail("is not a page in docs/ (link to the .md file)");
+      fail(
+        "is not a page in docs/ (name the .md file; outside docs/, use a full URL)",
+      );
     }
   }
 }

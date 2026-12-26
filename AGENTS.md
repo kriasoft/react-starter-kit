@@ -101,4 +101,4 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 - Oxfmt owns formatting, import order included (`sortImports`). Do not sort imports with an editor action or a lint rule.
 - Markdown prose is not hard-wrapped: keep each paragraph on one line.
-- In `docs/`, use only what GitHub renders: relative links that name the `.md` file, and alerts (`> [!WARNING]`) for callouts, with a title as a first paragraph in bold. List a new page in `docs/README.md`. See `docs/adr/0022-docs-are-github-markdown.md`.
+- In `docs/`, use only what GitHub renders: relative links that name the `.md` file, and alerts (`> [!WARNING]`) for callouts, with a title as a first paragraph in bold. List a new page in `docs/README.md`, unless it is an ADR or a spec. See `docs/adr/0022-docs-are-github-markdown.md`.

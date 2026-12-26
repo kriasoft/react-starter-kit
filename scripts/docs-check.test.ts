@@ -78,6 +78,15 @@ test("reports containers, which GitHub shows as text", () => {
   ]);
 });
 
+test("reports alerts that GitHub does not have", () => {
+  const { status, problems } = check({
+    "a.md": "# A\n\n> [!INFO]\n> Text",
+    "b.md": "# B\n\n> [!NOTE]\n> Text\n\n> Quote\n\n> `[!INFO]` in code",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual(['a.md: "[!INFO]" is not a GitHub alert']);
+});
+
 test("reports line markers in code, which GitHub shows as text", () => {
   const { status, problems } = check({
     "a.md": "# A\n\n```ts\nadded(); // [!code ++]\n```",
