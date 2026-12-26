@@ -44,7 +44,7 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 - **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product: point to `LICENSE`.
 - **`CONTRIBUTING.md`.** Its schema section is for the kit only; projects follow `docs/database/migrations.md`.
 - **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for reports, delete this file and `CODE_OF_CONDUCT.md`, with the links to them.
-- **What stays from the kit.** `LICENSE`, `appInfo`, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/`.
+- **What stays from the kit.** `LICENSE`, `appInfo`, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/` and the links to the kit's docs in the package READMEs.
 
 ## Verify
 
@@ -53,7 +53,7 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 2. Look for leftovers, and explain each hit that remains:
 
    ```bash
-   git grep -nIiE 'kriasoft|react ?starter|koistya|discord' -- ':!docs' ':!.agents' ':!LICENSE'
+   git grep -nIiE 'kriasoft|react ?starter|starter kit|koistya|discord' -- ':!docs' ':!.agents' ':!LICENSE'
    git grep -nIE 'example' -- 'apps/*/wrangler.jsonc' apps/site/astro.config.mjs infra/envs
    bun --no-env-file scripts/deploy-target.ts staging
    bun --no-env-file scripts/deploy-target.ts production
