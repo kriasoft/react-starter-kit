@@ -15,7 +15,10 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
-import { hasOrganizationNamed } from "#lib/organization-names";
+import {
+  hasOrganizationNamed,
+  MAX_ORGANIZATION_NAME_LENGTH,
+} from "#lib/organization-names";
 import {
   generateOrganizationSlug,
   isSlugTakenError,
@@ -130,6 +133,7 @@ function CreateOrganizationForm({
           placeholder="Acme Inc"
           autoComplete="organization"
           required
+          maxLength={MAX_ORGANIZATION_NAME_LENGTH}
           disabled={isLocked || isLimitReached}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         />

@@ -17,7 +17,10 @@ organization({
   creatorRole: "owner",
   requireEmailVerificationOnInvitation: true,
   invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
-  organizationHooks: invitationHooks(db),
+  organizationHooks: {
+    ...invitationHooks(db),
+    ...organizationHooks(db, stripeSettings?.client),
+  },
   sendInvitationEmail: async ({ id, email, organization, invitation }) => {
     // Emails the link, naming the original inviter
   },
@@ -31,7 +34,7 @@ organization({
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
-| `organizationHooks` | `invitationHooks(db)` | Checks before creating, accepting, canceling and rejecting invitations, refuses a comma-separated role list, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations) |
+| `organizationHooks` | `invitationHooks(db)`, `organizationHooks(db, …)` | The first checks before creating, accepting, canceling and rejecting invitations, refuses a comma-separated role list, and cancels a removed member's invitations. Leaving has its own step in `hooks.before`, see [Invitations](#invitations). The second checks names and cleans up billing around a [deletion](#deleting) |
 | `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
 
 ## Database Tables
@@ -144,7 +147,23 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 ### Page Actions
 
-`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating or leaving an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons do.
+`useOrganizationSwitcher().isSwitching` is true while an activation runs: switching, creating, leaving or deleting an organization, accepting an invitation, or saving onboarding. Disable every action that belongs to the organization on the page while it is, as the billing buttons do.
+
+## General Page
+
+`apps/app/routes/(app)/settings/general.tsx` shows the active organization's name. Owners and admins can change it, and owners can delete the organization. The viewer's role comes from `useMemberRoleQuery()`, not from the roster, which stops at 100 members.
+
+### Renaming
+
+A name has 1 to 100 characters and no spaces around it. The forms trim it, and `apps/api/lib/organization-hooks.ts` refuses any other, on creation too. `useRenameOrganization()` writes the new name into the cached list, from which every label is derived. The Stripe plugin copies it to the Stripe customer, and only logs a failure.
+
+### Deleting
+
+The dialog asks for the organization's name. If another tab has switched to another organization and the session still names it after the deletion, `useDeleteOrganization()` keeps it. A switch during the deletion can get lost, because Better Auth clears the session's organization by what it read before. Otherwise the hook activates the first remaining one by name. It then opens the dashboard, or [onboarding](#onboarding) if none is left. A user who has left the page in the meantime stays where they are. After a reported failure it asks for the user's role: if they are no longer a member, the deletion counts as successful. Other members with a page open are sent to onboarding by the guard.
+
+A [live subscription](/billing/checkout#deleting-an-organization) blocks the deletion until it ends, even if its cancellation is scheduled. While billing is on, the page shows a notice with a link to Billing if the database has one, but still offers the deletion, because the row can be stale if a webhook was lost. The API decides, and the dialog says why it refused.
+
+Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`, or their rows stay behind. Clean up files and data in other services in `afterDeleteOrganization`.
 
 ## Members Page
 

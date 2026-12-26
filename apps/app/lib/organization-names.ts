@@ -5,9 +5,29 @@ export interface OrganizationSummary {
   name: string;
 }
 
-// HTML shows any run of whitespace as one space.
-const normalize = (name: string) =>
-  name.trim().replace(/\s+/g, " ").toLowerCase();
+/** The API refuses longer names, see `apps/api/lib/organization-hooks.ts`. */
+export const MAX_ORGANIZATION_NAME_LENGTH = 100;
+
+/**
+ * As HTML shows it, where any run of whitespace is one space. An accented letter
+ * looks the same as one character or two.
+ */
+const asShown = (name: string) => name.normalize().trim().replace(/\s+/g, " ");
+
+const normalize = (name: string) => asShown(name).toLowerCase();
+
+/**
+ * Whether the user typed the name as they see it. Never for an empty input, which
+ * would match a stored name of only spaces.
+ */
+export const isTypedName = (typed: string, name: string) =>
+  asShown(typed) !== "" && asShown(typed) === asShown(name);
+
+/** By name. The ID keeps the order of equal ones stable. */
+export const compareOrganizations = (
+  a: OrganizationSummary,
+  b: OrganizationSummary,
+) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
 /**
  * The last 6 characters of the ID when the name alone is ambiguous, because names

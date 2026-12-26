@@ -24,6 +24,7 @@ apps/app/routes/
         ├── index.tsx       → /settings (redirects to /settings/account)
         ├── account.tsx     → /settings/account
         ├── billing.tsx     → /settings/billing
+        ├── general.tsx     → /settings/general
         └── members.tsx     → /settings/members
 ```
 

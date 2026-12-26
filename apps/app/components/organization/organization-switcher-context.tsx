@@ -220,6 +220,12 @@ function useSwitcherState(
       if (!createMutation.isPending) setIsCreateDialogOpen(false);
     },
 
+    /** For a change that the switcher did not make. */
+    announceActiveOrganization() {
+      const active = getCachedActiveOrganization();
+      setAnnouncement(active ? `Now in ${active.label}` : "");
+    },
+
     /** `onCloseAutoFocus` of the menu and the dialog. */
     restoreFocus(event: Event) {
       event.preventDefault();

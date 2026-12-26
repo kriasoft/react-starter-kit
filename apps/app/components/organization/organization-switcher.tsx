@@ -17,7 +17,10 @@ import { type FocusEvent, type ReactNode, useEffect } from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
-import { getOrganizationIdSuffix } from "#lib/organization-names";
+import {
+  compareOrganizations,
+  getOrganizationIdSuffix,
+} from "#lib/organization-names";
 
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
@@ -64,9 +67,7 @@ export function OrganizationSwitcher({
     );
   }
 
-  const sorted = organizations.toSorted(
-    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-  );
+  const sorted = organizations.toSorted(compareOrganizations);
 
   return (
     <DropdownMenu

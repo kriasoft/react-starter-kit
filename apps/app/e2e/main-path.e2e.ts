@@ -228,4 +228,29 @@ test.describe.serial("main path", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(openButton).toBeFocused();
   });
+
+  test("the owner renames an organization, then deletes both", async () => {
+    const page = ownerPage;
+    const newName = `Renamed ${runId}`;
+    const deleteOrganization = async (name: string) => {
+      await page.goto("/settings/general");
+      await page.getByRole("button", { name: "Delete organization" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox").fill(name);
+      await dialog.getByRole("button", { name: "Delete organization" }).click();
+    };
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/settings/general");
+    // The previous test has left Beta active
+    await page.getByLabel("Organization name").fill(newName);
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(organizationSwitcher(page, newName)).toBeVisible();
+
+    await deleteOrganization(newName);
+    await expect(organizationSwitcher(page, acmeName)).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+
+    await deleteOrganization(acmeName);
+    await expect(page.getByText("Set up your organization")).toBeVisible();
+  });
 });

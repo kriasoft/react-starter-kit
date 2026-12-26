@@ -21,7 +21,7 @@ The config reads `.env` and `.env.local` through `bun --print`, the files the AP
 
 ## Consequences
 
-- The run needs a migrated local database and free app and API ports. A developer stops their own `bun dev` first. The tests leave their users and organizations in the database.
+- The run needs a migrated local database and free app and API ports. A developer stops their own `bun dev` first. The tests leave their users in the database, and a failed run also its organizations.
 - A worktree has one log, so two runs in one worktree can truncate each other's. Use separate worktrees for concurrent runs.
 - The log format is a contract. The reader and the config share one pattern, `codeLinePattern`; the CI job and `AGENTS.md` repeat it, because they cannot import it. Change them together: a changed prefix makes the reader time out, and it can also let codes past the filters.
 - Codes can appear outside the log: screenshots, page snapshots and Playwright error messages can show a typed value, and the log filters do not cover them. CI uploads the screenshots and snapshots of a failed run, never the log. Anyone who can read the repository can download them, including on a public repository. They hold only generated `@example.com` accounts in CI's own database.

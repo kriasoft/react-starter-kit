@@ -31,6 +31,7 @@ import { authConfig, returnToSearchSchema } from "#lib/auth-config";
 import { canEnterApp } from "#lib/guards";
 import {
   getOrganizationLabel,
+  MAX_ORGANIZATION_NAME_LENGTH,
   type OrganizationSummary,
 } from "#lib/organization-names";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
@@ -302,6 +303,7 @@ function CreateForm({
             onChange={(event) => setOrganizationName(event.target.value)}
             placeholder="Acme Inc"
             autoComplete="organization"
+            maxLength={MAX_ORGANIZATION_NAME_LENGTH}
             {...notBlank}
           />
         </div>

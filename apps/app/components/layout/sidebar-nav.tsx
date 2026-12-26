@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Building2,
   CreditCard,
   Home,
   type LucideIcon,
@@ -90,6 +91,12 @@ export function SettingsNav({
         <div className="flex flex-col gap-1">
           <GroupHeading>Organization</GroupHeading>
           <OrganizationSwitcher isReachable={isSidebarOpen} onPick={onPick} />
+          <NavLink
+            to="/settings/general"
+            icon={Building2}
+            label="General"
+            onPick={onPick}
+          />
           <NavLink
             to="/settings/members"
             icon={Users}

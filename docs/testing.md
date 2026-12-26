@@ -355,7 +355,7 @@ See [Vitest mocking docs](https://vitest.dev/guide/mocking) for details.
 
 ## Browser Tests
 
-[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, two tabs in different organizations, and the sidebar by keyboard.
+[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, two tabs in different organizations, the sidebar by keyboard, and renaming and deleting an organization.
 
 ```bash
 bun --cwd apps/app run playwright install chromium # Once, and after a Playwright update
@@ -366,7 +366,7 @@ The command uses a POSIX shell, so it runs on macOS and Linux, and one run at a 
 
 The run starts the API and app that `bun dev` starts, because the tests read one-time codes and invitation links from their output, in `.cache/e2e/dev.log`. If a server is already on the origin, the run refuses to start: stop your own `bun dev` first.
 
-It refuses a database that is not local, an origin that is not loopback, and a `RESEND_API_KEY` that is set, so the test addresses never get real mail. Every run leaves its users and organizations there, under new names.
+It refuses a database that is not local, an origin that is not loopback, and a `RESEND_API_KEY` that is set, so the test addresses never get real mail. Every run leaves its users there, under new names, and a failed one also its organizations.
 
 The tests run in order and share state, so run the whole file, not one test. The tests are in `apps/app/e2e/`, named `*.e2e.ts` so that Vitest skips them. The `e2e` job in `.github/workflows/ci.yml` runs them on a Postgres service of its own. On failure it prints the server log with the code lines removed, and uploads `.cache/e2e/results`: screenshots and page snapshots of the failing tests. It never uploads the server log, which holds the one-time codes.
 
