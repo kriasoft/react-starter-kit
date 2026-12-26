@@ -18,12 +18,11 @@ export function explainSetupError(
   error: unknown,
   databaseUrl: string,
 ): string | undefined {
-  // As the driver resolves them. Never print its password or the URL.
+  // As the driver resolves them. Never print the password or the URL.
   const { host, port, user, database } = new Client(databaseUrl);
   const server = `${host}:${port}`;
 
-  // `localhost` can resolve to several addresses. The error is then an
-  // AggregateError without a message, but with the code.
+  // Match the code: the message is empty if `localhost` has several addresses.
   if (
     error instanceof Error &&
     "code" in error &&
@@ -46,8 +45,8 @@ Give Postgres a few seconds to start, then run \`bun db:migrate\` again.`;
 
   if (!(error instanceof DatabaseError)) return;
 
-  // The routine tells apart errors that share a code: 28000 is also a server
-  // that requires SSL, and 42501 a role that may not connect.
+  // The routine tells apart errors that share a code: 28000 is also a rejection
+  // by pg_hba.conf, and 42501 a role that may not connect.
   if (
     error.code === "28P01" ||
     (error.code === "28000" && error.routine === "InitializeSessionUserId")

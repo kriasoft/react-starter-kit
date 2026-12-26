@@ -3,8 +3,7 @@
  * works on a fresh clone. Creates a missing one only if it is local.
  *
  * Connects to hosted databases too: Drizzle Kit exits without a message when it
- * can't connect, and this reports the reason, with the next step for the usual
- * ones.
+ * can't connect, and this reports the reason.
  */
 
 import { Client, DatabaseError, escapeIdentifier } from "pg";
