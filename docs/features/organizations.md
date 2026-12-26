@@ -19,15 +19,15 @@
 - ✓ Owners change roles and remove other members, including other owners
 - ✓ Admins do the same for non-owners, but cannot make anyone an owner
 - ✓ Anyone can leave, except the sole owner, who also cannot step down
-- ✓ See how many members there are and how many the plan includes — with billing on
-- ◐ Up to 100 members, whatever the plan — the roster loads them all at once
+- ✓ See how many members there are and, with billing on, how many the plan includes
+- ◐ Up to 100 members without billing — the list loads them all at once
 - ○ Custom roles, or several roles per member
 
 ## Invitations
 
-- ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address
+- ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address, and [the plan's member limit](#billing) applies
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
-- ✓ An invitation stops working seven days after it was last sent, or when its sender leaves
+- ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
 - ✓ Accepting is not subject to the limit of five organizations
 - ◐ Invitations grant only the member role — promote after joining
 - ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email
@@ -41,7 +41,8 @@
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
 - ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled
-- ✓ Member limits per plan — pending invitations count, and at the limit the invite form gives way to the reason and a link to Billing
+- ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is only room for the owner
+- ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)
 - ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](../billing/checkout.md#customer-portal)
