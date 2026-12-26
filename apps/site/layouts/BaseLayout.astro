@@ -69,13 +69,13 @@ const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
       <!-- Header -->
       <header class="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-wrap items-center justify-between gap-y-2 py-4">
-            <a href="/" class="text-xl font-bold text-primary">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-4">
+            <a href="/" class="font-bold text-primary sm:text-xl">
               {brand.name}
             </a>
             <nav
               aria-label="Main"
-              class="order-last flex w-full gap-6 md:order-none md:w-auto"
+              class="order-last flex w-full flex-wrap gap-x-6 md:order-none md:w-auto"
             >
               {pages.map(({ href, label }) => (
                 <a
@@ -199,7 +199,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
             </div>
           </div>
           <div class="border-t mt-6 pt-6">
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-2 text-center">
               <p class="text-sm text-muted-foreground">
                 © {new Date().getFullYear()} {brand.company}. All rights
                 reserved.
