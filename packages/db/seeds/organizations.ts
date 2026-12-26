@@ -4,7 +4,7 @@ import { member, organization } from "../schema";
 /** For seeds of tables that belong to an organization. */
 export const EXAMPLE_ORGANIZATION_ID = "org_example000000001";
 
-// One per role, to try them all, although the free plan includes one member.
+// One per role, to try them all, although the free plan includes fewer.
 // Everyone else in `users.ts` stays without an organization, to try onboarding.
 const members = [
   { email: "alice@example.com", role: "owner" },

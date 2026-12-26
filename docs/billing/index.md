@@ -63,7 +63,7 @@ Three tiers. The member counts are configuration, returned by the API as `limits
 
 | Plan    | Members | Trial   | Price ID env var          |
 | ------- | ------- | ------- | ------------------------- |
-| Free    | 1       | –       | –                         |
+| Free    | 2       | –       | –                         |
 | Starter | 5       | –       | `STRIPE_STARTER_PRICE_ID` |
 | Pro     | 50      | 14 days | `STRIPE_PRO_PRICE_ID`     |
 

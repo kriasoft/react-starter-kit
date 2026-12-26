@@ -91,7 +91,7 @@ describe("billing.subscription", () => {
       enabled: true,
       canManage: true,
       plan: "free",
-      limits: { members: 1 },
+      limits: { members: 2 },
       subscription: null,
       offers: [
         { plan: "starter", limits: { members: 5 }, trialDays: null },
@@ -152,7 +152,7 @@ describe("billing.subscription", () => {
   // covered with `findOrganizationPlan`.
   it.each([
     ["trialing", "pro", 50],
-    ["unpaid", "free", 1],
+    ["unpaid", "free", 2],
   ])(
     "reports a %s subscription with plan %s, and offers no other",
     async (status, plan, members) => {

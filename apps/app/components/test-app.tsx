@@ -179,7 +179,7 @@ export const failure = (
 ) => Response.json({ code, message }, { status });
 
 const planLimits = {
-  free: { members: 1 },
+  free: { members: 2 },
   starter: { members: 5 },
   pro: { members: 50 },
 };

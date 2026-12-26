@@ -270,10 +270,6 @@ describe("on the Members page", () => {
     server.organizations = [{ ...acme, plan: undefined }];
     await renderApp();
     const link = await screen.findByRole("link", { name: "Go to billing" });
-    // On Free, no place can become free
-    expect(
-      screen.getByText(/you need a plan with more members\.$/),
-    ).toBeVisible();
     act(() => link.focus());
     server.organizations = [acme]; // Paid for in another tab
     returnToTab();
@@ -358,22 +354,27 @@ describe("on the Members page", () => {
 
   it("offers no resend while over the limit", async () => {
     server.organizations = [{ ...acme, plan: undefined }];
+    server.members[acme.id].push({
+      id: "mem_acme_3",
+      userId: "usr_kim",
+      name: "Kim Lee",
+      email: "kim@example.com",
+      role: "member",
+    });
     server.pending = [
       { id: "inv_1", email: "jane@example.com", isUsable: false },
-      { id: "inv_2", email: "kim@example.com", isUsable: true },
+      { id: "inv_2", email: "mia@example.com", isUsable: true },
     ];
     await renderApp();
-    // Nor a promise of a free place, which a plan with one member never has
-    expect(await screen.findByText("The link no longer works.")).toBeVisible();
     // Not a count that the two rows below would contradict
     expect(
-      screen.getByText(
-        /and you have 2, plus 1 pending invitation with a working link\./,
+      await screen.findByText(
+        /and you have 3, plus 1 pending invitation with a working link\./,
       ),
     ).toBeVisible();
     expect(
       screen.getByText(
-        "2 members, but the plan includes 1. Everyone keeps access.",
+        "3 members, but the plan includes 2. Everyone keeps access.",
       ),
     ).toBeVisible();
     expect(

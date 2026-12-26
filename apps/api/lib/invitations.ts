@@ -153,7 +153,7 @@ export async function requirePlaceForInvite(
 
   throw new APIError("FORBIDDEN", {
     code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.code,
-    message: `No free places: your plan includes ${limit} ${limit === 1 ? "member" : "members"}, and pending invitations count.`,
+    message: `No free places: your plan's member limit is ${limit}, and pending invitations count.`,
   });
 }
 

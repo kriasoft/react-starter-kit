@@ -51,14 +51,14 @@ it.each([
     "unpaid",
     { periodEnd: date },
     "Unpaid",
-    1,
+    2,
     "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the Pro plan back.",
   ],
   [
     "paused",
     { periodEnd: date },
     "Paused",
-    1,
+    2,
     "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.",
   ],
 ] as const)(
@@ -68,11 +68,7 @@ it.each([
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent(`Pro plan ${label}`);
     expect(main).toHaveTextContent(text);
-    expect(
-      screen.getByText(
-        `Current limit: ${members} ${members === 1 ? "member" : "members"}`,
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(`Current limit: ${members} members`)).toBeVisible();
     expect(buttons()).toEqual(["Manage billing"]);
   },
 );

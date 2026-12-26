@@ -41,7 +41,7 @@
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
 - ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled
-- ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is only room for the owner
+- ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is room for two people
 - ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)

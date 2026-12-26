@@ -267,11 +267,7 @@ export function Invitations({
                     ? " with a working link"
                     : ""
                 }`}
-              .{" "}
-              {/* An organization always has a member, so one place is never free */}
-              {usage.limit === 1
-                ? "To invite people, you need a plan with more members."
-                : "You can invite people once there’s a free place on your plan."}
+              . You can invite people once there’s a free place on your plan.
             </p>
             <Button asChild variant="outline" size="lg" className="max-sm:h-11">
               <Link to="/settings/billing">Go to billing</Link>
@@ -328,7 +324,6 @@ export function Invitations({
                           {canResend
                             ? " Resend the invitation to renew it."
                             : canInvite &&
-                              usage?.limit !== 1 && // Never has a free place
                               " You can renew it once there’s a free place on your plan."}
                         </p>
                       )}

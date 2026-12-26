@@ -1073,7 +1073,7 @@ describe("plan member limits", () => {
     const refused = await owner.invite(orgId, "new@example.com");
     expect(refused).toMatchObject(FULL);
     expect(refused.body.message).toContain(
-      `plan includes ${planLimits.free.members} member`,
+      `member limit is ${planLimits.free.members},`,
     );
     expect(await statuses()).toEqual([]);
   });

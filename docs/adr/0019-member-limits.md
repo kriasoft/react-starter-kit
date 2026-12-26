@@ -13,7 +13,7 @@ While billing is configured, `apps/api/lib/invitations.ts` checks the plan's lim
 
 **A downgrade or a lapsed subscription removes nobody.** Existing members keep access, and nobody can be added until there is room.
 
-**Without billing, plans do not apply.** Nobody could leave the free plan, whose only member is the owner. Only the fixed `membershipLimit` of 100 remains.
+**Without billing, plans do not apply.** Every organization would be stuck on the free one. Only the fixed `membershipLimit` of 100 remains.
 
 ## Alternatives
 

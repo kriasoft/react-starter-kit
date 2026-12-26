@@ -7,7 +7,7 @@ What each plan includes is defined in `apps/api/lib/plans.ts`, and which plans a
 ```ts
 // apps/api/lib/plans.ts
 export const planLimits = {
-  free: { members: 1 },
+  free: { members: 2 },
   starter: { members: 5 },
   pro: { members: 50 },
 } satisfies Record<string, { members: number }>;
@@ -64,7 +64,7 @@ To keep Stripe without the member limit, change both `enforcePlanLimits` in `app
 > [!WARNING]
 > The limit controls who can join, not who can use the app. An organization that fills Pro during its free trial and then cancels keeps everyone on Free. If you charge by team size, also decide what an organization over its limit can still do.
 
-Turning on billing for a live app puts every organization on Free. Nobody loses access, but owners cannot invite, and invitations already sent cannot be accepted until the organization upgrades.
+Turning on billing for a live app puts every organization on Free. Nobody loses access, but one with two or more members cannot add anyone, not even through invitations already sent, until it upgrades.
 
 ## Adding or Modifying Plans
 

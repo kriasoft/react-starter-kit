@@ -4,7 +4,7 @@ import type { Database, Subscription } from "@repo/db";
 
 /** What each plan includes. The paid ones are put up for sale in `stripe.ts`. */
 export const planLimits = {
-  free: { members: 1 },
+  free: { members: 2 }, // So that people can try working together before they pay
   starter: { members: 5 },
   pro: { members: 50 },
 } satisfies Record<string, { members: number }>;
