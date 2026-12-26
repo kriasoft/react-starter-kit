@@ -189,7 +189,7 @@ In staging and production, invites and resends are limited to 5 per hour per rec
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
-The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limits).
+The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 
 ### Resending
 
@@ -213,7 +213,7 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/settings/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
-### Member Limits
+### Member Limit
 
 With billing configured, the plan limits inviting, resending and accepting. [Plans & Pricing](../billing/plans.md#member-limit) explains what counts for each. Someone who accepts when the organization is full is told so, and can try again until the invitation expires.
 

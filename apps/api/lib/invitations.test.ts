@@ -1058,9 +1058,9 @@ describe("plan member limits", () => {
     }
   }
 
-  /** Adds members to an organization of one, up to the plan's limit less `free`. */
-  const fill = (orgId: string, plan: PlanName, free = 0) =>
-    addMembers(orgId, planLimits[plan].members - 1 - free);
+  /** Adds members to an organization of one, up to the plan's limit less `placesLeft`. */
+  const fill = (orgId: string, plan: PlanName, placesLeft = 0) =>
+    addMembers(orgId, planLimits[plan].members - 1 - placesLeft);
 
   const accept = (
     api: Pick<ReturnType<typeof client>, "request">,
@@ -1164,7 +1164,7 @@ describe("plan member limits", () => {
     expect((await accept(invitee, body.id)).status).toBe(200);
   });
 
-  it("tells a member and the holder of a dead invitation the real reason", async () => {
+  it("tells a member and the holder of an unusable invitation the real reason", async () => {
     const { owner, invitee, orgId } = await setupStarter();
     const { body } = await owner.invite(orgId, invitee.email);
     await fill(orgId, "starter");

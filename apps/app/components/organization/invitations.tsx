@@ -79,9 +79,9 @@ export function Invitations({
   // Or a full organization would show the form until the numbers arrive. A failure
   // counts as an answer, even before the retries: the form shows, and the API
   // decides. Without a limit, the roster does not matter.
-  const isCounting =
+  const isWaitingForRoster =
     limit !== undefined && isRosterPending && rosterFailureCount === 0;
-  if (isLimitPending || isCounting) return null;
+  if (isLimitPending || isWaitingForRoster) return null;
 
   // The same count as the API's, which decides: members and usable invitations each
   // hold a place. Undefined when no limit applies, and after a failed refresh, whose
@@ -94,9 +94,9 @@ export function Invitations({
           limit,
           members: roster.total,
           reserved,
-          free: limit - roster.total - reserved,
+          placesLeft: limit - roster.total - reserved, // Negative over the limit
         };
-  const isFull = usage !== undefined && usage.free <= 0;
+  const isFull = usage !== undefined && usage.placesLeft <= 0;
 
   const canInvite = user.emailVerified && !user.isAnonymous;
 
@@ -165,7 +165,7 @@ export function Invitations({
               ? `${organizationLabel} has no free places.`
               : `Invite people to ${organizationLabel} as members.${
                   usage
-                    ? ` ${usage.free} of ${formatCount(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
+                    ? ` ${usage.placesLeft} of ${formatCount(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
                     : ""
                 }`
             : user.isAnonymous
@@ -298,7 +298,8 @@ export function Invitations({
                 // still resend, but not renew an invitation that holds none.
                 const canResend =
                   canInvite &&
-                  (!usage || usage.free + (invitation.isUsable ? 1 : 0) > 0);
+                  (!usage ||
+                    usage.placesLeft + (invitation.isUsable ? 1 : 0) > 0);
                 return (
                   <li
                     // Unique among pending ones. Resending can replace the row, and

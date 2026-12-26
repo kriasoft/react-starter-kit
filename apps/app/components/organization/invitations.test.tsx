@@ -194,7 +194,7 @@ describe("on the Members page", () => {
     ).toBeVisible();
   });
 
-  it("confirms an invite without waiting for the counts", async () => {
+  it("confirms an invite without waiting for the roster", async () => {
     const { user } = await renderApp();
     const input = await screen.findByRole("textbox", { name: "Email address" });
     const release = hold("/organization/list-members");
