@@ -17,11 +17,11 @@ To start in a working app, [sign in](../getting-started/quick-start.md#sign-in) 
 | `alice@example.com` | Example Inc | Owner |
 | `bob@example.com` | Example Inc | Admin |
 | `charlie@example.com` | Example Inc | Member |
-| `diana@example.com` and the other six in `seeds/users.ts` | None |  |
+| `diana@example.com` and everyone else in `seeds/users.ts` | None |  |
 
 Example Inc is on the free plan, but has more members than [the plan includes](../billing/plans.md), so that every role is there to try.
 
-Its ID is the same in every database. Databases that use the same Stripe test account therefore share its Stripe customer, even after a reset. To test billing with a new customer, create another organization.
+Its ID is the same in every database, so databases that use the same Stripe test account share its Stripe customer, even after a reset. While that customer has a subscription started in one of them, checkout is refused in the others. To test billing with a new customer, create another organization.
 
 ## Project Structure
 
@@ -86,8 +86,8 @@ export async function seedProducts(db: Database) {
 ```diff
  // packages/db/scripts/seed.ts
  import { seedOrganizations } from "../seeds/organizations";
- import { seedUsers } from "../seeds/users";
 +import { seedProducts } from "../seeds/products";
+ import { seedUsers } from "../seeds/users";
 
  // Inside the `try` block:
  await seedUsers(db);
@@ -101,4 +101,4 @@ export async function seedProducts(db: Database) {
 - Make seeds safe to rerun: give each row a fixed ID, or use a unique value that nobody edits, and pass that column as the `target` of `onConflictDoNothing()`. A conflict on any other unique column then fails instead of skipping the row silently
 - Provide variety – mix of verified/unverified users, different roles
 - Keep seed datasets small but representative of real usage patterns
-- Order seed calls by dependency – users before organizations before memberships
+- Order seed calls by dependency – users before organizations, and organizations before the tables that belong to them

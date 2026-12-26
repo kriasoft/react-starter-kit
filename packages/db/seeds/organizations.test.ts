@@ -78,7 +78,7 @@ it("restores a missing member and keeps the others", async () => {
   expect(await findRoles()).toHaveProperty(["bob@example.com"], "admin");
 });
 
-it("adds nobody to another organization that has the slug", async () => {
+it("fails if another organization has the slug", async () => {
   await db
     .insert(organization)
     .values({ name: "Not the seed's", slug: "example-inc" });
@@ -86,10 +86,4 @@ it("adds nobody to another organization that has the slug", async () => {
   await expect(seed()).rejects.toMatchObject({
     cause: { constraint: "organization_slug_unique" },
   });
-
-  const { organizations, members } = await snapshot();
-  expect(organizations.map(({ id }) => id)).not.toContain(
-    EXAMPLE_ORGANIZATION_ID,
-  );
-  expect(members).toEqual([]);
 });

@@ -18,7 +18,7 @@ export async function seedOrganizations(db: Database) {
   console.log("Seeding organizations...");
 
   // The ID is the key, because the name and slug can be edited. If another
-  // organization has the slug, this throws rather than add members to that one.
+  // organization has the slug, this fails here, on that constraint.
   await db
     .insert(organization)
     .values({
