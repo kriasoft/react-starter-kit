@@ -1,0 +1,80 @@
+---
+name: make-it-yours
+description: Turn a copy of React Starter Kit into the user's own product by replacing the kit's name, slug, domains, marketing copy and repository files. Use when asked to make this project ours, to rebrand, rename or personalize the project, or to remove the starter kit's branding. Not for visual changes such as colors, fonts or component styles.
+---
+
+# Make it yours
+
+The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, and steps 2 and 3 of the checklist in `docs/deployment/index.md` with the sections they link to. Read them first and work through them. This file adds only what an agent needs to know.
+
+## Boundaries
+
+- Edit files in the working tree and leave the changes uncommitted for review. No deploys, migrations (`bun run setup` runs them), Terraform plan or apply, secrets, DNS or GitHub settings.
+- Edit `wrangler.jsonc` by hand. `scripts/deploy-target.ts --apply-overrides` deletes its comments.
+- Never invent features, prices, customers, testimonials, legal terms, contact details, social links or IDs. Without the fact, write neutral copy or remove the element.
+
+## Before you edit
+
+Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it prints nothing, use `HEAD`. Note it as the baseline. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
+
+Values that are no longer the kit's are the user's decisions: keep them. Use the name, slug, domain or company among them to finish a half-done rename, and do not extend their other edits. If two of them disagree, or the request contradicts one, ask.
+
+A new worker name creates a second worker instead of renaming the first, a new Terraform workspace name leaves the existing state behind, and passkeys stop working on another domain. So change any of them only once you know that nothing is deployed or provisioned yet, or the user agrees. Placeholders prove nothing: CI can deploy with the domain and Hyperdrive ID from GitHub variables. Without an answer, leave them all.
+
+## Ask once
+
+Take what the request and the repository already answer, then ask for the rest in one message:
+
+- Whether the project is deployed anywhere, or has Terraform workspaces
+- Product name
+- Slug, the prefix of worker and Terraform workspace names: up to 44 lowercase letters and digits, with hyphens only inside. Suggest one.
+- Production domain: one hostname for the site, app and API. Staging is `staging.` in front of it unless the user says otherwise.
+- Company, for the copyright line
+- Public contact email, and whether security and conduct reports may go there too
+- What the product does and for whom, plus any prices and public links to show
+
+Say that whatever they skip stays a placeholder. Then wait for the answer. If it leaves something open, do not ask again or guess: keep that placeholder and report it. The exception is text that would be false or send people to Kriasoft, such as the kit's prices, links and contact addresses: neutralize or remove it.
+
+## Judgment
+
+- **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, support plans, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it.
+- **`example` has several meanings.** Replace it where it names this project: worker names, service bindings, domains, workspace names, and comments that state one of those names. Leave it in tests, seeds, email previews, input placeholders, CI, general explanations, and the local database's name, because renaming that abandons the developer's data.
+- **Terraform `organization`** is the user's HCP Terraform organization, not the slug. Leave it unless they name it.
+- **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.
+- **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product, or present `LICENSE` as one: it covers the kit's code.
+- **`CONTRIBUTING.md`.** Write it for the user's own team, without the kit's contribution terms and fork workflow unless the user wants them. For schema changes, point to `docs/database/migrations.md`.
+- **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for reports, delete this file and `CODE_OF_CONDUCT.md`, with the links to them.
+- **What stays from the kit.** `LICENSE`, `appInfo`, the billing guide link that only `bun dev` shows, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/` and the links to the kit's docs in the READMEs under `apps/`, `packages/` and `infra/`.
+
+## Verify
+
+1. Run `bun install --frozen-lockfile` if `node_modules` is missing. Format the files you changed with `bunx oxfmt <files>`, except those the user had already edited: format your own lines there by hand.
+
+2. Look for leftovers, and explain each hit that remains:
+
+   ```bash
+   git grep -nIiE 'kriasoft|react[- ]?starter|starter kit|koistya|discord' -- ':!docs' ':!.agents' ':!LICENSE'
+   git grep -nIiE 'example' -- .env 'apps/*/wrangler.jsonc' 'apps/*/public/site.manifest' apps/site/astro.config.mjs infra/envs
+   bun --no-env-file scripts/deploy-target.ts staging
+   bun --no-env-file scripts/deploy-target.ts production
+   ```
+
+   The last two only read. On a project that is not set up yet they fail on the Hyperdrive ID; any other error is a missed value or an open answer.
+
+3. Run the checks. No test depends on the placeholder name or domain, so fix the cause of a failure, not the test. If the user's own edit causes it, report it.
+
+   ```bash
+   bun run format:check && bun lint && bun typecheck && bun run test --run && bun run build && bun docs:check
+   ```
+
+   If `infra/` changed and Terraform is installed, also run `bun infra:check`. It needs no credentials and reads no state.
+
+4. Read `git diff <baseline>` in full. It must not touch tests, seeds, email previews, workflows or `bun.lock`, lose a comment in `wrangler.jsonc`, or change an edit the user made. Files you created are not in it: `git status --short` lists them.
+
+## Report
+
+- What changed, with the values used
+- What you left on purpose, and why, the Neon referral link included
+- What the site promises that the app cannot do yet
+- What needs a person: open answers, icons, the HCP Terraform organization and Hyperdrive IDs, a verified sender, and a review of the copy and policies
+- Once nothing is open, that this skill can be deleted, with its symlink in `.claude/skills/`
