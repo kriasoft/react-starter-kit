@@ -48,7 +48,7 @@ const plans = [
       "Custom deployment help",
     ],
     cta: "Contact Sales",
-    href: `mailto:${brand.email}?subject=React Starter Kit Professional`,
+    href: `mailto:${brand.contactEmail}?subject=React Starter Kit Professional`,
     variant: "default" as const,
   },
   {
@@ -65,7 +65,7 @@ const plans = [
       "White-label options",
     ],
     cta: "Contact Us",
-    href: `mailto:${brand.email}?subject=React Starter Kit Enterprise`,
+    href: `mailto:${brand.contactEmail}?subject=React Starter Kit Enterprise`,
     variant: "outline" as const,
   },
 ];
@@ -224,7 +224,7 @@ const plans = [
           View on GitHub
         </a>
         <a
-          href={`mailto:${brand.email}`}
+          href={`mailto:${brand.contactEmail}`}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ variant: "outline", size: "lg" })}

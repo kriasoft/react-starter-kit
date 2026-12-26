@@ -6,7 +6,7 @@
 export const brand = {
   name: "React Starter Kit",
   company: "Kriasoft",
-  email: "hello@kriasoft.com",
+  contactEmail: "hello@kriasoft.com",
   links: {
     docs: "https://reactstarter.com/getting-started/",
     github: "https://github.com/kriasoft/react-starter-kit",

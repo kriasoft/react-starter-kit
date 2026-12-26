@@ -132,8 +132,8 @@ To receive the code by email too, see [Local Delivery](../email.md#local-deliver
 
 Before you launch, replace the kit's identity with your own:
 
-1. **Name** – set `APP_NAME` in `.env`, not `.env.local`, because CI builds the app from it, and in every `vars` block of `apps/api/wrangler.jsonc`, which names the deployed emails and passkey prompts.
-2. **Marketing site** – set your name, company, links and contact address in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit, with its prices, community links and license: rewrite or delete it.
+1. **App name** – set `APP_NAME` in `.env`, not `.env.local`, because CI builds the app from it, and in every `vars` block of `apps/api/wrangler.jsonc`, which names the deployed emails and passkey prompts.
+2. **Marketing site** – set your name, company, links and contact email in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit, with its prices, community links and license: rewrite or delete it.
 3. **Icons and manifest** – in `apps/app/public/`, replace `favicon.ico`, `logo192.png` and `logo512.png`, and set both names in `site.manifest`. Copy all four to `apps/site/public/`, because production serves those. Link previews show `logo512.png`; for a wide image, change the default `image` in `BaseLayout.astro`.
 4. **Email** – in `packages/email/components/email-layout.tsx`, replace the [placeholder logo](../email.md#templates), and add the `/unsubscribe` and `/privacy` pages that the footer links to or remove the links. Set `RESEND_EMAIL_FROM` to [your own sender](../deployment/cloudflare.md#environment-variables).
 5. **Worker names and domains** – replace `example` and `example.com` as the [deployment checklist](../deployment/index.md#deployment-checklist) describes.
