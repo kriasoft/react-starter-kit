@@ -15,7 +15,7 @@ The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, with the
 
 ## Before you edit
 
-Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it succeeds and prints nothing, use `HEAD`. Note it as the baseline. If it fails, stop and report the error. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
+Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it succeeds and prints nothing, use `HEAD`. Note it as the baseline. If it fails, stop and report the error. The baseline leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
 
 Values that are no longer the kit's are the user's decisions: keep them. Use the name, slug, domain or company among them to finish a half-done rename, and do not extend their other edits. If two of them disagree, or the request contradicts one, ask.
 
@@ -33,7 +33,7 @@ Take what the request and the repository already answer, then ask for the rest i
 - Public contact email, and whether security and conduct reports may go there too
 - What the product does and for whom, plus any prices and public links to show
 
-Say that whatever they skip stays a placeholder. Then wait for the answer. If it leaves something open, do not ask again or guess: keep that placeholder and report it. The exception is text that would be false or send people to Kriasoft, such as the kit's prices, links and contact addresses: neutralize or remove it.
+Say that whatever they skip stays a placeholder, with two exceptions. Text that would be false or send people to Kriasoft, such as the kit's prices, links and contact addresses, is neutralized or removed, and a policy without an address for reports is deleted. Then wait for the answer. If it leaves something open, report it instead of asking again or guessing.
 
 ## Judgment
 
@@ -50,7 +50,7 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 
 1. Run `bun install --frozen-lockfile` if `node_modules` is missing. Format the files you changed with `bunx oxfmt <files>`, except those the user had already edited: format your own lines there by hand.
 
-2. Look for leftovers, and explain each hit that remains:
+2. Look for leftovers. Fix them, or know why they stay:
 
    ```bash
    git grep -nIiE 'kriasoft|react[- ]?starter|starter kit|koistya|discord' -- ':!docs' ':!.agents' ':!LICENSE'
