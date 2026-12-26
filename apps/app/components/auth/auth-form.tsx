@@ -47,7 +47,7 @@ export function AuthForm({
     otpRequest,
     isDisabled,
     error,
-    changeEmail,
+    setEmail,
     onAuthSuccess,
     setError,
     sendOtp,
@@ -56,16 +56,15 @@ export function AuthForm({
     backToEmailStep,
     updateOtpRequest,
     setChildBusy,
-    mode: formMode,
   } = useAuthForm({ onSuccess, mode, returnTo });
 
   // Clear error when user changes email
   const handleEmailChange = (value: string) => {
     if (error) setError(null);
-    changeEmail(value);
+    setEmail(value);
   };
 
-  const isSignup = formMode === "signup";
+  const isSignup = mode === "signup";
   // From the path alone, so it does not reveal whether the invitation exists
   const hint = returnTo?.startsWith("/invite/")
     ? "Use the email address that received the invitation."

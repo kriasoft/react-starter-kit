@@ -155,10 +155,6 @@ export function useAuthForm({
     }
   };
 
-  const changeEmail = (value: string) => {
-    setEmail(value);
-  };
-
   return {
     // State
     step,
@@ -166,10 +162,9 @@ export function useAuthForm({
     otpRequest,
     isDisabled,
     error,
-    mode,
 
     // Actions
-    changeEmail,
+    setEmail,
     onAuthSuccess,
     setError,
     sendOtp,

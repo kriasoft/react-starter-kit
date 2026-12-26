@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Heading, Section, Text } from "react-email";
 
 import { EmailLayout } from "../components/email-layout";
@@ -80,8 +81,8 @@ export function OTPEmail({
   );
 }
 
-const otpContainer = {
-  textAlign: "center" as const,
+const otpContainer: CSSProperties = {
+  textAlign: "center",
   margin: "32px 0",
   padding: "20px 12px",
   backgroundColor: colors.panel,
@@ -89,7 +90,7 @@ const otpContainer = {
   borderRadius: "8px",
 };
 
-const otpText = {
+const otpText: CSSProperties = {
   fontSize: "32px",
   lineHeight: "40px",
   fontWeight: "bold",
@@ -99,5 +100,5 @@ const otpText = {
   color: colors.primary,
   fontFamily: "Monaco, Consolas, monospace",
   margin: "0",
-  textAlign: "center" as const,
+  textAlign: "center",
 };
