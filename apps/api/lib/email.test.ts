@@ -82,8 +82,9 @@ describe("sendOTPEmail", () => {
     const text = email.text;
     expect(text).toContain("123456");
     expect(text).toContain("It expires in 5 minutes. Never share this code.");
-    // There are no such pages, and Gmail blocks images in data URIs.
+    // Nobody can turn these emails off, and Gmail blocks images in data URIs.
     expect(email.html).not.toMatch(/unsubscribe|privacy|data:image/i);
+    expect(email.headers).toBeUndefined();
   });
 });
 
@@ -94,6 +95,7 @@ describe("sendInvitationEmail", () => {
     organizationName: "Acme",
     invitationId: "inv_abc123",
     expiresInDays: 7,
+    unsubscribeToken: "0a1b2c",
   };
   const printed = "Invitation link for user@example.com: /invite/abc123";
 
@@ -101,6 +103,9 @@ describe("sendInvitationEmail", () => {
     await sendInvitationEmail(env, invitation);
 
     expect(log).toHaveBeenCalledWith(printed);
+    expect(log).toHaveBeenCalledWith(
+      "Unsubscribe link for user@example.com: /unsubscribe?token=0a1b2c",
+    );
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -116,6 +121,19 @@ describe("sendInvitationEmail", () => {
     expect(html).toContain('href="http://localhost:5173/invite/abc123"');
     // Plain text leaves out the copy of the URL below the button.
     expect(text.split("http://localhost:5173/invite/abc123")).toHaveLength(2);
+  });
+
+  it("links to the unsubscribe page in both versions and the header", async () => {
+    await sendInvitationEmail(
+      { ...env, RESEND_API_KEY: "re_test" },
+      invitation,
+    );
+
+    const url = "http://localhost:5173/unsubscribe?token=0a1b2c";
+    const { html, text, headers } = send.mock.calls[0][0];
+    expect(html).toContain(`href="${url}"`);
+    expect(text).toContain(url);
+    expect(headers).toEqual({ "List-Unsubscribe": `<${url}>` });
   });
 
   it.each(["staging", "production"] as const)(

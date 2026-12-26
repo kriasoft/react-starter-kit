@@ -1,4 +1,5 @@
 export * from "./email-limit";
+export * from "./email-suppression";
 export * from "./id";
 export * from "./invitation";
 export * from "./organization";

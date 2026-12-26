@@ -8,6 +8,7 @@ export default function InvitationPreview() {
       organizationName="Acme Inc."
       invitationUrl="https://example.com/invite/abc123"
       expiresInDays={7}
+      unsubscribeUrl="https://example.com/unsubscribe?token=abc123"
       appName="Example"
       appUrl="https://example.com"
     />

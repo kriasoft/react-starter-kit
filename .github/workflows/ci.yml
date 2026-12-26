@@ -223,7 +223,7 @@ jobs:
       # Shows what the servers printed when a hang or kill left no test error to read.
       - name: Print the server log without codes
         if: ${{ failure() }}
-        run: grep -Ev 'OTP code for|Invitation link for' .cache/e2e/dev.log | tail -300
+        run: grep -Ev 'OTP code for|Invitation link for|Unsubscribe link for' .cache/e2e/dev.log | tail -300
 
       - name: Upload Playwright failure results
         if: ${{ failure() }}

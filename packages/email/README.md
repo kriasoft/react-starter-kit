@@ -7,7 +7,7 @@ Transactional email templates built with React Email.
 ## Templates
 
 - **OTPEmail** – codes for sign-in, email verification, password reset and email change
-- **InvitationEmail** – link to join an organization
+- **InvitationEmail** – link to join an organization, and one to stop these emails
 
 ## Development
 
@@ -32,6 +32,7 @@ const element = InvitationEmail({
   organizationName: "Acme Inc.",
   invitationUrl: "https://example.com/invite/abc123",
   expiresInDays: 7,
+  unsubscribeUrl: "https://example.com/unsubscribe?token=abc123",
   appName: "My App",
   appUrl: "https://example.com",
 });
