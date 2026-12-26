@@ -26,8 +26,8 @@ export function VerificationEmail({
       <Text style={paragraph}>Hi{userName ? ` ${userName}` : ""},</Text>
 
       <Text style={paragraph}>
-        Thanks for signing up! Please click the button below to verify your
-        email address and complete your account setup.
+        Thanks for signing up! Please use the link below to verify your email
+        address and complete your account setup.
       </Text>
 
       <LinkButton href={verificationUrl}>Verify Email Address</LinkButton>

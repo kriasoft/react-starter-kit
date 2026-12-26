@@ -24,13 +24,14 @@ const sendCount = () =>
   ).length;
 
 async function requestCode(url: string) {
-  await renderApp(url);
+  const app = await renderApp(url);
   fireEvent.click(await screen.findByRole("button", { name: /with email/ }));
   fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: "Alex@example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Continue with email" }));
   await screen.findByLabelText("Verification code");
+  return app;
 }
 
 /** What a reload does to the page: everything goes but the session storage. */
@@ -156,6 +157,24 @@ it("keeps the countdown while the page changes after sign-in", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
   await waitFor(() => expect(sessionStorage).toHaveLength(0));
   expect(screen.getByRole("button", { name: /^Resend code in/ })).toBeVisible();
+});
+
+it("asks to reload when the page fails to change after sign-in, which then works", async () => {
+  const { router } = await requestCode("/login");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(router, "invalidate").mockRejectedValueOnce(new Error("Failed"));
+  fireEvent.change(screen.getByLabelText("Verification code"), {
+    target: { value: "482901" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "You’re signed in, but the app didn’t load. Reload the page.",
+  );
+
+  await reload("/login");
+  expect(await screen.findByText(/^Signed in as/)).toHaveTextContent(
+    "alex@example.com",
+  );
 });
 
 it("gives the focus back to the address when no code could be requested", async () => {

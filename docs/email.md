@@ -142,7 +142,7 @@ export function WelcomeEmail({
 export { WelcomeEmail } from "./templates/welcome-email.js";
 ```
 
-3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
+3. Add a preview file in `packages/email/emails/` that renders it with sample props. It needs a default export, or the dev server leaves it out.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
 

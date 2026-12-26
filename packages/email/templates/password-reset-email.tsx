@@ -26,7 +26,7 @@ export function PasswordResetEmail({
       <Text style={paragraph}>Hi{userName ? ` ${userName}` : ""},</Text>
 
       <Text style={paragraph}>
-        We received a request to reset your password. Click the button below to
+        We received a request to reset your password. Use the link below to
         choose a new password.
       </Text>
 
