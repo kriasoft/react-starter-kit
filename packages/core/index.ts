@@ -1,7 +1,6 @@
-/**
- * @file Code shared by more than one workspace.
- *
- * Empty until something is – see docs/recipes/file-uploads.md for an example.
- */
+/** @file Code shared by more than one workspace. */
 
-export {};
+export {
+  EMAIL_OTP_ALLOWED_ATTEMPTS,
+  EMAIL_OTP_EXPIRES_IN_SECONDS,
+} from "./email-otp.js";

@@ -37,7 +37,12 @@ async function signUp(page: Page, email: string) {
   await page.getByRole("button", { name: "Continue with email" }).click();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Continue with email" }).click();
-  await page.getByLabel("Verification code").fill(await waitForOtpCode(email));
+  const code = await waitForOtpCode(email);
+  // The API prints the code before the page has the response, so wait for the code
+  // step. Then reload, as a phone does that discarded the tab.
+  await expect(page.getByLabel("Verification code")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Verification code").fill(code);
   await page.getByRole("button", { name: "Verify code" }).click();
 }
 

@@ -1,5 +1,9 @@
 import { passkey } from "@better-auth/passkey";
 import {
+  EMAIL_OTP_ALLOWED_ATTEMPTS,
+  EMAIL_OTP_EXPIRES_IN_SECONDS,
+} from "@repo/core";
+import {
   schema as Db,
   newAuthId,
   type AuthModel,
@@ -314,8 +318,14 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           await sendOTPEmail(env, { email, otp, type });
         },
         otpLength: 6,
-        expiresIn: 300, // 5 minutes
-        allowedAttempts: 3,
+        expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS,
+        allowedAttempts: EMAIL_OTP_ALLOWED_ATTEMPTS,
+        // A resend must not cancel the code already on its way. It renews the
+        // same code and keeps its count of wrong guesses.
+        resendStrategy: "reuse",
+        // So that reading the database is not enough to sign in with a code. Not
+        // "hashed": reuse has to read the code back, or every send is a new one.
+        storeOTP: "encrypted",
       }),
       ...stripePlugin(db, stripeSettings),
     ],
@@ -378,8 +388,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         } else if (ctx.path === LEAVE_ORGANIZATION_PATH) {
           await cancelInvitationsBeforeLeave(db, ctx);
         } else if (enforceLimits && AUTH_EMAIL_PATHS.has(ctx.path)) {
-          // Must run before the endpoint: issuing an OTP rotates the code and
-          // resets its attempt counter even if the email is never sent.
+          // Must run before the endpoint: it renews the code, or issues one
+          // with fresh guesses, even if the email is never sent.
           //
           // Every listed endpoint requires `body.email` and mails only that
           // address (`/send-verification-email` rejects one that differs from

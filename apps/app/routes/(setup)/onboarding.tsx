@@ -248,6 +248,7 @@ function CreateForm({
   const organizationName =
     editedOrganizationName ??
     (suggestion.length > MAX_ORGANIZATION_NAME_LENGTH ? "" : suggestion);
+  const isFocusingClickRef = useRef(false);
   // One for all attempts, also after a change of name: it identifies the
   // organization if a failed attempt created it, and so prevents a second one.
   const slugRef = useRef<string>(undefined);
@@ -311,6 +312,25 @@ function CreateForm({
             className="h-11 sm:h-10"
             value={organizationName}
             onChange={(event) => setOrganizationName(event.target.value)}
+            // Typing replaces the suggestion, but never a name the user typed.
+            onFocus={({ currentTarget }) => {
+              if (editedOrganizationName === undefined) currentTarget.select();
+            }}
+            onMouseDown={({ currentTarget }) => {
+              isFocusingClickRef.current =
+                currentTarget !== document.activeElement;
+            }}
+            // In Safari, the end of the click that gave the focus drops the
+            // selection. The next click places the caret, to edit the suggestion.
+            onMouseUp={(event) => {
+              if (
+                isFocusingClickRef.current &&
+                editedOrganizationName === undefined
+              ) {
+                event.preventDefault();
+              }
+              isFocusingClickRef.current = false;
+            }}
             placeholder="Acme Inc"
             autoComplete="organization"
             maxLength={MAX_ORGANIZATION_NAME_LENGTH}

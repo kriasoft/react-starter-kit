@@ -335,8 +335,6 @@ describe("auth email limit", () => {
     expect(await known.at(-1)?.json()).toEqual(await unknown.at(-1)?.json());
   });
 
-  // Issuing a code resets its attempt counter, so a rejected send that still
-  // rotated the code would hand out fresh guesses.
   it("leaves the outstanding code untouched when rejecting", async () => {
     await sendOtpTimes("a@example.com", EMAIL_LIMITS.auth);
     const before = await db.select().from(verification);

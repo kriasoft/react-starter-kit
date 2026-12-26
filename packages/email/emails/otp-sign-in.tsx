@@ -5,6 +5,7 @@ export default function OTPSignInPreview() {
     <OTPEmail
       otp="123456"
       type="sign-in"
+      expiresInMinutes={5}
       appName="Example"
       appUrl="https://example.com"
     />

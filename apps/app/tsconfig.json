@@ -16,6 +16,7 @@
   "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
   "references": [
     { "path": "../api" },
+    { "path": "../../packages/core" },
     { "path": "../../packages/db" },
     { "path": "../../packages/ui" }
   ]

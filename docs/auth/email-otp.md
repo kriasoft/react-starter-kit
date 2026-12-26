@@ -12,14 +12,18 @@ emailOTP({
     await sendOTPEmail(env, { email, otp, type });
   },
   otpLength: 6,
-  expiresIn: 300,      // 5 minutes
-  allowedAttempts: 3,   // max wrong guesses before code is invalidated
+  expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS, // 5 minutes
+  allowedAttempts: EMAIL_OTP_ALLOWED_ATTEMPTS, // 3 wrong guesses
+  resendStrategy: "reuse",
+  storeOTP: "encrypted",
 }),
 ```
 
-OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
+The two constants live in `packages/core`, because the code screen needs them too.
 
-In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./index.md#rate-limiting).
+Codes are stored encrypted in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. [ADR-0010](../adr/0010-auth-email-limit.md) has the trade-offs, and why the codes are not hashed.
+
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting the requests also limits the guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./index.md#rate-limiting).
 
 > [!WARNING]
 > **Unverified accounts lose their password**
@@ -88,21 +92,20 @@ The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode
 
 ## Error Handling
 
-Verification errors carry codes the form maps to messages; a send past the [email limit](./index.md#rate-limiting) returns 429:
+The code step explains failures in its own words, in place:
 
-| Error Code | User Message | Behavior |
-| --- | --- | --- |
-| `TOO_MANY_ATTEMPTS` | "Too many failed attempts. Please request a new code." | Returns to email step |
-| `OTP_EXPIRED` | "Code has expired. Please request a new one." | Returns to email step |
-| `INVALID_OTP` | Server message or "Invalid verification code" fallback | Stays on OTP step (can retry) |
-| 429 on send | Server message, e.g. "Too many email requests. Try again in 12 minutes." | Stays on email step |
-| 429 on resend | "Too many requests. No new code was sent." | Stays on OTP step, Resend counts down |
+| Error | Behavior |
+| --- | --- |
+| `INVALID_OTP` | Selects the code, to type over it |
+| `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | Only offers a new code |
+| `OTP_EXPIRED` | Only offers a new code |
+| 429 on verify | Keeps the code and asks to wait |
+| 429 on resend | Keeps the code, Resend counts down |
+| 429 on the first send | Stays on the email step with the server's message, which names the wait |
 
-When `TOO_MANY_ATTEMPTS` or `OTP_EXPIRED` occurs, the form automatically returns to the email step so the user can request a fresh code.
+Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next one gets `TOO_MANY_ATTEMPTS`, or a 429 from Better Auth's own limit per client. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
-### Resend Cooldown
-
-After a successful resend, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./index.md#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one.
+The wait between sends, going back and reloads are described in the [auth form spec](../specs/auth-form.md#otp).
 
 ## Component Architecture
 

@@ -7,7 +7,9 @@ Transactional emails are built with [React Email](https://react.email/) and deli
 ```bash
 packages/email/
 ├── components/
-│   └── email-layout.tsx         # Shared header, footer, and styling
+│   ├── email-layout.tsx         # Shared header and footer
+│   ├── link-button.tsx          # Button with its URL below
+│   └── styles.ts                # Shared colors and text styles
 ├── templates/
 │   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
 │   ├── verification-email.tsx   # Link-based email verification
@@ -15,14 +17,16 @@ packages/email/
 │   └── invitation-email.tsx     # Organization invitation
 ├── emails/                      # Preview files for dev server (sample data)
 ├── lib/
-│   └── render.ts                # renderEmailToHtml() / renderEmailToText()
+│   └── render.ts                # renderEmail(): HTML and plain text
 ├── index.ts                     # Public exports
 └── package.json
 ```
 
 ## Templates
 
-Every template is wrapped in `EmailLayout`, which holds the branding. Replace its placeholder logo with a hosted PNG: Gmail blocks SVG images and data URIs.
+Every template is wrapped in `EmailLayout`, which holds the branding: `APP_NAME` as a text header, because text shows where images are blocked and leaves no file to replace. If you add a logo, link to a hosted PNG: Gmail blocks SVG images and data URIs.
+
+The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because these emails are transactional.
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
@@ -31,7 +35,7 @@ Every template is wrapped in `EmailLayout`, which holds the branding. Replace it
 | `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 | `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with different copy. Password resets include an additional security warning. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, so that mail apps keep different codes in separate threads and show the code in the notification. The cost is that a locked phone and the mail provider's logs can show it too. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
 
 ## Development
 
@@ -49,22 +53,21 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 
 ```ts
 // apps/api/lib/email.ts
-import { OTPEmail, renderEmailToHtml, renderEmailToText } from "@repo/email";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
+import { getOTPEmailSubject, OTPEmail, renderEmail } from "@repo/email";
 
 const element = OTPEmail({
   otp,
   type,
+  expiresInMinutes: EMAIL_OTP_EXPIRES_IN_SECONDS / 60,
   appName: env.APP_NAME,
   appUrl: env.APP_ORIGIN,
 });
-const html = await renderEmailToHtml(element);
-const text = await renderEmailToText(element);
 
 await sendEmail(env, {
   to: email,
-  subject: `Your ${typeLabel} code`,
-  html,
-  text,
+  subject: getOTPEmailSubject({ otp, type, appName: env.APP_NAME }),
+  ...(await renderEmail(element)),
 });
 ```
 
@@ -79,7 +82,7 @@ Available sender functions:
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
 > [!WARNING]
-> `EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. Render both with `renderEmailToHtml()` and `renderEmailToText()`.
+> `EmailOptions.text` is required and `html` is optional, so the compiler rejects an HTML-only send. `renderEmail()` returns both.
 
 ### Local Delivery
 
@@ -100,8 +103,11 @@ To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender deliv
 
 ```tsx
 // packages/email/templates/welcome-email.tsx
-import { Button, Heading, Text } from "react-email";
+import { Heading, Text } from "react-email";
+
 import { EmailLayout } from "../components/email-layout";
+import { LinkButton } from "../components/link-button";
+import { heading, paragraph } from "../components/styles";
 
 interface WelcomeEmailProps {
   userName: string;
@@ -122,15 +128,9 @@ export function WelcomeEmail({
       appName={appName}
       appUrl={appUrl}
     >
-      <Heading
-        style={{ fontSize: "24px", fontWeight: "600", margin: "0 0 24px" }}
-      >
-        Welcome
-      </Heading>
-      <Text style={{ fontSize: "16px", lineHeight: "24px" }}>
-        Hi {userName}, your account is ready.
-      </Text>
-      <Button href={dashboardUrl}>Open Dashboard</Button>
+      <Heading style={heading}>Welcome</Heading>
+      <Text style={paragraph}>Hi {userName}, your account is ready.</Text>
+      <LinkButton href={dashboardUrl}>Open Dashboard</LinkButton>
     </EmailLayout>
   );
 }
@@ -142,7 +142,7 @@ export function WelcomeEmail({
 export { WelcomeEmail } from "./templates/welcome-email.js";
 ```
 
-3. Add a preview file in `packages/email/emails/` with sample props for the dev server.
+3. Add a preview file in `packages/email/emails/` that renders it with sample props. It needs a default export, or the dev server leaves it out.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
 
@@ -162,7 +162,7 @@ On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM
 | Layer | Files |
 | --- | --- |
 | Templates | `packages/email/templates/*.tsx` |
-| Shared layout | `packages/email/components/email-layout.tsx` |
+| Shared layout and styles | `packages/email/components/` |
 | Rendering | `packages/email/lib/render.ts` |
 | Sending | `apps/api/lib/email.ts` |
 | Auth integration | `emailOTP` and `organization` callbacks in `apps/api/lib/auth.ts` |

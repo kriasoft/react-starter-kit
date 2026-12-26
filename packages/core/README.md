@@ -1,5 +1,5 @@
 # Core Package
 
-Home for code that more than one workspace needs. Empty until something is shared.
+Code that more than one workspace needs, such as the rules for emailed codes.
 
 Export it from `index.ts`, then declare `"@repo/core": "workspace:*"` in each consumer and add the package to `references` in its `tsconfig.json`.

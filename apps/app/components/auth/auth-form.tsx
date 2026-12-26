@@ -1,7 +1,13 @@
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Mail } from "lucide-react";
-import { useId, type ComponentProps, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type SubmitEvent,
+} from "react";
 
 import { useSocialProviders } from "#lib/queries/config";
 
@@ -38,39 +44,37 @@ export function AuthForm({
   const {
     step,
     email,
+    otpRequest,
     isDisabled,
     error,
-    changeEmail,
+    setEmail,
     onAuthSuccess,
     setError,
     sendOtp,
     goToEmailStep,
     goToMethodStep,
-    resetToEmail,
+    backToEmailStep,
+    updateOtpRequest,
     setChildBusy,
-    mode: formMode,
-  } = useAuthForm({ onSuccess, mode });
+  } = useAuthForm({ onSuccess, mode, returnTo });
 
   // Clear error when user changes email
   const handleEmailChange = (value: string) => {
     if (error) setError(null);
-    changeEmail(value);
+    setEmail(value);
   };
 
-  // Voluntary back from OTP clears error; forced back (via onCancel) preserves it
-  const handleOtpBack = () => {
-    setError(null);
-    resetToEmail();
-  };
-
-  const isSignup = formMode === "signup";
+  const isSignup = mode === "signup";
   // From the path alone, so it does not reveal whether the invitation exists
   const hint = returnTo?.startsWith("/invite/")
     ? "Use the email address that received the invitation."
     : undefined;
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full", className)} {...props}>
+    <div
+      className={cn("flex flex-col gap-4 sm:gap-6 w-full", className)}
+      {...props}
+    >
       {/* A document navigation, not a <Link>: "/" inside the SPA is the
           protected dashboard, and only a request that reaches the edge router
           can be answered with the marketing home page. */}
@@ -91,7 +95,7 @@ export function AuthForm({
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          className="text-center text-sm text-balance text-destructive"
         >
           {error}
         </div>
@@ -125,15 +129,14 @@ export function AuthForm({
       )}
 
       {/* Step: OTP Verification */}
-      {step === "otp" && (
+      {step === "otp" && otpRequest && (
         <OtpStep
-          email={email}
+          request={otpRequest}
           isDisabled={isDisabled}
+          onRequestChange={updateOtpRequest}
           onSuccess={onAuthSuccess}
-          onError={setError}
           onLoadingChange={setChildBusy}
-          onBack={handleOtpBack}
-          onCancel={resetToEmail}
+          onBack={backToEmailStep}
         />
       )}
     </div>
@@ -246,6 +249,14 @@ function EmailInput({
   onBack,
 }: EmailInputProps) {
   const emailId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Disabling the focused input drops focus to the body. Give it back after a failure.
+  useEffect(() => {
+    if (!isDisabled && document.activeElement === document.body) {
+      inputRef.current?.focus();
+    }
+  }, [isDisabled]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -267,6 +278,7 @@ function EmailInput({
         </label>
         <Input
           id={emailId}
+          ref={inputRef}
           type="email"
           placeholder="Enter your email address..."
           value={email}
@@ -298,49 +310,26 @@ function EmailInput({
 }
 
 // Step 3: OTP Verification
-interface OtpStepProps {
-  email: string;
-  isDisabled: boolean;
-  onSuccess: () => void;
-  onError: (error: string | null) => void;
-  onLoadingChange: (loading: boolean) => void;
+interface OtpStepProps extends ComponentProps<typeof OtpVerification> {
   onBack: () => void;
-  onCancel: () => void;
 }
 
-function OtpStep({
-  email,
-  isDisabled,
-  onSuccess,
-  onError,
-  onLoadingChange,
-  onBack,
-  onCancel,
-}: OtpStepProps) {
+function OtpStep({ onBack, ...props }: OtpStepProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <div className="text-center">
         {/* Don't claim an email was sent: the API reports success even when
             delivery fails, or is skipped in local development. */}
         <h1 className="text-2xl font-bold">Enter your code</h1>
         <p className="text-muted-foreground mt-1">
-          Use the 6-digit email code for{" "}
-          <strong className="inline-block max-w-full wrap-anywhere">
-            {email}
-          </strong>
+          Use the 6-digit code for{" "}
+          <strong className="block wrap-anywhere">{props.request.email}</strong>
         </p>
       </div>
 
-      <OtpVerification
-        email={email}
-        onSuccess={onSuccess}
-        onError={onError}
-        onLoadingChange={onLoadingChange}
-        onCancel={onCancel}
-        isDisabled={isDisabled}
-      />
+      <OtpVerification {...props} />
 
-      <BackButton onClick={onBack} disabled={isDisabled}>
+      <BackButton onClick={onBack} disabled={props.isDisabled}>
         Back to email
       </BackButton>
     </div>

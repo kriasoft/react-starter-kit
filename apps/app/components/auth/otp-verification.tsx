@@ -1,17 +1,32 @@
-import { Button, Input } from "@repo/ui";
+import {
+  EMAIL_OTP_ALLOWED_ATTEMPTS,
+  EMAIL_OTP_EXPIRES_IN_SECONDS,
+} from "@repo/core";
+import { Button, cn, Input } from "@repo/ui";
 import type { SubmitEvent } from "react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { auth } from "#lib/auth";
 
-const RESEND_COOLDOWN_SECONDS = 30;
+import {
+  type OtpRequest,
+  getEndedOtpRequest,
+  getNextOtpRequest,
+  RESEND_COOLDOWN_SECONDS,
+} from "./otp-request";
 
-// Better Auth email-otp plugin error codes (matches server-side ERROR_CODES)
-const OTP_ERROR_CODES = {
-  TOO_MANY_ATTEMPTS: "TOO_MANY_ATTEMPTS",
-  OTP_EXPIRED: "OTP_EXPIRED",
-  INVALID_OTP: "INVALID_OTP",
-} as const;
+interface OtpError {
+  message: string;
+  /** The API refused what is in the field. */
+  isInputInvalid?: boolean;
+}
 
 // The per-address limit sends Retry-After, Better Auth sends X-Retry-After.
 function getRetryAfterSeconds(headers: Headers): number {
@@ -26,32 +41,50 @@ function formatCountdown(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+function subscribeToSeconds(onChange: () => void) {
+  const timer = setInterval(onChange, 1000);
+  return () => clearInterval(timer);
+}
+
+/**
+ * Counts down to a deadline, not by ticks: the wait after a 429 can be long, and
+ * browsers throttle timers in background tabs.
+ */
+function useSecondsUntil(deadline: number) {
+  return useSyncExternalStore(subscribeToSeconds, () =>
+    Math.max(0, Math.ceil((deadline - Date.now()) / 1000)),
+  );
+}
+
 interface OtpVerificationProps {
-  email: string;
+  request: OtpRequest;
+  /** Called when a resend or a refused code changes the request. */
+  onRequestChange: (request: OtpRequest) => void;
   onSuccess: () => void;
-  onError: (error: string | null) => void;
   onLoadingChange?: (loading: boolean) => void;
-  onCancel: () => void;
   isDisabled?: boolean;
 }
 
 export function OtpVerification({
-  email,
+  request,
+  onRequestChange,
   onSuccess,
-  onError,
   onLoadingChange,
-  onCancel,
   isDisabled,
 }: OtpVerificationProps) {
+  const { email } = request;
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [cooldownEndsAt, setCooldownEndsAt] = useState(0);
-  const [cooldownSecondsLeft, setCooldownSecondsLeft] = useState(0);
+  const [error, setError] = useState<OtpError | null>(null);
+  // The current code has expired or has no guesses left
+  const [needsNewOtp, setNeedsNewOtp] = useState(false);
+  const cooldownSecondsLeft = useSecondsUntil(request.resendAt);
   const isCoolingDown = cooldownSecondsLeft > 0;
   const disabled = isDisabled || isLoading;
-  const otpId = useId();
+  const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const shouldFocusInputRef = useRef(false);
+  const resendButtonRef = useRef<HTMLButtonElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   const setLoading = useCallback(
     (loading: boolean) => {
@@ -61,40 +94,36 @@ export function OtpVerification({
     [onLoadingChange],
   );
 
-  const startResendCooldown = (seconds: number) => {
-    setCooldownEndsAt(Date.now() + seconds * 1000);
-    setCooldownSecondsLeft(seconds);
+  // Disabling the focused control drops focus to the body. Give it back once the form
+  // is enabled, unless the user moved it elsewhere. While the resend button counts
+  // down it cannot take focus, so the error does.
+  useEffect(() => {
+    if (disabled || document.activeElement !== document.body) return;
+    if (needsNewOtp) {
+      resendButtonRef.current?.focus();
+      if (resendButtonRef.current?.disabled) errorRef.current?.focus();
+    } else {
+      inputRef.current?.focus();
+      inputRef.current?.select(); // Typing replaces a refused code
+    }
+  }, [disabled, needsNewOtp]);
+
+  const requireNewOtp = (message: string) => {
+    onRequestChange(getEndedOtpRequest(request));
+    setOtp("");
+    setNeedsNewOtp(true);
+    setError({ message });
   };
-
-  // Counts down to a deadline, not by ticks: the wait after a 429 can be long,
-  // and browsers throttle timers in background tabs.
-  useEffect(() => {
-    if (!isCoolingDown) return;
-    const timer = setInterval(
-      () =>
-        setCooldownSecondsLeft(Math.ceil((cooldownEndsAt - Date.now()) / 1000)),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [isCoolingDown, cooldownEndsAt]);
-
-  // Disabling the focused control drops focus to the body, and only an enabled
-  // input can take it back. Focus the user moved elsewhere stays there.
-  useEffect(() => {
-    if (disabled || !shouldFocusInputRef.current) return;
-    shouldFocusInputRef.current = false;
-    if (document.activeElement === document.body) inputRef.current?.focus();
-  }, [disabled]);
 
   const handleOtpVerification = async (e: SubmitEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (!email || !otp) return;
+    if (!otp) return;
 
     try {
       setLoading(true);
-      onError(null);
+      setError(null);
 
       const result = await auth.signIn.emailOtp({
         email,
@@ -103,23 +132,39 @@ export function OtpVerification({
 
       if (result.data) {
         onSuccess();
-      } else if (result.error) {
-        const code = "code" in result.error ? result.error.code : undefined;
-        if (code === OTP_ERROR_CODES.TOO_MANY_ATTEMPTS) {
-          onError("Too many failed attempts. Please request a new code.");
-          onCancel();
-        } else if (code === OTP_ERROR_CODES.OTP_EXPIRED) {
-          onError("Code has expired. Please request a new one.");
-          onCancel();
-        } else {
-          onError(result.error.message || "Invalid verification code");
-          shouldFocusInputRef.current = true;
-        }
+        return;
+      }
+
+      const errorCode = "code" in result.error ? result.error.code : undefined;
+      const failedAttempts =
+        request.failedAttempts + (errorCode === "INVALID_OTP" ? 1 : 0);
+
+      if (
+        errorCode === "TOO_MANY_ATTEMPTS" ||
+        // The API says so only on the next attempt, which its rate limit may refuse
+        failedAttempts >= EMAIL_OTP_ALLOWED_ATTEMPTS
+      ) {
+        requireNewOtp("Too many wrong codes. Get a new code to continue.");
+      } else if (errorCode === "OTP_EXPIRED") {
+        requireNewOtp("This code has expired. Get a new code to continue.");
+      } else if (errorCode === "INVALID_OTP") {
+        onRequestChange({ ...request, failedAttempts });
+        // Don't blame a typo: this is also the answer when the API has no code left
+        setError({
+          message:
+            "That code didn’t work. Check the latest email or resend the code.",
+          isInputInvalid: true,
+        });
+      } else if (result.error.status === 429) {
+        setError({
+          message: "Too many attempts. Wait a minute, then try again.",
+        });
+      } else {
+        setError({ message: "Couldn’t check the code. Please try again." });
       }
     } catch (err) {
       console.error("OTP verification error:", err);
-      onError("Failed to verify code");
-      shouldFocusInputRef.current = true;
+      setError({ message: "Couldn’t check the code. Please try again." });
     } finally {
       setLoading(false);
     }
@@ -128,10 +173,9 @@ export function OtpVerification({
   const handleResendOtp = async () => {
     if (isCoolingDown) return;
 
-    onError(null);
-
     try {
       setLoading(true);
+      setError(null);
 
       // Read in a hook, because `result.error` has no headers
       let retryAfterSeconds = RESEND_COOLDOWN_SECONDS;
@@ -147,69 +191,117 @@ export function OtpVerification({
       );
 
       if (result.error?.status === 429) {
-        startResendCooldown(retryAfterSeconds);
+        onRequestChange({
+          ...request,
+          resendAt: Date.now() + retryAfterSeconds * 1000,
+        });
         // The server's message may name a wait, which would go stale beside
         // the countdown
-        onError("Too many requests. No new code was sent.");
+        setError({
+          message: "Too many requests. No new code was sent.",
+        });
       } else if (result.error) {
-        onError(result.error.message || "Failed to send OTP");
+        setError({
+          message: "Couldn’t send the code. Please try again.",
+        });
       } else {
         // Not on failure: a 429 does not invalidate the previous code
         setOtp("");
-        startResendCooldown(RESEND_COOLDOWN_SECONDS);
+        setNeedsNewOtp(false);
+        onRequestChange(getNextOtpRequest(email, request));
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      onError("Failed to send verification code");
+      setError({
+        message: "Couldn’t send the code. Please try again.",
+      });
     } finally {
-      shouldFocusInputRef.current = true;
       setLoading(false);
     }
   };
 
+  const resendLabel = needsNewOtp ? "Get a new code" : "Resend code";
+
   return (
     <form onSubmit={handleOtpVerification} className="flex flex-col gap-3">
-      <label htmlFor={otpId} className="sr-only">
-        Verification code
-      </label>
-      <Input
-        id={otpId}
-        ref={inputRef}
-        type="text"
-        placeholder="Enter 6-digit code"
-        value={otp}
-        onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        disabled={disabled}
-        autoComplete="one-time-code"
-        required
-        // The step exists only to collect this code, so focusing it is what
-        // a screen reader user expects on arrival, not a context change.
-        // oxlint-disable-next-line jsx-a11y/no-autofocus
-        autoFocus
-        // No `maxLength`: it would cut a pasted "123 456" before `onChange`
-        // strips the separator.
-        pattern="[0-9]{6}"
-        inputMode="numeric"
-        className="max-sm:h-11 text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
-      />
+      {!needsNewOtp && (
+        <>
+          <label htmlFor={id} className="sr-only">
+            Verification code
+          </label>
+          <Input
+            id={id}
+            ref={inputRef}
+            type="text"
+            placeholder="Enter 6-digit code"
+            value={otp}
+            onChange={(e) => {
+              setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+              setError(null);
+            }}
+            disabled={disabled}
+            autoComplete="one-time-code"
+            aria-invalid={error?.isInputInvalid ?? false}
+            aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
+            required
+            // The step exists only to collect this code, so focusing it is what
+            // a screen reader user expects on arrival, not a context change.
+            // oxlint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            // No `maxLength`: it would cut a pasted "123 456" before `onChange`
+            // strips the separator.
+            pattern="[0-9]{6}"
+            inputMode="numeric"
+            className="max-sm:h-11 text-center text-lg md:text-lg tracking-widest placeholder:text-sm placeholder:tracking-normal"
+          />
+        </>
+      )}
+      {error && (
+        <p
+          ref={errorRef}
+          id={`${id}-error`}
+          role="alert"
+          tabIndex={-1}
+          className="text-center text-sm text-balance text-destructive outline-none"
+        >
+          {error.message}
+        </p>
+      )}
+      {!needsNewOtp && (
+        <>
+          <Button
+            type="submit"
+            variant="default"
+            className="w-full max-sm:h-11"
+            disabled={disabled || otp.length !== 6}
+          >
+            Verify code
+          </Button>
+          {/* Don't claim an email was sent; see `OtpStep` */}
+          <p
+            id={`${id}-hint`}
+            className="text-center text-sm text-balance text-muted-foreground"
+          >
+            The code lasts {EMAIL_OTP_EXPIRES_IN_SECONDS / 60} minutes.{" "}
+            <span className="block">No email? Check your spam folder.</span>
+          </p>
+        </>
+      )}
       <Button
-        type="submit"
-        variant="default"
-        className="w-full max-sm:h-11"
-        disabled={disabled || otp.length !== 6}
-      >
-        Verify code
-      </Button>
-      <Button
+        ref={resendButtonRef}
         type="button"
-        variant="ghost"
-        className="w-full text-sm max-sm:h-11"
+        variant={needsNewOtp && !isCoolingDown ? "default" : "ghost"}
+        className={cn(
+          "w-full text-sm max-sm:h-11 tabular-nums",
+          // Disabled, but people read the countdown
+          isCoolingDown && "text-muted-foreground disabled:opacity-100",
+        )}
         onClick={handleResendOtp}
         disabled={disabled || isCoolingDown}
       >
         {isCoolingDown
-          ? `Resend code in ${formatCountdown(cooldownSecondsLeft)}`
-          : "Resend code"}
+          ? `${resendLabel} in ${formatCountdown(cooldownSecondsLeft)}`
+          : resendLabel}
       </Button>
     </form>
   );

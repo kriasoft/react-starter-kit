@@ -87,6 +87,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
   const { step, email, isDisabled, error /* actions */ } = useAuthForm({
     onSuccess,
     mode,
+    returnTo,
   });
 
   return (
@@ -94,7 +95,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          className="text-center text-sm text-balance text-destructive"
         >
           {error}
         </div>
@@ -111,20 +112,21 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
 Key design decisions in `useAuthForm`:
 
 - **Counter-based pending ops** – handles overlapping child operations (e.g., a rapid double-click)
+- **Reload** – returns to the code step while the code is valid (`otp-request.ts`)
 - **Success guard** (`hasSucceededRef`) – prevents concurrent auth completion from multiple methods
 - **Email normalization** – trims whitespace and lowercases before API calls
-- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level
+- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level. Only the code step shows its own
 
 ## Error Display
 
-Errors are shown as alert boxes with `role="alert"` for screen reader announcements:
+Errors have `role="alert"`, so that screen readers announce them:
 
 ```tsx
 {
   error && (
     <div
       role="alert"
-      className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+      className="text-center text-sm text-balance text-destructive"
     >
       {error}
     </div>

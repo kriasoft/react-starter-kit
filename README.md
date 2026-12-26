@@ -44,7 +44,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 │   ├── ui/                 shadcn/ui components (new-york style)
 │   ├── db/                 Drizzle ORM schemas, migrations, and seed data
 │   ├── email/              React Email templates
-│   ├── core/               Shared code (empty until something is shared)
+│   ├── core/               Code shared by the app and the API
 │   ├── ws-protocol/        WebSocket message template, not used by the apps
 │   └── typescript-config/  Shared tsconfig.json presets
 ├── infra/                  Terraform (Hyperdrive, optional R2 storage)
