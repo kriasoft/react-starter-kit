@@ -135,11 +135,11 @@ Before you launch, replace the kit's identity with your own:
 1. **Name** – set `APP_NAME` in `.env`, not `.env.local`, because CI builds the app from it, and in every `vars` block of `apps/api/wrangler.jsonc`, which names the deployed emails and passkey prompts.
 2. **Marketing site** – set your name, company, links and contact address in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit, with its prices, community links and license: rewrite or delete it.
 3. **Icons and manifest** – in `apps/app/public/`, replace `favicon.ico`, `logo192.png` and `logo512.png`, and set both names in `site.manifest`. Copy all four to `apps/site/public/`, because production serves those. Link previews show `logo512.png`; for a wide image, change the default `image` in `BaseLayout.astro`.
-4. **Email** – in `packages/email/components/email-layout.tsx`, replace the [placeholder logo](/email#templates), and add the `/unsubscribe` and `/privacy` pages that the footer links to or remove the links. Set `RESEND_EMAIL_FROM` to [your own sender](/deployment/cloudflare#environment-variables).
-5. **Worker names and domains** – replace `example` and `example.com` as the [deployment checklist](/deployment/#deployment-checklist) describes.
+4. **Email** – in `packages/email/components/email-layout.tsx`, replace the [placeholder logo](../email.md#templates), and add the `/unsubscribe` and `/privacy` pages that the footer links to or remove the links. Set `RESEND_EMAIL_FROM` to [your own sender](../deployment/cloudflare.md#environment-variables).
+5. **Worker names and domains** – replace `example` and `example.com` as the [deployment checklist](../deployment/index.md#deployment-checklist) describes.
 6. **License** – keep the copyright and permission notice from `LICENSE` with the code, even if you license your own work differently. The MIT license does not ask for credit in your product's pages or emails.
-7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft. For `SECURITY.md`, start from the [policy template](/security/policy-template). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own.
-8. **Docs** – `docs/` can stay as your team's reference. Before you publish it, replace the domain in `docs/public/CNAME` and edit the files that `git grep -liE 'kriasoft|react ?starter' -- docs` lists.
+7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own.
+8. **Docs** – `docs/` can stay as your team's reference. To make it describe your product, edit the files that `git grep -liE 'kriasoft|react ?starter' -- docs` lists.
 
 Then look for leftovers:
 
