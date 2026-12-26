@@ -13,7 +13,7 @@ export interface Props {
 
 const { title, description, image = "/logo512.png" } = Astro.props;
 
-const pages = [
+const navLinks = [
   { href: "/", label: "Home" },
   { href: "/features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
@@ -77,7 +77,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
               aria-label="Main"
               class="order-last flex w-full flex-wrap gap-x-6 md:order-none md:w-auto"
             >
-              {pages.map(({ href, label }) => (
+              {navLinks.map(({ href, label }) => (
                 <a
                   href={href}
                   aria-current={href === currentPath ? "page" : undefined}
