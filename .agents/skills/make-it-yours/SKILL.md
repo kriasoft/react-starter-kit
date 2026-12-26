@@ -5,7 +5,7 @@ description: Turn a copy of React Starter Kit into the user's own product by rep
 
 # Make it yours
 
-The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, and steps 2 and 3 of the checklist in `docs/deployment/index.md` with the sections they link to. Read them first and work through them. This file adds only what an agent needs to know.
+The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, with the deployment checklist steps it names and the sections they link to. Read them first and work through them. This file adds only what an agent needs to know.
 
 ## Boundaries
 
@@ -37,7 +37,7 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 
 ## Judgment
 
-- **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, support plans, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it.
+- **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it.
 - **`example` has several meanings.** Replace it where it names this project: worker names, service bindings, domains, workspace names, and comments that state one of those names. Leave it in tests, seeds, email previews, input placeholders, CI, general explanations, and the local database's name, because renaming that abandons the developer's data.
 - **Terraform `organization`** is the user's HCP Terraform organization, not the slug. Leave it unless they name it.
 - **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.
