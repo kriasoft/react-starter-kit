@@ -28,10 +28,10 @@
 - ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address, and [the plan's member limit](#billing) applies
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
-- ✓ Recipients stop invitation emails from every organization, and start them again, through a link in the email — no account needed, and the inviter is not told
 - ✓ Accepting is not subject to the limit of five organizations
+- ✓ Recipients turn invitation emails off or back on, for all organizations, through the `/unsubscribe` link in each email — no account needed, and the inviter is not told
 - ◐ Invitations grant only the member role — promote after joining
-- ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email
+- ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email, which people who turned these emails off do not get
 
 ## Billing
 
@@ -48,4 +48,4 @@
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)
 - ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](../billing/checkout.md#customer-portal)
 
-[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md)
+[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0024](../adr/0024-email-suppression.md)
