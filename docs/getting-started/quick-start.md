@@ -130,15 +130,17 @@ To receive the code by email too, see [Local Delivery](../email.md#local-deliver
 
 ## Make It Yours
 
-Before you launch, replace the kit's identity with your own:
+Before you launch, replace the kit's identity with your own. Your coding agent can do it: run the repository's `make-it-yours` skill (`/make-it-yours` in Claude Code or `$make-it-yours` in Codex). It asks for your name, domain and product details, edits the files, runs the project checks and lists what only you can finish. It changes nothing outside your working tree.
+
+To do it by hand:
 
 1. **App name** – set `APP_NAME` in `.env`, which names the app's pages, and in every `vars` block of `apps/api/wrangler.jsonc`, which names the deployed emails and passkey prompts. Do not set it in `.env.local`, which CI does not have when it builds the app.
-2. **Marketing site** – set your name, company, links and contact email in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit, with its prices, community links and license: rewrite or delete it.
+2. **Marketing site** – set your name, company, links and contact email in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit, with its prices, community links and license: rewrite or delete it, and remove the header and footer links to any page you delete.
 3. **Icons and manifest** – in `apps/app/public/`, replace `favicon.ico`, `logo192.png` and `logo512.png`, and set both names in `site.manifest`. Copy all four to `apps/site/public/`, because production serves those. Link previews show `logo512.png`; for a wide image, change the default `image` in `BaseLayout.astro`.
 4. **Email** – set `RESEND_EMAIL_FROM` to [your own sender](../deployment/cloudflare.md#environment-variables).
-5. **Worker names and domains** – replace `example` and `example.com` as the [deployment checklist](../deployment/index.md#deployment-checklist) describes.
+5. **Worker names and domains** – replace `example` and `example.com` as steps 2 and 3 of the [deployment checklist](../deployment/index.md#deployment-checklist) describe.
 6. **License** – keep the copyright and permission notice from `LICENSE` with the code, even if you license your own work differently. The MIT license does not ask for credit in your product's pages or emails.
-7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own.
+7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft, and the schema instructions in `CONTRIBUTING.md` apply only to the kit. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own. In `AGENTS.md`, remove the mention of reactstarter.com.
 8. **Docs** – `docs/` can stay as your team's reference. To make it describe your product, edit the files that `git grep -liE 'kriasoft|react ?starter' -- docs` lists.
 
 Then look for leftovers:
