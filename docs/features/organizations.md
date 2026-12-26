@@ -29,9 +29,9 @@
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
 - ✓ Accepting is not subject to the limit of five organizations
-- ✓ Recipients turn invitation emails off or back on, for all organizations, through the `/unsubscribe` link in each email — no account needed, and the inviter is not told
+- ✓ Recipients turn invitation emails off or back on, for all organizations, through the `/unsubscribe` link in each email — no account needed, invitations still work, and the inviter is not told
 - ◐ Invitations grant only the member role — promote after joining
-- ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email, which people who turned these emails off do not get
+- ◐ Received invitations are listed only in onboarding — people already in an organization need the link in the email, so with these emails off they miss new ones
 
 ## Billing
 
