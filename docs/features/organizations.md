@@ -13,7 +13,7 @@ outline: [2, 3]
 - ✓ Onboarding, when none is active: pick an organization, open an invitation or create one
 - ✓ Create an organization and become its owner — not for guests, or once you belong to five
 - ✓ Owners and admins rename an organization in **Settings → General** (`/settings/general`)
-- ✓ Owners delete it there, after typing its name — not while it has a [live subscription](/billing/checkout#deleting-an-organization)
+- ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](/billing/checkout#deleting-an-organization)
 - ○ Teams — available as a [recipe](/recipes/teams)
 
 ## Members
