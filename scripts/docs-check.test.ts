@@ -42,7 +42,7 @@ test("reports links that break on GitHub", () => {
   const { status, problems } = check({
     "auth/index.md": "# Auth",
     "email.md":
-      "[a](/auth/index.md) [b](./auth) [c](./auth/) [d](./gone.md) [e](./auth/index.md#gone)",
+      "[a](/auth/index.md) [b](./auth) [c](./auth/) [d](./gone.md) [e](./auth/index.md#gone) [f](./auth/index.md#100%)",
   });
   expect(status).toBe(1);
   expect(problems).toEqual([
@@ -51,6 +51,17 @@ test("reports links that break on GitHub", () => {
     expect.stringContaining('"./auth/" is not a page'),
     expect.stringContaining('"./gone.md" is not a page'),
     expect.stringContaining('"./auth/index.md#gone" names a missing heading'),
+    'email.md: "./auth/index.md#100%" has a malformed % escape',
+  ]);
+});
+
+test("reports local images, which the website cannot publish", () => {
+  const { status, problems } = check({
+    "a.md": "# A\n\n![x](./x.png) [![y](https://x.dev/y.png)](https://x.dev)",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual([
+    expect.stringContaining('a.md: "./x.png" must be a full URL'),
   ]);
 });
 

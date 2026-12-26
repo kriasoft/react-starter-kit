@@ -1,7 +1,8 @@
 /**
  * Fails on what a reader of `docs/` would trip over and Git merges cleanly:
  * links that do not resolve on GitHub, `:::` containers and `[!code ++]` line
- * markers, which it shows as text, and misnumbered ADRs. See
+ * markers, which it shows as text, local images, which the website cannot
+ * publish, and misnumbered ADRs. See
  * docs/adr/0022-docs-are-github-markdown.md.
  *
  *   bun scripts/docs-check.ts [docs]
@@ -11,6 +12,9 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import GitHubSlugger from "github-slugger";
+
+/** Another site, not a file in this repository. */
+const REMOTE = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
 
 const root = resolve(process.argv[2] ?? join(import.meta.dirname, "../docs"));
 const problems: string[] = [];
@@ -50,6 +54,14 @@ for (const name of [...new Bun.Glob("**/*.md").scanSync(root)].sort()) {
       ids.add(slugger.slug(text));
       return text;
     },
+    image: (alt, { src }) => {
+      if (!REMOTE.test(src)) {
+        problems.push(
+          `${name}: "${src}" must be a full URL: the website publishes no local images`,
+        );
+      }
+      return alt;
+    },
     link: (text, { href }) => {
       links.push(href);
       return text;
@@ -77,12 +89,18 @@ if (!pages.size) problems.push(`no Markdown files in ${root}`);
 
 for (const [file, { links }] of pages) {
   for (const href of links) {
-    // Another site, or a `[SOME_URL]` placeholder in a template.
-    if (/^([a-z][a-z0-9+.-]*:|\/\/|\[[A-Z_]+\]$)/i.test(href)) continue;
+    // The second is a `[SOME_URL]` placeholder in a template.
+    if (REMOTE.test(href) || /^\[[A-Z_]+\]$/i.test(href)) continue;
 
     const fail = (problem: string) =>
       problems.push(`${file.slice(root.length + 1)}: "${href}" ${problem}`);
-    const [path, id] = href.split("#", 2).map(decodeURIComponent);
+    let path: string, id: string | undefined;
+    try {
+      [path, id] = href.split("#", 2).map(decodeURIComponent);
+    } catch {
+      fail("has a malformed % escape");
+      continue;
+    }
     if (path.startsWith("/")) {
       fail("must be relative: GitHub resolves / to the repository root");
       continue;
