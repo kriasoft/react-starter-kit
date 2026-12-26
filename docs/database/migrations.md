@@ -45,19 +45,81 @@ Use `push` only for a disposable prototyping database. It is faster because it s
 
 To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:production`. Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](./index.md#environment-targeting).
 
-## Migration History Checks
+## Merging Schema Changes
 
-After merging branches that both generated migrations, run:
+After a merge, Drizzle can skip a migration without an error. It runs only those whose `when` in `meta/_journal.json` is later than the newest one the database ran, so it misses a file that changed after it ran or that is older. `bun db:migrate` refuses to run in both cases.
+
+Git does not always report a conflict here, so follow these steps whenever a merge changes files in `migrations/`. The rule is to keep the history that shared databases have run, and generate the other side's changes again on top of it.
+
+**1. Merge without committing**, and resolve the conflicts in `packages/db/schema/`. `BASE` is the commit that both sides started from.
+
+For `main` into a feature branch, keep the history of `main`:
+
+```bash
+git fetch origin
+KEEP=origin/main OTHER=HEAD BASE=$(git merge-base origin/main HEAD)
+git merge --no-ff --no-commit origin/main
+```
+
+For React Starter Kit into your project, keep your own. Merge with the "Merge" commands in `.agents/skills/merge-seed/SKILL.md`, which also cover a project that shares no Git history with it. They set `MB`:
+
+```bash
+KEEP=HEAD OTHER=seed/main BASE=$MB
+```
+
+**2. Read the changes you are about to discard**, and note the renames and the statements that move or change data, which the next steps need:
+
+```bash
+git diff "$BASE" "$OTHER" -- '*/migrations/*.sql'
+git log "$BASE..$OTHER" -- '*/migrations/*.sql'
+```
+
+React Starter Kit rewrites its only migration, `0000_init.sql`, for each schema change. The SQL then shows neither renames nor data changes, but the commit messages name them.
+
+**3. Restore the history you keep, then generate the rest.** The first command also undoes edits that Git merged without a conflict and removes the other side's files:
+
+```bash
+git restore --source="$KEEP" --staged --worktree packages/db/migrations
+bun db:generate --name <change>
+```
+
+Run `db:generate` in a terminal, because it asks whether a new table or column is a renamed one. Choose the rename when it holds the same data: the other answer drops the old one with its rows.
+
+Unless it prints `No schema changes`, check that it wrote a file: it exits with 0 even when it fails, for example without a terminal.
+
+**4. Add the data changes from step 2.** `db:generate` compares schemas, so it cannot know about them. Put them in the generated file where the order matters, such as a backfill before `SET NOT NULL`, or in a migration of their own with `bun db:generate --custom --name <change>`.
+
+**5. Check the result**, then stage the new files and commit the merge:
 
 ```bash
 bun db:check
+bun run test --run
+bun db:migrate
 ```
 
-This checks the generated migration history for conflicting branches. It does not connect to or detect drift in a live database; use introspection and a deliberate reconciliation migration for out-of-band database changes.
+If your local database already ran a migration that you discarded, drop it first, because `db:migrate` fails on it. Before you release a React Starter Kit update, also migrate a copy of your production database, such as a Neon branch.
+
+None of these commands compares a database's tables with the schema, so they miss changes made to it by hand.
+
+## When `db:migrate` Refuses
+
+The command names each migration that Drizzle would skip, and why. If the database is disposable, drop it and migrate again. Otherwise put back the history it ran and generate the rest. Never edit the database's records to silence this.
+
+- **On a feature branch:** follow [Merging Schema Changes](#merging-schema-changes) from step 1. Without the latest `main`, `db:generate` would drop what `main` added.
+- **On `main`:** find the commit that changed or added the file with `git log -- packages/db/migrations`. Then follow the same steps from step 2, with the history from before that commit:
+
+  ```bash
+  COMMIT='paste the commit here'
+  KEEP="$COMMIT^" BASE="$COMMIT^" OTHER=HEAD
+  ```
+
+  If production already ran migrations added after that commit, keep them. Restore only the changed file, or remove the older one with its journal entry and snapshot, and add the SQL that production still lacks with `bun db:generate --custom --name catch-up`. Check first: a later migration may already contain it.
+
+For a changed file, the message shows the SHA-256 of the version that the database ran. Compare it with `git show "$KEEP:packages/db/migrations/0000_init.sql" | shasum -a 256`. Databases that ran different versions can't share one history: keep the one that production ran, and recreate the others.
 
 ## Tips
 
 - **Name your migrations** – `bun db:generate --name add-product-table` produces clearer filenames than auto-numbered defaults.
 - **One concern per migration** – avoid bundling unrelated schema changes. Smaller migrations are easier to review and roll back.
-- **Never edit applied migrations** – if a migration has already run in staging or production, create a new migration to correct issues.
+- **Never edit applied migrations** – if a migration has already run in staging or production, create a new migration to correct issues. `bun db:migrate` refuses an edited one.
 - **Review before applying** – `db:generate` writes SQL to disk. Read the file before running `db:migrate`.

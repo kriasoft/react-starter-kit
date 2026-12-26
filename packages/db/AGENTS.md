@@ -7,7 +7,8 @@
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.
 - Better Auth reads related rows through Drizzle relations (`advanced.database.joins`). Name a `one` relation after its model, such as `user`, and a `many` relation after its model plus `s`, such as `invitations`; a missing or misnamed one fails the request.
 - `organization.metadata` is `text`, not JSONB – Better Auth handles serialization.
-- Migrations differ by role. A project generated from this kit keeps ordinary migration history – see `docs/database/migrations.md`. The starter kit itself squashes into a single `0000_init.sql`; contributors changing its schema should read `.github/CONTRIBUTING.md` first.
+- Migrations differ by role. The starter kit itself keeps a single `0000_init.sql` and regenerates it: contributors changing its schema follow `.github/CONTRIBUTING.md`. In a project generated from it, they are append-only: never edit, delete or reorder one that is on `main`. When a merge brings in schema changes, or `db:migrate` refuses, follow `docs/database/migrations.md`, even if Git reports no conflict. See `docs/adr/0021-kit-and-project-migrations.md`.
+- `db:generate` needs a terminal when a change could be a rename. Without one it writes nothing and exits with 0, so check that the file exists.
 
 ## Extended Fields (beyond Better Auth defaults)
 
@@ -40,6 +41,7 @@
 - Commands target development. `migrate`, `studio` and `dump` also have `:staging` and `:production` variants, `seed` only `:staging`. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it – do the same in a new one. `ENVIRONMENT` is the API's runtime mode and has no effect here.
 - In a linked worktree, every development script that connects first runs `scripts/worktree.ts --strict` at the root, which writes the worktree's own `DATABASE_URL` to `.env.local` and checks that it is local, has the worktree's suffix and is free of conflicting overrides. The check refuses the four worktree keys in the env files Bun loads in `packages/db`. See `docs/getting-started/worktrees.md`.
 - `migrate` then runs `scripts/ensure-database.ts`, which creates a missing database only if it is local and explains the usual setup failures (`scripts/setup-error.ts`). The `:staging` and `:production` variants skip it.
+- Every `migrate` variant runs `scripts/guard-migrate.ts` before Drizzle Kit. It refuses a database on which Drizzle would skip a migration.
 - **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.
 - `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. Run it by hand; nothing in the repo does.
 - Development loads `.env.local` → `.env`, first value wins, and an exported value beats both, except that a non-local `DATABASE_URL` is refused unless it matches the files. The local API uses the same order without that check. Staging and production load only `.env.{DATABASE_ENV}.local`, override exported values, and throw if it is absent.

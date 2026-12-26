@@ -88,6 +88,10 @@ jobs:
           terraform_version: ">=1.12.0 <2.0.0"
       - run: bun infra:check
 
+      # Finds migrations generated from the same parent. An edited one passes: only
+      # `db:migrate` can tell, because it depends on what a database has run.
+      - run: bun db:check
+
       - run: bun typecheck
 
       - run: bun run test -- --run

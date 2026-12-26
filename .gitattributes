@@ -15,6 +15,7 @@
 *.json  text eol=lf
 *.md    text eol=lf
 *.sh    text eol=lf
+*.sql   text eol=lf
 *.ts    text eol=lf
 *.txt   text eol=lf
 *.xml   text eol=lf

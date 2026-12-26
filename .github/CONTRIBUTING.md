@@ -65,13 +65,13 @@ This repository keeps a single squashed migration, so a schema change regenerate
 1. In `packages/db/migrations/meta/_journal.json`, note the `when` value of the entry, then set `"entries"` to `[]`. Note the `id` in `packages/db/migrations/meta/0000_snapshot.json` too.
 2. Delete `packages/db/migrations/0000_init.sql` and `packages/db/migrations/meta/0000_snapshot.json`.
 3. Run `bun db:generate --name init`.
-4. Restore the original `when` and snapshot `id`, so the migration keeps its identity.
+4. Restore the original `when` and snapshot `id`, so the migration keeps its identity. `bun db:migrate` then refuses a database that ran the old version: drop your local one and migrate again.
+
+Name every renamed table or column, and any change that existing rows need, in the PR description and in the commit that lands on `main`. Projects that merge the change can't see it in the regenerated SQL, and taking a rename for a new table drops its rows.
 
 If these files conflict in a merge, take `main`'s version and repeat the steps. Never merge them by hand.
 
-`meta/0000_snapshot.json` must keep top-level `"version": "7"`. At `"1"` drizzle-kit reports `data is malformed`, writes nothing, and `bun db:check` exits non-zero — a silent no-op that is easy to miss. The journal entry's own `version` is not read.
-
-This convention is specific to the starter kit. A project generated from it should follow [`docs/database/migrations.md`](../docs/database/migrations.md) and never edit an applied migration.
+This convention is specific to the starter kit ([ADR-0021](../docs/adr/0021-kit-and-project-migrations.md)). A project generated from it should follow [`docs/database/migrations.md`](../docs/database/migrations.md) and never edit an applied migration.
 
 ## Pull Request Process
 

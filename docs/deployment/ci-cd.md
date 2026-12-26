@@ -38,6 +38,9 @@ steps:
   - uses: hashicorp/setup-terraform@...
   - run: bun infra:check
 
+  # Two migrations generated from the same parent
+  - run: bun db:check
+
   # Build and test
   - run: bun typecheck # tsc --build, .astro included
   - run: bun run test -- --run # Vitest
