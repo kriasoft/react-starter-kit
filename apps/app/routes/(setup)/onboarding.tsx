@@ -31,6 +31,7 @@ import { authConfig, returnToSearchSchema } from "#lib/auth-config";
 import { canEnterApp } from "#lib/guards";
 import {
   getOrganizationLabel,
+  MAX_ORGANIZATION_NAME_LENGTH,
   type OrganizationSummary,
 } from "#lib/organization-names";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
@@ -121,6 +122,13 @@ function OnboardingOptions({
   // Once open it stays open, so that a refetch cannot drop a draft.
   const [form, setForm] = useState<"closed" | "open" | "requested">("closed");
   if (!isLoading && !hasChoices && form === "closed") setForm("open");
+
+  // What led here can be gone, and the focus with it, as after deleting the last
+  // organization.
+  useEffect(() => {
+    if (isLoading || document.activeElement !== document.body) return;
+    headingRef.current?.focus();
+  }, [isLoading]);
 
   if (isLoading) return <Loading />;
 
@@ -235,8 +243,11 @@ function CreateForm({
   const [name, setName] = useState(user.name.trim());
   // Follows the user's name until edited.
   const [editedOrganizationName, setOrganizationName] = useState<string>();
+  const suggestion = name.trim() && `${name.trim()}’s organization`;
+  // `maxLength` limits only typing. Left empty rather than cut off.
   const organizationName =
-    editedOrganizationName ?? (name.trim() && `${name.trim()}’s organization`);
+    editedOrganizationName ??
+    (suggestion.length > MAX_ORGANIZATION_NAME_LENGTH ? "" : suggestion);
   // One for all attempts, also after a change of name: it identifies the
   // organization if a failed attempt created it, and so prevents a second one.
   const slugRef = useRef<string>(undefined);
@@ -302,6 +313,7 @@ function CreateForm({
             onChange={(event) => setOrganizationName(event.target.value)}
             placeholder="Acme Inc"
             autoComplete="organization"
+            maxLength={MAX_ORGANIZATION_NAME_LENGTH}
             {...notBlank}
           />
         </div>

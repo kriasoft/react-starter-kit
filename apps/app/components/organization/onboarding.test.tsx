@@ -168,6 +168,18 @@ describe("a new user", () => {
     ]);
   });
 
+  it("is not offered an organization name that the API refuses as too long", async () => {
+    startWithoutActiveOrganization();
+    const { user } = await renderApp("/");
+    await user.click(await nameField());
+    await user.paste("x".repeat(85));
+    expect(await organizationField()).toHaveValue(
+      `${"x".repeat(85)}’s organization`,
+    );
+    await user.paste("x");
+    expect(await organizationField()).toHaveValue("");
+  });
+
   it("only has to confirm what is known, and returns to the page asked for", async () => {
     startWithoutActiveOrganization({ user: alex });
     const { user, router } = await renderApp("/settings/billing?tab=billing");

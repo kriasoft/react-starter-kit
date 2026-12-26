@@ -1,11 +1,12 @@
 /**
- * @file Organization membership state via TanStack Query.
+ * @file Organizations and their members via TanStack Query.
  *
  * Backed by Better Auth's organization plugin rather than a tRPC procedure:
  * the plugin already enforces membership, roles, and pagination server-side,
  * so a wrapper would only duplicate that boundary.
  */
 
+import { STRIPE_ERROR_CODES } from "@better-auth/stripe/client";
 import {
   queryOptions,
   skipToken,
@@ -21,6 +22,7 @@ import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
 import {
+  compareOrganizations,
   getOrganizationLabel,
   type OrganizationSummary,
 } from "../organization-names";
@@ -120,6 +122,86 @@ export function useMembersQuery({ userId, organizationId }: TenantScope) {
     queryFn: () => listMembers(userId, organizationId),
     staleTime: 0, // The user can lose access at any time
     retry: retryUnlessDenied,
+  });
+}
+
+/** The user's role, however long the roster is, or null without access. */
+async function getOwnRole({ userId, organizationId }: TenantScope) {
+  const { data, error } = await auth.organization.getActiveMemberRole({
+    query: { organizationId },
+    fetchOptions: { headers: forUser(userId) },
+  });
+  // Not any 403, which a firewall can send too: a deletion would count as done
+  if (
+    error?.code ===
+    ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION.code
+  ) {
+    return null;
+  }
+  if (error) throw error;
+  return data.role;
+}
+
+/**
+ * The user's role in the organization in scope, or null without access. As data
+ * rather than an error, a denial replaces the old role and survives a later
+ * failure.
+ */
+export function useOwnRoleQuery({ userId, organizationId }: TenantScope) {
+  return useQuery({
+    // Under `membersQueryKey`, because whatever changes the members can change it
+    queryKey: [
+      ...membersQueryKey,
+      "own-role",
+      { userId, organizationId },
+    ] as const,
+    queryFn: () => getOwnRole({ userId, organizationId }),
+    staleTime: 0, // An owner can change it at any time
+    retry: retryUnlessDenied,
+  });
+}
+
+/**
+ * For `onSettled` or `onError`. A failure can hide a change that worked, or mean
+ * that the session has ended or the user's role has changed. Not awaited: the
+ * guards and the page react to the answers.
+ */
+export function useInvalidateOrganizationAccess() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    void queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
+    void queryClient.invalidateQueries({ queryKey: membersQueryKey });
+  };
+}
+
+/** Renames the organization in scope. Trim the name: the API refuses spaces around it. */
+export function useRenameOrganization({ userId, organizationId }: TenantScope) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const { error } = await auth.organization.update({
+        organizationId,
+        data: { name },
+        fetchOptions: { headers: forUser(userId) },
+      });
+      if (error) throw error;
+    },
+    // Written, because a refetch can fail and then show the old name
+    onSuccess: async (_, name) => {
+      const { queryKey } = organizationsQueryOptions(userId);
+      // A read already on its way may predate the new name
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (organizations) =>
+        organizations?.map((organization) =>
+          organization.id === organizationId
+            ? { ...organization, name }
+            : organization,
+        ),
+      );
+    },
+    onSettled: useInvalidateOrganizationAccess(),
   });
 }
 
@@ -328,4 +410,101 @@ export function generateOrganizationSlug(name: string): string {
   ).join("");
 
   return readable ? `${readable}-${unique}` : `org-${unique}`;
+}
+
+/**
+ * Deletes an organization, then opens the dashboard of another one, or onboarding
+ * if there is none. Not if the user has left the page in the meantime.
+ *
+ * A deletion that reports a failure can have worked, because a response can get
+ * lost, and a retry is then refused. So the membership decides: a user who is no
+ * longer in the organization can do nothing more there, and moves on.
+ */
+export function useDeleteOrganization(
+  userId: string,
+  onRedirected: () => void,
+) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useMutation({
+    mutationKey: activateOrganizationMutationKey(userId),
+    mutationFn: async (organizationId: string) => {
+      try {
+        const { error } = await auth.organization.delete({
+          organizationId,
+          fetchOptions: { headers: forUser(userId) },
+        });
+        if (error) throw error;
+      } catch (error) {
+        const role = await getOwnRole({ userId, organizationId }).catch(() => {
+          throw error;
+        });
+        if (role !== null) throw error;
+      }
+    },
+    onMutate: () => router.state.location.pathname,
+    onSuccess: async (_, organizationId, startPath) => {
+      // Before the list changes, or the guard would show onboarding in between
+      await activateRemainingOrganization(userId, organizationId);
+      const { queryKey } = organizationsQueryOptions(userId);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (organizations) =>
+        organizations?.filter(({ id }) => id !== organizationId),
+      );
+      // The guard fetches the session, because the cached one names an organization
+      // that the list no longer has.
+      if (isCurrentUser(queryClient, userId)) {
+        // Or the guard would join a read that predates the activation
+        await queryClient.cancelQueries({ queryKey: sessionQueryKey });
+        if (router.state.location.pathname === startPath) {
+          await router.navigate({ to: "/", replace: true });
+          onRedirected();
+        } else {
+          // A refetch can have led to onboarding, which lets the user out only once
+          // the session names the newly active organization
+          void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+        }
+      }
+    },
+    onError: useInvalidateOrganizationAccess(),
+  });
+}
+
+/**
+ * Activates the first organization in the switcher, unless another tab has already
+ * switched to one. A switch during the deletion can be lost: Better Auth then clears
+ * the active organization all the same. A failure is not reported, because
+ * onboarding offers the choice.
+ */
+async function activateRemainingOrganization(
+  userId: string,
+  deletedId: string,
+) {
+  try {
+    // Not through the query: cached without an active organization, the session
+    // would send the user to onboarding before the next one is active.
+    const { data: session, error } = await auth.getSession();
+    const activeId = session?.session.activeOrganizationId;
+    if (error || (activeId && activeId !== deletedId)) return;
+    const [next] = (await listOrganizations(userId))
+      .filter(({ id }) => id !== deletedId)
+      .toSorted(compareOrganizations);
+    if (!next) return;
+    await auth.organization.setActive({
+      organizationId: next.id,
+      fetchOptions: { headers: forUser(userId) },
+    });
+  } catch {
+    // The guard asks again, and reports what fails
+  }
+}
+
+/** Whether a deletion was refused because Stripe has a live subscription. */
+export function isLiveSubscriptionError(error: unknown): boolean {
+  return (
+    error instanceof Object &&
+    "code" in error &&
+    error.code === STRIPE_ERROR_CODES.ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION.code
+  );
 }

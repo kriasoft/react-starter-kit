@@ -12,7 +12,8 @@ outline: [2, 3]
 - ✓ Signing in opens the organization you joined first
 - ✓ Onboarding, when none is active: pick an organization, open an invitation or create one
 - ✓ Create an organization and become its owner — not for guests, or once you belong to five
-- ◐ Rename (owners and admins) or delete (owners) an organization — API only
+- ✓ Owners and admins rename an organization in **Settings → General** (`/settings/general`)
+- ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](/billing/checkout#deleting-an-organization)
 - ○ Teams — available as a [recipe](/recipes/teams)
 
 ## Members
@@ -47,4 +48,4 @@ outline: [2, 3]
 - ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](/billing/checkout#customer-portal)
 - ○ Member limits per plan — defined in `apps/api/lib/plans.ts`, but not enforced
 
-[Organizations guide](/auth/organizations) · [ADR-0012](/adr/0012-organization-invitations)
+[Organizations guide](/auth/organizations) · [ADR-0012](/adr/0012-organization-invitations) · [ADR-0018](/adr/0018-organization-deletion)

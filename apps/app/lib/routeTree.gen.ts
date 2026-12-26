@@ -19,6 +19,7 @@ import { Route as setupOnboardingRouteImport } from './../routes/(setup)/onboard
 import { Route as appSettingsIndexRouteImport } from './../routes/(app)/settings/index'
 import { Route as appSettingsAccountRouteImport } from './../routes/(app)/settings/account'
 import { Route as appSettingsBillingRouteImport } from './../routes/(app)/settings/billing'
+import { Route as appSettingsGeneralRouteImport } from './../routes/(app)/settings/general'
 import { Route as appSettingsMembersRouteImport } from './../routes/(app)/settings/members'
 import { Route as setupInviteInvitationIdRouteImport } from './../routes/(setup)/invite.$invitationId'
 
@@ -70,6 +71,11 @@ const appSettingsBillingRoute = appSettingsBillingRouteImport.update({
   path: '/settings/billing',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSettingsGeneralRoute = appSettingsGeneralRouteImport.update({
+  id: '/settings/general',
+  path: '/settings/general',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSettingsMembersRoute = appSettingsMembersRouteImport.update({
   id: '/settings/members',
   path: '/settings/members',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
   '/settings/billing': typeof appSettingsBillingRoute
+  '/settings/general': typeof appSettingsGeneralRoute
   '/settings/members': typeof appSettingsMembersRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
   '/settings/': typeof appSettingsIndexRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
   '/settings/billing': typeof appSettingsBillingRoute
+  '/settings/general': typeof appSettingsGeneralRoute
   '/settings/members': typeof appSettingsMembersRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
   '/settings': typeof appSettingsIndexRoute
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/(app)/': typeof appIndexRoute
   '/(app)/settings/account': typeof appSettingsAccountRoute
   '/(app)/settings/billing': typeof appSettingsBillingRoute
+  '/(app)/settings/general': typeof appSettingsGeneralRoute
   '/(app)/settings/members': typeof appSettingsMembersRoute
   '/(setup)/invite/$invitationId': typeof setupInviteInvitationIdRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/settings/account'
     | '/settings/billing'
+    | '/settings/general'
     | '/settings/members'
     | '/invite/$invitationId'
     | '/settings/'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/settings/account'
     | '/settings/billing'
+    | '/settings/general'
     | '/settings/members'
     | '/invite/$invitationId'
     | '/settings'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/(app)/'
     | '/(app)/settings/account'
     | '/(app)/settings/billing'
+    | '/(app)/settings/general'
     | '/(app)/settings/members'
     | '/(setup)/invite/$invitationId'
     | '/(app)/settings/'
@@ -240,6 +252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSettingsBillingRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/settings/general': {
+      id: '/(app)/settings/general'
+      path: '/settings/general'
+      fullPath: '/settings/general'
+      preLoaderRoute: typeof appSettingsGeneralRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/settings/members': {
       id: '/(app)/settings/members'
       path: '/settings/members'
@@ -262,6 +281,7 @@ interface appRouteRouteChildren {
   appIndexRoute: typeof appIndexRoute
   appSettingsAccountRoute: typeof appSettingsAccountRoute
   appSettingsBillingRoute: typeof appSettingsBillingRoute
+  appSettingsGeneralRoute: typeof appSettingsGeneralRoute
   appSettingsMembersRoute: typeof appSettingsMembersRoute
   appSettingsIndexRoute: typeof appSettingsIndexRoute
 }
@@ -271,6 +291,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appIndexRoute: appIndexRoute,
   appSettingsAccountRoute: appSettingsAccountRoute,
   appSettingsBillingRoute: appSettingsBillingRoute,
+  appSettingsGeneralRoute: appSettingsGeneralRoute,
   appSettingsMembersRoute: appSettingsMembersRoute,
   appSettingsIndexRoute: appSettingsIndexRoute,
 }

@@ -39,6 +39,8 @@ The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per re
 ```ts
 // apps/api/lib/auth.ts
 export function createAuth(db: Database, env: AuthEnv): Auth {
+  const stripeSettings = createStripeSettings(env);
+
   return betterAuth({
     baseURL: `${env.APP_ORIGIN}/api/auth`,
     trustedOrigins: [env.APP_ORIGIN],
@@ -68,7 +70,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
-        // Invitation options: see Organizations & Roles
+        // Invitation options and hooks: see Organizations & Roles
       }),
       passkey({
         rpID,
@@ -77,7 +79,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         authenticatorSelection: { residentKey: "required" },
       }),
       emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3 }),
-      ...stripePlugin(db, env),
+      ...stripePlugin(db, stripeSettings),
     ],
   });
 }

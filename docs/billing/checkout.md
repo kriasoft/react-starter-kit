@@ -39,6 +39,12 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 - Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
 - Keep **Pause subscriptions** off. A pause requested in the portal [starts when the billing period ends](https://docs.stripe.com/customer-management/pause-subscriptions), and until then the billing page still says that the subscription renews on that date. Once the pause has started, the page shows it and the limits of the Free plan apply.
 
+## Deleting an Organization
+
+A live subscription blocks the [deletion of its organization](/auth/organizations#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. Unlike for a new checkout, `incomplete` does not count.
+
+The API first expires open checkouts, so that nobody can pay for an organization that is gone. Then the plugin asks Stripe, so a stale row in the database does not block the deletion. While billing is off, the API goes by the database, because Stripe goes on charging. [ADR-0018](/adr/0018-organization-deletion) lists the rare cases that can still charge.
+
 ## Authorization
 
 Only an organization's owners and admins can upgrade or manage its subscription. The plugin's `authorizeReference` callback enforces it with `canManageOrgBilling()` from `apps/api/lib/membership.ts`, and `billing.subscription` derives its `canManage` flag the same way, so the UI offers only what the plugin allows.

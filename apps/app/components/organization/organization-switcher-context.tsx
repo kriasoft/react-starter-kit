@@ -112,7 +112,8 @@ function useSwitcherState(
   const userId = session?.user.id;
   const switchMutation = useSwitchOrganization(userId);
   const createMutation = useCreateOrganization(userId);
-  // Creating, joining and leaving count too: each changes the active organization.
+  // Creating, joining, leaving and deleting count too: each changes the active
+  // organization.
   const isSwitching = useIsActivatingOrganization(userId);
 
   const { data: organizations = [] } = useOrganizationsQuery(userId);
@@ -218,6 +219,12 @@ function useSwitcherState(
     },
     closeCreateDialog() {
       if (!createMutation.isPending) setIsCreateDialogOpen(false);
+    },
+
+    /** For a change that the switcher did not make. */
+    announceActiveOrganization() {
+      const active = getCachedActiveOrganization();
+      setAnnouncement(active ? `Now in ${active.label}` : "");
     },
 
     /** `onCloseAutoFocus` of the menu and the dialog. */

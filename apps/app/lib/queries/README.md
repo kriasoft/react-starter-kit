@@ -9,7 +9,8 @@ This directory owns reusable server-state queries. Components and route loaders 
 | `session.ts` | `['auth', 'session']` | Better Auth session and auth-state helpers |
 | `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to the active organization, plus the Stripe checkout and portal redirects |
 | `config.ts` | `['config', 'socialProviders']` | Server-derived deployment capabilities |
-| `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]` | The user's organizations and the active one's members and label, plus switching and creation |
+| `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]`, `['organization', 'members', 'own-role', { userId, organizationId }]` | The user's organizations, the active one's members and label, and the user's role in it, plus switching, creating, renaming and deleting |
+| `member.ts` | – | Changing a member's role, removing a member, and leaving |
 | `passkey.ts` | `['auth', 'passkeys', userId]` | The user's passkeys, plus adding and removing them |
 | `invitation.ts` | `['invitation', 'pending', { userId, organizationId }]`, `['invitation', 'received', userId]`, `['invitation', 'detail', { userId, invitationId }]` | Pending invitations, the ones the user received and the one a link points to, plus inviting, canceling, accepting and declining |
 

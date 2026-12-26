@@ -360,6 +360,58 @@ async function respond(
       // by their own request, so their session keeps naming it.
       return Response.json({ member: target });
     }
+    case "/organization/update": {
+      const { organizationId, data } = body as {
+        organizationId: string;
+        data: { name: string };
+      };
+      const found = server.organizations.find((o) => o.id === organizationId);
+      if (!found || found.role === "member") {
+        return failure(
+          403,
+          "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION",
+          "You are not allowed to update this organization",
+        );
+      }
+      server.organizations = server.organizations.map((o) =>
+        o === found ? { ...o, ...data } : o,
+      );
+      return Response.json({ ...found, ...data });
+    }
+    case "/organization/delete": {
+      const { organizationId } = body as { organizationId: string };
+      const found = server.organizations.find((o) => o.id === organizationId);
+      if (!found) {
+        return failure(
+          400,
+          "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION",
+          "User is not a member of the organization",
+        );
+      }
+      if (found.role !== "owner") {
+        return failure(
+          403,
+          "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION",
+          "You are not allowed to delete this organization",
+        );
+      }
+      if (found.plan) {
+        return server.isBillingEnabled
+          ? failure(
+              400,
+              "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+              "Cannot delete organization with active subscription",
+            )
+          : failure(
+              400,
+              "BILLING_UNAVAILABLE",
+              "Contact support to delete the organization.",
+            );
+      }
+      server.organizations = server.organizations.filter((o) => o !== found);
+      if (server.activeId === organizationId) server.activeId = null;
+      return Response.json(found);
+    }
     case "/organization/leave": {
       const { organizationId } = body as { organizationId: string };
       const list = server.members[organizationId] ?? [];
