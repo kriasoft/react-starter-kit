@@ -10,9 +10,9 @@
   },
   "scripts": {
     "generate": "bun --bun drizzle-kit generate",
-    "migrate": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/ensure-database.ts && DATABASE_ENV=development bun --bun drizzle-kit migrate",
-    "migrate:staging": "DATABASE_ENV=staging bun --bun drizzle-kit migrate",
-    "migrate:production": "DATABASE_ENV=production bun --bun drizzle-kit migrate",
+    "migrate": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/ensure-database.ts && DATABASE_ENV=development bun scripts/guard-migrate.ts && DATABASE_ENV=development bun --bun drizzle-kit migrate",
+    "migrate:staging": "DATABASE_ENV=staging bun scripts/guard-migrate.ts && DATABASE_ENV=staging bun --bun drizzle-kit migrate",
+    "migrate:production": "DATABASE_ENV=production bun scripts/guard-migrate.ts && DATABASE_ENV=production bun --bun drizzle-kit migrate",
     "push": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun scripts/guard-push.ts && DATABASE_ENV=development bun --bun drizzle-kit push",
     "studio": "bun --no-env-file ../../scripts/worktree.ts --strict && DATABASE_ENV=development bun --bun drizzle-kit studio",
     "studio:staging": "DATABASE_ENV=staging bun --bun drizzle-kit studio",

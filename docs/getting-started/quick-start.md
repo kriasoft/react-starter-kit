@@ -61,7 +61,7 @@ Run the repository's `merge-seed` skill when you want to bring newer React Start
 Commit or stash your work first – the workflow requires a clean working tree. This works whether you started from the GitHub template or cloned with `-o seed`.
 
 > [!WARNING]
-> Treat upstream migrations and changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases.
+> Treat changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases. If you merge by hand, follow [Merging Schema Changes](../database/migrations.md#merging-schema-changes) even when Git reports no conflict.
 
 ## Set Up the Database
 

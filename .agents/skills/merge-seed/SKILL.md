@@ -67,7 +67,7 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **Lockfile** — never hand-merge: resolve every manifest first, take upstream's lockfile, then `bun install` and stage the regenerated result.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
-- **Migrations** — a migration that may have run is immutable. Never resolve changes to one in place: if upstream modified it, escalate; otherwise keep local migration history and express incoming schema changes as new migrations.
+- **Migrations** — keep this project's `packages/db/migrations/`, never upstream's. Whenever `git diff --name-only "$MB" seed/main -- '*/migrations/*'` lists a file, even without a conflict, resolve `packages/db/schema/`, the manifests and the lockfile, then follow steps 2 to 4 of "Merging Schema Changes" in `docs/database/migrations.md` with `KEEP=HEAD OTHER=seed/main BASE="$MB"`, and stage the result. If `db:generate` asks about a rename and you have no terminal, ask the user to run it, and say which answer the commit messages from step 2 support.
 - **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, merges and deletions, carrying local reasoning that still applies into the surviving record, or into an ADR of this project's own if none survives. Local ADRs keep their numbers, in upstream's `NNNN-` format. An incoming ADR collides when this project ever used its number for another decision, deleted ADRs included; give it the next number per `docs/adr/template.md`, keep that number in later merges, and update its heading and every reference except links to upstream's site.
 - **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 
@@ -79,7 +79,7 @@ Don't bring in upstream features that conflict with documented product scope.
 bun install --frozen-lockfile && bun run format:check && bun lint && bun typecheck && bun run test -- --run && bun run build
 ```
 
-Also run `bun docs:check` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed.
+Also run `bun docs:check` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed. If you generated a migration, run `bun db:check`, and ask the user before running `bun db:migrate`: only it can tell whether a database would skip a migration.
 
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 
@@ -112,4 +112,4 @@ If `--ff-only` is refused, `main` advanced during the merge: integrate the new `
 
 ## Escalate
 
-Stop and report — file, upstream intent, local intent, the open choice — instead of guessing, when upstream modifies a migration that may have run or changes live-data semantics, ships a feature against documented product scope, or when preserving both mechanism and local behavior is genuinely ambiguous.
+Stop and report — file, upstream intent, local intent, the open choice — instead of guessing, when `db:migrate` refuses a database that is not disposable, when upstream changes live-data semantics, ships a feature against documented product scope, or when preserving both mechanism and local behavior is genuinely ambiguous.
