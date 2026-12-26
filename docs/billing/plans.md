@@ -13,13 +13,11 @@ export const planLimits = {
 } satisfies Record<string, { members: number }>;
 ```
 
-To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response. The billing page shows only `members`, so add the new one there too.
+To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response. The billing and pricing pages show only `members`, so add the new one to both.
 
 ## Paid Plans
 
 `getStripeConfig()` in `apps/api/lib/stripe.ts` returns the paid plans, or nothing while [billing is off](./index.md). Checkout and the billing page both use its list. Free is not in it: an organization is on Free when no subscription [entitles it to more](#which-plan-applies).
-
-The marketing site's `apps/site/pages/pricing.astro` always lists the plans. If your app has no billing, remove that page and its two links in `apps/site/layouts/BaseLayout.astro`.
 
 In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
 

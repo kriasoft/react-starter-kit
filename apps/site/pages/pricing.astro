@@ -14,7 +14,7 @@ import BaseLayout from "#layouts/BaseLayout.astro";
 
 const title = `Pricing - ${brand.name}`;
 const description =
-  "Start for free with a colleague, and upgrade when more people join your team.";
+  "Start for free, and upgrade when more people join your team.";
 
 // No amounts: they are in Stripe, and a copy could differ from what it charges.
 // By plan name, so that a plan without its text here fails to compile.
@@ -83,7 +83,7 @@ const questions = [
             <p class="text-lg font-semibold">Up to {members} members</p>
             {trialDays && (
               <p class="text-sm text-muted-foreground">
-                Free for {trialDays} days, once per organization
+                Free for {trialDays} days on your first subscription
               </p>
             )}
           </CardContent>
