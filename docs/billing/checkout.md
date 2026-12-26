@@ -37,6 +37,7 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 - **Switch plan** is [off by default](https://docs.stripe.com/customer-management/configure-portal). Turn it on and add the products and prices of your plans. The plugin's own plan change needs those prices there too: it opens the portal when someone upgrades an active or trialing subscription. By default, a change during a trial [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management); to continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` in the portal configuration.
 - Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
+- Keep **Pause subscriptions** off. A pause requested in the portal [starts when the billing period ends](https://docs.stripe.com/customer-management/pause-subscriptions), and until then the billing page still says that the subscription renews on that date. Once the pause has started, the page shows it and the limits of the Free plan apply.
 
 ## Authorization
 
