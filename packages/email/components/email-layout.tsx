@@ -70,7 +70,7 @@ export function EmailLayout({
               This email was sent by {appName}. If you didn't expect this email,
               you can safely ignore it.
             </Text>
-            {/* NOTE: Links assume standard /unsubscribe and /privacy routes exist */}
+            {/* The kit has neither page: add them, or remove the links. */}
             <Text style={footerText}>
               <Link href={`${appUrl}/unsubscribe`} style={footerLink}>
                 Unsubscribe
