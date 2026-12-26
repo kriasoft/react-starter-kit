@@ -26,7 +26,7 @@ export function canManageInvitations(role: string | undefined): boolean {
 
 /**
  * Who may change an organization's subscription. `authorizeReference` in
- * `auth.ts` enforces it on every Stripe mutation; `billing.subscription`
+ * `stripe.ts` enforces it on every Stripe mutation; `billing.subscription`
  * reports it so the UI never offers a member an action that can only fail.
  * One predicate, so those two can't drift apart.
  */

@@ -204,7 +204,7 @@ describe("billing.subscription", () => {
 
     await expect(
       createCaller(testCtx(userId)).subscription({ organizationId }),
-    ).resolves.toMatchObject({ plan: "free", status: null });
+    ).resolves.toMatchObject({ plan: "free", subscription: null });
   });
 });
 ```

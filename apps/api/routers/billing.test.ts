@@ -91,10 +91,12 @@ describe("billing.subscription", () => {
       enabled: true,
       canManage: true,
       plan: "free",
-      status: null,
-      periodEnd: null,
-      cancelAtPeriodEnd: false,
       limits: { members: 1 },
+      subscription: null,
+      offers: [
+        { plan: "starter", limits: { members: 5 }, trialDays: null },
+        { plan: "pro", limits: { members: 50 }, trialDays: 14 },
+      ],
     });
   });
 
@@ -108,7 +110,6 @@ describe("billing.subscription", () => {
       plan: "pro",
       status: "active",
       periodEnd,
-      cancelAtPeriodEnd: false,
     });
 
     await expect(
@@ -117,10 +118,15 @@ describe("billing.subscription", () => {
       enabled: true,
       canManage: true,
       plan: "pro",
-      status: "active",
-      periodEnd,
-      cancelAtPeriodEnd: false,
       limits: { members: 50 },
+      subscription: {
+        plan: "pro",
+        status: "active",
+        trialEnd: null,
+        periodEnd,
+        cancelAt: null,
+      },
+      offers: [],
     });
   });
 
@@ -139,88 +145,111 @@ describe("billing.subscription", () => {
       createCaller(testCtx({ userId, billingEnabled: false })).subscription({
         organizationId: orgId,
       }),
-    ).resolves.toMatchObject({
-      enabled: false,
-      canManage: false,
-      plan: "free",
-      limits: { members: 1 },
-    });
+    ).resolves.toEqual({ enabled: false });
   });
 
-  it("treats a trialing subscription as active", async () => {
-    const userId = await insertUser();
-    const orgId = await insertOrganizationWithMember(userId);
-
-    await db.insert(subscription).values({
-      referenceId: orgId,
-      plan: "starter",
-      status: "trialing",
-    });
-
-    await expect(
-      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({
-      plan: "starter",
-      status: "trialing",
-      limits: { members: 5 },
-    });
-  });
-
-  // Every other status means the subscription no longer grants anything, and
-  // reading the plan off a canceled row would keep the limits alive after it.
-  it.each(["canceled", "incomplete", "past_due", "unpaid"])(
-    "ignores a %s subscription",
-    async (status) => {
+  // One status that entitles to the plan and one that does not. The others are
+  // covered with `findOrganizationPlan`.
+  it.each([
+    ["trialing", "pro", 50],
+    ["unpaid", "free", 1],
+  ])(
+    "reports a %s subscription with plan %s, and offers no other",
+    async (status, plan, members) => {
       const userId = await insertUser();
       const orgId = await insertOrganizationWithMember(userId);
-
+      const trialEnd = new Date("2026-03-01T00:00:00.000Z");
       await db
         .insert(subscription)
-        .values({ referenceId: orgId, plan: "pro", status });
+        .values({ referenceId: orgId, plan: "pro", status, trialEnd });
 
       await expect(
         createCaller(testCtx({ userId })).subscription({
           organizationId: orgId,
         }),
-      ).resolves.toMatchObject({ plan: "free", status: null });
+      ).resolves.toMatchObject({
+        plan,
+        limits: { members },
+        subscription: { plan: "pro", status, trialEnd },
+        offers: [],
+      });
     },
   );
 
-  it("maps the cancelAtPeriodEnd flag", async () => {
+  it("offers the plans again after an abandoned checkout", async () => {
     const userId = await insertUser();
     const orgId = await insertOrganizationWithMember(userId);
+    await db
+      .insert(subscription)
+      .values({ referenceId: orgId, plan: "pro", status: "incomplete" });
 
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({
+      plan: "free",
+      subscription: null,
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
+    });
+  });
+
+  it("offers nothing to a member who cannot buy it", async () => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId, "member");
+
+    await expect(
+      createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({ canManage: false, plan: "free", offers: [] });
+  });
+
+  it("offers no second trial, but one to another organization", async () => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
+    const otherOrgId = await insertOrganization("globex");
+    await db
+      .insert(member)
+      .values({ userId, organizationId: otherOrgId, role: "owner" });
+    await db.insert(subscription).values({
+      referenceId: orgId,
+      plan: "pro",
+      status: "canceled",
+      trialStart: new Date("2026-01-01"),
+      trialEnd: new Date("2026-01-15"),
+    });
+
+    const caller = createCaller(testCtx({ userId }));
+    await expect(
+      caller.subscription({ organizationId: orgId }),
+    ).resolves.toMatchObject({
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: null }],
+    });
+    await expect(
+      caller.subscription({ organizationId: otherOrgId }),
+    ).resolves.toMatchObject({
+      offers: [{ plan: "starter" }, { plan: "pro", trialDays: 14 }],
+    });
+  });
+
+  const periodEnd = new Date("2026-03-01T00:00:00.000Z");
+  const customDate = new Date("2026-05-01T00:00:00.000Z");
+  it.each([
+    ["the period end", { cancelAtPeriodEnd: true }, periodEnd],
+    ["a date", { cancelAt: customDate }, customDate],
+    ["both", { cancelAtPeriodEnd: true, cancelAt: customDate }, customDate],
+  ])("reports a cancellation set as %s", async (_, stored, cancelAt) => {
+    const userId = await insertUser();
+    const orgId = await insertOrganizationWithMember(userId);
     await db.insert(subscription).values({
       referenceId: orgId,
       plan: "pro",
       status: "active",
-      cancelAtPeriodEnd: true,
+      periodEnd,
+      ...stored,
     });
 
     await expect(
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
-    ).resolves.toMatchObject({ cancelAtPeriodEnd: true });
+    ).resolves.toMatchObject({ subscription: { cancelAt } });
   });
-
-  // A plan Stripe knows about but `planLimits` does not would otherwise be
-  // served as an unlimited one.
-  it.each(["enterprise", "constructor"])(
-    "throws on an unknown plan name (%s)",
-    async (plan) => {
-      const userId = await insertUser();
-      const orgId = await insertOrganizationWithMember(userId);
-
-      await db
-        .insert(subscription)
-        .values({ referenceId: orgId, plan, status: "active" });
-
-      await expect(
-        createCaller(testCtx({ userId })).subscription({
-          organizationId: orgId,
-        }),
-      ).rejects.toThrow(`Unknown plan "${plan}"`);
-    },
-  );
 });
 
 describe("billing.subscription scoping", () => {

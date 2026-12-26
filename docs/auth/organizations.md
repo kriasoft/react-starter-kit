@@ -156,7 +156,7 @@ Owners and admins change roles and remove members, and anyone except the sole ow
 
 Subscriptions belong to organizations. Who may use them is enforced in two places.
 
-**Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/auth.ts` allows only an `owner` or `admin`.
+**Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/stripe.ts` allows only an `owner` or `admin`.
 
 **Application reads** are not covered by that hook. `billing.subscription` in `apps/api/routers/billing.ts` takes the organization ID as input, so it verifies the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
 

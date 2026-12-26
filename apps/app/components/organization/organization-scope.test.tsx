@@ -24,19 +24,26 @@ it("shows lost access to billing when the user returns to the tab", async () => 
   await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   server.organizations = [northwind];
+  // Once it arrives, the app leaves the page
+  const release = hold("/organization/list");
   returnToTab();
-  await screen.findByText(/^You don’t have access to this organization/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /^You don’t have access to this organization/,
+  );
+
+  release();
+  expect(await screen.findByText("Choose an organization")).toBeVisible();
 });
 
 it.each([
-  { path: "/settings/billing", plan: "starter", names: ["Manage Billing"] },
+  { path: "/settings/billing", plan: "starter", names: ["Manage billing"] },
   {
     path: "/settings/billing",
     plan: undefined,
     names: ["Upgrade to Starter", "Upgrade to Pro"],
   },
   { path: "/settings/members", plan: "starter", names: ["Invite"] },
-])(
+] as const)(
   "locks $names on $path while the user is switching organizations",
   async ({ path, plan, names }) => {
     server.organizations = [northwind, { ...acme, plan }];
@@ -57,16 +64,21 @@ it.each([
 );
 
 it("updates the member count and the plan on a switch", async () => {
+  server.organizations = [
+    acme,
+    { ...northwind, subscription: { status: "unpaid" } },
+  ];
   // Without a colleague, so that the counts differ
   server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
   const { user } = await renderApp("/");
   const findCard = async (description: string) =>
     (await screen.findByText(description)).closest("a");
-  await screen.findByText("starter");
+  expect(await findCard("Subscription: Active")).toHaveTextContent("Starter");
   expect(await findCard("People in Acme Inc")).toHaveTextContent("2");
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
-  await screen.findByText("pro");
+  // What it is entitled to, not the plan it has not paid for
+  expect(await findCard("Subscription: Unpaid")).toHaveTextContent("Free");
   const members = await findCard("People in Northwind Labs");
   await waitFor(() => expect(members).toHaveTextContent("1"));
 });
@@ -74,16 +86,16 @@ it("updates the member count and the plan on a switch", async () => {
 it("says whose subscription the billing card shows", async () => {
   const { user } = await renderApp("/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
-  expect(screen.getByText("starter")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Manage Billing" })).toBeVisible();
+  expect(screen.getByText(/^Starter plan/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
   await screen.findByText(
     "Only owners and admins of Northwind Labs can manage billing.",
   );
-  expect(screen.getByText("pro")).toBeVisible();
+  expect(screen.getByText(/^Pro plan/)).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: "Manage Billing" }),
+    screen.queryByRole("button", { name: "Manage billing" }),
   ).not.toBeInTheDocument();
 });
 
@@ -95,7 +107,7 @@ it("drops a failed portal redirect when another tab switches the organization", 
       ? failure(500, undefined, "Stripe is down")
       : undefined;
   await user.click(
-    await screen.findByRole("button", { name: "Manage Billing" }),
+    await screen.findByRole("button", { name: "Manage billing" }),
   );
   await screen.findByText("Stripe is down");
 
@@ -214,15 +226,15 @@ it.each([
     button: "Upgrade to Pro",
     plan: undefined,
     path: "/subscription/upgrade",
-    urls: ["successUrl", "cancelUrl"],
+    urls: ["successUrl", "cancelUrl", "returnUrl"],
   },
   {
-    button: "Manage Billing",
+    button: "Manage billing",
     plan: "starter",
     path: "/subscription/billing-portal",
     urls: ["returnUrl"],
   },
-])(
+] as const)(
   "returns from Stripe to the billing page after $button",
   async ({ button, plan, path, urls }) => {
     // The test router keeps its history in memory
@@ -249,7 +261,7 @@ it.each([
 
 it("does not open the billing portal of the next user", async () => {
   const { user } = await renderApp("/settings/billing");
-  const manage = await screen.findByRole("button", { name: "Manage Billing" });
+  const manage = await screen.findByRole("button", { name: "Manage billing" });
   server.user = sam;
   await user.click(manage);
   expect(await screen.findByRole("alert")).toHaveTextContent(

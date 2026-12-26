@@ -11,6 +11,7 @@ import {
   queryOptions,
   useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 
 import { auth } from "../auth";
@@ -22,8 +23,25 @@ import type { TenantScope } from "./session";
 // Partial key for bulk invalidation (e.g. after subscription change)
 export const billingQueryKey = ["billing", "subscription"] as const;
 
-/** Paid plans offered at checkout. Mirrors `planLimits` in `apps/api/lib/plans.ts`. */
-export type PaidPlan = "starter" | "pro";
+export type Billing = Awaited<
+  ReturnType<typeof trpcClient.billing.subscription.query>
+>;
+type EnabledBilling = Extract<Billing, { enabled: true }>;
+export type PaidPlan = EnabledBilling["offers"][number]["plan"];
+export type Subscription = NonNullable<EnabledBilling["subscription"]>;
+
+export function formatPlan(plan: string): string {
+  return plan.charAt(0).toUpperCase() + plan.slice(1);
+}
+
+/** What a subscription's status means to the people it covers. */
+export const subscriptionStatusLabels = {
+  active: "Active",
+  trialing: "Trial",
+  past_due: "Payment failed",
+  unpaid: "Unpaid",
+  paused: "Paused",
+} as const;
 
 /** Billing of the organization in scope. */
 export function billingQueryOptions({ userId, organizationId }: TenantScope) {
@@ -66,17 +84,40 @@ export function useIsBillingLinkVisible(scope: TenantScope): boolean {
 }
 
 /**
+ * Whether an upgrade was refused because the organization has a subscription. The
+ * plugin has its own code for an active one with the same plan.
+ */
+export function isSubscriptionExistsError(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    (error.code === "SUBSCRIPTION_EXISTS" ||
+      error.code === "ALREADY_SUBSCRIBED_PLAN")
+  );
+}
+
+/**
  * Sends the user to Stripe Checkout.
  *
  * Better Auth resolves with `{ error }` instead of throwing, so both mutations
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
+ *
+ * A refusal means that this tab does not know of the subscription, so the billing
+ * is loaded again. The mutation waits for that, and both show up together.
  */
 export function useUpgradeSubscription({
   userId,
   organizationId,
 }: TenantScope) {
+  const queryClient = useQueryClient();
   return useMutation({
+    // Not `onError`, which would replace the default one that logs the failure
+    onSettled: (_, error) =>
+      isSubscriptionExistsError(error)
+        ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
+        : undefined,
     mutationFn: async (plan: PaidPlan) => {
       const returnUrl = window.location.href;
       const { error } = await auth.subscription.upgrade({
@@ -85,6 +126,9 @@ export function useUpgradeSubscription({
         plan,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
+        // Used when the plugin opens the portal instead, because the organization
+        // already has an active subscription that this tab does not know of
+        returnUrl,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;

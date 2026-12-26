@@ -1,5 +1,4 @@
 import { passkey } from "@better-auth/passkey";
-import { stripe } from "@better-auth/stripe";
 import {
   schema as Db,
   newAuthId,
@@ -16,7 +15,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import Stripe from "stripe";
 import { z } from "zod";
 
 import {
@@ -42,8 +40,11 @@ import {
   INVITE_MEMBER_PATH,
   LEAVE_ORGANIZATION_PATH,
 } from "./invitations";
-import { canManageOrgBilling, findMemberRole } from "./membership";
-import { planLimits } from "./plans";
+import {
+  requireOrganizationCustomer,
+  type StripeEnv,
+  stripePlugin,
+} from "./stripe";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
@@ -60,12 +61,8 @@ export type AuthEnv = Pick<
   | "GOOGLE_CLIENT_SECRET"
   | "RESEND_API_KEY"
   | "RESEND_EMAIL_FROM"
-  | "STRIPE_SECRET_KEY"
-  | "STRIPE_WEBHOOK_SECRET"
-  | "STRIPE_STARTER_PRICE_ID"
-  | "STRIPE_PRO_PRICE_ID"
-  | "STRIPE_PRO_ANNUAL_PRICE_ID"
->;
+> &
+  StripeEnv;
 
 /**
  * Google OAuth – enabled only when both credentials are present. Sign-in works
@@ -100,103 +97,6 @@ function googleProvider(env: AuthEnv) {
  */
 export function configuredSocialProviders(env: AuthEnv): string[] {
   return Object.keys(googleProvider(env));
-}
-
-/**
- * Stripe billing plugin. Set all four required values to turn billing on, or
- * none to leave it off.
- *
- * Partial configuration fails loudly; otherwise missing subscription routes
- * would look like an application bug rather than a missing Stripe value.
- */
-function stripePlugin(db: Database, env: AuthEnv) {
-  const {
-    STRIPE_WEBHOOK_SECRET: webhookSecret,
-    STRIPE_STARTER_PRICE_ID: starterPriceId,
-    STRIPE_PRO_PRICE_ID: proPriceId,
-    STRIPE_SECRET_KEY: secretKey,
-  } = env;
-
-  if (!secretKey && !webhookSecret && !starterPriceId && !proPriceId) return [];
-
-  if (!secretKey || !webhookSecret || !starterPriceId || !proPriceId) {
-    const missing = (
-      [
-        ["STRIPE_SECRET_KEY", secretKey],
-        ["STRIPE_WEBHOOK_SECRET", webhookSecret],
-        ["STRIPE_STARTER_PRICE_ID", starterPriceId],
-        ["STRIPE_PRO_PRICE_ID", proPriceId],
-      ] as const
-    )
-      .filter(([, value]) => !value)
-      .map(([name]) => name)
-      .join(", ");
-
-    throw new Error(
-      `Stripe billing needs all four of STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ` +
-        `STRIPE_STARTER_PRICE_ID and STRIPE_PRO_PRICE_ID (missing ${missing}). ` +
-        `Set all four to enable billing, or none to disable it. ` +
-        `STRIPE_PRO_ANNUAL_PRICE_ID stays optional either way.`,
-    );
-  }
-
-  return [
-    stripe({
-      stripeClient: new Stripe(secretKey, {
-        appInfo: { name: "React Starter Kit" },
-      }),
-      stripeWebhookSecret: webhookSecret,
-      subscription: {
-        enabled: true,
-        plans: [
-          {
-            name: "starter",
-            priceId: starterPriceId,
-            limits: planLimits.starter,
-          },
-          {
-            name: "pro",
-            priceId: proPriceId,
-            annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-            limits: planLimits.pro,
-            freeTrial: { days: 14 },
-          },
-        ],
-        // Called only for organizations, see `requireOrganizationCustomer()`.
-        authorizeReference: async ({ user, referenceId }) =>
-          canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
-      },
-      organization: { enabled: true },
-    }),
-  ];
-}
-
-/**
- * Refuses to bill a user. Without `customerType: "organization"`, the Stripe
- * plugin bills a user, and does not ask `authorizeReference` if the reference is
- * missing or the caller's own ID. See ADR-0013.
- *
- * Covers every subscription endpoint, also ones a later version adds. The
- * exception is where Stripe returns to after checkout: it starts no
- * subscription, and its URL has no customer type.
- */
-function requireOrganizationCustomer(ctx: GenericEndpointContext) {
-  if (
-    !ctx.path.startsWith("/subscription/") ||
-    ctx.path === "/subscription/success"
-  ) {
-    return;
-  }
-  // The same precedence as the plugin's, or a request could name one type here
-  // and another there.
-  const customerType: unknown =
-    ctx.body?.customerType || ctx.query?.customerType;
-  if (customerType !== "organization") {
-    throw new APIError("BAD_REQUEST", {
-      code: "ORGANIZATION_CUSTOMER_REQUIRED",
-      message: "Only organizations can have a subscription",
-    });
-  }
 }
 
 /**
@@ -304,6 +204,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     },
     baseURL: `${env.APP_ORIGIN}/api/auth`,
     trustedOrigins: [env.APP_ORIGIN],
+    // The plugin's cancel endpoint deletes the row of a subscription that is
+    // neither active nor trialing, which hides one that still exists or forgets a
+    // used trial. The portal cancels instead.
+    disabledPaths: ["/subscription/cancel"],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "pg",

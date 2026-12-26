@@ -6,18 +6,18 @@ outline: [2, 3]
 
 Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. The auth system manages the full subscription lifecycle – customer creation, checkout, webhooks, and status tracking – so billing state lives alongside sessions and organizations in the same database.
 
-Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query reports the free plan with `enabled: false`, and a production build has no link to the billing page. In development the link stays, and the page says how to set billing up. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
+Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query returns only `enabled: false`, and a production build has no link to the billing page. In development the link stays, and the page says how to set billing up. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
 
 ## What's Included
 
 | Feature | Implementation |
 | --- | --- |
-| Three-tier plans (Free / Starter / Pro) | Config in `apps/api/lib/plans.ts` |
+| Three-tier plans (Free / Starter / Pro) | Limits in `apps/api/lib/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card) | `auth.subscription.billingPortal()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
-| 14-day free trial on Pro | `freeTrial: { days: 14 }` in plan config |
+| 14-day free trial on Pro, once per organization | `freeTrial` in `apps/api/lib/stripe.ts` |
 | Annual discount pricing | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
@@ -39,15 +39,15 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 
 1. User clicks **Upgrade** – auth client calls `auth.subscription.upgrade()`
 2. Plugin creates a Stripe Checkout session – redirects browser to Stripe
-3. User completes payment – Stripe sends webhook to `/api/auth/stripe/webhook`
-4. Plugin verifies signature, updates `subscription` table
-5. Client refetches billing state via tRPC + TanStack Query
+3. User completes payment – Stripe returns the browser through `/api/auth/subscription/success`, and sends a webhook to `/api/auth/stripe/webhook`
+4. Plugin updates the `subscription` table on whichever arrives first, and keeps it in sync from later webhooks
+5. The billing page reads the new state via tRPC + TanStack Query
 
 Mutations (upgrade, portal) go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Reads go through tRPC to benefit from TanStack Query caching and org-aware cache keys.
 
 ## Billing Reference
 
-Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and has at most one active subscription.
+Only organizations have subscriptions ([ADR-0013](/adr/0013-every-user-has-an-organization)). The billing page takes the organization from `useTenantScope()`, and sends it to Stripe mutations as `referenceId` with `customerType: "organization"`, and to the tRPC read as `organizationId`. The API refuses a subscription request of any other customer type, with which the plugin would bill a user. An organization gets its Stripe customer at its first checkout, and the API [refuses a second subscription](./checkout#one-subscription-per-organization).
 
 ::: warning
 
@@ -60,7 +60,7 @@ Authorization is enforced in two places:
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It is an `organizationProcedure`, which checks membership before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
-The response carries `canManage`, a boolean derived from the caller's role and whether billing is enabled; the role itself is not returned. Members see the plan with `canManage: false`. With billing disabled, even owners get `false`. Only an owner or admin with billing enabled sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
+The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
 
 The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](/frontend/state#query-modules) explains why.
 
@@ -93,7 +93,7 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | Layer | Files |
 | --- | --- |
 | Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on the organization table (the plugin also declares it on `user`) |
-| Server | `apps/api/lib/plans.ts`, stripe plugin in `apps/api/lib/auth.ts` |
+| Server | `apps/api/lib/plans.ts` (limits and entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin) |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
 | UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx` |

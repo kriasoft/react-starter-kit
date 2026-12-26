@@ -5,9 +5,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
 } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 import {
   useOrganizationSwitcher,
@@ -15,6 +16,10 @@ import {
 } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import {
+  formatPlan,
+  isSubscriptionExistsError,
+  type Subscription,
+  subscriptionStatusLabels,
   useBillingPortal,
   useBillingQuery,
   useUpgradeSubscription,
@@ -86,17 +91,30 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
   const organizationLabel = useActiveOrganizationLabel();
-  const { isSwitching } = useOrganizationSwitcher();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const offersId = useId();
+
+  // Stripe has a subscription or a pending payment that the database may not have yet.
+  // Until it has, the plan is unknown, and another upgrade would be refused too.
+  const wasRefused = isSubscriptionExistsError(upgrade.error);
+
+  // A refusal removes the upgrade buttons. If one of them had the focus, it is on
+  // the body by now, so move it to the heading. Leave a focus that is elsewhere.
+  useLayoutEffect(() => {
+    if (wasRefused && document.activeElement === document.body) {
+      headingRef.current?.focus();
+    }
+  }, [wasRefused]);
 
   // An unknown subscription must not fall through to the free-plan branch
   // below: that is how a paying customer gets told they have no plan.
   if (error) {
     return (
-      <BillingNotice>
+      <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
           ? "You don’t have access to this organization. Switch to another one in the sidebar."
           : "Could not load billing."}
-      </BillingNotice>
+      </p>
     );
   }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
@@ -108,96 +126,251 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     ? `Manage the subscription for ${organizationLabel}.`
     : `Only owners and admins of ${organizationLabel} can manage billing.`;
 
-  const hasSubscription =
-    billing.status === "active" || billing.status === "trialing";
-  const isCanceling = hasSubscription && billing.cancelAtPeriodEnd;
+  const { subscription } = billing;
 
-  // Until Better Auth answers. On success it then navigates to Stripe.
-  const redirecting = upgrade.isPending || portal.isPending;
-  // While switching, they would still act for the organization being left.
-  const isLocked = redirecting || isSwitching;
-  const redirectError = upgrade.error ?? portal.error;
+  // Ends when Better Auth answers, just before it navigates to Stripe
+  const isBusy = upgrade.isPending || portal.isPending;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Subscription</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="outline-none">
+            Subscription
+          </h2>
         </CardTitle>
         <CardDescription className="wrap-anywhere">
           {description}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
-        {hasSubscription ? (
-          <>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">
-                <span className="capitalize">{billing.plan}</span> plan
-                <span className="ml-2 text-xs text-muted-foreground">
-                  ({billing.status})
-                </span>
-              </p>
-              {billing.periodEnd && (
-                <p className="text-sm text-muted-foreground">
-                  {isCanceling ? "Access until" : "Renews on"}{" "}
-                  {new Date(billing.periodEnd).toLocaleDateString()}
-                </p>
+        {(subscription || !wasRefused) && (
+          <div className="flex flex-col gap-1">
+            <p className="text-lg font-semibold">
+              {formatPlan(subscription?.plan ?? billing.plan)} plan
+              {subscription && (
+                <>
+                  {" "}
+                  <span
+                    className={cn(
+                      "ml-1 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-xs font-medium",
+                      // No tint, which would take the text below 4.5:1
+                      subscription.status === "past_due" ||
+                        subscription.status === "unpaid"
+                        ? "border-destructive/30 text-destructive"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {subscriptionStatusLabels[subscription.status]}
+                  </span>
+                </>
               )}
-              {isCanceling && (
-                <p className="text-sm">
-                  The subscription will not renew.{" "}
-                  {billing.canManage
-                    ? "You can restore it from the billing portal."
-                    : "An owner or admin can restore it from the billing portal."}
-                </p>
-              )}
-            </div>
-            {billing.canManage && (
-              <Button
-                variant="outline"
-                onClick={() => portal.mutate()}
-                disabled={isLocked}
-              >
-                Manage Billing
-              </Button>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">Free plan</p>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Current limit: {formatMembers(billing.limits.members)}
+            </p>
+            {subscription ? (
+              <SubscriptionState
+                subscription={subscription}
+                canManage={billing.canManage}
+              />
+            ) : (
               <p className="text-sm text-muted-foreground">
                 No active subscription
               </p>
-            </div>
-            {billing.canManage && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => upgrade.mutate("starter")}
-                  disabled={isLocked}
-                >
-                  Upgrade to Starter
-                </Button>
-                <Button
-                  onClick={() => upgrade.mutate("pro")}
-                  disabled={isLocked}
-                >
-                  Upgrade to Pro
-                </Button>
-              </div>
             )}
           </div>
         )}
 
+        {!wasRefused && billing.offers.length > 0 && (
+          <section className="w-full border-t pt-4">
+            <h3
+              id={offersId}
+              className="mb-1 text-sm font-medium text-muted-foreground"
+            >
+              Available plans
+            </h3>
+            <ul role="list" className="divide-y" aria-labelledby={offersId}>
+              {billing.offers.map(({ plan, limits, trialDays }) => (
+                <li
+                  key={plan}
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm font-medium">{formatPlan(plan)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Up to {formatMembers(limits.members)}
+                    </p>
+                    {trialDays !== null && (
+                      <p className="text-sm text-muted-foreground">
+                        Free for {trialDays} days, then paid
+                      </p>
+                    )}
+                  </div>
+                  <StripeButton
+                    isBusy={isBusy}
+                    onClick={() => upgrade.mutate(plan)}
+                  >
+                    {upgrade.isPending && upgrade.variables === plan
+                      ? "Opening checkout..."
+                      : `Upgrade to ${formatPlan(plan)}`}
+                  </StripeButton>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Checkout shows the price and any trial before you pay.
+            </p>
+          </section>
+        )}
+
         {/* The failure arrives after the click, so it needs announcing. */}
-        {redirectError && (
-          <p role="alert" className="text-sm text-destructive">
-            {redirectError.message}
-          </p>
+        {upgrade.error && <RedirectError error={upgrade.error} />}
+        {portal.error && <RedirectError error={portal.error} />}
+
+        {billing.canManage && (subscription || wasRefused) && (
+          <StripeButton isBusy={isBusy} onClick={() => portal.mutate()}>
+            {portal.isPending ? "Opening portal..." : "Manage billing"}
+          </StripeButton>
         )}
       </CardContent>
     </Card>
   );
+}
+
+/** Opens a Stripe page for the active organization. */
+function StripeButton({
+  isBusy,
+  onClick,
+  children,
+}: {
+  isBusy: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const { isSwitching } = useOrganizationSwitcher();
+
+  return (
+    <Button
+      size="lg"
+      variant="outline"
+      className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      onClick={() => {
+        if (!isBusy) onClick();
+      }}
+      // Not `disabled`, which would drop the focus
+      aria-disabled={isBusy}
+      disabled={isSwitching}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function RedirectError({ error }: { error: Error }) {
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {/* An unexpected failure of the API comes without a message */}
+      {error.message || "Could not open Stripe. Try again."}
+    </p>
+  );
+}
+
+function formatMembers(count: number): string {
+  return `${count} ${count === 1 ? "member" : "members"}`;
+}
+
+function formatDate(date: string): string {
+  return new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+/** What happens next with the subscription, and who can change it. */
+function SubscriptionState({
+  subscription: { plan, status, trialEnd, periodEnd, cancelAt },
+  canManage,
+}: {
+  subscription: Subscription;
+  canManage: boolean;
+}) {
+  const endsOn = cancelAt && (
+    <p className="text-sm text-muted-foreground">
+      Ends on {formatDate(cancelAt)}
+    </p>
+  );
+  const endsOnWithHint = cancelAt && (
+    <>
+      {endsOn}
+      <p className="text-sm">
+        {canManage
+          ? "You can keep the subscription from the billing portal."
+          : "An owner or admin can keep the subscription from the billing portal."}
+      </p>
+    </>
+  );
+
+  switch (status) {
+    case "active":
+      // With a later end, it still renews until then
+      return (
+        <>
+          {periodEnd && (!cancelAt || cancelAt > periodEnd) && (
+            <p className="text-sm text-muted-foreground">
+              Renews on {formatDate(periodEnd)}
+            </p>
+          )}
+          {endsOnWithHint}
+        </>
+      );
+    case "trialing":
+      // Canceled for after the trial, it is still paid until then
+      return (
+        <>
+          {trialEnd && (!cancelAt || cancelAt > trialEnd) && (
+            <p className="text-sm text-muted-foreground">
+              Trial ends on {formatDate(trialEnd)}, then the paid subscription
+              starts
+            </p>
+          )}
+          {endsOnWithHint}
+        </>
+      );
+    case "past_due":
+      return (
+        <>
+          <p className="text-sm text-destructive">
+            The last payment did not go through.{" "}
+            {canManage
+              ? "Settle it in the billing portal"
+              : "Ask an owner or admin to settle it in the billing portal"}{" "}
+            to keep the {formatPlan(plan)} plan.
+          </p>
+          {endsOn}
+        </>
+      );
+    case "unpaid":
+      return (
+        <>
+          <p className="text-sm text-destructive">
+            The subscription is unpaid, so the limits of the Free plan apply.{" "}
+            {canManage
+              ? "Settle the payment in the billing portal"
+              : "Ask an owner or admin to settle the payment in the billing portal"}{" "}
+            to get the {formatPlan(plan)} plan back.
+          </p>
+          {endsOn}
+        </>
+      );
+    case "paused":
+      return (
+        <>
+          <p className="text-sm">
+            The subscription is paused, so the limits of the Free plan apply.{" "}
+            {canManage
+              ? "Check it in the billing portal."
+              : "Ask an owner or admin to check it in the billing portal."}
+          </p>
+          {endsOn}
+        </>
+      );
+  }
 }

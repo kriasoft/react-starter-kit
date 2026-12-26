@@ -103,11 +103,11 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   if (error) {
     return (
-      <BillingNotice>
+      <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
           ? "You don’t have access to this organization. Switch to another one in the sidebar."
           : "Could not load billing."}
-      </BillingNotice>
+      </p>
     );
   }
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;

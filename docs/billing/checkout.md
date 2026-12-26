@@ -10,15 +10,34 @@ Upgrades and subscription management use Stripe's hosted pages – Stripe Checko
 
 The billing page, `/settings/billing`, calls `useUpgradeSubscription({ userId, organizationId })` from `apps/app/lib/queries/billing.ts`, and starts the checkout with `upgrade.mutate("starter")` or `upgrade.mutate("pro")`. The hook bills that organization and returns to the current page after payment or cancellation.
 
-`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe redirects back to `successUrl`. The subscription is activated asynchronously via [webhook](./webhooks).
+`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe returns through `/subscription/success`, which activates the subscription and redirects to `successUrl`. If that fails, the [webhook](./webhooks) activates it. Until it has arrived and the page asks again, the page shows the Free plan, and an upgrade is refused.
 
 Each checkout is for one price. The page always requests the regular one. To request the Pro plan's annual price, configure `STRIPE_PRO_ANNUAL_PRICE_ID` and pass `annual: true` to `auth.subscription.upgrade()`.
 
+## One Subscription per Organization
+
+The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `refuseSecondSubscription()` in `apps/api/lib/stripe.ts` prevents that. It runs each time the plugin is about to open a checkout:
+
+1. It expires the organization's open checkouts, which could otherwise be paid after the new one. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
+2. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.
+
+Changing the plan of an active or trialing subscription opens no checkout, so it is not affected. A request that names a subscription in any other status by `subscriptionId` is refused with `400 SUBSCRIPTION_NOT_ACTIVE`.
+
+::: warning
+
+Two upgrade requests at the same moment can still open one checkout each. To narrow that gap, let Stripe [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions), in its Checkout settings. Stripe's list of the statuses this covers does not include trials. Send customers to **Your website**, with the URL of `/settings/billing`, rather than to the **Customer portal**: that option needs Stripe's login link, which lets in whoever has the customer's email address, even after they left the organization.
+
+:::
+
 ## Customer Portal
 
-Existing subscribers manage their subscription (cancel, change payment method, switch plans) through Stripe's hosted portal, which `useBillingPortal({ userId, organizationId })` opens. Better Auth returns errors instead of throwing them, so both hooks throw them for the page to show.
+Existing subscribers manage their subscription (cancel, change payment method, pay invoices, and switch plans if you allow it) through Stripe's hosted portal, which `useBillingPortal({ userId, organizationId })` opens. Better Auth returns errors instead of throwing them, so both hooks throw them for the page to show.
 
-Configure the portal appearance and allowed actions in the [Stripe Dashboard → Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal).
+Configure the portal appearance and allowed actions in the [Stripe Dashboard → Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
+
+- **Switch plan** is [off by default](https://docs.stripe.com/customer-management/configure-portal). Turn it on and add the products and prices of your plans. The plugin's own plan change needs those prices there too: it opens the portal when someone upgrades an active or trialing subscription. By default, a change during a trial [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management); to continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` in the portal configuration.
+- Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
+- Keep **Pause subscriptions** off. A pause requested in the portal [starts when the billing period ends](https://docs.stripe.com/customer-management/pause-subscriptions), and until then the billing page still says that the subscription renews on that date. Once the pause has started, the page shows it and the limits of the Free plan apply.
 
 ## Authorization
 
@@ -33,11 +52,17 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 | Loading | Loading text |
 | Access lost (403) | Says so, and points to the switcher in the sidebar |
 | Other error | Says that billing could not be loaded, never that there is no plan |
-| Free plan | Upgrade buttons |
-| Active/trialing | Plan name, status, renewal date, portal button |
-| Canceling | The same with the date access ends, and who can restore the subscription |
+| No subscription: none yet, `incomplete`, `incomplete_expired` or `canceled` | Free plan, and what each paid plan includes, with an upgrade button. The Pro trial is mentioned only if the organization has not had one |
+| `active` | The date it renews |
+| `trialing` | The date the trial ends and the paid subscription starts |
+| Either, with a cancellation scheduled | The date it ends, and who can keep it. The renewal or the end of the trial only if it comes first |
+| `past_due` | That the payment failed. The plan stays while Stripe retries |
+| `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
+| Upgrade refused, as there is a subscription | The reason and the portal button instead of the offers. The page also loads the billing again |
 
-Its description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
+Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
+
+The card's description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
 
 ## Data Fetching
 
