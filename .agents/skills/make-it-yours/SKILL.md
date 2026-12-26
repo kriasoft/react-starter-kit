@@ -17,7 +17,7 @@ The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, and step
 
 Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it prints nothing, use `HEAD`. Note it as the baseline. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
 
-Values that are no longer the kit's are the user's decisions: keep them, and use them to finish a half-done rename. If two of them disagree, or the request contradicts one, ask.
+Values that are no longer the kit's are the user's decisions: keep them. Use the name, slug, domain or company among them to finish a half-done rename, and do not extend their other edits. If two of them disagree, or the request contradicts one, ask.
 
 A new worker name creates a second worker instead of renaming the first, and passkeys stop working on another domain. So change either only once you know that the project is not deployed, or the user agrees. Placeholders prove nothing: CI can deploy with the domain and Hyperdrive ID from GitHub variables. Without an answer, leave both.
 
