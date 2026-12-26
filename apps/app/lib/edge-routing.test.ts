@@ -176,14 +176,16 @@ describe("edge routing", () => {
   });
 
   it("reserves the names of routes, marketing pages and public files", () => {
-    // They win over an organization's URL. The names of files have a dot, which no
-    // slug can have, so only folders and files without an extension can fail here.
+    // They win over an organization's URL. No slug has a dot, so only folders and files
+    // without an extension can fail here, and `acme.html`, which also answers `/acme`.
     const names = [
       "api",
       ...forwardedPaths(),
       ...topLevelRoutes(),
       ...MARKETING_OWNED,
-      ...readdirSync(join(repoRoot, "apps/site/public")),
+      ...readdirSync(join(repoRoot, "apps/site/public")).map((name) =>
+        name.replace(/\.html$/, ""),
+      ),
     ];
     const possibleSlugs = names.filter((n) => !getOrganizationSlugError(n));
 
