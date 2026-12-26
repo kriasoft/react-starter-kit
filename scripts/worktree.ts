@@ -62,16 +62,24 @@ function read(...path: string[]) {
 
 process.chdir(join(import.meta.dir, ".."));
 
+// Nothing to set up or check here. `db:drop` passes `--linked`, because only a
+// linked worktree has a database of its own to drop.
+function exitUnlinked(): never {
+  if (!process.argv.includes("--linked")) process.exit(0);
+  console.error("This is not a linked Git worktree.");
+  process.exit(1);
+}
+
 // A linked worktree has a `.git` file. The main checkout has a directory, and a
 // source archive nothing: neither needs Git, so neither runs it.
-if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) process.exit(0);
+if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) exitUnlinked();
 
 // Unique per worktree, and unchanged by `git worktree move` or a new branch.
 // A submodule's checkout also has a `.git` file, but there the Git directory is
 // also the common directory.
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-  process.exit(0);
+  exitUnlinked();
 
 // Loaded only now, so outside a linked worktree the script needs no
 // dependencies, even from a partial install.
@@ -147,16 +155,19 @@ if (process.argv.includes("--strict")) {
     }
   }
   // Agents may migrate this worktree's database unattended, so an edited block
-  // must still name it, not another checkout's.
+  // must still name it, not another checkout's. Postgres cuts names at 63 bytes,
+  // which would cut the suffix; 64 here includes the slash.
   const databaseUrl = blockEnv.DATABASE_URL;
+  const pathname = URL.parse(databaseUrl ?? "")?.pathname;
   if (
     owned &&
     databaseUrl !== undefined &&
-    (!URL.parse(databaseUrl)?.pathname.endsWith(suffix) ||
+    (!pathname?.endsWith(suffix) ||
+      pathname.length > 64 ||
       !isLocalDatabase(databaseUrl))
   ) {
     errors.push(
-      `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
+      `DATABASE_URL in the worktree block must name a local database ending in ${suffix}, at most 63 characters long.`,
     );
   }
   // Vite and Astro load mode files after .env.local.

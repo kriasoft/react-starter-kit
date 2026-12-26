@@ -73,6 +73,7 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 | `bun db:push`     | Push schema directly (skips migration files)         |
 | `bun db:studio`   | Open Drizzle Studio browser UI                       |
 | `bun db:seed`     | Run seed scripts                                     |
+| `bun db:drop`     | Drop a linked worktree's own database                |
 | `bun db:check`    | Check generated migration history for conflicts      |
 | `bun db:dump`     | Dump database with pg_dump to `packages/db/backups/` |
 
@@ -104,6 +105,7 @@ Not every command has `:staging` and `:production` variants, by design:
 | `db:migrate`, `db:studio`, `db:dump` | Yes | Applying migrations, inspecting and backing up are real remote operations |
 | `db:seed` | `:staging` only | Seeds create test users – they have no business in production |
 | `db:generate`, `db:check` | No | They work on the schema and migration files, and never connect to a database |
+| `db:drop` | No | [Removes a worktree's database](../getting-started/worktrees.md#remove-a-worktree), and refuses any other |
 | `db:push` | No | Syncs schema without a migration file – prototyping only, never deployed |
 
 The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` connection string.
