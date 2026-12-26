@@ -33,6 +33,7 @@ From the repo root:
 | `bun db:push` | Sync schema without a migration (disposable databases only) |
 | `bun db:studio` | Open Drizzle Studio |
 | `bun db:seed` | Add [test users and an organization](https://reactstarter.com/database/seeding) |
+| `bun db:drop` | Drop a linked worktree's own database, [before the worktree is removed](https://reactstarter.com/getting-started/worktrees#remove-a-worktree) |
 | `bun db:check` | Check generated migration history for conflicts |
 | `bun db:dump` | Dump the schema with `pg_dump` to `packages/db/backups/` |
 

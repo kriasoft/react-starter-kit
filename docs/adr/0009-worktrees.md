@@ -12,6 +12,8 @@ Agents and orchestrators run several checkouts of the repository at once as link
 - **One Postgres server, one database per worktree,** named after the main database, the worktree and its ID: simultaneous setups agree, a deleted block finds its generated database again while the main database settings are unchanged, and a new worktree under an old name starts empty. Only a local server is inherited, so setup never copies hosted credentials.
 - **Every entry point checks with `--strict`:** the root `dev`, each app's `dev` and every development database command that connects, which covers installs that skip scripts, and the API and app again on each restart, which rereads the env files. The check refuses anything that would beat the block and requires its database to be local and keep the worktree's suffix, so the migration permission in `AGENTS.md` cannot reach another checkout's database. Setup refuses a checkout whose Git directory belongs to another worktree, as a copy's does.
 
+- **The worktree drops its own database.** `bun db:drop` runs while the worktree still exists, because its private Git directory is the only proof of which database it owns. The script runs the `--strict` check itself, on the URL it is about to use, and with `--linked`, which refuses where there is no worktree to check. It disconnects open clients: Paradev archives a workspace before it stops the terminals.
+
 ## Alternatives
 
 - **A wrapper command or per-tool scripts** – every orchestrator would need its own adapter, and a plain worktree none.
@@ -20,4 +22,4 @@ Agents and orchestrators run several checkouts of the repository at once as link
 
 ## Consequences
 
-Full-stack development in a worktree needs a local Postgres, also when the main checkout uses a hosted one; creating its database needs `CREATEDB`, and the database outlives the worktree. Anything that reads the four URLs must keep reading `.env.local`, and no env file loaded after it may set them.
+Full-stack development in a worktree needs a local Postgres, also when the main checkout uses a hosted one; creating its database needs `CREATEDB`. A worktree removed without `bun db:drop` leaves its database behind. Anything that reads the four URLs must keep reading `.env.local`, and no env file loaded after it may set them.

@@ -383,6 +383,12 @@ test.each([
       url.hostname = "db.example.com";
     },
   },
+  {
+    target: "a name that Postgres would cut",
+    edit: (url: URL) => {
+      url.pathname = `/${"x".repeat(50)}${url.pathname.slice("/example".length)}`;
+    },
+  },
 ])("--strict refuses $target", ({ edit }) => {
   const a = addWorktree("a");
   setup(a);
@@ -396,7 +402,7 @@ test.each([
   const { status, stderr } = run(a, strict);
   expect(status).not.toBe(0);
   expect(stderr.trim()).toBe(
-    `DATABASE_URL in the worktree block must name a local database ending in ${suffix}.`,
+    `DATABASE_URL in the worktree block must name a local database ending in ${suffix}, at most 63 characters long.`,
   );
 });
 
@@ -484,4 +490,67 @@ test("--strict follows filesystem case sensitivity for packages/db/.ENV.local", 
   } else {
     expect(status, stderr).toBe(0);
   }
+});
+
+// Runs `db:drop`'s script without its package script's check. Nothing listens on
+// port 1, so without a refusal it fails to connect and can never drop anything.
+function drop(cwd: string, database: string) {
+  const db = join(cwd, "packages/db");
+  mkdirSync(join(db, "scripts"), { recursive: true });
+  for (const path of [
+    "drizzle.config.ts",
+    "scripts/drop-database.ts",
+    "scripts/local-database.ts",
+  ])
+    cpSync(join(repo, "packages/db", path), join(db, path));
+  symlinkSync(join(repo, "packages/db/node_modules"), join(db, "node_modules"));
+  return run(db, ["bun", "scripts/drop-database.ts"], {
+    DATABASE_URL: `postgres://localhost:1/${database}`,
+  });
+}
+
+test.each([
+  ["the main checkout", () => main],
+  [
+    "a source archive",
+    () => {
+      rmSync(join(main, ".git"), { recursive: true });
+      return main;
+    },
+  ],
+  [
+    "a submodule",
+    () => {
+      const parent = join(dir, "parent");
+      ok(dir, "git", "init", parent);
+      const allow = ["-c", "protocol.file.allow=always"];
+      ok(parent, "git", ...allow, "submodule", "add", main, "sub");
+      return join(parent, "sub");
+    },
+  ],
+])("db:drop refuses %s", (_, checkout) => {
+  const { status, stderr } = drop(checkout(), "example_wt_a_00000000");
+  expect(status).not.toBe(0);
+  expect(stderr).toBe(
+    "This is not a linked Git worktree.\nRefusing to drop a database.\n",
+  );
+});
+
+test("db:drop refuses another worktree's database", () => {
+  const [a, b] = [addWorktree("a"), addWorktree("b")];
+  for (const path of [a, b]) {
+    setup(path);
+    writeFileSync(
+      join(path, ".env.local"),
+      file(path).replace("localhost:5432", "localhost:1"),
+    );
+  }
+  const { status, stderr } = drop(
+    a,
+    new URL(env(b).DATABASE_URL!).pathname.slice(1),
+  );
+  expect(status).not.toBe(0);
+  expect(stderr).toBe(
+    "DATABASE_URL in the environment differs from the worktree block. Unset it, or restart `bun dev` after editing .env.local.\nRefusing to drop a database.\n",
+  );
 });

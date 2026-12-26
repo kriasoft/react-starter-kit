@@ -4,3 +4,7 @@ run = "bun run setup"
 [terminals.dev]
 run = "bun dev"
 default = true
+
+# Local only: a cloud workspace's database goes away with its machine.
+[archive.local]
+run = "bun db:drop"
