@@ -62,8 +62,8 @@ function read(...path: string[]) {
 
 process.chdir(join(import.meta.dir, ".."));
 
-// Nothing to set up or check here. `db:drop` passes `--linked`, because only a
-// linked worktree has a database of its own to drop.
+// Outside a linked worktree there is nothing to set up or check. `db:drop` must
+// refuse there instead, so it passes `--linked`.
 function exitNotLinked(): never {
   if (!process.argv.includes("--linked")) process.exit(0);
   console.error("This is not a linked Git worktree.");

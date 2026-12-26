@@ -54,10 +54,10 @@ git worktree remove <path>
 Paradev runs it for local workspaces when you archive or delete one.
 
 > [!WARNING]
-> Archive drops the database about a minute later, so restoring the workspace does not bring its data back.
+> Archive drops the database too, so restoring the workspace does not bring its data back.
 
 - **Restore** runs setup again, which creates and migrates a new database. Run `bun db:seed` if you need the seed data.
-- **If it fails**, for example because Postgres is down, the database stays. `paradev workspaces delete` removes the workspace anyway and prints the error as a warning.
+- **If it fails**, for example because Postgres is down, you can still delete the workspace, but its database stays.
 - **To keep databases**, turn this off for yourself with `run = []` under `[archive.local]` in `.paradev/config.local.toml` in the main checkout.
 
 ## Tools
