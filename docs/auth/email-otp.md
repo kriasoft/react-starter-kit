@@ -22,7 +22,7 @@ emailOTP({
 }),
 ```
 
-The two constants live in `packages/core`, because the emails and the code screen state them too.
+The two constants live in `packages/core`, because the emails and the code screen state the lifetime, and the screen counts the guesses.
 
 Codes are stored in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. Reuse needs a `storeOTP` that can be read back, so not `"hashed"`.
 
@@ -109,13 +109,7 @@ The code step explains every failure in its own words, under the field. Past the
 
 Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next try says `TOO_MANY_ATTEMPTS`, and Better Auth's own limit of 3 checks per minute and client usually refuses that one with a 429. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
-### Resend Cooldown
-
-After every send, the first included, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one. Going back and continuing with the same address returns to the code step without another email while the code is valid, because a request past the limit would leave the user on the email step.
-
-### Reloads
-
-Phones can discard the tab while the user is in the mail app. `code-request.ts` therefore keeps the address, the two deadlines and the number of wrong guesses in `sessionStorage`, never the code, and a reload returns to the code step with its countdown. The entry counts only for the same page (login or signup, and `returnTo`) and until the code expires. It is deleted when the code is accepted or refused for good, and when the user goes back.
+The wait between sends, going back and reloads are described in the [auth form spec](/specs/auth-form#otp).
 
 ## Component Architecture
 

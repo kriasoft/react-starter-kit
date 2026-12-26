@@ -17,6 +17,7 @@ import { auth } from "#lib/auth";
 
 import {
   type CodeRequest,
+  endCodeRequest,
   getNextCodeRequest,
   RESEND_COOLDOWN_SECONDS,
 } from "./code-request";
@@ -111,17 +112,8 @@ export function OtpVerification({
     }
   }, [disabled, isCodeRefused]);
 
-  // There is no email on its way to wait for, and nothing for a reload to return to.
   const refuseCode = (message: string) => {
-    const now = Date.now();
-    // Longer than the form's own wait, so the API asked for it
-    const isServerWait =
-      request.resendAt - now > RESEND_COOLDOWN_SECONDS * 1000;
-    onRequestChange({
-      ...request,
-      resendAt: isServerWait ? request.resendAt : now,
-      expiresAt: now,
-    });
+    onRequestChange(endCodeRequest(request));
     setOtp("");
     setIsCodeRefused(true);
     setProblem({ message });
@@ -298,8 +290,7 @@ export function OtpVerification({
           >
             Verify code
           </Button>
-          {/* What to do without an email, not that one was sent: the API reports success
-          even when delivery fails. */}
+          {/* Not that an email was sent; see `OtpStep` */}
           <p
             id={`${id}-hint`}
             className="text-center text-sm text-balance text-muted-foreground"

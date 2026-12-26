@@ -54,9 +54,9 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 - Every failure stays on the step and is explained in the form's own words under the field. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess leave only the explanation and **Get a new code**, without a wait unless the API asked for a longer one.
 - The step says how long the code lasts and to check the spam folder.
 - The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
-- The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
-- Back, then the same address again while the code is valid, returns to the step without another email.
-- A reload returns to the step while the code is valid, on the same page and with the same `returnTo`. `sessionStorage` holds the address, the deadlines and the number of wrong guesses, never the code. It is cleared when the code is accepted or refused for good, and on going back.
+- The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks, in `Retry-After` from the email limit or `X-Retry-After` from Better Auth's own limiter. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
+- Back, then the same address again while the code is valid, returns to the step without another email. Past the email limit, a request would leave the user unable to reach a code that still works.
+- A reload returns to the step, because phones can discard the tab while the user is in the mail app. It does so while the code is valid, on the same page and with the same `returnTo`. `sessionStorage` holds the address, the deadlines and the number of wrong guesses, never the code. It is cleared when the code is accepted or refused for good, and on going back.
 
 ## Props and completion
 

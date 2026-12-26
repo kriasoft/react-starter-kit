@@ -19,8 +19,9 @@ const codeRequestSchema = z.object({
   /** When another email can be asked for, in ms since the epoch. */
   resendAt: z.number(),
   /**
-   * When the code expires, by this device's clock. Only decides whether a reload
-   * returns to the code step: whether a code still works is for the API to say.
+   * When the code expires, by this device's clock. Until then, a reload or the same
+   * address returns to the code step, and a resend is taken to renew the code.
+   * Whether a code still works is for the API to say.
    */
   expiresAt: z.number(),
   /** At the current code. The API counts them too, but does not tell. */
@@ -29,7 +30,10 @@ const codeRequestSchema = z.object({
 
 export type CodeRequest = z.infer<typeof codeRequestSchema>;
 
-const storedSchema = codeRequestSchema.extend({ page: z.string() });
+const storedSchema = z.object({
+  page: z.string(),
+  request: codeRequestSchema,
+});
 
 /**
  * The state after an accepted request. While the previous code is valid, a resend
@@ -50,16 +54,32 @@ export function getNextCodeRequest(
 }
 
 /**
+ * The state once the code is used or refused for good: nothing to return to, and no
+ * email on its way to wait for.
+ */
+export function endCodeRequest(request: CodeRequest): CodeRequest {
+  const now = Date.now();
+  // Longer than the form's own wait, so the API asked for it. If a shorter one is
+  // cut, the next request only brings it back.
+  const isServerWait = request.resendAt - now > RESEND_COOLDOWN_SECONDS * 1000;
+  return {
+    ...request,
+    resendAt: isServerWait ? request.resendAt : now,
+    expiresAt: now,
+  };
+}
+
+/**
  * `page` tells apart login, signup and where they return to: opening an invitation
  * must not show the code step of an earlier sign-in with another address.
  */
 export function loadCodeRequest(page: string): CodeRequest | null {
   try {
-    const stored = storedSchema.parse(
+    const { page: storedPage, request } = storedSchema.parse(
       JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null"),
     );
-    if (stored.expiresAt <= Date.now()) clearCodeRequest();
-    else if (stored.page === page) return stored;
+    if (request.expiresAt <= Date.now()) clearCodeRequest();
+    else if (storedPage === page) return request;
   } catch {
     // Absent, invalid, or the browser denies storage. The form then starts over.
   }
@@ -69,7 +89,7 @@ export function loadCodeRequest(page: string): CodeRequest | null {
 export function saveCodeRequest(page: string, request: CodeRequest) {
   if (request.expiresAt <= Date.now()) return clearCodeRequest();
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...request, page }));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ page, request }));
   } catch {
     // Best effort: the flow works without it until a reload.
   }

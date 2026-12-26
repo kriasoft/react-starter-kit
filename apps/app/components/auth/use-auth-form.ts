@@ -6,6 +6,7 @@ import { auth } from "#lib/auth";
 import {
   clearCodeRequest,
   type CodeRequest,
+  endCodeRequest,
   getNextCodeRequest,
   loadCodeRequest,
   saveCodeRequest,
@@ -14,7 +15,8 @@ import {
 type AuthStep = "method" | "email" | "otp";
 
 // Minimal state machine for passwordless OTP flow. Intentionally shallow:
-// - Errors are orthogonal to steps (can occur at any step)
+// - Errors are orthogonal to steps (can occur at any step), except those about the
+//   code, which OtpVerification shows under its field
 // - No terminal state (component unmounts on success)
 // Revisit if adding password fallback or MFA steps.
 const VALID_TRANSITIONS: Record<AuthStep, AuthStep[]> = {
@@ -53,7 +55,8 @@ export function useAuthForm({
   // Post-auth work runs once per form. Disabling is state-backed and therefore
   // not synchronous, so two completions can still land before React rerenders.
   const hasSucceededRef = useRef(false);
-  // Track child loading via counter to correctly handle overlapping operations
+  // Track child loading via counter to correctly handle overlapping operations.
+  // A new attempt clears the form's error.
   const setChildBusy = useCallback((busy: boolean) => {
     if (busy) setError(null);
     setPendingOps((c) => (busy ? c + 1 : Math.max(0, c - 1)));
@@ -65,9 +68,9 @@ export function useAuthForm({
   const onAuthSuccess = async () => {
     if (hasSucceededRef.current) return;
     hasSucceededRef.current = true;
+    // Used, so nothing may return to it, even if the rest fails
     clearCodeRequest();
-    // Used, so going back must not return to it if the rest fails
-    setCodeRequest((request) => request && { ...request, expiresAt: 0 });
+    setCodeRequest((request) => request && endCodeRequest(request));
 
     try {
       setIsLoading(true);
