@@ -103,7 +103,7 @@ The migration is the point of no return, so a placeholder origin, a missing cred
 | Run database migrations        |            | ✓        | the schema        |
 | Deploy workers                 | ✓          |          | the three workers |
 
-The target check first applies any [deployment overrides](#deployment-overrides) to the temporary checkout. It then checks `ENVIRONMENT`, the origin and its matching site domain, the Hyperdrive ID and the sender address. A placeholder domain or Hyperdrive ID blocks the release, and so does a site domain or `HYPERDRIVE` ID that the other environment's config also has; Resend's test sender only warns. GitHub links the deployment to the checked origin. Local deploy commands run the same check, without the overrides.
+The target check first applies any [deployment overrides](#deployment-overrides) to the temporary checkout. It then checks `ENVIRONMENT`, `APP_NAME`, the origin and its matching site domain, the Hyperdrive ID and the sender address. A placeholder domain or Hyperdrive ID blocks the release, and so does a site domain or `HYPERDRIVE` ID that the other environment's config also has. The placeholder app name blocks production, but only warns in staging. Resend's test sender only warns. GitHub links the deployment to the checked origin. Local deploy commands run the same check, without the overrides.
 
 The bundle check is `wrangler deploy --dry-run`, which compiles each worker against its target environment without uploading or authenticating – hence no credentials in that step. The account check looks for `CLOUDFLARE_ACCOUNT_ID` among the accounts that `wrangler whoami --json` lists for the token. The secrets check compares the names in the API's `secrets.required` with `wrangler secret list`, because Wrangler itself enforces them only at upload, after the migration.
 
@@ -141,7 +141,7 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 
 ## Enabling Deployments
 
-1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](./cloudflare.md).
+1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. Set `APP_NAME` in `apps/api/wrangler.jsonc` and in `.env`, which the app is built with. See [Cloudflare Workers](./cloudflare.md).
 2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
 3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
 4. Create the GitHub environments below and add their secrets.

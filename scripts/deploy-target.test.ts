@@ -32,7 +32,7 @@ function apiBlock(ENVIRONMENT: string, host: string, id: string) {
   const binding: Record<string, unknown> = { binding: "HYPERDRIVE", id };
   const vars: Record<string, unknown> = {
     ENVIRONMENT,
-    APP_NAME: "Example",
+    APP_NAME: "Acme",
     APP_ORIGIN: `https://${host}`,
     RESEND_EMAIL_FROM: "onboarding@resend.dev",
   };
@@ -42,7 +42,7 @@ function apiBlock(ENVIRONMENT: string, host: string, id: string) {
 
 const customDomain = (pattern: string) => ({ pattern, custom_domain: true });
 
-/** The configs as shipped, reduced to the fields that matter here. */
+/** The configs as shipped, except the app's name, with only what matters here. */
 function shippedConfigs() {
   const routes = (host: string): unknown[] => [customDomain(host)];
   return {
@@ -150,11 +150,15 @@ describe("checkTarget", () => {
     expect(errors[0]).toContain(reason);
   });
 
-  test("does not mistake a similar domain for a placeholder", () => {
+  test("does not mistake a similar name or domain for a placeholder", () => {
     const { configs, api, domain } = validStaging();
+    api.vars.APP_NAME = "Example Labs";
     api.vars.APP_ORIGIN = "https://my-example.com";
     domain.pattern = "my-example.com";
-    expect(errorsOf(configs)).toEqual([]);
+    expect(checkTarget("staging", configs)).toMatchObject({
+      errors: [],
+      warnings: [],
+    });
   });
 
   test("requires a custom domain that matches the origin", () => {
@@ -290,6 +294,26 @@ describe("checkTarget", () => {
     ]);
   });
 
+  test.each(["Example", " example ", "", undefined])(
+    "rejects the app name %j in production and warns in staging",
+    (name) => {
+      const configs = shippedConfigs();
+      configs.api.vars.APP_NAME = name;
+      configs.api.env.staging.vars.APP_NAME = name;
+      const check = (environment: Environment) =>
+        checkTarget(
+          environment,
+          applyOverrides(environment, configs, VALID_OVERRIDES).configs,
+        );
+      const problem = [expect.stringContaining("vars.APP_NAME")];
+      expect(check("production")).toMatchObject({
+        errors: problem,
+        warnings: [],
+      });
+      expect(check("staging")).toMatchObject({ errors: [], warnings: problem });
+    },
+  );
+
   test.each([
     "Acme <noreply@acme.dev>",
     "mail@acme.dev,",
@@ -378,7 +402,7 @@ describe("applyOverrides", () => {
           staging: {
             vars: {
               ENVIRONMENT: "staging",
-              APP_NAME: "Example",
+              APP_NAME: "Acme",
               APP_ORIGIN: VALID_OVERRIDES.DEPLOY_APP_ORIGIN,
               RESEND_EMAIL_FROM: VALID_OVERRIDES.DEPLOY_RESEND_EMAIL_FROM,
             },
