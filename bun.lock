@@ -94,6 +94,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@astrojs/react": "^7.1.10",
+        "@repo/core": "workspace:*",
         "@repo/ui": "workspace:*",
         "astro": "^7.5.2",
         "hono": "^5.0.3",

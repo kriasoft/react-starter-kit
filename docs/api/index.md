@@ -89,7 +89,7 @@ apps/api/
 │   ├── membership.ts      # Role lookup behind every tenant check
 │   ├── middleware.ts      # Error and 404 handlers, request ID, access log
 │   ├── organization-hooks.ts # Naming and deletion rules on top of Better Auth
-│   ├── plans.ts           # Plan limits and entitlement
+│   ├── plans.ts           # Which plan an organization has
 │   ├── stripe.ts          # Stripe config, paid plans and checkout rules
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── routers/
