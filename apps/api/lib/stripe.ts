@@ -88,22 +88,36 @@ export function getStripeConfig(env: StripeEnv) {
   return { secretKey, webhookSecret, plans };
 }
 
-/** The plugin, or nothing while billing is off. */
-export function stripePlugin(db: Database, env: StripeEnv): BetterAuthPlugin[] {
+/**
+ * The config with a client, or undefined while billing is off. The plugin and the
+ * check before deleting an organization share them.
+ */
+export function createStripe(env: StripeEnv) {
   const config = getStripeConfig(env);
-  if (!config) return [];
+  return (
+    config && {
+      ...config,
+      client: new Stripe(config.secretKey, {
+        appInfo: { name: "React Starter Kit" },
+      }),
+    }
+  );
+}
 
-  const stripeClient = new Stripe(config.secretKey, {
-    appInfo: { name: "React Starter Kit" },
-  });
+/** The plugin, or nothing while billing is off. */
+export function stripePlugin(
+  db: Database,
+  settings: ReturnType<typeof createStripe>,
+): BetterAuthPlugin[] {
+  if (!settings) return [];
 
   return [
     stripe({
-      stripeClient,
-      stripeWebhookSecret: config.webhookSecret,
+      stripeClient: settings.client,
+      stripeWebhookSecret: settings.webhookSecret,
       subscription: {
         enabled: true,
-        plans: config.plans,
+        plans: settings.plans,
         // Called only for organizations, see `requireOrganizationCustomer()`.
         authorizeReference: async ({ user, referenceId }) =>
           canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
@@ -121,7 +135,7 @@ export function stripePlugin(db: Database, env: StripeEnv): BetterAuthPlugin[] {
           }
           await refuseSecondSubscription(
             db,
-            stripeClient,
+            settings.client,
             subscription.referenceId,
           );
           return {};
@@ -155,18 +169,8 @@ async function refuseSecondSubscription(
   const customer = organization?.stripeCustomerId;
   if (!customer) throw new Error("Checkout without a Stripe customer");
 
-  // An open checkout can be paid for a day, even after a newer one. Expire it
-  // before listing the subscriptions: if someone paid it in the meantime, the
-  // list must include its subscription.
-  for await (const { id, mode } of stripeClient.checkout.sessions.list({
-    customer,
-    status: "open",
-    limit: 100,
-  })) {
-    if (mode === "subscription") {
-      await stripeClient.checkout.sessions.expire(id);
-    }
-  }
+  // Before the list, or a checkout paid in between would be missed
+  await expireOpenCheckouts(stripeClient, customer);
 
   for await (const { status } of stripeClient.subscriptions.list({
     customer,
@@ -180,6 +184,26 @@ async function refuseSecondSubscription(
         message:
           "This organization already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.",
       });
+    }
+  }
+}
+
+/**
+ * Expires the subscription checkouts a customer could still pay. One can be paid
+ * for a day, even after a newer one. Call it before looking for subscriptions, or
+ * one paid in between is missed. Throws if one is paid before it can be expired.
+ */
+export async function expireOpenCheckouts(
+  stripeClient: Stripe,
+  customer: string,
+) {
+  for await (const { id, mode } of stripeClient.checkout.sessions.list({
+    customer,
+    status: "open",
+    limit: 100,
+  })) {
+    if (mode === "subscription") {
+      await stripeClient.checkout.sessions.expire(id);
     }
   }
 }

@@ -132,7 +132,7 @@ describe("cascading deletes", () => {
 
   // `subscription.referenceId` has no foreign key, because the Stripe plugin also
   // allows user IDs in it, so nothing cascades to it. Deleting an organization
-  // leaves the billing row behind, which the code that deletes it has to handle.
+  // leaves the billing row behind, for `afterDeleteOrganization` to remove.
   it("leaves subscriptions behind when their reference is deleted", async () => {
     const org = await insertOrganization();
 

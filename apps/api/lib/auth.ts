@@ -40,7 +40,9 @@ import {
   INVITE_MEMBER_PATH,
   LEAVE_ORGANIZATION_PATH,
 } from "./invitations";
+import { organizationHooks } from "./organization-hooks";
 import {
+  createStripe,
   requireOrganizationCustomer,
   type StripeEnv,
   stripePlugin,
@@ -181,6 +183,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
   const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
   // Off in development, where one developer signs in with one address all day.
   const enforceLimits = env.ENVIRONMENT !== "development";
+  const stripeSettings = createStripe(env);
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;
@@ -256,7 +259,11 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         // invitation must prove the invited address.
         requireEmailVerificationOnInvitation: true,
         invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
-        organizationHooks: invitationHooks(db),
+        // Of a hook in both, only the last would run
+        organizationHooks: {
+          ...invitationHooks(db),
+          ...organizationHooks(db, stripeSettings?.client),
+        },
         // Better Auth logs a failure and still reports success.
         sendInvitationEmail: async ({
           id,
@@ -310,7 +317,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         expiresIn: 300, // 5 minutes
         allowedAttempts: 3,
       }),
-      ...stripePlugin(db, env),
+      ...stripePlugin(db, stripeSettings),
     ],
 
     // Explicit because the default depends on NODE_ENV, which Workers don't set.

@@ -49,6 +49,7 @@ The plugin tests its own internals (webhooks, checkout, subscription lifecycle, 
 - **Router** (`apps/api/routers/billing.test.ts`) – membership and `canManage` per role, and the response with billing off, without a subscription and with one
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
 - **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, and when a checkout is refused
+- **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
 - **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, and after a refused checkout
 - **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card when the user, the organization or access to it changes

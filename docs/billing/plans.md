@@ -101,7 +101,7 @@ Nothing in the starter enforces the member limit: [invitations](/auth/organizati
 2. **Stripe** – add the product and price in the Stripe Dashboard
 3. **Price ID** – add a `STRIPE_*_PRICE_ID` to `envSchema` in `apps/api/lib/env.ts`, to `.env.local` and to the Cloudflare secrets
 4. **Offer it** – in `apps/api/lib/stripe.ts`, add the variable to `StripeEnv` and to the required ones in `getStripeConfig()`, and the plan to its `plans`
-5. **Placeholders** – add a made-up price wherever billing is turned on without Stripe: `apps/api/scripts/print-auth-schema.ts`, `apps/api/routers/billing.test.ts` and `apps/api/lib/organization-billing.test.ts`
+5. **Placeholders** – add a made-up price wherever billing is turned on without Stripe: `apps/api/scripts/print-auth-schema.ts`, `apps/api/routers/billing.test.ts`, and `organization-billing.test.ts` and `organization-hooks.test.ts` in `apps/api/lib/`
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 
