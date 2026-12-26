@@ -150,11 +150,15 @@ describe("checkTarget", () => {
     expect(errors[0]).toContain(reason);
   });
 
-  test("does not mistake a similar domain for a placeholder", () => {
+  test("does not mistake a similar name or domain for a placeholder", () => {
     const { configs, api, domain } = validStaging();
+    api.vars.APP_NAME = "Example Labs";
     api.vars.APP_ORIGIN = "https://my-example.com";
     domain.pattern = "my-example.com";
-    expect(errorsOf(configs)).toEqual([]);
+    expect(checkTarget("staging", configs)).toMatchObject({
+      errors: [],
+      warnings: [],
+    });
   });
 
   test("requires a custom domain that matches the origin", () => {
@@ -291,14 +295,22 @@ describe("checkTarget", () => {
   });
 
   test.each(["Example", " example ", "", undefined])(
-    "rejects the app name %j, even with overrides",
+    "rejects the app name %j in production and warns in staging",
     (name) => {
-      const { configs, api } = validStaging();
-      api.vars.APP_NAME = name;
-      const result = applyOverrides("staging", configs, VALID_OVERRIDES);
-      expect(
-        checkTarget("staging", result.configs, result.applied).errors,
-      ).toEqual([expect.stringContaining("vars.APP_NAME")]);
+      const configs = shippedConfigs();
+      configs.api.vars.APP_NAME = name;
+      configs.api.env.staging.vars.APP_NAME = name;
+      const check = (environment: Environment) =>
+        checkTarget(
+          environment,
+          applyOverrides(environment, configs, VALID_OVERRIDES).configs,
+        );
+      const problem = [expect.stringContaining("vars.APP_NAME")];
+      expect(check("production")).toMatchObject({
+        errors: problem,
+        warnings: [],
+      });
+      expect(check("staging")).toMatchObject({ errors: [], warnings: problem });
     },
   );
 

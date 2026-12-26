@@ -50,7 +50,7 @@ Only the API worker has variables. `apps/api/wrangler.jsonc` declares them per e
 | Variable            | Description                                   |
 | ------------------- | --------------------------------------------- |
 | `ENVIRONMENT`       | `development`, `staging`, `production`        |
-| `APP_NAME`          | Display name used in emails                   |
+| `APP_NAME`          | Display name in emails and passkey prompts    |
 | `APP_ORIGIN`        | Full origin URL (e.g., `https://example.com`) |
 | `RESEND_EMAIL_FROM` | Sender address for transactional emails       |
 
