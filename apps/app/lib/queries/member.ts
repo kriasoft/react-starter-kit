@@ -16,15 +16,10 @@ import {
 import {
   activateOrganizationMutationKey,
   membersQueryKey,
-  organizationsQueryKey,
   organizationsQueryOptions,
+  useInvalidateOrganizationAccess,
 } from "./organization";
-import {
-  isCurrentUser,
-  revalidateSession,
-  sessionQueryKey,
-  type TenantScope,
-} from "./session";
+import { isCurrentUser, revalidateSession, type TenantScope } from "./session";
 
 export function useUpdateMemberRole({ userId, organizationId }: TenantScope) {
   return useMutation({
@@ -96,10 +91,6 @@ export function useLeaveOrganization(userId: string) {
       }
     },
     // A failed answer can hide a leave that worked, so refetch and let the guards react
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
-      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
-      void queryClient.invalidateQueries({ queryKey: membersQueryKey });
-    },
+    onError: useInvalidateOrganizationAccess(),
   });
 }
