@@ -26,7 +26,16 @@ export function OrganizationSlugField({
 
   // Once per answer, not each time the refused value is back in the field
   const focusIfShown = useEffectEvent(() => {
-    if (shownError) inputRef.current?.focus();
+    const input = inputRef.current;
+    const active = document.activeElement;
+    // Not if the user went on to another field meanwhile. The focus is in this form, or
+    // on what is around it, such as the dialog that holds it during a request.
+    if (
+      shownError &&
+      (input?.form?.contains(active) || active?.contains(input))
+    ) {
+      input?.focus();
+    }
   });
   useEffect(() => {
     if (error) focusIfShown();
@@ -47,10 +56,14 @@ export function OrganizationSlugField({
           id={id}
           className="h-11 rounded-l-none sm:h-10"
           value={value}
-          // What a slug cannot have but people type
-          onChange={(event) =>
-            onChange(event.target.value.toLowerCase().replace(/\s/g, "-"))
-          }
+          onChange={({ target }) => {
+            const caret = target.selectionStart;
+            // What a slug cannot have but people type. Replaced in the input first,
+            // because a value that React changes moves the caret to the end.
+            target.value = target.value.toLowerCase().replace(/\s/g, "-");
+            target.setSelectionRange(caret, caret);
+            onChange(target.value);
+          }}
           placeholder="acme"
           autoComplete="off"
           autoCapitalize="none"

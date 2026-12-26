@@ -282,6 +282,25 @@ describe("the URL", () => {
     );
   });
 
+  it("keeps the caret when it replaces what a URL cannot have", async () => {
+    const { user } = await renderPage();
+    const input = await findSlugInput();
+    await user.click(input);
+    await user.keyboard("{Home}New ");
+    expect(input).toHaveValue("new-acme");
+  });
+
+  it("does not take the focus from another field to show a refusal", async () => {
+    const { user } = await renderPage();
+    const release = hold("/organization/update");
+    await changeSlug(user, "northwind");
+    const nameInput = await findNameInput();
+    await user.click(nameInput);
+    release();
+    await screen.findByText(/is already taken/);
+    expect(nameInput).toHaveFocus();
+  });
+
   it("stays with the organization when its new URL was another one's", async () => {
     const { user, router } = await renderPage();
     await findSlugInput();
