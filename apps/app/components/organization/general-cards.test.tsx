@@ -457,7 +457,8 @@ describe("delete", () => {
   it.each([
     ["Alex’s organization", "Alex's organization"],
     ["Alex's organization", "Alex’s organization"],
-  ])("accepts the other apostrophe for %s", async (name, typed) => {
+    ['The "Best" Co', "The “Best” Co"],
+  ])("accepts the other quotes for %s", async (name, typed) => {
     server.organizations = [{ ...acme, name, plan: undefined }];
     const { user } = await renderPage();
     expect(await prepareDeletion(user, typed)).toBeEnabled();
