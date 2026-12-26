@@ -40,7 +40,7 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 
 **Escape hatch:** The plugin accepts `plans: () => StripePlan[]` for dynamic plans. Switch to this only when a real use case requires runtime plan management (e.g., admin dashboard for plan CRUD).
 
-**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](../billing/plans.md#how-limits-are-exposed). The member limit does so on invite and accept, see [ADR-0019](../adr/0019-member-limits.md). The `limits` in the `billing.subscription` response are for display.
+**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](../billing/plans.md#which-plan-applies). The member limit does so on invite and accept, see [ADR-0019](../adr/0019-member-limits.md). The `limits` in the `billing.subscription` response are for display.
 
 ## Testing
 

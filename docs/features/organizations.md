@@ -40,7 +40,7 @@
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
-- ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#how-limits-are-exposed) once the subscription is unpaid, paused or canceled
+- ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled
 - ✓ Member limits per plan — pending invitations count, and at the limit the invite form gives way to the reason and a link to Billing
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)

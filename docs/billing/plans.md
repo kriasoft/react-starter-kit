@@ -1,6 +1,6 @@
 # Plans & Pricing
 
-What each plan includes is defined in `apps/api/lib/plans.ts`, and the paid plans, with their prices and trials, in `apps/api/lib/stripe.ts`. Checkout and the billing page both use that list.
+What each plan includes is defined in `apps/api/lib/plans.ts`, and which plans are for sale, with their price IDs and trials, in `apps/api/lib/stripe.ts`. The amounts are only in Stripe.
 
 ## Plan Limits
 
@@ -17,46 +17,13 @@ To add a limit, add it to the type and to every plan. It is then part of the `bi
 
 ## Paid Plans
 
-`getStripeConfig()` turns billing off when all four required Stripe variables are unset, and rejects partial configuration. With all four set, it returns the credentials and these plans:
+`getStripeConfig()` in `apps/api/lib/stripe.ts` returns the paid plans, or nothing while [billing is off](./index.md). Checkout and the billing page both use its list. Free is not in it: an organization is on Free when no subscription [entitles it to more](#which-plan-applies).
 
-```ts
-// apps/api/lib/stripe.ts – getStripeConfig() (excerpt)
-const plans: PaidPlan[] = [
-  { name: "starter", priceId: starterPriceId, limits: planLimits.starter },
-  {
-    name: "pro",
-    priceId: proPriceId,
-    annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-    limits: planLimits.pro,
-    freeTrial: { days: 14 },
-  },
-];
-```
-
-`stripePlugin()` in the same file passes them to Better Auth, and `billing.subscription` turns them into the offers on the billing page, trial included.
-
-The free tier has no Stripe plan. An organization without a subscription that entitles it to a paid plan has the free limits, see [below](#how-limits-are-exposed).
-
-## Stripe Dashboard Setup
-
-For each paid plan, create a **Product** and **Price** in the [Stripe Dashboard](https://dashboard.stripe.com/products):
-
-1. Create a product (e.g., "Starter Plan")
-2. Add a recurring price (e.g., $9/month)
-3. Copy the price ID (`price_...`) to the corresponding environment variable
-
-| Plan          | Environment variable         | Product example           |
-| ------------- | ---------------------------- | ------------------------- |
-| Starter       | `STRIPE_STARTER_PRICE_ID`    | "Starter Plan" – $9/month |
-| Pro (monthly) | `STRIPE_PRO_PRICE_ID`        | "Pro Plan" – $29/month    |
-| Pro (annual)  | `STRIPE_PRO_ANNUAL_PRICE_ID` | "Pro Plan" – $290/year    |
+In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
 
 With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit.
 
-> [!NOTE]
-> Use Stripe **test mode** during development. The price IDs are different between test and live modes.
-
-## How Limits Are Exposed
+## Which Plan Applies
 
 `findOrganizationPlan(db, organizationId)` in `apps/api/lib/plans.ts` decides which plan an organization is entitled to. Use it wherever you enforce a limit, so that enforcement agrees with the billing page:
 
@@ -103,9 +70,8 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 
 1. **Limits** – edit `planLimits` in `apps/api/lib/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
 2. **Stripe** – add the product and price in the Stripe Dashboard
-3. **Price ID** – add a `STRIPE_*_PRICE_ID` to `envSchema` in `apps/api/lib/env.ts`, to `.env.local` and to the Cloudflare secrets
-4. **Offer it** – in `apps/api/lib/stripe.ts`, add the variable to `StripeEnv` and to the required ones in `getStripeConfig()`, and the plan to its `plans`
-5. **Placeholders** – add a made-up price wherever billing is turned on without Stripe: `apps/api/scripts/print-auth-schema.ts`, `apps/api/routers/billing.test.ts`, and `invitations.test.ts`, `organization-billing.test.ts` and `organization-hooks.test.ts` in `apps/api/lib/`. Add an empty one to `apps/app/playwright.config.ts`, which turns billing off
+3. **Price ID** – add a `STRIPE_*_PRICE_ID` wherever `git grep STRIPE_STARTER_PRICE_ID` finds one, and to `.env.local` and the Cloudflare secrets. Tests and scripts that turn billing on need a made-up price, and `apps/app/playwright.config.ts`, which turns it off, an empty one
+4. **Offer it** – in `getStripeConfig()`, make the variable required and add the plan to `plans`
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 
