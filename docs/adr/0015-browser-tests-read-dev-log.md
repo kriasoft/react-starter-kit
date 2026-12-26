@@ -14,7 +14,7 @@ The config reads `.env` and `.env.local` through `bun --print`, the files the AP
 
 ## Alternatives
 
-- **Read codes from the database** – couples the tests to Better Auth's verification records, which would break if codes were stored hashed.
+- **Read codes from the database** – couples the tests to Better Auth's verification records, where the codes are encrypted.
 - **A test-only sign-in route or fixed code** – a bypass that could reach production.
 - **A test mail transport in the API** – needs a hook that exists only for tests.
 - **Reuse a developer's running server** – its output is not the log the tests read.

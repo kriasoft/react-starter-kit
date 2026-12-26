@@ -81,6 +81,14 @@ it("resends the same code and renews its five minutes", async () => {
   expect(await signIn(code)).toBeUndefined();
 });
 
+it("does not store the code in plain text", async () => {
+  const code = await send();
+  const [{ value }] = await db.select().from(verification);
+  // Too long to be the code, and hex could contain its digits by chance
+  expect(value).toMatch(/^[0-9a-f]{64,}:0$/);
+  expect(await signIn(code)).toBeUndefined();
+});
+
 // ADR-0010 bounds the guesses by the sends, so a resend must not add any.
 it("keeps the count of wrong guesses over a resend", async () => {
   const code = await send();

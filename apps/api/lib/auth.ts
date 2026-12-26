@@ -321,9 +321,11 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS,
         allowedAttempts: EMAIL_OTP_ALLOWED_ATTEMPTS,
         // A resend must not cancel the code already on its way. It renews the
-        // same code and keeps its count of wrong guesses. Needs a `storeOTP`
-        // that can be read back: with "hashed", every send is a new code.
+        // same code and keeps its count of wrong guesses.
         resendStrategy: "reuse",
+        // So that reading the database is not enough to sign in with a code. Not
+        // "hashed": reuse has to read the code back, or every send is a new one.
+        storeOTP: "encrypted",
       }),
       ...stripePlugin(db, stripeSettings),
     ],

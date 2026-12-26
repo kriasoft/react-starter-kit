@@ -77,7 +77,8 @@ export function useAuthForm({
       await onSuccess();
     } catch (err) {
       console.error("Post-auth error:", err);
-      setError("Something went wrong. Please try again.");
+      // The session exists, but a used code cannot be entered again
+      setError("You’re signed in, but the app didn’t load. Reload the page.");
       hasSucceededRef.current = false; // Allow retry on error
     } finally {
       setIsLoading(false);

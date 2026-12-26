@@ -15,12 +15,13 @@ emailOTP({
   expiresIn: EMAIL_OTP_EXPIRES_IN_SECONDS, // 5 minutes
   allowedAttempts: EMAIL_OTP_ALLOWED_ATTEMPTS, // 3 wrong guesses
   resendStrategy: "reuse",
+  storeOTP: "encrypted",
 }),
 ```
 
 The two constants live in `packages/core`, because the code screen needs them too.
 
-Codes are stored in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. [ADR-0010](../adr/0010-auth-email-limit.md) has the trade-offs, and why `storeOTP` must not be `"hashed"`.
+Codes are stored encrypted in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. [ADR-0010](../adr/0010-auth-email-limit.md) has the trade-offs, and why the codes are not hashed.
 
 In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting the requests also limits the guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./index.md#rate-limiting).
 

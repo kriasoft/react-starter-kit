@@ -68,7 +68,7 @@ interface AuthFormProps {
 }
 ```
 
-The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `onSuccess` before clearing its busy state. `returnTo` must already be a safe path, as `returnToSearchSchema` returns it; the account-switch link passes it on, and OAuth embeds it in the callback URL so it survives the redirect round trip.
+The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `onSuccess` before clearing its busy state. If it fails, the form says that the user is signed in and has to reload, because a used code cannot be entered again. `returnTo` must already be a safe path, as `returnToSearchSchema` returns it; the account-switch link passes it on, and OAuth embeds it in the callback URL so it survives the redirect round trip.
 
 ## Accessibility
 
