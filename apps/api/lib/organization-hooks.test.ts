@@ -36,8 +36,8 @@ const { db, reset, close } = await createTestDatabase();
 
 /** What Stripe has for the customer. Completing a checkout creates a subscription. */
 const stripe = {
-  /** Also those expired since, so that only the cursor leads to the next page */
-  openCheckouts: [] as string[],
+  /** Expired ones stay, so that only the cursor leads to the next page */
+  checkouts: [] as string[],
   subscriptions: [] as { id: string; status: string }[],
   /** Paid after it was listed, and before it could be expired */
   paidMeanwhile: undefined as string | undefined,
@@ -62,13 +62,13 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
     expect(searchParams.get("status")).toBe("open");
     // One per page
     const after = searchParams.get("starting_after");
-    const index = after ? stripe.openCheckouts.indexOf(after) + 1 : 0;
+    const index = after ? stripe.checkouts.indexOf(after) + 1 : 0;
     return Response.json({
       object: "list",
-      data: stripe.openCheckouts
+      data: stripe.checkouts
         .slice(index, index + 1)
         .map((id) => ({ id, mode: "subscription" })),
-      has_more: index + 1 < stripe.openCheckouts.length,
+      has_more: index + 1 < stripe.checkouts.length,
       url: pathname,
     });
   }
@@ -88,7 +88,7 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (stripe.calls.filter((call) => call === `POST ${pathname}`).length > 1)
     return error(400);
   if (id === stripe.paidMeanwhile) {
-    stripe.openCheckouts = stripe.openCheckouts.filter((open) => open !== id);
+    stripe.checkouts = stripe.checkouts.filter((other) => other !== id);
     stripe.subscriptions = [{ id: "sub_1", status: "active" }];
     return error(400);
   }
@@ -103,7 +103,7 @@ afterEach(() => {
 beforeEach(async () => {
   await reset();
   Object.assign(stripe, {
-    openCheckouts: [],
+    checkouts: [],
     subscriptions: [],
     paidMeanwhile: undefined,
     isDown: false,
@@ -225,7 +225,7 @@ describe("names", () => {
 
 describe("deletion", () => {
   it("expires open checkouts, then removes only this organization's subscriptions", async () => {
-    stripe.openCheckouts = ["cs_1", "cs_2"];
+    stripe.checkouts = ["cs_1", "cs_2"];
     stripe.subscriptions = [{ id: "sub_old", status: "canceled" }];
     const { remove } = await setUp();
     expect((await remove()).status).toBe(200);
@@ -268,7 +268,7 @@ describe("deletion", () => {
   });
 
   it("stops when a checkout is paid meanwhile, and a retry finds the subscription", async () => {
-    stripe.openCheckouts = ["cs_1"];
+    stripe.checkouts = ["cs_1"];
     stripe.paidMeanwhile = "cs_1";
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { remove } = await setUp();
@@ -286,7 +286,7 @@ describe("deletion", () => {
   });
 
   it("does not touch Stripe for someone who may not delete", async () => {
-    stripe.openCheckouts = ["cs_1"];
+    stripe.checkouts = ["cs_1"];
     const { remove } = await setUp({ role: "admin" });
     expect((await remove()).status).toBe(403);
     expect(stripe.calls).toEqual([]);
