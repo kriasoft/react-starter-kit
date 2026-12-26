@@ -51,7 +51,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 - Run the narrowest checks covering what you changed, then report what you ran. Never imply verification you did not perform.
 - To sign in locally, enter any `@example.com` address, then the code the API prints as `OTP code for <email>: <code>`. No email is sent unless `RESEND_API_KEY` is set.
-- The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient. With `STRIPE_*` set, a new organization is on the Free plan, which has room for one more person.
+- The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient. `Unsubscribe link for <email>: <path>` works the same way. With `STRIPE_*` set, a new organization is on the Free plan, which has room for one more person.
 - Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
 
 ### Browser tests
@@ -59,7 +59,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - `bun run test:e2e` needs this worktree's Postgres and migrated database. Install Chromium once, and again after a Playwright update: `bun --cwd apps/app run playwright install chromium`.
 - Playwright starts the API and app itself, so both origins in `.env.local` must be free. If it reports a URL "is already used", stop only a server you started in this worktree. Never stop another checkout's process or one you cannot identify, and never set `reuseExistingServer`.
 - Run one suite at a time per worktree: two runs can truncate each other's log.
-- Read the evidence before rerunning: `.cache/e2e/results/` (screenshots, page snapshots) and `.cache/e2e/dev.log`. Print the log without the codes: `grep -Ev 'OTP code for|Invitation link for' .cache/e2e/dev.log | tail -100`.
+- Read the evidence before rerunning: `.cache/e2e/results/` (screenshots, page snapshots) and `.cache/e2e/dev.log`. Print the log without the codes: `grep -Ev 'OTP code for|Invitation link for|Unsubscribe link for' .cache/e2e/dev.log | tail -100`.
 - The tests run in order and share state. Run the file, not one test: `--grep` on a later test skips the flow it depends on.
 
 ## Worktrees

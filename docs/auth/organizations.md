@@ -187,7 +187,7 @@ Owners and admins invite from the Members page. The API requires a sender who is
 
 In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
-A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
+A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover, unless the recipient has [turned these emails off](#turning-off-invitation-emails).
 
 The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 
@@ -208,6 +208,14 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 | Signed in with another address | **Use another account** – signs out and returns after the next login |
 | Address not verified | **Log in again** with an emailed code, which verifies it |
 | Invitation expired, canceled, used, or its inviter has left | **Continue** – opens the app, or [onboarding](#onboarding) for a user without an organization |
+
+### Turning Off Invitation Emails
+
+Every invitation email also links to `/unsubscribe?token=…`, in its text and in the `List-Unsubscribe` header. The page needs no session. It asks before it stops invitation emails to that address, from every organization, and offers to undo it. The same link turns them back on later. Existing and new invitations stay valid, and the inviter sees no difference. Emailed codes, such as for sign-in, are never affected.
+
+The choice is a row in `email_suppression` with the category `invitation`, read and written through `emailSuppression.get` and `emailSuppression.set`. The encrypted token in the link names the address and the category, so do not add a way to pass either directly. See [ADR-0024](../adr/0024-email-suppression.md).
+
+If someone has lost the link, delete the `invitation` row for their lowercased address, after checking that they control it.
 
 ### Accepting
 

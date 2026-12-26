@@ -84,6 +84,7 @@ apps/api/
 │   ├── db.ts              # Drizzle ORM database factory
 │   ├── email.ts           # Resend email utilities
 │   ├── email-limit.ts     # Caps on request-triggered emails
+│   ├── email-suppression.ts # Optional emails turned off by category
 │   ├── env.ts             # Environment contract and inferred type
 │   ├── invitations.ts     # Invitation rules on top of Better Auth
 │   ├── membership.ts      # Role lookup behind every tenant check
@@ -96,7 +97,8 @@ apps/api/
 │   ├── billing.ts         # Subscription queries
 │   ├── billing.test.ts    # Billing router tests
 │   ├── config.ts          # Public deployment capabilities
-│   └── invitation.ts      # Pending invitations
+│   ├── email-suppression.ts # Unsubscribe links
+│   └── invitation.ts      # Invitation lists
 └── wrangler.jsonc         # Cloudflare Workers config
 ```
 

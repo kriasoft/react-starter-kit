@@ -88,5 +88,6 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 ## Security
 
 - [Security Checklist](./security/checklist.md)
+- [Personal Data](./security/personal-data.md)
 - [Incident Playbook](./security/incident-playbook.md)
 - [Security Policy Template](./security/policy-template.md)

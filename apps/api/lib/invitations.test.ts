@@ -219,6 +219,7 @@ describe("inviting", () => {
         organizationName: "acme",
         invitationId: body.id,
         expiresInDays: 7,
+        unsubscribeToken: expect.any(String),
       },
     );
   });

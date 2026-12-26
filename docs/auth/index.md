@@ -152,6 +152,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | `passkey` | `passkey.ts` | WebAuthn credential store |
 | `subscription` | `subscription.ts` | Stripe subscription state |
 | `email_limit` | `email-limit.ts` | Email request counters by kind and subject ([Rate Limiting](#rate-limiting)) |
+| `email_suppression` | `email-suppression.ts` | Optional emails an address has turned off, such as [invitations](./organizations.md#turning-off-invitation-emails) |
 
 ## Auth Hint Cookie
 

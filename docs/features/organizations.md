@@ -28,6 +28,7 @@
 - ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address, and [the plan's member limit](#billing) applies
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
+- ✓ Recipients stop invitation emails from every organization, and start them again, through a link in the email — no account needed, and the inviter is not told
 - ✓ Accepting is not subject to the limit of five organizations
 - ◐ Invitations grant only the member role — promote after joining
 - ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email
