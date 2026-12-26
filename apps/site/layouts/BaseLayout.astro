@@ -1,17 +1,15 @@
 ---
+import { brand } from "#brand.ts";
+
 import "#styles/globals.css";
 
 export interface Props {
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   image?: string;
 }
 
-const {
-  title = "React Starter Kit - Modern Full-Stack Web Application",
-  description = "Modern full-stack web application template optimized for serverless deployment to CDN edge locations. Built with React, TypeScript, and the latest web technologies.",
-  image = "/logo512.png",
-} = Astro.props;
+const { title, description, image = "/logo512.png" } = Astro.props;
 ---
 
 <!doctype html>
@@ -57,7 +55,7 @@ const {
           <div class="flex h-16 items-center justify-between">
             <div class="flex items-center space-x-4">
               <a href="/" class="text-xl font-bold text-primary">
-                React Starter Kit
+                {brand.name}
               </a>
             </div>
             <nav class="hidden md:flex items-center space-x-6">
@@ -114,7 +112,7 @@ const {
         <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div class="space-y-3">
-              <h3 class="font-semibold">React Starter Kit</h3>
+              <h3 class="font-semibold">{brand.name}</h3>
               <p class="text-sm text-muted-foreground">
                 Modern full-stack web application template optimized for
                 serverless deployment.
@@ -125,7 +123,7 @@ const {
               <ul class="space-y-2 text-sm text-muted-foreground">
                 <li>
                   <a
-                    href="https://reactstarter.com/getting-started/"
+                    href={brand.links.docs}
                     class="hover:text-foreground transition-colors"
                   >
                     Documentation
@@ -162,7 +160,7 @@ const {
               <ul class="space-y-2 text-sm text-muted-foreground">
                 <li>
                   <a
-                    href="https://github.com/kriasoft/react-starter-kit"
+                    href={brand.links.github}
                     class="hover:text-foreground transition-colors"
                   >
                     GitHub
@@ -203,7 +201,8 @@ const {
           <div class="border-t mt-6 pt-6">
             <div class="flex flex-col sm:flex-row justify-between items-center">
               <p class="text-sm text-muted-foreground">
-                © {new Date().getFullYear()} Kriasoft. All rights reserved.
+                © {new Date().getFullYear()} {brand.company}. All rights
+                reserved.
               </p>
               <p class="text-sm text-muted-foreground">
                 Built with Astro, React, TypeScript, and Tailwind CSS

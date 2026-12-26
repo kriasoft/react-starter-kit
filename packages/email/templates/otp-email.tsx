@@ -5,8 +5,8 @@ import { EmailLayout, colors } from "../components/email-layout";
 interface OTPEmailProps {
   otp: string;
   type: "sign-in" | "email-verification" | "forget-password" | "change-email";
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
   expiresInMinutes?: number;
 }
 

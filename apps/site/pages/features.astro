@@ -7,9 +7,10 @@ import {
   CardTitle,
 } from "@repo/ui";
 
+import { brand } from "#brand.ts";
 import BaseLayout from "#layouts/BaseLayout.astro";
 
-const title = "Features - React Starter Kit";
+const title = `Features - ${brand.name}`;
 const description =
   "Explore all the powerful features that make React Starter Kit the perfect foundation for your next project.";
 
@@ -279,7 +280,7 @@ export function useSocialProviders(): string[] {
           Try the Demo
         </a>
         <a
-          href="https://reactstarter.com/getting-started/"
+          href={brand.links.docs}
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"

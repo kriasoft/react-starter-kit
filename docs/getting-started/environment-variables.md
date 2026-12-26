@@ -6,7 +6,7 @@ Different tools read different files; staging and production application Workers
 
 | File | Committed | Consumer and purpose |
 | --- | --- | --- |
-| `.env` | Yes | Shared local-development placeholders |
+| `.env` | Yes | Shared local-development placeholders, and the `APP_NAME` that CI builds the app with |
 | `.env.local` | No | Overrides for Vite, Astro, the local API, and development `db:*` commands |
 | `.env.staging.local` | No | Staging `db:*` commands, which require `DATABASE_URL`, and Wrangler with `--env staging` |
 | `.env.production.local` | No | Production `db:*` commands; must contain `DATABASE_URL` |
@@ -17,7 +17,7 @@ In local development, `.env.local` overrides `.env`. The file is optional and ne
 
 ```bash
 # .env.local
-APP_NAME="My App"
+APP_ORIGIN=http://localhost:5174
 ```
 
 > [!WARNING]

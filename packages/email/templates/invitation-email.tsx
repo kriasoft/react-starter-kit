@@ -9,7 +9,7 @@ interface InvitationEmailProps {
   invitationUrl: string;
   expiresInDays: number;
   appName: string;
-  appUrl?: string;
+  appUrl: string;
 }
 
 export function InvitationEmail({

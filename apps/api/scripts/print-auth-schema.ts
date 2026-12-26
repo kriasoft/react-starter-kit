@@ -19,7 +19,7 @@ const db = {} as Database;
 // `subscription` table would be missing and a valid schema would look stale.
 const { options } = createAuth(db, {
   ENVIRONMENT: "development",
-  APP_NAME: "React Starter Kit",
+  APP_NAME: "Example",
   APP_ORIGIN: "http://localhost:3000",
   BETTER_AUTH_SECRET: "mock-secret",
   GOOGLE_CLIENT_ID: "mock-client-id",

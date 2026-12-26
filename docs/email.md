@@ -106,8 +106,8 @@ import { EmailLayout } from "../components/email-layout";
 interface WelcomeEmailProps {
   userName: string;
   dashboardUrl: string;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 export function WelcomeEmail({
