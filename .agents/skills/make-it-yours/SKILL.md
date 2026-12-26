@@ -15,7 +15,7 @@ The steps are "Make It Yours" in `docs/getting-started/quick-start.md`, and step
 
 ## Before you edit
 
-Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it prints nothing, use `HEAD`. Note it as the baseline. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
+Run `git status --short` and `git stash create`. The second prints a commit that holds the user's uncommitted changes and touches nothing; if it succeeds and prints nothing, use `HEAD`. Note it as the baseline. If it fails, stop and report the error. It leaves out untracked files, so do not edit those. Never stash, revert, reformat or commit the user's changes.
 
 Values that are no longer the kit's are the user's decisions: keep them. Use the name, slug, domain or company among them to finish a half-done rename, and do not extend their other edits. If two of them disagree, or the request contradicts one, ask.
 
@@ -43,7 +43,7 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 - **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.
 - **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product, or present `LICENSE` as one: it covers the kit's code.
 - **`CONTRIBUTING.md`.** Write it for the user's own team, without the kit's contribution terms and fork workflow unless the user wants them. For schema changes, point to `docs/database/migrations.md`.
-- **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for reports, delete this file and `CODE_OF_CONDUCT.md`, with the links to them.
+- **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for security reports, delete the file and the links to it. Do the same with `CODE_OF_CONDUCT.md` and conduct reports.
 - **What stays from the kit.** `LICENSE`, `appInfo`, the billing guide link that only `bun dev` shows, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/` and the links to the kit's docs in the READMEs under `apps/`, `packages/` and `infra/`.
 
 ## Verify
@@ -76,5 +76,5 @@ Say that whatever they skip stays a placeholder. Then wait for the answer. If it
 - What changed, with the values used
 - What you left on purpose, and why, the Neon referral link included
 - What the site promises that the app cannot do yet
-- What needs a person: open answers, icons, the HCP Terraform organization and Hyperdrive IDs, a verified sender, and a review of the copy and policies
+- What needs a person: open answers, icons, the HCP Terraform organization and Hyperdrive IDs, a verified sender, the GitHub `DEPLOY_*` variables of a deployed project, which override the files, and a review of the copy and policies
 - Once nothing is open, that this skill can be deleted, with its symlink in `.claude/skills/`
