@@ -78,8 +78,8 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 ## Recipes
 
 - [Add a Page](./recipes/new-page.md)
-- [Add a tRPC Procedure](./recipes/new-procedure.md)
 - [Add a Database Table](./recipes/new-table.md)
+- [Add a tRPC Procedure](./recipes/new-procedure.md)
 - [Add Teams](./recipes/teams.md)
 - [WebSockets](./recipes/websockets.md)
 - [File Uploads](./recipes/file-uploads.md)
