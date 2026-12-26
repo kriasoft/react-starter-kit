@@ -1,14 +1,10 @@
+import { planLimits } from "@repo/core";
 import { subscription, type NewSubscription } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  findOrganizationPlan,
-  hasUsedTrial,
-  MAX_MEMBERS,
-  planLimits,
-} from "./plans";
+import { findOrganizationPlan, hasUsedTrial, MAX_MEMBERS } from "./plans";
 
 const { db, reset, close } = await createTestDatabase();
 

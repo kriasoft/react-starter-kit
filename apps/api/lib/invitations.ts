@@ -5,6 +5,7 @@
  */
 
 import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
+import { planLimits } from "@repo/core";
 import { invitation, member, type Database } from "@repo/db";
 import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
@@ -26,7 +27,7 @@ import {
 } from "drizzle-orm";
 
 import { canManageInvitations, findMemberRole } from "./membership";
-import { findOrganizationPlan, planLimits } from "./plans";
+import { findOrganizationPlan } from "./plans";
 
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
