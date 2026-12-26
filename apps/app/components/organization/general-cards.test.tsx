@@ -450,6 +450,15 @@ describe("delete", () => {
     expect(await prepareDeletion(user, "Caf\u00e9")).toBeEnabled();
   });
 
+  it.each([
+    ["Alex’s organization", "Alex's organization"],
+    ["Alex's organization", "Alex’s organization"],
+  ])("accepts the other apostrophe for %s", async (name, typed) => {
+    server.organizations = [{ ...acme, name, plan: undefined }];
+    const { user } = await renderPage();
+    expect(await prepareDeletion(user, typed)).toBeEnabled();
+  });
+
   it("refuses an empty confirmation of a name of only spaces", async () => {
     server.organizations = [{ ...acme, name: "   ", plan: undefined }];
     const { user } = await renderPage();

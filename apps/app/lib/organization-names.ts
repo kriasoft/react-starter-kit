@@ -10,9 +10,11 @@ export const MAX_ORGANIZATION_NAME_LENGTH = 100;
 
 /**
  * As HTML shows it, where any run of whitespace is one space. An accented letter
- * looks the same as one character or two.
+ * looks the same as one character or two. Apostrophes look alike too, and few
+ * keyboards have the curly one, which onboarding puts in the name it suggests.
  */
-const asShown = (name: string) => name.normalize().trim().replace(/\s+/g, " ");
+const asShown = (name: string) =>
+  name.normalize().trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'");
 
 const normalize = (name: string) => asShown(name).toLowerCase();
 
