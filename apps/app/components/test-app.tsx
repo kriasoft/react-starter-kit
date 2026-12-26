@@ -241,7 +241,8 @@ async function respond(
   // soon as it is sent.
   const expectedUser = headers.get("X-User-Id");
   if (server.user && expectedUser !== null && expectedUser !== server.user.id) {
-    const message = "Another account is now signed in";
+    const message =
+      "Another account is now signed in to this browser. Reload the page.";
     const data = { code: "CONFLICT", httpStatus: 409 };
     return path.startsWith("/api/trpc")
       ? Response.json([{ error: { code: -32009, message, data } }], {

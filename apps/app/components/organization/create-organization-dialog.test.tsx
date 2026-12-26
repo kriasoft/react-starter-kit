@@ -342,10 +342,12 @@ it("opens the new organization when another one had its URL before", async () =>
       ? { ...organization, slug: "northwind-old" }
       : organization,
   );
+  const release = hold("/organization/list");
   await submitCreateDialog(user, "Acme Inc", "Northwind");
 
   expect(await findSwitcher("Northwind")).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/northwind");
+  release();
 });
 
 it("does not take an organization joined in another tab for the new one", async () => {
@@ -502,6 +504,8 @@ it("submits neither a blank name nor a second time", async () => {
   await submitCreateDialog(user, "Acme Inc", "   ");
   const input = screen.getByRole("textbox", { name: "Organization name" });
   const form = input.closest("form")!;
+  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  await user.type(slug, "harbor-studio"); // Or an empty one would stop it
   fireEvent.submit(form);
   await settle();
   expect(countCreateRequests()).toBe(0);

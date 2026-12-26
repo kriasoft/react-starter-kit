@@ -282,7 +282,12 @@ it("takes the billing page down when the user returns without access", async () 
   await renderApp("/acme/settings/billing");
   await screen.findByText("Manage the subscription for Acme Inc.");
   server.organizations = [northwind];
+  const release = hold("/organization/list");
   returnToTab();
+  // The refusal is enough
+  await screen.findByText(/^You don’t have access to this organization/);
+  expect(screen.queryByRole("button", { name: "Manage billing" })).toBeNull();
+  release();
   await screen.findByRole("heading", { name: "Page not found" });
   expect(screen.queryByText(/Acme/)).not.toBeInTheDocument();
   // The switcher falls back to it, but the page did not open it
@@ -315,14 +320,17 @@ it("says whose subscription the billing card shows", async () => {
   expect(screen.getByText(/^Starter plan/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
+  const release = hold("/api/trpc/billing.subscription");
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await findSwitcher("Northwind Labs");
+  expect(
+    screen.queryByRole("button", { name: "Manage billing" }),
+  ).not.toBeInTheDocument();
+  release();
   await screen.findByText(
     "Only owners and admins of Northwind Labs can manage billing.",
   );
   expect(screen.getByText(/^Pro plan/)).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: "Manage billing" }),
-  ).not.toBeInTheDocument();
 });
 
 it("leaves for the login page when the user turns out to be signed out", async () => {
@@ -418,7 +426,7 @@ it("does not show or act on the billing of the next user", async () => {
 
   await user.click(upgrade);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Another account is now signed in",
+    /^Another account is now signed in/,
   );
 
   const release = hold("/get-session");
@@ -438,7 +446,7 @@ it("does not open the billing portal of the next user", async () => {
   server.user = sam;
   await user.click(manage);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Another account is now signed in",
+    /^Another account is now signed in/,
   );
 });
 

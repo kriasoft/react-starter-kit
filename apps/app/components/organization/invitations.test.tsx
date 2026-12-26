@@ -449,11 +449,14 @@ describe("on the Members page", () => {
     await renderApp();
     await screen.findByText("jane@example.com");
     server.organizations = [northwind];
+    // Or the whole page would go with it
+    const release = hold("/organization/list");
     returnToTab();
     await screen.findByText(/^You don’t have access to this organization/);
     await waitFor(() =>
       expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
     );
+    release();
   });
 
   it("hides the invitations once another tab changed the account", async () => {
@@ -729,7 +732,7 @@ describe("the invitation page", () => {
     server.override = (path) =>
       path === "/get-session" ? failure(500) : undefined;
     returnToTab();
-    await screen.findByText("Another account is now signed in");
+    await screen.findByText(/^Another account is now signed in/);
     expect(accept).not.toBeInTheDocument();
   });
 
@@ -1129,7 +1132,9 @@ describe("the invitation page", () => {
     const { user } = await renderApp(link);
     await user.click(await findAccept());
     await waitFor(() => expect(server.organizations).toHaveLength(3));
+    await findSwitcher("Harbor Co");
     gate.resolve(before);
+    await settle();
     await findSwitcher("Harbor Co");
   });
 });

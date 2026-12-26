@@ -9,6 +9,7 @@ import {
   failure,
   renderApp,
   findSwitcher,
+  hold,
   expectAnnouncement,
   pickOrganization,
   returnToTab,
@@ -110,6 +111,7 @@ it("finds an item by typing its name, and wraps the arrow keys", async () => {
 it("switches to an organization, keeping the section but not the search params", async () => {
   const { user, router } = await renderApp("/acme/settings/members?tab=1");
   await screen.findByText("Priya Shah");
+  const release = hold("/organization/list-members");
   await pickOrganization(user, "Acme Inc", "Northwind Labs");
 
   expect(await findSwitcher("Northwind Labs")).toHaveFocus();
@@ -117,8 +119,10 @@ it("switches to an organization, keeping the section but not the search params",
   expect(
     await screen.findByText("People with access to Northwind Labs."),
   ).toBeVisible();
-  expect(await screen.findByText("Dana Ortiz")).toBeVisible();
+  // Not even until the members arrive
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
+  release();
+  expect(await screen.findByText("Dana Ortiz")).toBeVisible();
   expect(router.state.location.href).toBe("/northwind/settings/members");
 
   act(() => router.history.back());

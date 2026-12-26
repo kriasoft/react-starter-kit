@@ -553,6 +553,7 @@ describe("delete", () => {
     };
     await user.click(button);
     await findSwitcher("Northwind Labs");
+    await screen.findByRole("heading", { name: /^Welcome/ });
   });
 
   it("leaves the page also when a refetch drops the organization first", async () => {

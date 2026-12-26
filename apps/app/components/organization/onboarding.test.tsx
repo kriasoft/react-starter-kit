@@ -365,9 +365,9 @@ describe("a new user", () => {
     await user.click(
       await screen.findByRole("button", { name: "Creating..." }),
     );
+    expect(requestsTo("/organization/create")).toHaveLength(1);
     release();
     await findSwitcher("Alex Kim’s organization");
-    expect(server.organizations).toHaveLength(1);
   });
 });
 
