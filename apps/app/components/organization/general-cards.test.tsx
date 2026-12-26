@@ -281,6 +281,22 @@ describe("the URL", () => {
       expect(await findSlugInput()).toHaveValue("initech"),
     );
   });
+
+  it("stays with the organization when its new URL was another one's", async () => {
+    const { user, router } = await renderPage();
+    await findSlugInput();
+    // Renamed in another tab, which this one has not heard of
+    server.organizations = [{ ...northwind, slug: "northwind-labs" }, acme];
+    const release = hold("/organization/list");
+    await changeSlug(user, "northwind");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        "/northwind/settings/general",
+      ),
+    );
+    expect(await findNameInput()).toHaveValue(acme.name);
+    release();
+  });
 });
 
 it.each([

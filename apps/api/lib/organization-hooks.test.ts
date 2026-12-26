@@ -33,6 +33,28 @@ vi.mock(import("stripe"), async (importOriginal) => {
   return { ...original, default: FetchStripe as typeof Stripe };
 });
 
+/** Runs between the plugin's check of a slug and its write. */
+const race = vi.hoisted(() => ({ beforeWrite: async () => {} }));
+vi.mock(import("./organization-hooks"), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    organizationHooks: (...args) => {
+      const hooks = original.organizationHooks(...args);
+      return {
+        ...hooks,
+        beforeCreateOrganization: async (data) => {
+          await hooks.beforeCreateOrganization(data);
+          await race.beforeWrite();
+        },
+        beforeUpdateOrganization: async (data) => {
+          await hooks.beforeUpdateOrganization(data);
+          await race.beforeWrite();
+        },
+      };
+    },
+  };
+});
+
 const { db, reset, close } = await createTestDatabase();
 
 /** What Stripe has for the customer. Completing a checkout creates a subscription. */
@@ -103,6 +125,7 @@ afterEach(() => {
 });
 beforeEach(async () => {
   await reset();
+  race.beforeWrite = async () => {};
   Object.assign(stripe, {
     checkouts: [],
     subscriptions: [],
@@ -291,25 +314,23 @@ describe("slugs", () => {
     expect((await update(id, { name: "Acme Labs" })).status).toBe(200);
   });
 
-  it("says that the slug is taken when two requests race for it", async () => {
+  it("says that the slug is taken when another request takes it after the check", async () => {
     const { create, update } = await setUpSlugs();
-    const answers = await Promise.all([create("acme"), create("acme")]);
-    expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 400]);
-
-    const ids = await Promise.all(
-      ["beta", "gamma"].map(
-        async (slug) =>
-          ((await (await create(slug)).json()) as { id: string }).id,
-      ),
-    );
-    const updates = await Promise.all(
-      ids.map((id) => update(id, { slug: "delta" })),
-    );
-    const refused = updates.find(({ status }) => status !== 200);
-    expect(refused?.status).toBe(400);
-    expect(await refused?.json()).toMatchObject({
-      code: "ORGANIZATION_SLUG_ALREADY_TAKEN",
-    });
+    const { id } = (await (await create("acme")).json()) as { id: string };
+    for (const [slug, send] of [
+      ["beta", () => create("beta")],
+      ["gamma", () => update(id, { slug: "gamma" })],
+    ] as const) {
+      race.beforeWrite = async () => {
+        await db.insert(organization).values({ name: "Other", slug });
+      };
+      const response = await send();
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        code: "ORGANIZATION_SLUG_ALREADY_TAKEN",
+      });
+    }
+    expect(await slugs()).toEqual(["acme", "beta", "gamma"]);
   });
 });
 
