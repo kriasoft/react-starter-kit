@@ -236,8 +236,11 @@ function CreateForm({
   const [name, setName] = useState(user.name.trim());
   // Follows the user's name until edited.
   const [editedOrganizationName, setOrganizationName] = useState<string>();
+  const suggestion = name.trim() && `${name.trim()}’s organization`;
+  // `maxLength` limits only typing. Left empty rather than cut off.
   const organizationName =
-    editedOrganizationName ?? (name.trim() && `${name.trim()}’s organization`);
+    editedOrganizationName ??
+    (suggestion.length > MAX_ORGANIZATION_NAME_LENGTH ? "" : suggestion);
   // One for all attempts, also after a change of name: it identifies the
   // organization if a failed attempt created it, and so prevents a second one.
   const slugRef = useRef<string>(undefined);
