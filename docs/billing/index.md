@@ -8,12 +8,12 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 
 | Feature | Implementation |
 | --- | --- |
-| Three-tier plans (Free / Starter / Pro) | Limits in `apps/api/lib/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
+| Three-tier plans (Free / Starter / Pro) | Limits in `packages/core/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card, switch plan once [turned on](./checkout.md#customer-portal)) | `auth.subscription.billingPortal()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
-| 14-day free trial on Pro, once per organization | `freeTrial` in `apps/api/lib/stripe.ts` |
+| 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |
 | Annual discount pricing | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
@@ -86,7 +86,8 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | Layer | Files |
 | --- | --- |
 | Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on the organization table (the plugin also declares it on `user`) |
-| Server | `apps/api/lib/plans.ts` (limits and entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
+| Shared | `packages/core/plans.ts` (limits and the trial) |
+| Server | `apps/api/lib/plans.ts` (entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
-| UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx` |
+| UI | Billing card in `apps/app/routes/(app)/settings/billing.tsx`, pricing page in `apps/site/pages/pricing.astro` |

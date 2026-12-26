@@ -1,4 +1,5 @@
 ---
+import { planLimits, type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import {
   Card,
   CardContent,
@@ -13,225 +14,127 @@ import BaseLayout from "#layouts/BaseLayout.astro";
 
 const title = `Pricing - ${brand.name}`;
 const description =
-  "React Starter Kit is free and open source. Choose the support level that's right for your team.";
+  "Start for free with a colleague, and upgrade when more people join your team.";
 
-const plans = [
+// No amounts: they are in Stripe, and a copy could differ from what it charges.
+// By plan name, so that a plan without its text here fails to compile.
+const plans: Record<
+  PlanName,
+  { name: string; description: string; members: number; trialDays?: number }
+> = {
+  free: {
+    name: "Free",
+    description: "To try it out with a colleague",
+    members: planLimits.free.members,
+  },
+  starter: {
+    name: "Starter",
+    description: "For small teams",
+    members: planLimits.starter.members,
+  },
+  pro: {
+    name: "Pro",
+    description: "For growing teams",
+    members: planLimits.pro.members,
+    trialDays: PRO_TRIAL_DAYS,
+  },
+};
+
+const questions = [
   {
-    name: "Open Source",
-    price: "$0",
-    period: "forever",
-    description: "Perfect for personal projects and learning",
-    features: [
-      "Full source code access",
-      "MIT License",
-      "Community support",
-      "GitHub issues",
-      "Regular updates",
-      "All features included",
-    ],
-    cta: "View on GitHub",
-    href: brand.links.github,
-    variant: "outline" as const,
+    question: "How do we upgrade?",
+    answer:
+      "Every organization starts on Free. An owner or admin can upgrade it in the billing settings, and sees the price before paying.",
   },
   {
-    name: "Professional",
-    price: "$299",
-    period: "one-time",
-    description: "For teams that need priority support",
-    popular: true,
-    features: [
-      "Everything in Open Source",
-      "Priority email support",
-      "Private Discord channel",
-      "Code review sessions",
-      "Architecture consultation",
-      "Custom deployment help",
-    ],
-    cta: "Contact Sales",
-    href: `mailto:${brand.contactEmail}?subject=React Starter Kit Professional`,
-    variant: "default" as const,
+    question: "Who counts as a member?",
+    answer:
+      "Everyone in your organization, you included. A pending invitation takes up a place until it is canceled or expires.",
   },
   {
-    name: "Enterprise",
-    price: "Custom",
-    period: "contact us",
-    description: "For organizations with specific needs",
-    features: [
-      "Everything in Professional",
-      "SLA guarantees",
-      "Custom integrations",
-      "Training workshops",
-      "Dedicated support team",
-      "White-label options",
-    ],
-    cta: "Contact Us",
-    href: `mailto:${brand.contactEmail}?subject=React Starter Kit Enterprise`,
-    variant: "outline" as const,
+    question: "What if we go back to a smaller plan?",
+    answer:
+      "Everyone keeps access. New people can join again once there is room on your plan.",
   },
 ];
 ---
 
 <BaseLayout title={title} description={description}>
   <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-20">
-    <!-- Hero Section -->
     <div class="text-center mb-16">
       <h1 class="text-4xl font-bold tracking-tight mb-6">
-        Simple, Transparent Pricing
+        Start Free, Upgrade as Your Team Grows
       </h1>
       <p class="text-xl text-muted-foreground max-w-3xl mx-auto">
-        React Starter Kit is free and open source. Choose additional support
-        options based on your team's needs.
+        Every plan has the same features. Choose one by the size of your team.
       </p>
     </div>
 
-    <!-- Pricing Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
-      {plans.map((plan) => (
-        <Card
-          className={plan.popular ? "border-primary shadow-lg relative" : ""}
-        >
-          {plan.popular && (
-            <div class="absolute -top-3 left-1/2 -translate-x-1/2">
-              <span class="bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full">
-                MOST POPULAR
-              </span>
-            </div>
-          )}
-          <CardHeader>
-            <CardTitle className="text-2xl">{plan.name}</CardTitle>
-            <CardDescription>{plan.description}</CardDescription>
-            <div class="mt-4">
-              <span class="text-4xl font-bold">{plan.price}</span>
-              {plan.period && (
-                <span class="text-muted-foreground ml-2">{plan.period}</span>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul class="space-y-3 mb-6">
-              {plan.features.map((feature) => (
-                <li class="flex items-start">
-                  <svg
-                    class="h-5 w-5 text-green-500 mr-2 mt-0.5 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                  <span class="text-sm">{feature}</span>
-                </li>
-              ))}
-            </ul>
-            <a
-              href={plan.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              class={buttonVariants({
-                variant: plan.variant,
-                className: "w-full",
-              })}
-            >
-              {plan.cta}
-            </a>
-          </CardContent>
-        </Card>
-      ))}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20 max-w-5xl mx-auto">
+      {Object.values(plans).map(
+        ({ name, description, members, trialDays }, index) => (
+          <Card className="flex flex-col">
+            <CardHeader>
+              <CardTitle className="text-2xl">
+                <h2>{name}</h2>
+              </CardTitle>
+              <CardDescription>{description}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex grow flex-col gap-6">
+              <div class="grow">
+                <p class="font-medium">Up to {members} members</p>
+                {trialDays && (
+                  <p class="text-sm text-muted-foreground">
+                    Free for {trialDays} days, once per organization
+                  </p>
+                )}
+              </div>
+              <a
+                href="/signup"
+                class={buttonVariants({
+                  variant: index === 0 ? "default" : "outline",
+                  className: "w-full",
+                })}
+              >
+                Get started
+              </a>
+            </CardContent>
+          </Card>
+        ),
+      )}
     </div>
 
-    <!-- FAQ Section -->
     <section class="mb-20">
       <h2 class="text-3xl font-bold tracking-tight mb-8 text-center">
         Frequently Asked Questions
       </h2>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Is React Starter Kit really free?</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Yes! React Starter Kit is completely free and open source under
-              the MIT license. You can use it for personal or commercial
-              projects without any restrictions.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">What's included in support?</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Professional and Enterprise support includes direct access to our
-              team for technical questions, code reviews, and deployment
-              assistance.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Can I upgrade later?</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Absolutely! You can start with the open source version and upgrade
-              to Professional or Enterprise support whenever you need it.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Do you offer custom development?</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Yes, our Enterprise plan includes custom development and
-              integration services. Contact us to discuss your specific
-              requirements.
-            </p>
-          </CardContent>
-        </Card>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        {questions.map(({ question, answer }) => (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">
+                <h3>{question}</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p class="text-sm text-muted-foreground">{answer}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </section>
 
-    <!-- CTA Section -->
     <section class="text-center bg-muted/20 rounded-lg p-12">
-      <h2 class="text-3xl font-bold tracking-tight mb-4">
-        Ready to Build Something Amazing?
-      </h2>
+      <h2 class="text-3xl font-bold tracking-tight mb-4">Need more room?</h2>
       <p class="text-muted-foreground text-lg mb-8 max-w-2xl mx-auto">
-        Start with our free open source version and upgrade when you need
-        professional support.
+        Tell us about your team if it is larger than these plans allow.
       </p>
-
-      <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <a
-          href={brand.links.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          class={buttonVariants({ size: "lg" })}
-        >
-          View on GitHub
-        </a>
-        <a
-          href={`mailto:${brand.contactEmail}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class={buttonVariants({ variant: "outline", size: "lg" })}
-        >
-          Contact Sales
-        </a>
-      </div>
+      <a
+        href={`mailto:${brand.contactEmail}`}
+        class={buttonVariants({ variant: "outline", size: "lg" })}
+      >
+        Contact us
+      </a>
     </section>
   </div>
 </BaseLayout>

@@ -4,6 +4,7 @@
  */
 
 import { stripe, type StripePlan } from "@better-auth/stripe";
+import { planLimits, type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -11,7 +12,6 @@ import Stripe from "stripe";
 
 import type { Env } from "./env";
 import { canManageOrgBilling, findMemberRole } from "./membership";
-import { planLimits, type PlanName } from "./plans";
 
 export type StripeEnv = Pick<
   Env,
@@ -81,7 +81,7 @@ export function getStripeConfig(env: StripeEnv) {
       priceId: proPriceId,
       annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
       limits: planLimits.pro,
-      freeTrial: { days: 14 }, // Once per organization
+      freeTrial: { days: PRO_TRIAL_DAYS }, // Once per organization
     },
   ];
 
