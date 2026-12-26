@@ -140,7 +140,7 @@ To do it by hand:
 4. **Email** – set `RESEND_EMAIL_FROM` to [your own sender](../deployment/cloudflare.md#environment-variables).
 5. **Worker names and domains** – replace `example` and `example.com` as steps 2 and 3 of the [deployment checklist](../deployment/index.md#deployment-checklist) describe.
 6. **License** – keep the copyright and permission notice from `LICENSE` with the code, even if you license your own work differently. The MIT license does not ask for credit in your product's pages or emails.
-7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft, and the schema instructions in `CONTRIBUTING.md` apply only to the kit. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own. In `AGENTS.md`, remove the mention of reactstarter.com, and in `packages/db/AGENTS.md`, the kit's own migration rule.
+7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft, and the schema instructions, MIT license grant and DCO sign-off in `CONTRIBUTING.md` are the kit's own. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own. In `AGENTS.md`, remove the mention of reactstarter.com, and in `packages/db/AGENTS.md`, the kit's own migration rule.
 8. **Docs** – `docs/` can stay as your team's reference. To make it describe your product, edit the files that `git grep -liE 'kriasoft|react ?starter' -- docs` lists.
 
 Then look for leftovers:
