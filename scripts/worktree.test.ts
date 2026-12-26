@@ -492,9 +492,8 @@ test("--strict follows filesystem case sensitivity for packages/db/.ENV.local", 
   }
 });
 
-// Runs `db:drop`'s script without its package script's check. Nothing listens on
-// port 1, so without a refusal it fails to connect and can never drop anything.
-function drop(cwd: string, database: string) {
+// The script behind `db:drop`, without its package script's check.
+function addDropScript(cwd: string) {
   const db = join(cwd, "packages/db");
   mkdirSync(join(db, "scripts"), { recursive: true });
   for (const path of [
@@ -504,10 +503,14 @@ function drop(cwd: string, database: string) {
   ])
     cpSync(join(repo, "packages/db", path), join(db, path));
   symlinkSync(join(repo, "packages/db/node_modules"), join(db, "node_modules"));
-  return run(db, ["bun", "scripts/drop-database.ts"], {
+}
+
+// Nothing listens on port 1, so if the script does not refuse, it fails to
+// connect and can never drop anything.
+const drop = (cwd: string, database: string) =>
+  run(cwd, ["bun", "packages/db/scripts/drop-database.ts"], {
     DATABASE_URL: `postgres://localhost:1/${database}`,
   });
-}
 
 test.each([
   ["the main checkout", () => main],
@@ -522,21 +525,33 @@ test.each([
     },
   ],
 ])("db:drop refuses %s", (_, checkout) => {
-  const { status, stderr } = drop(checkout(), "example_wt_a_00000000");
+  const cwd = checkout();
+  addDropScript(cwd);
+  const { status, stderr } = drop(cwd, "example_wt_a_00000000");
   expect(status).not.toBe(0);
   expect(stderr).toBe(
     "This is not a linked Git worktree.\nRefusing to drop a database.\n",
   );
 });
 
-test("db:drop refuses another worktree's database", () => {
+test("db:drop accepts only the worktree's own database", () => {
   const [a, b] = [addWorktree("a"), addWorktree("b")];
   setup(a);
   setup(b);
-  const { status, stderr } = drop(
-    a,
-    new URL(env(b).DATABASE_URL!).pathname.slice(1),
+  addDropScript(a);
+  const [own, other] = [a, b].map((path) =>
+    new URL(env(path).DATABASE_URL!).pathname.slice(1),
+  ) as [string, string];
+  // The URL that `drop` exports, so that only the database can differ.
+  writeFileSync(
+    join(a, ".env.local"),
+    file(a).replace(
+      /^DATABASE_URL=.*/m,
+      `DATABASE_URL=postgres://localhost:1/${own}`,
+    ),
   );
+  expect(drop(a, own).stderr).toContain("ECONNREFUSED");
+  const { status, stderr } = drop(a, other);
   expect(status).not.toBe(0);
   expect(stderr).toBe(
     "DATABASE_URL in the environment differs from the worktree block. Unset it, or restart `bun dev` after editing .env.local.\nRefusing to drop a database.\n",

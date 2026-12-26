@@ -42,7 +42,7 @@ Setup also refuses a file with broken or duplicate markers, and a copied checkou
 
 ## Remove a Worktree
 
-Drop its database first, while the worktree can still prove which one it owns:
+Run `bun db:drop` in the worktree first, while it can still prove which database it owns:
 
 ```bash
 bun db:drop
