@@ -147,7 +147,7 @@ Then look for leftovers:
 git grep -niE 'kriasoft|react ?starter|discord' -- apps packages ':!*.md'
 ```
 
-Two matches can stay, because your users never see them: `appInfo`, which only Stripe receives, and the link to the billing guide, which only `bun dev` shows.
+Your users never see `appInfo`, which only Stripe receives, or the link to the billing guide, which only `bun dev` shows, so those can stay.
 
 Now build your product:
 
