@@ -64,7 +64,7 @@ process.chdir(join(import.meta.dir, ".."));
 
 // Nothing to set up or check here. `db:drop` passes `--linked`, because only a
 // linked worktree has a database of its own to drop.
-function exitUnlinked(): never {
+function exitNotLinked(): never {
   if (!process.argv.includes("--linked")) process.exit(0);
   console.error("This is not a linked Git worktree.");
   process.exit(1);
@@ -72,14 +72,14 @@ function exitUnlinked(): never {
 
 // A linked worktree has a `.git` file. The main checkout has a directory, and a
 // source archive nothing: neither needs Git, so neither runs it.
-if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) exitUnlinked();
+if (!statSync(".git", { throwIfNoEntry: false })?.isFile()) exitNotLinked();
 
 // Unique per worktree, and unchanged by `git worktree move` or a new branch.
 // A submodule's checkout also has a `.git` file, but there the Git directory is
 // also the common directory.
 const gitDir = git("rev-parse", "--absolute-git-dir");
 if (gitDir === git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-  exitUnlinked();
+  exitNotLinked();
 
 // Loaded only now, so outside a linked worktree the script needs no
 // dependencies, even from a partial install.
