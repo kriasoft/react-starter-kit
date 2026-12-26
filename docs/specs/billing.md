@@ -24,7 +24,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 ## Architecture
 
-[Billing](/billing/#architecture) shows the request flow, [how requests name the organization and who is authorized](/billing/#billing-reference), and the [files](/billing/#file-map).
+[Billing](/billing/#architecture) shows the request flow, [how requests name the organization and who is authorized](/billing/#billing-reference), the [environment variables](/billing/#environment-variables) and the [files](/billing/#file-map). [Webhooks](/billing/webhooks) covers the events and their setup.
 
 ## Database Schema
 
@@ -41,49 +41,6 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 **Escape hatch:** The plugin accepts `plans: () => StripePlan[]` for dynamic plans. Switch to this only when a real use case requires runtime plan management (e.g., admin dashboard for plan CRUD).
 
 **Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](/billing/plans#how-limits-are-exposed). The `limits` in the `billing.subscription` response are for display.
-
-## Environment Variables
-
-| Variable                     | Prefix   |
-| ---------------------------- | -------- |
-| `STRIPE_SECRET_KEY`          | `sk_`    |
-| `STRIPE_WEBHOOK_SECRET`      | `whsec_` |
-| `STRIPE_STARTER_PRICE_ID`    | `price_` |
-| `STRIPE_PRO_PRICE_ID`        | `price_` |
-| `STRIPE_PRO_ANNUAL_PRICE_ID` | `price_` |
-
-Set in `.env.local` (local development), Cloudflare secrets (staging/production).
-
-## Webhook Setup
-
-The plugin registers `POST /api/auth/stripe/webhook` automatically. It handles:
-
-- `checkout.session.completed` – activates subscription
-- `customer.subscription.created` – records new subscription
-- `customer.subscription.updated` – syncs status, cancellation scheduling
-- `customer.subscription.deleted` – marks subscription canceled
-
-### Stripe Dashboard Configuration
-
-```
-Endpoint URL: https://<domain>/api/auth/stripe/webhook
-Events:
-  - checkout.session.completed
-  - customer.subscription.created
-  - customer.subscription.updated
-  - customer.subscription.deleted
-```
-
-### Local Development
-
-```bash
-stripe listen --forward-to localhost:5173/api/auth/stripe/webhook
-# Copy the whsec_... signing secret to .env.local
-```
-
-### Raw Body Requirement
-
-Stripe webhook verification requires the raw request body. The plugin handles this via `request.text()` – no special Hono middleware needed.
 
 ## Testing
 
