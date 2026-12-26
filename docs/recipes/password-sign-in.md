@@ -23,16 +23,23 @@ emailAndPassword: {
 },
 ```
 
-In the same file, remove these two entries from `disabledPaths`. The other password paths stay blocked, because this recipe does not use them.
+In the same file, remove `"/email-otp/reset-password"` from `disabledPaths`. The other password paths stay blocked, because this recipe does not use them.
 
-```ts
-"/email-otp/request-password-reset",
-"/email-otp/reset-password",
+The code for it comes from the endpoint that sends sign-in codes, so the [limit per address](../auth/index.md#rate-limiting) covers it, and `OTPEmail` has the text for it.
+
+The test "refuses every password endpoint" in `apps/api/lib/auth.test.ts` now fails, as it should. Both endpoints still refuse its request, but with another status:
+
+```diff
+-      "/sign-in/email": 400,
++      "/sign-in/email": 401,
 ```
 
-Requests for these codes already count toward the [limit per address](../auth/index.md#rate-limiting), and `OTPEmail` has the text for them.
+```diff
+-      "/email-otp/reset-password": 404,
++      "/email-otp/reset-password": 400,
+```
 
-The test "neither accepts nor saves a password" in `apps/api/lib/auth.test.ts` now fails, as it should. Replace it with one that sets a password with a code and logs in with it:
+Add a test below it:
 
 ```ts
 it("logs in with a password that was set with an emailed code", async () => {
@@ -50,13 +57,12 @@ it("logs in with a password that was set with an emailed code", async () => {
   const password = "test-password";
   await insertUser(email);
 
-  await post("/email-otp/request-password-reset", { email });
+  const type = "forget-password";
+  await post("/email-otp/send-verification-otp", { email, type });
   const otp = String(log.mock.calls[0]).slice(-6);
   await post("/email-otp/reset-password", { email, otp, password });
 
   expect((await post("/sign-in/email", { email, password })).status).toBe(200);
-  const signUp = { email: "b@example.com", password, name: "B" };
-  expect((await post("/sign-up/email", signUp)).status).toBe(400);
 });
 ```
 
@@ -149,28 +155,18 @@ export function PasswordLogin({
 In `apps/app/components/auth/auth-form.tsx`, import it and show it below the passkey button, on login only:
 
 ```diff
-         {!isSignup && (
--          <PasskeyLogin
--            onSuccess={onSuccess}
--            onError={onError}
--            onLoadingChange={onLoadingChange}
--            isDisabled={isDisabled}
--          />
-+          <>
-+            <PasskeyLogin
-+              onSuccess={onSuccess}
-+              onError={onError}
-+              onLoadingChange={onLoadingChange}
-+              isDisabled={isDisabled}
-+            />
-+            <PasswordLogin
-+              onSuccess={onSuccess}
-+              onError={onError}
-+              onLoadingChange={onLoadingChange}
-+              isDisabled={isDisabled}
-+            />
-+          </>
+             isDisabled={isDisabled}
+           />
          )}
++        {!isSignup && (
++          <PasswordLogin
++            onSuccess={onSuccess}
++            onError={onError}
++            onLoadingChange={onLoadingChange}
++            isDisabled={isDisabled}
++          />
++        )}
+       </div>
 ```
 
 ## 3. Set a password in Settings
@@ -210,7 +206,13 @@ export function PasswordCard({ user }: { user: User }) {
   const [password, setPassword] = useState("");
   const send = useMutation({
     mutationFn: async () =>
-      check(await auth.emailOtp.requestPasswordReset({ email, fetchOptions })),
+      check(
+        await auth.emailOtp.sendVerificationOtp({
+          email,
+          type: "forget-password",
+          fetchOptions,
+        }),
+      ),
     onSuccess: () => setIsCodeSent(true),
   });
   const save = useMutation({
@@ -266,6 +268,7 @@ export function PasswordCard({ user }: { user: User }) {
               id={`${id}-otp`}
               inputMode="numeric"
               autoComplete="one-time-code"
+              pattern="[0-9]{6}"
               value={otp}
               onChange={(event) =>
                 setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))

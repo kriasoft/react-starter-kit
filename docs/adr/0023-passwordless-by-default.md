@@ -22,4 +22,4 @@ A product that needs passwords follows the [recipe](../recipes/password-sign-in.
 - Access to the mailbox is access to the account, also with a passkey or Google. That was true with password reset by email too.
 - If emails are not delivered, only people with a passkey or Google can log in.
 - The `account.password` column stays, because Better Auth's schema has it.
-- A Better Auth update can add another such endpoint. The test in `apps/api/lib/auth.test.ts` reads their paths from Better Auth, so it fails until the new one is blocked.
+- A Better Auth update can add another such endpoint. The test in `apps/api/lib/auth.test.ts` reads the endpoints from Better Auth and fails until the new one is blocked, if its path or a body field has "password" in the name.

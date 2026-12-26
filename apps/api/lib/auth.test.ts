@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { z } from "zod";
 
 import { createApp } from "./app";
 import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
@@ -276,22 +277,32 @@ describe("createAuth", () => {
   });
 
   // Read from Better Auth, so that a password endpoint that an update adds fails
-  // here until `disabledPaths` has it (ADR-0023).
-  it("neither accepts nor saves a password", async () => {
+  // here until `disabledPaths` has it (ADR-0023). Finds those with "password" in
+  // the path or in the name of a body field.
+  it("refuses every password endpoint", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const auth = createAuth(db, env);
     const endpoints = Object.values(
       auth.api as unknown as Record<
         string,
-        { path?: string; options?: { method: string } }
+        {
+          path?: string;
+          options?: { method: string | string[]; body?: z.ZodType };
+        }
       >,
     );
-    const paths = endpoints.flatMap(({ path, options }) =>
-      path?.includes("password") && options?.method === "POST" ? [path] : [],
-    );
+    const paths = endpoints.flatMap(({ path, options }) => {
+      if (!path || ![options?.method].flat().includes("POST")) return [];
+      const body = options?.body
+        ? JSON.stringify(
+            z.toJSONSchema(options.body, { unrepresentable: "any" }),
+          )
+        : "";
+      return /password/i.test(path) || /password":/i.test(body) ? [path] : [];
+    });
 
     const statuses: Record<string, number> = {};
-    for (const path of ["/sign-up/email", "/sign-in/email", ...paths]) {
+    for (const path of paths) {
       const response = await auth.handler(
         new Request(`${env.APP_ORIGIN}/api/auth${path}`, {
           method: "POST",
@@ -311,6 +322,8 @@ describe("createAuth", () => {
       "/sign-in/email": 400,
       "/request-password-reset": 400,
       "/change-password": 404,
+      // Off, but looks for a session first
+      "/delete-user": 401,
       "/reset-password": 404,
       "/verify-password": 404,
       "/email-otp/request-password-reset": 404,
