@@ -24,7 +24,7 @@ const plans: Record<
 > = {
   free: {
     name: "Free",
-    description: "To try it out with a colleague",
+    description: "For trying it out",
     members: planLimits.free.members,
   },
   starter: {
@@ -44,7 +44,7 @@ const questions = [
   {
     question: "How do we upgrade?",
     answer:
-      "Every organization starts on Free. An owner or admin can upgrade it in the billing settings, and sees the price before paying.",
+      "Every organization starts on Free. An owner or admin can upgrade it in the billing settings.",
   },
   {
     question: "Who counts as a member?",
@@ -52,7 +52,7 @@ const questions = [
       "Everyone in your organization, you included. A pending invitation takes up a place until it is canceled or expires.",
   },
   {
-    question: "What if we go back to a smaller plan?",
+    question: "What if we downgrade?",
     answer:
       "Everyone keeps access. New people can join again once there is room on your plan.",
   },
@@ -70,38 +70,35 @@ const questions = [
       </p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20 max-w-5xl mx-auto">
-      {Object.values(plans).map(
-        ({ name, description, members, trialDays }, index) => (
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                <h2>{name}</h2>
-              </CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex grow flex-col gap-6">
-              <div class="grow">
-                <p class="font-medium">Up to {members} members</p>
-                {trialDays && (
-                  <p class="text-sm text-muted-foreground">
-                    Free for {trialDays} days, once per organization
-                  </p>
-                )}
-              </div>
-              <a
-                href="/signup"
-                class={buttonVariants({
-                  variant: index === 0 ? "default" : "outline",
-                  className: "w-full",
-                })}
-              >
-                Get started
-              </a>
-            </CardContent>
-          </Card>
-        ),
-      )}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10 max-w-5xl mx-auto">
+      {Object.values(plans).map(({ name, description, members, trialDays }) => (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">
+              <h2>{name}</h2>
+            </CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            <p class="text-lg font-semibold">Up to {members} members</p>
+            {trialDays && (
+              <p class="text-sm text-muted-foreground">
+                Free for {trialDays} days, once per organization
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+
+    {/* One link, not one per plan: signing up always starts on Free. */}
+    <div class="text-center mb-20">
+      <a href="/signup" class={buttonVariants({ size: "lg" })}>
+        Start for free
+      </a>
+      <p class="mt-4 text-sm text-muted-foreground">
+        You see the price before you upgrade.
+      </p>
     </div>
 
     <section class="mb-20">
@@ -110,22 +107,16 @@ const questions = [
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
         {questions.map(({ question, answer }) => (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                <h3>{question}</h3>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p class="text-sm text-muted-foreground">{answer}</p>
-            </CardContent>
-          </Card>
+          <div>
+            <h3 class="font-semibold mb-2">{question}</h3>
+            <p class="text-sm text-muted-foreground">{answer}</p>
+          </div>
         ))}
       </div>
     </section>
 
-    <section class="text-center bg-muted/20 rounded-lg p-12">
-      <h2 class="text-3xl font-bold tracking-tight mb-4">Need more room?</h2>
+    <section class="text-center">
+      <h2 class="text-3xl font-bold tracking-tight mb-4">Need More Room?</h2>
       <p class="text-muted-foreground text-lg mb-8 max-w-2xl mx-auto">
         Tell us about your team if it is larger than these plans allow.
       </p>
