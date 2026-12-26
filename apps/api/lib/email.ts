@@ -1,8 +1,6 @@
 import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
 import {
-  VerificationEmail,
   OTPEmail,
-  PasswordResetEmail,
   InvitationEmail,
   getOTPEmailSubject,
   renderEmail,
@@ -66,50 +64,6 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   }
 
   return data;
-}
-
-/** `url` must carry a signed, time-limited token. */
-export async function sendVerificationEmail(
-  env: TemplateEnv,
-  options: {
-    user: { email: string; name?: string };
-    url: string;
-  },
-) {
-  const element = VerificationEmail({
-    userName: options.user.name,
-    verificationUrl: options.url,
-    appName: env.APP_NAME,
-    appUrl: env.APP_ORIGIN,
-  });
-
-  return sendEmail(env, {
-    to: options.user.email,
-    subject: "Verify your email address",
-    ...(await renderEmail(element)),
-  });
-}
-
-/** `url` must carry a single-use, short-lived token. */
-export async function sendPasswordResetEmail(
-  env: TemplateEnv,
-  options: {
-    user: { email: string; name?: string };
-    url: string;
-  },
-) {
-  const element = PasswordResetEmail({
-    userName: options.user.name,
-    resetUrl: options.url,
-    appName: env.APP_NAME,
-    appUrl: env.APP_ORIGIN,
-  });
-
-  return sendEmail(env, {
-    to: options.user.email,
-    subject: "Reset your password",
-    ...(await renderEmail(element)),
-  });
 }
 
 /** `otp` must be single-use and short-lived, and sending rate-limited. */

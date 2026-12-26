@@ -12,8 +12,6 @@ packages/email/
 │   └── styles.ts                # Shared colors and text styles
 ├── templates/
 │   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
-│   ├── verification-email.tsx   # Link-based email verification
-│   ├── password-reset-email.tsx # Link-based password reset
 │   └── invitation-email.tsx     # Organization invitation
 ├── emails/                      # Preview files for dev server (sample data)
 ├── lib/
@@ -31,11 +29,9 @@ The layout is fluid from 320 px without media queries, which some Gmail apps dro
 | Template | Used By | Trigger |
 | --- | --- | --- |
 | `OTPEmail` | [Email & OTP](./auth/email-otp.md) auth flow | `emailOTP` plugin callback |
-| `VerificationEmail` | Link-based email verification | `sendVerificationEmail()` |
-| `PasswordResetEmail` | Password reset flow | `sendPasswordResetEmail()` |
 | `InvitationEmail` | Organization invitations | `sendInvitationEmail()` |
 
-`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, so that mail apps keep different codes in separate threads and show the code in the notification. The cost is that a locked phone and the mail provider's logs can show it too. The separate `PasswordResetEmail` template uses a red button to emphasize the security-sensitive action.
+`OTPEmail` handles four types via a single `type` prop – `"sign-in"`, `"email-verification"`, `"forget-password"`, and `"change-email"` – each with its own copy, which also feeds `getOTPEmailSubject()`. The subject starts with the code, so that mail apps keep different codes in separate threads and show the code in the notification. The cost is that a locked phone and the mail provider's logs can show it too. The app uses only `"sign-in"`; [password sign-in](./recipes/password-sign-in.md) uses `"forget-password"`.
 
 ## Development
 
@@ -76,8 +72,6 @@ Available sender functions:
 | Function | Purpose |
 | --- | --- |
 | `sendOTPEmail()` | OTP codes for all auth flows |
-| `sendVerificationEmail()` | Link-based email verification |
-| `sendPasswordResetEmail()` | Password reset links |
 | `sendInvitationEmail()` | Organization invitation links |
 | `sendEmail()` | Low-level sender (validates recipients, requires plain text fallback for HTML) |
 
@@ -93,7 +87,7 @@ OTP code for user@example.com: 482901
 Invitation link for user@example.com: /invite/ght4k2jxm7pqbv01
 ```
 
-Without `RESEND_API_KEY`, both skip the email. Verification and password reset emails always need a key, because their links are not printed.
+Without `RESEND_API_KEY`, both skip the email.
 
 To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender delivers only to your Resend account's address; to reach others, set `RESEND_EMAIL_FROM` to an address on a domain verified in Resend.
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-Better Auth's rate limiter keys every counter on client IP and path, and keeps it in the memory of one Worker isolate. An attacker who spreads requests across IPs is not slowed, so they can flood an address with codes and links. And while Better Auth limits wrong guesses per code (`allowedAttempts: 3`), a send after the third one issues a new code with a fresh counter, so the codes issued, and with them the guesses, are unbounded.
+Better Auth's rate limiter keys every counter on client IP and path, and keeps it in the memory of one Worker isolate. An attacker who spreads requests across IPs is not slowed, so they can flood an address with codes. And while Better Auth limits wrong guesses per code (`allowedAttempts: 3`), a send after the third one issues a new code with a fresh counter, so the codes issued, and with them the guesses, are unbounded.
 
 ## Decision
 

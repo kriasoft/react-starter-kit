@@ -15,6 +15,7 @@ import {
 
 import { createApp } from "./app";
 import { createAuth, findInitialOrganization, type AuthEnv } from "./auth";
+import { getSignInBody } from "./testing";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -154,7 +155,7 @@ describe("createAuth", () => {
   // session lookups itself; failed user lookups reach the app's error handler.
   it.each([
     ["session", "/get-session", undefined],
-    ["user", "/sign-in/email", { password: "wrong-password" }],
+    ["user", "/email-otp/send-verification-otp", { type: "sign-in" }],
   ])("logs a failed %s query without parameters", async (table, path, body) => {
     const app = createApp(() => ({ db, auth: createAuth(db, env) }));
     const request = (path: string, body?: object, cookie = "") =>
@@ -216,14 +217,12 @@ describe("createAuth", () => {
   it("keeps the account name, not the passkey label, as the WebAuthn user name", async () => {
     const auth = createAuth(db, env);
     const signUp = await auth.handler(
-      new Request(`${env.APP_ORIGIN}/api/auth/sign-up/email`, {
+      new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email-otp`, {
         method: "POST",
         headers: { "content-type": "application/json", origin: env.APP_ORIGIN },
-        body: JSON.stringify({
-          email: "owner@example.com",
-          password: "test-password",
-          name: "Owner",
-        }),
+        body: JSON.stringify(
+          await getSignInBody(auth, "owner@example.com", "Owner"),
+        ),
       }),
     );
     const cookie = signUp.headers.getSetCookie()[0].split(";")[0];
@@ -261,11 +260,10 @@ describe("createAuth", () => {
       return response.json();
     };
 
-    await request("/sign-up/email", {
-      email: "owner@example.com",
-      password: "test-password",
-      name: "Owner",
-    });
+    await request(
+      "/sign-in/email-otp",
+      await getSignInBody(auth, "owner@example.com", "Owner"),
+    );
     await request("/organization/create", { name: "Acme", slug: "acme" });
 
     await expect(
@@ -277,10 +275,48 @@ describe("createAuth", () => {
     });
   });
 
+  // ADR-0023. The code endpoints would save one even with passwords turned off.
+  it("neither accepts nor saves a password", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const auth = createAuth(db, env);
+    const credentials = { email: "a@example.com", password: "test-password" };
+    await insertUser(credentials.email);
+
+    const statuses: Record<string, number> = {};
+    for (const [path, body] of Object.entries({
+      "/sign-up/email": { ...credentials, email: "b@example.com", name: "B" },
+      "/sign-in/email": credentials,
+      "/request-password-reset": credentials,
+      "/email-otp/request-password-reset": credentials,
+      "/forget-password/email-otp": credentials,
+      "/email-otp/reset-password": { ...credentials, otp: "000000" },
+    })) {
+      const response = await auth.handler(
+        new Request(`${env.APP_ORIGIN}/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+      statuses[path] = response.status;
+    }
+
+    expect(statuses).toEqual({
+      "/sign-up/email": 400,
+      "/sign-in/email": 400,
+      "/request-password-reset": 400,
+      "/email-otp/request-password-reset": 404,
+      "/forget-password/email-otp": 404,
+      "/email-otp/reset-password": 404,
+    });
+    expect(await db.query.user.findMany()).toHaveLength(1);
+  });
+
   // Tabs share the cookie, so one can go on acting for the previous user
   describe("a request made for another user than the signed-in one", () => {
     async function setup() {
-      const app = createApp(() => ({ db, auth: createAuth(db, env) }));
+      const auth = createAuth(db, env);
+      const app = createApp(() => ({ db, auth }));
       const request = (path: string, headers: object, body?: object) =>
         app.request(
           `${env.APP_ORIGIN}/api${path}`,
@@ -296,9 +332,9 @@ describe("createAuth", () => {
           env,
         );
       const response = await request(
-        "/auth/sign-up/email",
+        "/auth/sign-in/email-otp",
         {},
-        { email: "a@example.com", password: "test-password", name: "A" },
+        await getSignInBody(auth, "a@example.com", "A"),
       );
       const cookie = response.headers.getSetCookie()[0].split(";")[0];
       const { user } = (await response.json()) as { user: { id: string } };
@@ -369,7 +405,7 @@ describe("createAuth", () => {
         // One instance per request, as in worker.ts.
         const auth = createAuth(db, { ...env, ENVIRONMENT });
         const response = await auth.handler(
-          new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email`, {
+          new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email-otp`, {
             method: "POST",
             headers: {
               "content-type": "application/json",
@@ -378,7 +414,7 @@ describe("createAuth", () => {
             },
             body: JSON.stringify({
               email: "nobody@example.com",
-              password: "wrong-password",
+              otp: "000000",
             }),
           }),
         );
@@ -387,13 +423,13 @@ describe("createAuth", () => {
 
       // A new X-Forwarded-For each time must not reset the limit.
       const clientIp = newClientIp();
-      expect(await signInStatus(clientIp, "203.0.113.1")).toBe(401);
-      expect(await signInStatus(clientIp, "203.0.113.2")).toBe(401);
-      expect(await signInStatus(clientIp, "203.0.113.3")).toBe(401);
+      expect(await signInStatus(clientIp, "203.0.113.1")).toBe(400);
+      expect(await signInStatus(clientIp, "203.0.113.2")).toBe(400);
+      expect(await signInStatus(clientIp, "203.0.113.3")).toBe(400);
       expect(await signInStatus(clientIp, "203.0.113.4")).toBe(429);
 
       // Another client is unaffected, even with the same X-Forwarded-For.
-      expect(await signInStatus(newClientIp(), "203.0.113.4")).toBe(401);
+      expect(await signInStatus(newClientIp(), "203.0.113.4")).toBe(400);
     },
   );
 });

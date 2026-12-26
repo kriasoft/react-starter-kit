@@ -4,11 +4,7 @@ import { parseEnv } from "node:util";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  sendInvitationEmail,
-  sendOTPEmail,
-  sendPasswordResetEmail,
-} from "./email";
+import { sendInvitationEmail, sendOTPEmail } from "./email";
 import { formatError } from "./format-error";
 
 const send = vi.hoisted(() =>
@@ -89,15 +85,6 @@ describe("sendOTPEmail", () => {
     // There are no such pages, and Gmail blocks images in data URIs.
     expect(email.html).not.toMatch(/unsubscribe|privacy|data:image/i);
   });
-});
-
-it("fails to send a password reset link in development without a key", async () => {
-  await expect(
-    sendPasswordResetEmail(env, {
-      user: { email: message.email },
-      url: "http://localhost:5173/reset",
-    }),
-  ).rejects.toThrow("RESEND_API_KEY");
 });
 
 describe("sendInvitationEmail", () => {

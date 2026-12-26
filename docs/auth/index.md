@@ -7,12 +7,11 @@ Authentication is handled by [Better Auth](https://www.better-auth.com/) – a T
 | Method | Description |
 | --- | --- |
 | [Email & OTP](./email-otp.md) | Passwordless 6-digit code via email |
-| Email & Password | Enabled server-side with reset email; no password form ships in the starter UI |
 | [Google OAuth](./social-providers.md) | Social login with redirect flow (optional) |
 | [Passkeys](./passkeys.md) | WebAuthn biometric / security key |
 | Anonymous | Server/client capability for guest sessions; no guest-session control ships in the starter UI |
 
-All methods produce the same session format, and one user can have several.
+All methods produce the same session format, and one user can have several. Passwords are off ([ADR-0023](../adr/0023-passwordless-by-default.md)); [a recipe](../recipes/password-sign-in.md) adds them.
 
 ## Plugins
 
@@ -42,19 +41,6 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     trustedOrigins: [env.APP_ORIGIN],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "pg", schema: { ... } }),
-
-    emailAndPassword: {
-      enabled: true,
-      sendResetPassword: async ({ user, url }) => {
-        await sendPasswordResetEmail(env, { user, url });
-      },
-    },
-
-    emailVerification: {
-      sendVerificationEmail: async ({ user, url }) => {
-        await sendVerificationEmail(env, { user, url });
-      },
-    },
 
     // Empty when neither credential is set, so Google stays off. Setting only
     // one throws – see googleProvider() in apps/api/lib/auth.ts.
@@ -109,7 +95,7 @@ Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-
 
 Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](../security/checklist.md#edge-controls).
 
-An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for OTP codes, password reset links and verification links per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a password reset for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
+An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for emailed codes per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a verification code for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
 
 ## Client Configuration
 
@@ -139,8 +125,7 @@ export const auth = createAuthClient({
 Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Hono app alongside tRPC:
 
 ```
-/api/auth/sign-in/*        Sign-in endpoints (email, social)
-/api/auth/sign-up/*        Sign-up endpoints
+/api/auth/sign-in/*        Sign-in endpoints (code, passkey, social)
 /api/auth/sign-out         Session termination
 /api/auth/get-session      Current session data
 /api/auth/callback/*       OAuth callbacks
@@ -159,8 +144,8 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | --- | --- | --- |
 | `user` | `user.ts` | Users with profile info |
 | `session` | `user.ts` | Active sessions with `activeOrganizationId` |
-| `account` | `user.ts` | Linked OAuth provider accounts and password credentials |
-| `verification` | `user.ts` | Email verification and OTP tokens |
+| `account` | `user.ts` | Linked OAuth provider accounts |
+| `verification` | `user.ts` | Emailed codes and OAuth state |
 | `organization` | `organization.ts` | Tenant organizations |
 | `member` | `organization.ts` | Organization memberships with roles |
 | `invitation` | `invitation.ts` | Organization invitations, past ones included |

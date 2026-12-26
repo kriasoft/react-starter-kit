@@ -155,7 +155,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | --- | --- | --- |
 | `user` | `schema/user.ts` | Users – name, email, verification status |
 | `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](../auth/sessions.md) |
-| `account` | `schema/user.ts` | Linked OAuth provider accounts and password credentials |
+| `account` | `schema/user.ts` | Linked OAuth provider accounts |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |
 

@@ -9,7 +9,7 @@
 - ✓ Email codes expire, allow only a few wrong guesses and, outside development, are [limited per address](../auth/index.md#rate-limiting)
 - ✓ Sign in or sign up with Google, when Google credentials are configured
 - ✓ Sign in with a passkey, without entering an email — not on sign-up
-- ◐ Email and password — API only, including changing and resetting the password
+- ○ Email and password — off by default, [a recipe](../recipes/password-sign-in.md) adds it
 - ◐ Guest sessions — API only
 
 ## Account settings

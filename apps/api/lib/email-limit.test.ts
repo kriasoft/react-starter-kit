@@ -25,8 +25,6 @@ import {
 vi.mock("./email", () => ({
   sendInvitationEmail: vi.fn(),
   sendOTPEmail: vi.fn(),
-  sendPasswordResetEmail: vi.fn(),
-  sendVerificationEmail: vi.fn(),
 }));
 
 // Real implementations, wrapped so a test can make one fail: a real database
@@ -297,12 +295,19 @@ describe("auth email limit", () => {
       ],
       [
         "/email-otp/send-verification-otp",
-        { email: "a@example.com", type: "forget-password" },
+        { email: "a@EXAMPLE.com", type: "forget-password" },
       ],
-      ["/email-otp/request-password-reset", { email: "a@EXAMPLE.com" }],
-      ["/forget-password/email-otp", { email: "a@example.com" }],
+      [
+        "/email-otp/send-verification-otp",
+        { email: "a@example.com", type: "email-verification" },
+      ],
+      // Both are off and refuse, but only after they are counted
       ["/request-password-reset", { email: "A@Example.com" }],
       ["/send-verification-email", { email: "a@example.com" }],
+      [
+        "/email-otp/send-verification-otp",
+        { email: "a@example.com", type: "sign-in" },
+      ],
     ];
 
     const statuses = [];
@@ -310,7 +315,7 @@ describe("auth email limit", () => {
       statuses.push((await post(path, body)).status);
     }
 
-    expect(statuses).toEqual([...Array(EMAIL_LIMITS.auth).fill(200), 429]);
+    expect(statuses).toEqual([200, 200, 200, 400, 400, 429]);
   });
 
   // A different answer for registered addresses would let anyone probe which

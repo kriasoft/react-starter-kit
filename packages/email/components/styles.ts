@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 // Text needs 4.5:1 on each background it is used on (WCAG AA).
 export const colors = {
   primary: "#0062cc",
-  danger: "#c82333",
   text: "#32325d",
   textMuted: "#525f7f",
   textLight: "#5f6c85",
@@ -12,8 +11,6 @@ export const colors = {
   white: "#ffffff",
   panel: "#f8f9fa",
   panelBorder: "#e9ecef",
-  warning: "#fff3cd",
-  warningBorder: "#ffeaa7",
 } as const;
 
 export const heading: CSSProperties = {
