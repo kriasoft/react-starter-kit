@@ -24,7 +24,7 @@ packages/email/
 
 Every template is wrapped in `EmailLayout`, which holds the branding: `APP_NAME` as a text header, because text shows where images are blocked and leaves no file to replace. If you add a logo, link to a hosted PNG: Gmail blocks SVG images and data URIs.
 
-The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because most of these emails cannot be turned off. Only `InvitationEmail` has one, in its content: it is the one email that carries no code. See [Turning Off Invitation Emails](./auth/organizations.md#turning-off-invitation-emails). To make another email optional, follow [ADR-0024](./adr/0024-email-suppression.md#consequences).
+The layout is fluid from 320 px without media queries, which some Gmail apps drop. Keep text colors at a contrast of at least 4.5:1. The footer has no unsubscribe link, because people cannot turn off sign-in codes. An [optional email](#optional-emails), such as `InvitationEmail`, has one in its content.
 
 | Template | Used By | Trigger |
 | --- | --- | --- |
@@ -140,6 +140,16 @@ export { WelcomeEmail } from "./templates/welcome-email.js";
 3. Add a preview file in `packages/email/emails/` that renders it with sample props. It needs a default export, or the dev server leaves it out.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
+
+## Optional Emails
+
+Recipients can turn off optional emails, one category at a time. The kit has one category, [`invitation`](./auth/organizations.md#turning-off-invitation-emails). To add another, such as a digest:
+
+1. Add the category to the `enum` in `packages/db/schema/email-suppression.ts`. It needs no migration.
+2. Where the email is sent, return early if `isEmailSuppressed()`. Otherwise link to `/unsubscribe` with a token from `createUnsubscribeToken()`, in the email and in its `List-Unsubscribe` header, as `sendInvitationEmail()` does.
+3. Give the category its text in `choices` in `apps/app/routes/unsubscribe.tsx`: until then, `bun typecheck` fails. Take the form out of `InvitationChoice` to share it, and reword the notice for a visitor without a link, which names invitation emails.
+
+Do not rename a category: its old links would stop working, and its emails would start again. A missing row is not consent to marketing. See [ADR-0024](./adr/0024-email-suppression.md).
 
 ## Environment Variables
 

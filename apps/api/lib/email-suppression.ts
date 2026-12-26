@@ -1,7 +1,7 @@
 /**
- * @file Turning off one category of optional email for an address, and the token in
- * those emails that does it. Whoever sends an optional email checks
- * `isSuppressed()` first. See docs/adr/0024-email-suppression.md.
+ * @file Lets a recipient turn off one category of optional email, with the token in
+ * the email as permission. Whoever sends an optional email checks
+ * `isEmailSuppressed()` first. See docs/adr/0024-email-suppression.md.
  */
 
 import { emailSuppression, type Database, type EmailCategory } from "@repo/db";
@@ -18,7 +18,7 @@ export interface SuppressionKey {
  * Better Auth encrypts other values with the same secret. The prefix keeps one of
  * those from passing as a token, and a token from working for another category.
  */
-const getPurpose = (category: EmailCategory) => `unsubscribe:${category}:`;
+const getTokenPrefix = (category: EmailCategory) => `unsubscribe:${category}:`;
 
 /**
  * Lets whoever holds it make the choice, so send it only to the address.
@@ -31,7 +31,7 @@ export function createUnsubscribeToken(
 ): Promise<string> {
   return symmetricEncrypt({
     key: secret,
-    data: getPurpose(category) + email.toLowerCase(),
+    data: getTokenPrefix(category) + email.toLowerCase(),
   });
 }
 
@@ -48,31 +48,31 @@ export async function readUnsubscribeToken(
     return undefined;
   }
   const category = emailSuppression.category.enumValues.find((value) =>
-    data.startsWith(getPurpose(value)),
+    data.startsWith(getTokenPrefix(value)),
   );
   return (
-    category && { email: data.slice(getPurpose(category).length), category }
+    category && { email: data.slice(getTokenPrefix(category).length), category }
   );
 }
 
-const isRowOf = ({ email, category }: SuppressionKey) =>
+const keyCondition = ({ email, category }: SuppressionKey) =>
   and(
     eq(emailSuppression.email, email.toLowerCase()),
     eq(emailSuppression.category, category),
   );
 
-export async function isSuppressed(
+export async function isEmailSuppressed(
   db: Database,
   suppressionKey: SuppressionKey,
 ): Promise<boolean> {
   const rows = await db
     .select({ email: emailSuppression.email })
     .from(emailSuppression)
-    .where(isRowOf(suppressionKey));
+    .where(keyCondition(suppressionKey));
   return rows.length > 0;
 }
 
-export async function setSuppressed(
+export async function setEmailSuppressed(
   db: Database,
   suppressionKey: SuppressionKey,
   suppressed: boolean,
@@ -84,6 +84,6 @@ export async function setSuppressed(
       .values({ email: email.toLowerCase(), category })
       .onConflictDoNothing();
   } else {
-    await db.delete(emailSuppression).where(isRowOf(suppressionKey));
+    await db.delete(emailSuppression).where(keyCondition(suppressionKey));
   }
 }

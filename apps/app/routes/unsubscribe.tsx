@@ -304,7 +304,6 @@ function Notice({
       </CardHeader>
       {children && (
         <CardContent className="space-y-4">
-          {/* Here, so that a card with and one without it keep the same button */}
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
           {children}
         </CardContent>

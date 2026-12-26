@@ -28,7 +28,7 @@ import {
   type EmailLimitKind,
   pruneEmailLimits,
 } from "./email-limit";
-import { createUnsubscribeToken, isSuppressed } from "./email-suppression";
+import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
@@ -275,7 +275,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
           // Silently: the inviter must not learn it from the answer. Only this
           // email checks for it, never one that a sign-in depends on.
           const suppressionKey = { email, category: "invitation" } as const;
-          if (await isSuppressed(db, suppressionKey)) {
+          if (await isEmailSuppressed(db, suppressionKey)) {
             if (env.ENVIRONMENT === "development") {
               console.log(
                 `Invitation email skipped: ${email} has turned these off`,

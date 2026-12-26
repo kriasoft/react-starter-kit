@@ -2,9 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import {
-  isSuppressed,
+  isEmailSuppressed,
   readUnsubscribeToken,
-  setSuppressed,
+  setEmailSuppressed,
 } from "../lib/email-suppression.js";
 import { publicProcedure, router } from "../lib/trpc.js";
 
@@ -34,13 +34,13 @@ export const emailSuppressionRouter = router({
   // A query, so opening the link changes nothing: mail scanners open links too.
   get: unsubscribeProcedure.query(async ({ ctx }) => ({
     ...ctx.suppressionKey,
-    isSuppressed: await isSuppressed(ctx.db, ctx.suppressionKey),
+    isSuppressed: await isEmailSuppressed(ctx.db, ctx.suppressionKey),
   })),
 
   set: unsubscribeProcedure
     .input(z.object({ isSuppressed: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
-      await setSuppressed(ctx.db, ctx.suppressionKey, input.isSuppressed);
+      await setEmailSuppressed(ctx.db, ctx.suppressionKey, input.isSuppressed);
       return { ...ctx.suppressionKey, isSuppressed: input.isSuppressed };
     }),
 });

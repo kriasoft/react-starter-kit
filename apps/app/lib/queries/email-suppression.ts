@@ -1,6 +1,6 @@
 /**
- * @file Turning off a category of email. For people without an account: the token
- * from the link in an email says which address and category, not the session.
+ * @file Turning a category of email off and on. The token from the link in an email
+ * says which address and category, not the session: no account is needed.
  */
 
 import {

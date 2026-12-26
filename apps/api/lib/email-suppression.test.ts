@@ -34,7 +34,7 @@ const env: AuthEnv = {
   RESEND_EMAIL_FROM: "noreply@example.com",
 };
 const recipient = "jane@example.com";
-const janesInvitations = { email: recipient, category: "invitation" } as const;
+const suppressionKey = { email: recipient, category: "invitation" } as const;
 /** Not in the schema, so that adding a real category does not break these tests. */
 const otherCategory: string = "test";
 
@@ -120,14 +120,14 @@ it("stops invitation emails to the address, and starts them again", async () => 
 
   // Opening the link changes nothing
   expect((await getStatus(token)).body.result.data).toEqual({
-    ...janesInvitations,
+    ...suppressionKey,
     isSuppressed: false,
   });
   expect(await db.select().from(emailSuppression)).toEqual([]);
 
   // The page replaces the first answer with this one, so it has to be as complete
   expect((await setSuppressed(token, true)).body.result.data).toEqual({
-    ...janesInvitations,
+    ...suppressionKey,
     isSuppressed: true,
   });
   expect((await setSuppressed(token, true)).status).toBe(200); // A repeat
@@ -140,7 +140,7 @@ it("stops invitation emails to the address, and starts them again", async () => 
   expect(sendInvitationEmail).toHaveBeenCalledOnce();
 
   expect((await setSuppressed(token, false)).body.result.data).toEqual({
-    ...janesInvitations,
+    ...suppressionKey,
     isSuppressed: false,
   });
   expect(await db.select().from(emailSuppression)).toEqual([]);
@@ -150,7 +150,7 @@ it("stops invitation emails to the address, and starts them again", async () => 
 
 it("gives the inviter the same answer, and keeps the invitation", async () => {
   const invite = await setup();
-  await db.insert(emailSuppression).values(janesInvitations);
+  await db.insert(emailSuppression).values(suppressionKey);
 
   const hidden = await invite(recipient);
   const other = await invite("other@example.com");
@@ -193,7 +193,7 @@ it("keeps categories and addresses apart", async () => {
   });
   expect(await rows()).toHaveLength(3);
   expect(await rows()).toEqual(
-    expect.arrayContaining([...others, janesInvitations]),
+    expect.arrayContaining([...others, suppressionKey]),
   );
 
   await setSuppressed(token, false);
@@ -202,7 +202,7 @@ it("keeps categories and addresses apart", async () => {
 });
 
 it("still sends sign-in codes", async () => {
-  await db.insert(emailSuppression).values(janesInvitations);
+  await db.insert(emailSuppression).values(suppressionKey);
   await request("/auth/email-otp/send-verification-otp", {
     email: recipient,
     type: "sign-in",
@@ -210,10 +210,10 @@ it("still sends sign-in codes", async () => {
   expect(sendOTPEmail).toHaveBeenCalledOnce();
 });
 
-it("refuses anything but a token from an email it sent", async () => {
+it("refuses invalid tokens", async () => {
   const token = await createUnsubscribeToken(
     env.BETTER_AUTH_SECRET,
-    janesInvitations,
+    suppressionKey,
   );
   const last = token.at(-1) === "0" ? "1" : "0";
   const refused = [
@@ -223,7 +223,7 @@ it("refuses anything but a token from an email it sent", async () => {
     token.slice(0, -1) + last,
     await createUnsubscribeToken(
       "another-secret-that-is-long-enough",
-      janesInvitations,
+      suppressionKey,
     ),
     // Another value that the API encrypts with the same secret
     await symmetricEncrypt({ key: env.BETTER_AUTH_SECRET, data: recipient }),
