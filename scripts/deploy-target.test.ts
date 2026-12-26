@@ -32,7 +32,7 @@ function apiBlock(ENVIRONMENT: string, host: string, id: string) {
   const binding: Record<string, unknown> = { binding: "HYPERDRIVE", id };
   const vars: Record<string, unknown> = {
     ENVIRONMENT,
-    APP_NAME: "Example",
+    APP_NAME: "Acme",
     APP_ORIGIN: `https://${host}`,
     RESEND_EMAIL_FROM: "onboarding@resend.dev",
   };
@@ -42,7 +42,7 @@ function apiBlock(ENVIRONMENT: string, host: string, id: string) {
 
 const customDomain = (pattern: string) => ({ pattern, custom_domain: true });
 
-/** The configs as shipped, reduced to the fields that matter here. */
+/** The configs as shipped, except the app's name, with only what matters here. */
 function shippedConfigs() {
   const routes = (host: string): unknown[] => [customDomain(host)];
   return {
@@ -290,6 +290,18 @@ describe("checkTarget", () => {
     ]);
   });
 
+  test.each(["Example", " example ", "", undefined])(
+    "rejects the app name %j, even with overrides",
+    (name) => {
+      const { configs, api } = validStaging();
+      api.vars.APP_NAME = name;
+      const result = applyOverrides("staging", configs, VALID_OVERRIDES);
+      expect(
+        checkTarget("staging", result.configs, result.applied).errors,
+      ).toEqual([expect.stringContaining("vars.APP_NAME")]);
+    },
+  );
+
   test.each([
     "Acme <noreply@acme.dev>",
     "mail@acme.dev,",
@@ -378,7 +390,7 @@ describe("applyOverrides", () => {
           staging: {
             vars: {
               ENVIRONMENT: "staging",
-              APP_NAME: "Example",
+              APP_NAME: "Acme",
               APP_ORIGIN: VALID_OVERRIDES.DEPLOY_APP_ORIGIN,
               RESEND_EMAIL_FROM: VALID_OVERRIDES.DEPLOY_RESEND_EMAIL_FROM,
             },

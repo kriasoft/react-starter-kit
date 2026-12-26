@@ -209,6 +209,18 @@ export function checkTarget(
       );
     }
 
+    // No override replaces it: the app is built with the committed name, before
+    // the environment is known.
+    const appName = api.vars?.APP_NAME;
+    if (
+      typeof appName !== "string" ||
+      ["", "example"].includes(appName.trim().toLowerCase())
+    ) {
+      errors.push(
+        `${at(API_CONFIG, "vars.APP_NAME")} is ${quote(appName)}. Set it to your product's name, which emails and passkey prompts show, and do the same in .env for the app's pages.`,
+      );
+    }
+
     const value = api.vars?.APP_ORIGIN;
     if (typeof value === "string") origin = value;
     const originSource = source(
