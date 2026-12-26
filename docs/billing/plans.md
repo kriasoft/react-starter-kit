@@ -87,7 +87,7 @@ The grace period ends when Stripe gives up. In its [settings for failed payments
 
 The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans the caller can check out, with their limits and trial. There are none next to a subscription, or for members who cannot manage billing.
 
-Members get an answer whether or not Stripe is configured. When Stripe is disabled, the query returns only `enabled: false`, and the billing page has no controls. When Stripe is enabled but no subscription exists, it returns the free plan with its limits. Non-members get `FORBIDDEN` in both cases, because membership is checked before billing is consulted.
+Without Stripe configuration, it returns only `enabled: false`. Non-members get `FORBIDDEN` either way, because membership is checked first.
 
 ::: warning
 

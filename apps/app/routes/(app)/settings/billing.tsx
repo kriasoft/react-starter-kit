@@ -94,7 +94,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const offersId = useId();
 
-  // The organization has a subscription that may not have reached the database yet.
+  // Stripe has a subscription or a pending payment that the database may not have yet.
   // Until it has, the plan is unknown, and another upgrade would be refused too.
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 

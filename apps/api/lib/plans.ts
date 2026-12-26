@@ -19,7 +19,7 @@ function isPlanName(plan: string): plan is PlanName {
 /**
  * Statuses of a subscription that exists in Stripe and has not ended. Of several
  * subscriptions, the one whose status comes first decides the plan. `incomplete`
- * is left out, because its first payment never went through.
+ * is left out, because its first payment has not gone through.
  */
 const LIVE_STATUSES = [
   "active",

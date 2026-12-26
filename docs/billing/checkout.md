@@ -10,7 +10,7 @@ Upgrades and subscription management use Stripe's hosted pages – Stripe Checko
 
 The billing page, `/settings/billing`, calls `useUpgradeSubscription({ userId, organizationId })` from `apps/app/lib/queries/billing.ts`, and starts the checkout with `upgrade.mutate("starter")` or `upgrade.mutate("pro")`. The hook bills that organization and returns to the current page after payment or cancellation.
 
-`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe returns through `/subscription/success`, which activates the subscription and redirects to `successUrl`. If that fails, the [webhook](./webhooks) activates it.
+`auth.subscription.upgrade()` calls the Better Auth endpoint, which creates a Stripe Checkout session and redirects the browser. After payment, Stripe returns through `/subscription/success`, which activates the subscription and redirects to `successUrl`. If that fails, the [webhook](./webhooks) activates it. Until it has arrived and the page asks again, the page shows the Free plan, and an upgrade is refused.
 
 Each checkout is for one price. The page always requests the regular one. To request the Pro plan's annual price, configure `STRIPE_PRO_ANNUAL_PRICE_ID` and pass `annual: true` to `auth.subscription.upgrade()`.
 
@@ -61,8 +61,6 @@ The `BillingCard` component in `apps/app/routes/(app)/settings/billing.tsx` hand
 | Upgrade refused, as there is a subscription | The reason and the portal button instead of the offers. The page also loads the billing again |
 
 Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
-
-After a payment, Stripe returns through `/subscription/success`, which updates the subscription before the page loads. If that fails, the page shows the Free plan until the webhook has arrived and the page asks again, and an upgrade is refused.
 
 The card's description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
 

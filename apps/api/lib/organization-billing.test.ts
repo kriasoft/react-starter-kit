@@ -1,4 +1,7 @@
-/** @file Only organizations are billed, and each has a real owner (ADR-0013). */
+/**
+ * @file Only organizations are billed, each has a real owner (ADR-0013), and a
+ * checkout for a second subscription is refused.
+ */
 
 import {
   member,

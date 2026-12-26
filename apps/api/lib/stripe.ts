@@ -31,7 +31,7 @@ interface PaidPlan extends StripePlan {
 
 /**
  * The Stripe credentials and the paid plans, or undefined while billing is off.
- * Checkout and the offers on the billing page both use these plans, in this order.
+ * Checkout uses these plans, and the billing page offers them in this order.
  *
  * Set all four required values to turn billing on, or none to leave it off.
  * Partial configuration fails loudly; otherwise missing subscription routes

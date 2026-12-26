@@ -39,9 +39,9 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 
 1. User clicks **Upgrade** – auth client calls `auth.subscription.upgrade()`
 2. Plugin creates a Stripe Checkout session – redirects browser to Stripe
-3. User completes payment – Stripe sends webhook to `/api/auth/stripe/webhook`
-4. Plugin verifies signature, updates `subscription` table
-5. Client refetches billing state via tRPC + TanStack Query
+3. User completes payment – Stripe returns the browser through `/api/auth/subscription/success`, and sends a webhook to `/api/auth/stripe/webhook`
+4. Plugin updates the `subscription` table on whichever arrives first, and keeps it in sync from later webhooks
+5. The billing page reads the new state via tRPC + TanStack Query
 
 Mutations (upgrade, portal) go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Reads go through tRPC to benefit from TanStack Query caching and org-aware cache keys.
 

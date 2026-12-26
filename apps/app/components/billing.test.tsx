@@ -330,7 +330,7 @@ it("says so when Stripe cannot be reached", async () => {
   await user.keyboard("{Enter}");
   expect(manage).toHaveTextContent("Opening portal...");
   expect(manage).toHaveAttribute("aria-disabled", "true");
-  expect(manage).toBeEnabled(); // As for the upgrades above
+  expect(manage).toBeEnabled(); // `disabled` would drop the focus in a browser
   expect(manage).toHaveFocus();
 
   // What the API answers to an unexpected error

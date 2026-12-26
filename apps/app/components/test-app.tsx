@@ -184,7 +184,7 @@ const planLimits = {
   pro: { members: 50 },
 };
 
-/** What the API answers, typed so that the two cannot drift apart. */
+/** What the API answers. The type catches a changed response, not a changed rule. */
 function billingOf(organization: Organization): Billing {
   if (!server.isBillingEnabled) return { enabled: false };
 
