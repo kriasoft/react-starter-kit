@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Environment Variables
 
 ## Local Env Files
@@ -24,11 +20,8 @@ In local development, `.env.local` overrides `.env`. The file is optional and ne
 APP_NAME="My App"
 ```
 
-::: warning
-
-Never put real secrets in `.env` – it is committed to git. Use the applicable gitignored `.local` file for anything sensitive. Database commands named for staging or production read only their matching file and fail if it is absent.
-
-:::
+> [!WARNING]
+> Never put real secrets in `.env` – it is committed to git. Use the applicable gitignored `.local` file for anything sensitive. Database commands named for staging or production read only their matching file and fail if it is absent.
 
 ## Cloudflare Worker Bindings
 
@@ -38,7 +31,7 @@ In production, environment variables are set as Worker secrets or bindings – n
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
 ```
 
-The API worker connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](/deployment/) for production setup. The [container image](/deployment/container#run) reads `DATABASE_URL` and its own server variables instead.
+The API worker connects to the database through a [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) binding, `HYPERDRIVE`, instead of a raw connection string. See [Deployment](../deployment/index.md) for production setup. The [container image](../deployment/container.md#run) reads `DATABASE_URL` and its own server variables instead.
 
 In local development, the API dev server points that binding at `DATABASE_URL`, overwriting any `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value.
 
@@ -62,7 +55,7 @@ The development API listens on `127.0.0.1` only. `API_ORIGIN` must include a por
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Local API, container and `db:*` | PostgreSQL connection string. The container uses the [app role](/database/#database-roles)'s |
+| `DATABASE_URL` | Local API, container and `db:*` | PostgreSQL connection string. The container uses the [app role](../database/index.md#database-roles)'s |
 
 Use an **unpooled** connection string – the Neon host without `-pooler`. [Neon advises against](https://neon.com/docs/connect/connection-pooling) running migrations through its pooler.
 
@@ -80,7 +73,7 @@ Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a 
 
 Google sign-in is optional – email OTP and passkeys work without it. Set both variables or neither; supplying one is a configuration error rather than a silent half-enabled provider.
 
-See [Authentication](/auth/) for provider setup details.
+See [Authentication](../auth/index.md) for provider setup details.
 
 ### Email
 
@@ -101,7 +94,7 @@ Stripe billing is optional – with none of these set the app works normally, th
 | `STRIPE_PRO_PRICE_ID` | No | Stripe Price ID for the Pro plan (monthly) |
 | `STRIPE_PRO_ANNUAL_PRICE_ID` | No | Stripe Price ID for the Pro plan (annual) |
 
-See [Billing](/billing/) for Stripe configuration.
+See [Billing](../billing/index.md) for Stripe configuration.
 
 ### Cloudflare
 

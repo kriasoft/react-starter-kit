@@ -2,7 +2,7 @@
 
 The login and signup pages share `AuthForm`, a three-step passwordless flow. They differ only in copy, the account-switch link, and passkey availability.
 
-The form shows no terms-of-service notice. Either page can create an account, so a notice belongs on both – but the starter ships no legal pages to link to, and a link to a page that does not exist is worse on the account-creation path than no notice at all. Add both when you add the documents; the [security checklist](/security/checklist) carries it as a pre-launch item.
+The form shows no terms-of-service notice. Either page can create an account, so a notice belongs on both – but the starter ships no legal pages to link to, and a link to a page that does not exist is worse on the account-creation path than no notice at all. Add both when you add the documents; the [security checklist](../security/checklist.md) carries it as a pre-launch item.
 
 ## Methods
 
@@ -53,7 +53,7 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 - The field uses `autocomplete="one-time-code"`, `inputmode="numeric"`, and autofocus.
 - `TOO_MANY_ATTEMPTS` and `OTP_EXPIRED` return the form to the email step while preserving the explanation. Other failures stay on the OTP step.
 - The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
-- The resend button is disabled for 30 seconds after a successful resend, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](/auth/#rate-limiting) for the server side.
+- The resend button is disabled for 30 seconds after a successful resend, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](../auth/index.md#rate-limiting) for the server side.
 
 ## Props and completion
 

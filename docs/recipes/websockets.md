@@ -21,7 +21,7 @@ On the wire each message is `{ type, meta, payload }`, validated with Zod at run
 
 ## 2. Create the server
 
-A server you deploy is its own app, since `packages/` holds only what is [imported](/adr/0008-workspace-layout). Create `apps/ws` with three files.
+A server you deploy is its own app, since `packages/` holds only what is [imported](../adr/0008-workspace-layout.md). Create `apps/ws` with three files.
 
 `apps/ws/package.json`:
 
@@ -159,5 +159,5 @@ console.log(user.payload.name);
 ## Reference
 
 - [WS-Kit documentation](https://github.com/kriasoft/ws-kit) – message schemas, router API, pub/sub
-- [Architecture Overview](/architecture/) – worker boundaries and service bindings
-- [Add a tRPC Procedure](/recipes/new-procedure) – for HTTP-based API endpoints
+- [Architecture Overview](../architecture/index.md) – worker boundaries and service bindings
+- [Add a tRPC Procedure](./new-procedure.md) – for HTTP-based API endpoints

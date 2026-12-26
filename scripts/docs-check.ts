@@ -1,0 +1,97 @@
+/**
+ * Fails on what a reader of `docs/` would trip over and Git merges cleanly:
+ * links that do not resolve on GitHub, `:::` containers, which it shows as
+ * text, and misnumbered ADRs. See
+ * docs/adr/0022-docs-are-github-markdown.md.
+ *
+ *   bun scripts/docs-check.ts [docs]
+ */
+
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+import GitHubSlugger from "github-slugger";
+
+const root = resolve(process.argv[2] ?? join(import.meta.dirname, "../docs"));
+const problems: string[] = [];
+const pages = new Map<string, { ids: Set<string>; links: string[] }>();
+const adrs = new Map<string, string>();
+
+for (const name of [...new Bun.Glob("**/*.md").scanSync(root)].sort()) {
+  // Gitignored notes: CI never sees them.
+  if (name.endsWith(".local.md")) continue;
+
+  const source = await Bun.file(join(root, name)).text();
+  const slugger = new GitHubSlugger();
+  const ids = new Set<string>();
+  const links: string[] = [];
+  // Parsed, so that syntax in code samples does not count.
+  Bun.markdown.render(source, {
+    // Keeps `:::` in inline code apart from a container.
+    codespan: (text) => `\`${text}\``,
+    paragraph: (text) => {
+      if (/^:::+ *[a-z]/.test(text)) {
+        problems.push(
+          `${name}: "${text.split("\n", 1)[0]}" must be an alert, such as "> [!NOTE]"`,
+        );
+      }
+      return text;
+    },
+    heading: (text) => {
+      ids.add(slugger.slug(text));
+      return text;
+    },
+    link: (text, { href }) => {
+      links.push(href);
+      return text;
+    },
+  });
+  pages.set(join(root, name), { ids, links });
+
+  if (name.startsWith("adr/") && name !== "adr/template.md") {
+    const id = /^adr\/(\d{4})-[a-z0-9-]+\.md$/.exec(name)?.[1];
+    if (!id) {
+      problems.push(`${name}: name it NNNN-short-topic.md`);
+      continue;
+    }
+    if (adrs.has(id)) {
+      problems.push(`${name}: ADR-${id} is taken by ${adrs.get(id)}`);
+    }
+    adrs.set(id, name);
+    if (!new RegExp(`^# ADR-${id} +\\S`).test(source)) {
+      problems.push(`${name}: start with "# ADR-${id} <the decision>"`);
+    }
+  }
+}
+
+if (!pages.size) problems.push(`no Markdown files in ${root}`);
+
+for (const [file, { links }] of pages) {
+  for (const href of links) {
+    // Another site, or a `[SOME_URL]` placeholder in a template.
+    if (/^([a-z][a-z0-9+.-]*:|\/\/|\[[A-Z_]+\]$)/i.test(href)) continue;
+
+    const fail = (problem: string) =>
+      problems.push(`${file.slice(root.length + 1)}: "${href}" ${problem}`);
+    const [path, id] = href.split("#", 2).map(decodeURIComponent);
+    if (path.startsWith("/")) {
+      fail("must be relative: GitHub resolves / to the repository root");
+      continue;
+    }
+    const target = path ? join(dirname(file), path) : file;
+    const page = pages.get(target);
+    if (page) {
+      if (id && !page.ids.has(id)) fail("names a missing heading");
+    } else if (file !== join(root, "README.md") || !existsSync(target)) {
+      // Only the table of contents, which the website leaves out, may link to
+      // a folder or to a file outside `docs/`: neither has a page there.
+      fail("is not a page in docs/ (link to the .md file)");
+    }
+  }
+}
+
+if (problems.length) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}
+console.log(`Docs OK: ${pages.size} pages`);

@@ -2,12 +2,12 @@
 
 ## Context
 
-`typescript-eslint` would pin linting to TypeScript 6 ([ADR-0004](/adr/0004-typescript-7-native-compiler)). Import order left to an editor action reaches only the files someone opens, never generated ones such as shadcn CLI output, and CI cannot check it.
+`typescript-eslint` would pin linting to TypeScript 6 ([ADR-0004](./0004-typescript-7-native-compiler.md)). Import order left to an editor action reaches only the files someone opens, never generated ones such as shadcn CLI output, and CI cannot check it.
 
 ## Decision
 
 - **Oxlint** runs its `correctness` rules plus the few that `.oxlintrc.json` adds, each with its reason there. The baseline is narrow on purpose: downstream projects can widen it more easily than they can argue with it.
-- **Oxfmt** formats every file type it supports and sorts imports, so one tool settles both in editors, on commit and in CI. `.oxfmtrc.json` holds only the departures from its defaults. Sorting keeps the default groups, which separate `@repo/*` (another package) from `#*` (this package's own files, [ADR-0006](/adr/0006-subpath-imports)), and leaves side-effect imports in place because their order can matter.
+- **Oxfmt** formats every file type it supports and sorts imports, so one tool settles both in editors, on commit and in CI. `.oxfmtrc.json` holds only the departures from its defaults. Sorting keeps the default groups, which separate `@repo/*` (another package) from `#*` (this package's own files, [ADR-0006](./0006-subpath-imports.md)), and leaves side-effect imports in place because their order can matter.
 - **The pre-commit hook goes through `lint-staged`** even though both tools can check the whole tree in seconds. Git commits the index, so checking the working tree would judge a partially staged file by edits that are not being committed.
 
 ## Alternatives

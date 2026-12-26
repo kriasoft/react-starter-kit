@@ -16,15 +16,15 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 **No prices on the page:** a copy could differ from Stripe's, and fetching them adds latency and a failure mode. Checkout shows them.
 
-**Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](/adr/0013-every-user-has-an-organization).
+**Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](../adr/0013-every-user-has-an-organization.md).
 
 **tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off, because it can delete the row of a subscription that still exists, or of a used trial.
 
-**Asking Stripe before each checkout:** the plugin overlooks subscriptions that are neither active nor trialing, and the database can lag behind Stripe. See [One Subscription per Organization](/billing/checkout#one-subscription-per-organization).
+**Asking Stripe before each checkout:** the plugin overlooks subscriptions that are neither active nor trialing, and the database can lag behind Stripe. See [One Subscription per Organization](../billing/checkout.md#one-subscription-per-organization).
 
 ## Architecture
 
-[Billing](/billing/#architecture) shows the request flow, [how requests name the organization and who is authorized](/billing/#billing-reference), the [environment variables](/billing/#environment-variables) and the [files](/billing/#file-map). [Webhooks](/billing/webhooks) covers the events and their setup.
+[Billing](../billing/index.md#architecture) shows the request flow, [how requests name the organization and who is authorized](../billing/index.md#billing-reference), the [environment variables](../billing/index.md#environment-variables) and the [files](../billing/index.md#file-map). [Webhooks](../billing/webhooks.md) covers the events and their setup.
 
 ## Database Schema
 
@@ -40,7 +40,7 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 
 **Escape hatch:** The plugin accepts `plans: () => StripePlan[]` for dynamic plans. Switch to this only when a real use case requires runtime plan management (e.g., admin dashboard for plan CRUD).
 
-**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](/billing/plans#how-limits-are-exposed). The `limits` in the `billing.subscription` response are for display.
+**Limits enforcement:** Use `findOrganizationPlan()` on the server, see [Plans & Pricing](../billing/plans.md#how-limits-are-exposed). The `limits` in the `billing.subscription` response are for display.
 
 ## Testing
 

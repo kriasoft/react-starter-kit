@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Schema
 
 The database schema lives in `packages/db/schema/`, with one file per entity group. Drizzle ORM's `casing: "snake_case"` option maps camelCase TypeScript properties to snake_case database columns automatically.
@@ -22,7 +18,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 | passkey      | `pky`  | `passkey`      |
 | subscription | `sub`  | `subscription` |
 
-IDs are generated in the application via `$defaultFn()`, so inserts that bypass Drizzle must supply them. See `packages/db/schema/id.ts` for the implementation and [Prefixed Database IDs](/specs/prefixed-ids) for design rationale.
+IDs are generated in the application via `$defaultFn()`, so inserts that bypass Drizzle must supply them. See `packages/db/schema/id.ts` for the implementation and [Prefixed Database IDs](../specs/prefixed-ids.md) for design rationale.
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
@@ -158,22 +154,20 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | Table | File | Purpose |
 | --- | --- | --- |
 | `user` | `schema/user.ts` | Users – name, email, verification status |
-| `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](/auth/sessions) |
+| `session` | `schema/user.ts` | Active sessions with device tracking and [active organization context](../auth/sessions.md) |
 | `account` | `schema/user.ts` | Linked OAuth provider accounts and password credentials |
 | `verification` | `schema/user.ts` | OTP codes, email verification tokens |
-| `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](/auth/passkeys) |
+| `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |
 
-`email_limit` (`schema/email-limit.ts`) is not a Better Auth table: it counts requests for auth and invitation emails, keyed by kind and subject – see [Rate Limiting](/auth/#rate-limiting).
+`email_limit` (`schema/email-limit.ts`) is not a Better Auth table: it counts requests for auth and invitation emails, keyed by kind and subject – see [Rate Limiting](../auth/index.md#rate-limiting).
 
 An account is keyed on `(providerId, accountId)`, enforced by the `account_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. `accountId` alone is not the key: one person can hold the same subject identifier at two providers.
 
-::: warning
+> [!WARNING]
+> Authentication tables follow [Better Auth's schema requirements](https://www.better-auth.com/docs/concepts/database). When adding columns, register them in the auth config's `additionalFields` to ensure proper data handling.
 
-Authentication tables follow [Better Auth's schema requirements](https://www.better-auth.com/docs/concepts/database). When adding columns, register them in the auth config's `additionalFields` to ensure proper data handling.
-
-:::
-
-::: details user table – TypeScript definition
+<details>
+<summary>user table – TypeScript definition</summary>
 
 ```ts
 // packages/db/schema/user.ts
@@ -197,7 +191,7 @@ export const user = pgTable("user", {
 });
 ```
 
-:::
+</details>
 
 ### Organization Tables
 
@@ -212,7 +206,7 @@ Multi-tenancy via Better Auth's [organization plugin](https://www.better-auth.co
 Key constraints:
 
 - `member(userId, organizationId)` is unique – one membership per user per org
-- `invitation(organizationId, email)` is unique among `pending` rows – one pending [invitation](/auth/organizations#invitations) per email per org
+- `invitation(organizationId, email)` is unique among `pending` rows – one pending [invitation](../auth/organizations.md#invitations) per email per org
 - `session.activeOrganizationId` has an index but no FK constraint (Better Auth design)
 - `organization.metadata` is `text`, not JSONB – Better Auth serializes it as a string
 
@@ -224,7 +218,7 @@ Managed by the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/
 | --- | --- | --- |
 | `subscription` | `schema/subscription.ts` | Stripe subscription state, plan, billing period |
 
-The `referenceId` column is an `organization.id`. It has no foreign key, because the plugin also allows user IDs, which the API refuses ([ADR-0013](/adr/0013-every-user-has-an-organization)).
+The `referenceId` column is an `organization.id`. It has no foreign key, because the plugin also allows user IDs, which the API refuses ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
 
 ## Extended Fields
 
@@ -300,7 +294,7 @@ bun db:generate
 bun db:migrate
 ```
 
-See [Migrations](./migrations) for the full workflow.
+See [Migrations](./migrations.md) for the full workflow.
 
 ## Extending Auth Tables
 
@@ -325,4 +319,4 @@ betterAuth({
 });
 ```
 
-Then [generate and apply migrations](./migrations) as usual.
+Then [generate and apply migrations](./migrations.md) as usual.

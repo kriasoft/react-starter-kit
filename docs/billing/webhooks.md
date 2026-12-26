@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Webhooks
 
 The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and handles signature verification, event parsing, and database updates automatically.

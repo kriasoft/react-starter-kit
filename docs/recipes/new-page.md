@@ -62,7 +62,7 @@ Add a link to `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`:
 
 ## 4. Fetch data
 
-Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](/recipes/new-procedure), which builds both the procedure and the module:
+Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](./new-procedure.md), which builds both the procedure and the module:
 
 ```tsx
 import { useTenantScope } from "#components/organization";
@@ -90,7 +90,7 @@ function Projects() {
 
 Handle `error` and `isPending` before reading `data` – the app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
 
-See [State & Data Fetching](/frontend/state) for more patterns.
+See [State & Data Fetching](../frontend/state.md) for more patterns.
 
 ## 5. Add search params (optional)
 
@@ -129,5 +129,5 @@ For a marketing page, add an Astro page to `apps/site/pages/` instead.
 
 ## Reference
 
-- [Routing](/frontend/routing) – file conventions, layouts, and route guards
+- [Routing](../frontend/routing.md) – file conventions, layouts, and route guards
 - [TanStack Router docs](https://tanstack.com/router/latest/docs/framework/react/guide/file-based-routing)

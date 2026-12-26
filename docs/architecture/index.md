@@ -79,7 +79,7 @@ The app worker has no custom worker script. It is accessed only through service 
 
 ### API Worker
 
-Runs the Hono HTTP server. Each request gets its own database client and Better Auth instance. See [API entry points](/api/#entry-points) for the middleware chain.
+Runs the Hono HTTP server. Each request gets its own database client and Better Auth instance. See [API entry points](../api/index.md#entry-points) for the middleware chain.
 
 Primary endpoints:
 
@@ -102,17 +102,14 @@ Service bindings let workers call each other directly over Cloudflare's internal
 ]
 ```
 
-::: warning
+> [!WARNING]
+> Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. An environment without them still deploys, with only a warning, but the site worker can then reach neither the app nor the API.
 
-Service bindings are **non-inheritable** in Wrangler – they must be declared in every environment block. An environment without them still deploys, with only a warning, but the site worker can then reach neither the app nor the API.
-
-:::
-
-Naming convention: `<project>-<worker>-<env>` (e.g. `example-api-staging`). See [Edge > Service Bindings](./edge#service-bindings) for the full per-environment config.
+Naming convention: `<project>-<worker>-<env>` (e.g. `example-api-staging`). See [Edge > Service Bindings](./edge.md#service-bindings) for the full per-environment config.
 
 ## Database Connection
 
-The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/), a connection pool between Workers and your database. Every request context exposes the client as `db`. See [Database](/database/) for schema and query patterns.
+The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/), a connection pool between Workers and your database. Every request context exposes the client as `db`. See [Database](../database/index.md) for schema and query patterns.
 
 ## Auth Hint Cookie
 
@@ -122,13 +119,10 @@ The `/` route serves two different experiences – a marketing page for visitors
 
 This cookie is a **routing hint only**, not a security boundary. A false positive (stale cookie) results in one extra redirect to `/login` – the API validates the real session.
 
-::: info
+> [!NOTE]
+> In local development the cookie is named `auth` (HTTP), since browsers reject the `__Host-` prefix without HTTPS.
 
-In local development the cookie is named `auth` (HTTP), since browsers reject the `__Host-` prefix without HTTPS.
-
-:::
-
-See [ADR-0001](/adr/0001-auth-hint-cookie) for the full decision record and [Sessions & Protected Routes](/auth/sessions) for the auth flow.
+See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full decision record and [Sessions & Protected Routes](../auth/sessions.md) for the auth flow.
 
 ## Environments
 
@@ -142,7 +136,7 @@ Staging and production each have their own database, Hyperdrive binding and serv
 
 ## Build Order
 
-There is none: `packages/*` export TypeScript source, so each app's bundler compiles what it imports and the apps build independently. See [ADR-0008](/adr/0008-workspace-layout).
+There is none: `packages/*` export TypeScript source, so each app's bundler compiles what it imports and the apps build independently. See [ADR-0008](../adr/0008-workspace-layout.md).
 
 ## Key Invariants
 

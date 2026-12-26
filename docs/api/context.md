@@ -10,7 +10,7 @@ Defined in `apps/api/lib/context.ts`, the context provides:
 | --- | --- | --- |
 | `req` | `Request` | The incoming HTTP request |
 | `info` | `CreateHTTPContextOptions["info"]` | tRPC request metadata (headers, connection info) |
-| `db` | [`Database`](/database/#importing-schemas) | Drizzle client from the [entry point](/api/#entry-points) |
+| `db` | [`Database`](../database/index.md#importing-schemas) | Drizzle client from the [entry point](./index.md#entry-points) |
 | `session` | `AuthSession \| null` | Authenticated session from Better Auth |
 | `user` | `AuthUser \| null` | Authenticated user data |
 | `res?` | `Response` | Optional HTTP response from Hono context |
@@ -72,11 +72,8 @@ Request
         └── /api/trpc/*     ← tRPC (session resolved in createContext)
 ```
 
-::: info
-
-The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another layer within tRPC. It checks that `session` and `user` are non-null and narrows their types – procedures using `protectedProcedure` never need null checks. See [Procedures](./procedures#protectedprocedure).
-
-:::
+> [!NOTE]
+> The `protectedProcedure` middleware (defined in `lib/trpc.ts`) adds another layer within tRPC. It checks that `session` and `user` are non-null and narrows their types – procedures using `protectedProcedure` never need null checks. See [Procedures](./procedures.md#protectedprocedure).
 
 ## Request ID
 

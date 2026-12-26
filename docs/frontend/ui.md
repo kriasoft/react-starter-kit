@@ -34,11 +34,8 @@ bunx shadcn@latest add button --dry-run --cwd packages/ui
 
 Postprocessing strips the `"use client"` directive, regenerates `index.ts`, and formats the result. A newly added component is importable from `@repo/ui` straight away, and `index.ts` is generated output rather than a file you maintain.
 
-::: warning
-
-Review what the CLI generates. `bun ui:update` overwrites files in place, so local edits are lost – check `git diff` before committing. Postprocessing is mechanical; it does not touch component APIs. Registry output isn't uniform either: some components still emit `Context.Provider` and `useContext`, which should be converted to the React 19 forms (`<Context>` and `use()`). No lint rule catches this, so it is a review step.
-
-:::
+> [!WARNING]
+> Review what the CLI generates. `bun ui:update` overwrites files in place, so local edits are lost – check `git diff` before committing. Postprocessing is mechanical; it does not touch component APIs. Registry output isn't uniform either: some components still emit `Context.Provider` and `useContext`, which should be converted to the React 19 forms (`<Context>` and `use()`). No lint rule catches this, so it is a review step.
 
 ## Package Structure
 

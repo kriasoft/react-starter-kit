@@ -6,14 +6,14 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 
 1. Create a Neon project at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR))
 2. Create separate databases for staging and production (or use Neon branching)
-3. Create the [least-privilege app role](/database/#database-roles) Hyperdrive connects as: `app_staging` in the staging database, `app_production` in production, with different passwords. Postgres roles span databases, so one shared role would let staging's credential open production
+3. Create the [least-privilege app role](../database/index.md#database-roles) Hyperdrive connects as: `app_staging` in the staging database, `app_production` in production, with different passwords. Postgres roles span databases, so one shared role would let staging's credential open production
 4. Save the owner's **unpooled** connection string, the one without `-pooler`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
 
 ## Hyperdrive Configuration
 
-Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare/` creates one configuration per environment, with query caching [turned off](/database/#connection-architecture). The [infrastructure setup](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) takes the app role's credentials and Neon's unpooled host, and gives you the ID to bind in `apps/api/wrangler.jsonc`. The host is unpooled because Hyperdrive is itself the pool, and a second one would compete for the same connection budget. Hyperdrive opens up to `origin_connection_limit` connections and may briefly exceed it, so leave headroom in the database's `max_connections`.
+Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare/` creates one configuration per environment, with query caching [turned off](../database/index.md#connection-architecture). The [infrastructure setup](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) takes the app role's credentials and Neon's unpooled host, and gives you the ID to bind in `apps/api/wrangler.jsonc`. The host is unpooled because Hyperdrive is itself the pool, and a second one would compete for the same connection budget. Hyperdrive opens up to `origin_connection_limit` connections and may briefly exceed it, so leave headroom in the database's `max_connections`.
 
-See [Database: Connection Architecture](/database/#connection-architecture) for how application code uses the binding.
+See [Database: Connection Architecture](../database/index.md#connection-architecture) for how application code uses the binding.
 
 ## API Placement
 
@@ -40,13 +40,10 @@ Then compare response times with and without placement, from where your users ar
 
 ## Running Migrations
 
-Migrations run directly against Neon (not through Hyperdrive). Run `bun db:migrate:staging` or `bun db:migrate:production`. Each command reads only its own file – `.env.staging.local` or `.env.production.local` – and fails if that file is missing or does not define `DATABASE_URL`, rather than falling back to another environment's connection string. See [Database: Migrations](/database/migrations) for the full workflow.
+Migrations run directly against Neon (not through Hyperdrive). Run `bun db:migrate:staging` or `bun db:migrate:production`. Each command reads only its own file – `.env.staging.local` or `.env.production.local` – and fails if that file is missing or does not define `DATABASE_URL`, rather than falling back to another environment's connection string. See [Database: Migrations](../database/migrations.md) for the full workflow.
 
-::: warning
-
-Review the SQL in `packages/db/migrations/` before applying it to production. Those files are generated during development with `bun db:generate` and committed, so the exact statements are visible in the pull request that introduced them.
-
-:::
+> [!WARNING]
+> Review the SQL in `packages/db/migrations/` before applying it to production. Those files are generated during development with `bun db:generate` and committed, so the exact statements are visible in the pull request that introduced them.
 
 ## Database Performance
 

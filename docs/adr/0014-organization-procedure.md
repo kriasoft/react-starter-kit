@@ -2,7 +2,7 @@
 
 ## Context
 
-[ADR-0013](/adr/0013-every-user-has-an-organization) establishes who owns tenant data: organizations, not users. This ADR covers how a procedure establishes which organization the caller can act in.
+[ADR-0013](./0013-every-user-has-an-organization.md) establishes who owns tenant data: organizations, not users. This ADR covers how a procedure establishes which organization the caller can act in.
 
 Two facts make this non-obvious. A session outlives membership, so a removed member keeps a valid session. The session's selected organization is shared by every tab, so another tab can change it at any time.
 

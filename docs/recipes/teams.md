@@ -100,7 +100,7 @@ export const teamMemberRelations = relations(teamMember, ({ one }) => ({
 }));
 ```
 
-Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](/auth/#database-joins). Add the other side in `packages/db/schema/organization.ts`:
+Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](../auth/index.md#database-joins). Add the other side in `packages/db/schema/organization.ts`:
 
 ```typescript
 import { team } from "./team"; // [!code ++]
@@ -237,4 +237,4 @@ The active team ID is available in the session as `session.activeTeamId`, alongs
 ## Reference
 
 - [Better Auth organization plugin – Teams](https://www.better-auth.com/docs/plugins/organization#teams)
-- [Organizations & Roles](/auth/organizations) – base organization setup
+- [Organizations & Roles](../auth/organizations.md) – base organization setup

@@ -22,7 +22,7 @@ export const healthRouter = router({
 
 ### `protectedProcedure`
 
-Requires an authenticated session. Throws `UNAUTHORIZED` if the user is not logged in, and `CONFLICT` if the client made the request [for another user](/auth/sessions#several-accounts-in-one-browser). Context narrows `session` and `user` to non-null types – no runtime null checks needed.
+Requires an authenticated session. Throws `UNAUTHORIZED` if the user is not logged in, and `CONFLICT` if the client made the request [for another user](../auth/sessions.md#several-accounts-in-one-browser). Context narrows `session` and `user` to non-null types – no runtime null checks needed.
 
 ```ts
 import { protectedProcedure, router } from "../lib/trpc.js";
@@ -52,9 +52,9 @@ export const projectRouter = router({
 });
 ```
 
-`billing.subscription` and `invitation.listPending` use this procedure. [ADR-0014](/adr/0014-organization-procedure) explains why the client names the organization. See [Multi-tenant Queries](/database/queries#multi-tenant-queries) for how to scope database access.
+`billing.subscription` and `invitation.listPending` use this procedure. [ADR-0014](../adr/0014-organization-procedure.md) explains why the client names the organization. See [Multi-tenant Queries](../database/queries.md#multi-tenant-queries) for how to scope database access.
 
-When the caller supplies only an [upload key](/recipes/file-uploads), extract the organization ID from its prefix and call `findMemberRole()` directly. The key alone proves no membership.
+When the caller supplies only an [upload key](../recipes/file-uploads.md), extract the organization ID from its prefix and call `findMemberRole()` directly. The key alone proves no membership.
 
 ## Router Files
 
@@ -85,7 +85,7 @@ The client calls procedures using the namespace: `trpcClient.billing.subscriptio
 
 ## Input Validation
 
-Define inputs with Zod schemas. tRPC validates them automatically and returns structured errors on failure (see [Validation & Errors](./validation-errors)).
+Define inputs with Zod schemas. tRPC validates them automatically and returns structured errors on failure (see [Validation & Errors](./validation-errors.md)).
 
 ```ts
 import { z } from "zod";
@@ -154,7 +154,7 @@ export function postsQueryOptions(userId: string, limit: number) {
 }
 ```
 
-`list` is a protected procedure, so the key and the request name the user. See [State & Data Fetching](/frontend/state) for that, and for why the query module owns the cache key.
+`list` is a protected procedure, so the key and the request name the user. See [State & Data Fetching](../frontend/state.md) for that, and for why the query module owns the cache key.
 
 ## Naming Conventions
 
@@ -171,4 +171,4 @@ Call procedures with `createCallerFactory`, without HTTP, against the test datab
 2. Insert the user, the organization, and a `member` row. Without the row, `organizationProcedure` refuses the call with `FORBIDDEN`.
 3. Pass a `TRPCContext` with `req`, `info`, `db`, `session`, `user` and `env`.
 
-See `apps/api/routers/billing.test.ts` for a complete setup, including a context helper, and [Testing](/testing) for the test boundary and commands.
+See `apps/api/routers/billing.test.ts` for a complete setup, including a context helper, and [Testing](../testing.md) for the test boundary and commands.

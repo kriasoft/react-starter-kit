@@ -1,6 +1,6 @@
 # Edge
 
-Implementation details for the Cloudflare Workers deployment. Read the [Architecture Overview](./) first for the mental model.
+Implementation details for the Cloudflare Workers deployment. Read the [Architecture Overview](./index.md) first for the mental model.
 
 ## Workers Configuration
 
@@ -54,7 +54,7 @@ Worker naming convention: `<project>-<worker>-<env>`. Production omits the envir
 "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }]
 ```
 
-Each ID points to that environment's database. See [Production Database](/deployment/production-database#hyperdrive-configuration) to create one, [API Placement](/deployment/production-database#api-placement) to optionally run the worker near it, and [Connection Architecture](/database/#connection-architecture) for the client built on it.
+Each ID points to that environment's database. See [Production Database](../deployment/production-database.md#hyperdrive-configuration) to create one, [API Placement](../deployment/production-database.md#api-placement) to optionally run the worker near it, and [Connection Architecture](../database/index.md#connection-architecture) for the client built on it.
 
 ## Static Assets
 
@@ -114,11 +114,11 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 });
 ```
 
-The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN and browser caches from serving the wrong version (marketing page to a logged-in user or vice versa). See [ADR-0001](/adr/0001-auth-hint-cookie) for the full decision record.
+The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN and browser caches from serving the wrong version (marketing page to a logged-in user or vice versa). See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full decision record.
 
 ## Infrastructure
 
-Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-0002](/adr/0002-terraform-wrangler-boundary).
+Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
 
 ```
 infra/
@@ -141,6 +141,6 @@ Applying a root outputs `hyperdrive_id`, which you paste into that environment's
 | site    | Astro   | `4321` | Marketing site                             |
 | api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
 
-These are the defaults; you can [change them](/getting-started/environment-variables#application) in `.env.local`.
+These are the defaults; you can [change them](../getting-started/environment-variables.md#application) in `.env.local`.
 
 The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.

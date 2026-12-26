@@ -58,7 +58,7 @@ Cloudflare request IDs and the API request ID are useful correlation keys. Avoid
 
 1. Fix the root cause and close equivalent paths.
 2. Add tests that fail for the original exploit and pass for legitimate use.
-3. Run the checks in the [security checklist](./checklist).
+3. Run the checks in the [security checklist](./checklist.md).
 4. Deploy to staging and verify the containment still holds.
 5. Apply production database changes only after reviewing compatibility with the currently deployed Worker versions.
 6. Deploy service-binding targets before the edge router: API, app, then site.
@@ -96,10 +96,10 @@ Update this playbook only with lessons that generalize. Keep incident-specific n
 
 ## Useful References
 
-- [Security checklist](./checklist)
-- [Authentication](/auth/)
-- [Cloudflare deployment](/deployment/cloudflare)
-- [CI/CD and rollback](/deployment/ci-cd)
-- [Production database](/deployment/production-database)
+- [Security checklist](./checklist.md)
+- [Authentication](../auth/index.md)
+- [Cloudflare deployment](../deployment/cloudflare.md)
+- [CI/CD and rollback](../deployment/ci-cd.md)
+- [Production database](../deployment/production-database.md)
 - [GitHub Security Advisories](https://docs.github.com/en/code-security/security-advisories)
 - [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)

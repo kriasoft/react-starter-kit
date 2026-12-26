@@ -78,6 +78,7 @@ jobs:
       # is a branch-protection setting this repository cannot assert.
       - run: bun run format:check
       - run: bun lint
+      - run: bun docs:check
 
       # Validates both roots without remote state or provider credentials.
       #
@@ -95,10 +96,6 @@ jobs:
       # job builds `server.ts`.
       - run: bun --filter @repo/site build
       - run: bun --filter @repo/app build
-
-      # Catches dead relative links and unhandled SSR render errors; see the
-      # production error setting in docs/.vitepress/theme/index.ts.
-      - run: bun docs:build
 
       # Exactly what the deploy job consumes. `apps/api` is absent because
       # Wrangler bundles it, and the packages it imports, from source.

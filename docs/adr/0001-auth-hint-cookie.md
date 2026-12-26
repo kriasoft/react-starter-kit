@@ -6,7 +6,7 @@
 
 ## Decision
 
-The API worker sets a dedicated cookie with the value `1` when a session is created, and clears it on sign-out or when a session check finds no valid session. To route `/`, the site worker checks only whether that value is `1`: it neither asks the API nor reads the session cookie. [Sessions](/auth/sessions#auth-hint-cookie) lists the cookie names and lifecycle.
+The API worker sets a dedicated cookie with the value `1` when a session is created, and clears it on sign-out or when a session check finds no valid session. To route `/`, the site worker checks only whether that value is `1`: it neither asks the API nor reads the session cookie. [Sessions](../auth/sessions.md#auth-hint-cookie) lists the cookie names and lifecycle.
 
 The cookie is a routing hint, **not a security boundary**. The API remains the only authority on sessions.
 

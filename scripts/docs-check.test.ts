@@ -1,0 +1,84 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { afterEach, beforeEach, expect, test } from "vitest";
+
+// In a subprocess: the script needs Bun, and `coverage` runs Vitest on Node.
+const script = join(import.meta.dirname, "docs-check.ts");
+let dir: string;
+
+function check(files: Record<string, string>) {
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  const { status, stderr } = spawnSync("bun", [script, dir], {
+    encoding: "utf8",
+  });
+  return { status, problems: stderr.trim().split("\n").filter(Boolean) };
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "docs-"));
+});
+
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+test("accepts links that work on GitHub", () => {
+  const result = check({
+    "README.md": "[ADRs](./adr/)",
+    "adr/0001-first.md": "# ADR-0001 First",
+    "auth/index.md":
+      "# Auth\n\n[a](../email.md#a--b_c) [b](#auth) [c](https://x.dev) [d]([SOME_URL])",
+    "email.md": "# Email\n\n## A – `b_c`\n\n```md\n[x](/nope)\n```",
+    "notes.local.md": "[x](/nope)",
+  });
+  expect(result).toEqual({ status: 0, problems: [] });
+});
+
+test("reports links that break on GitHub", () => {
+  const { status, problems } = check({
+    "auth/index.md": "# Auth",
+    "email.md":
+      "[a](/auth/index.md) [b](./auth) [c](./auth/) [d](./gone.md) [e](./auth/index.md#gone)",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual([
+    expect.stringContaining('"/auth/index.md" must be relative'),
+    expect.stringContaining('"./auth" is not a page'),
+    expect.stringContaining('"./auth/" is not a page'),
+    expect.stringContaining('"./gone.md" is not a page'),
+    expect.stringContaining('"./auth/index.md#gone" names a missing heading'),
+  ]);
+});
+
+test("reports containers, which GitHub shows as text", () => {
+  const { status, problems } = check({
+    "a.md": "# A\n\n::: warning Title\n\nText\n\n:::",
+    "b.md": "# B\n\n- Item\n\n  ::: tip\n  Text\n  :::",
+    "code.md": "# C\n\n`::: tip` is code.\n\n```md\n::: tip\n```",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual([
+    expect.stringContaining('a.md: "::: warning Title" must be an alert'),
+    expect.stringContaining('b.md: "::: tip" must be an alert'),
+  ]);
+});
+
+test("reports misnumbered ADRs", () => {
+  const { status, problems } = check({
+    "adr/0001-first.md": "# ADR-0001 First",
+    "adr/0001-second.md": "# ADR-0001 Second",
+    "adr/0002-third.md": "# ADR-0003 Third",
+    "adr/fourth.md": "# Fourth",
+    "adr/template.md": "# ADR-NNNN State the decision",
+  });
+  expect(status).toBe(1);
+  expect(problems).toEqual([
+    "adr/0001-second.md: ADR-0001 is taken by adr/0001-first.md",
+    'adr/0002-third.md: start with "# ADR-0002 <the decision>"',
+    "adr/fourth.md: name it NNNN-short-topic.md",
+  ]);
+});

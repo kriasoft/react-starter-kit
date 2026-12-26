@@ -11,7 +11,7 @@
 - `packages/typescript-config/` – Shared `tsconfig.json` presets
 - `scripts/` – Repository scripts, such as the deploy
 - `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
-- `docs/` – VitePress docs; `docs/adr/` for architecture decision records
+- `docs/` – Documentation in GitHub Markdown, also published at reactstarter.com; `docs/adr/` for architecture decision records
 - `docs/features/` – What users of the app can already do; check before adding a feature, and update in the same change
 
 ## Tech Stack
@@ -36,7 +36,7 @@ bun run test:e2e               # Playwright on the local database; stop this wor
 bun lint                       # Oxlint
 bun run format:check           # Oxfmt (bun run format writes)
 bun typecheck                  # tsc --build, .astro included
-bun docs:build                 # Build the docs; fails on dead links
+bun docs:check                 # Dead links and anchors in docs/, ADR numbers
 bun infra:check                # Terraform fmt + validate, no credentials or state
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
 bun deploy:{staging,production} # Build and deploy api → app → site; no migrations
@@ -101,4 +101,4 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 
 - Oxfmt owns formatting, import order included (`sortImports`). Do not sort imports with an editor action or a lint rule.
 - Markdown prose is not hard-wrapped: keep each paragraph on one line.
-- In the docs, keep a blank line after a VitePress container's opening `:::` marker and before its closing one. Oxfmt does not recognise `:::` and folds an adjacent line into the marker.
+- In `docs/`, use only what GitHub renders: relative links that name the `.md` file, and alerts (`> [!WARNING]`) for callouts, with a title as a first paragraph in bold. List a new page in `docs/README.md`. See `docs/adr/0022-docs-are-github-markdown.md`.

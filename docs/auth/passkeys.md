@@ -1,16 +1,9 @@
----
-outline: [2, 3]
----
-
 # Passkeys
 
 Passkey authentication uses the [WebAuthn](https://webauthn.io/) standard to provide phishing-resistant sign-in with device biometrics or hardware security keys. The server stores a public key rather than a reusable password.
 
-::: info
-
-Passkeys sign in on the login page only; the sign-up form does not offer one. A user first creates an account through email OTP or Google OAuth, then [adds a passkey in Settings](#managing-passkeys).
-
-:::
+> [!NOTE]
+> Passkeys sign in on the login page only; the sign-up form does not offer one. A user first creates an account through email OTP or Google OAuth, then [adds a passkey in Settings](#managing-passkeys).
 
 ## Server Configuration
 

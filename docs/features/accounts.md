@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Accounts & Sign-in
 
 ✓ Included · ◐ Partial, or API only (works, but has no screen) · ○ Missing or disabled
@@ -9,7 +5,7 @@ outline: [2, 3]
 ## Sign-in
 
 - ✓ Sign in or sign up with a 6-digit email code
-- ✓ Email codes expire, allow only a few wrong guesses and, outside development, are [limited per address](/auth/#rate-limiting)
+- ✓ Email codes expire, allow only a few wrong guesses and, outside development, are [limited per address](../auth/index.md#rate-limiting)
 - ✓ Sign in or sign up with Google, when Google credentials are configured
 - ✓ Sign in with a passkey, without entering an email — not on sign-up
 - ◐ Email and password — API only, including changing and resetting the password
@@ -29,4 +25,4 @@ outline: [2, 3]
 - ○ Delete account
 - ○ Change email address
 
-[Email & OTP](/auth/email-otp) · [Social providers](/auth/social-providers) · [Passkeys](/auth/passkeys) · [Sessions](/auth/sessions)
+[Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md)

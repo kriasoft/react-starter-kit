@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Social Providers
 
 Google OAuth ships wired up but **off** until you supply credentials. The flow redirects users to Google's consent screen, then back to your app where Better Auth creates or links the account.
@@ -66,7 +62,7 @@ The flow works as follows:
 
 ### Preserving Return URL
 
-The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, [`returnToSearchSchema`](/frontend/routing#search-params) accepts only same-origin relative paths – absolute URLs and protocol-relative URLs (`//evil.com`) are dropped.
+The `returnTo` parameter survives the OAuth round-trip by being encoded into the `callbackURL`. When the user lands back on `/login`, [`returnToSearchSchema`](../frontend/routing.md#search-params) accepts only same-origin relative paths – absolute URLs and protocol-relative URLs (`//evil.com`) are dropped.
 
 ## Adding Another Provider
 

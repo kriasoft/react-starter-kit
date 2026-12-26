@@ -2,11 +2,10 @@
 
 This recipe adds a new tRPC procedure with input validation and wires it up from the API to the frontend.
 
-::: tip Prerequisites
-
-The example continues the `project` table from [Add a Database Table](./new-table.md) – complete its steps 1–3 first, or the schema references below will not compile.
-
-:::
+> [!TIP]
+> **Prerequisites**
+>
+> The example continues the `project` table from [Add a Database Table](./new-table.md) – complete its steps 1–3 first, or the schema references below will not compile.
 
 ## 1. Create the router file
 
@@ -113,7 +112,7 @@ export function useCreateProject(userId: string) {
 }
 ```
 
-`context` names the user the request is made for, and the API [refuses it](/auth/sessions#several-accounts-in-one-browser) if another tab has since signed in as someone else.
+`context` names the user the request is made for, and the API [refuses it](../auth/sessions.md#several-accounts-in-one-browser) if another tab has since signed in as someone else.
 
 Use in a component:
 
@@ -167,6 +166,6 @@ function CreateProjectButton() {
 
 ## Reference
 
-- [Procedures](/api/procedures) – query vs mutation, public vs protected
-- [Validation & Errors](/api/validation-errors) – Zod input schemas and error handling
-- [State & Data Fetching](/frontend/state) – TanStack Query patterns
+- [Procedures](../api/procedures.md) – query vs mutation, public vs protected
+- [Validation & Errors](../api/validation-errors.md) – Zod input schemas and error handling
+- [State & Data Fetching](../frontend/state.md) – TanStack Query patterns
