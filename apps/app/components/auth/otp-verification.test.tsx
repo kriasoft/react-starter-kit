@@ -60,9 +60,9 @@ const typeCode = (value: string) =>
 const resendButton = () =>
   screen.getByRole("button", { name: /^(Resend code|Get a new code)/ });
 
-// The request ends before the effects that restore focus and start the
-// countdown. `waitFor` cannot wait for those: it polls with the faked
-// `setInterval`, and focus is no DOM mutation. An empty `act` runs them.
+// The request ends before the effect that restores focus. `waitFor` cannot wait for
+// that: it polls with the faked `setInterval`, and focus is no DOM mutation. An empty
+// `act` runs it.
 async function waitForRequestEnd() {
   await waitFor(() => expect(onLoadingChange).toHaveBeenLastCalledWith(false));
   await act(async () => {});

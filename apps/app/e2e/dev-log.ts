@@ -28,7 +28,7 @@ export function waitForInvitationPath(email: string) {
 const LOG_TIMEOUT_MS = 15_000;
 
 /**
- * The latest value after `prefix`, because a resend prints a new one. The value
+ * The latest value after `prefix`, because an address can get several. The value
  * counts only once its line ends, so a partly written line is not read. On
  * timeout the error carries the log without its codes, since an agent cannot
  * see the terminal that `bun dev` would have printed to.

@@ -119,7 +119,7 @@ Key design decisions in `useAuthForm`:
 
 ## Error Display
 
-Errors are shown as alert boxes with `role="alert"` for screen reader announcements:
+Errors have `role="alert"`, so that screen readers announce them:
 
 ```tsx
 {
