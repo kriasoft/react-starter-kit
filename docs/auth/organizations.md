@@ -215,7 +215,7 @@ Every invitation email also links to `/unsubscribe?token=…`, in its text and i
 
 The choice is a row in `email_suppression` with the category `invitation`, read and written through `emailSuppression.get` and `emailSuppression.set`. The encrypted token in the link names the address and the category, so do not add a way to pass either directly. See [ADR-0024](../adr/0024-email-suppression.md).
 
-If someone has lost the link, delete the `invitation` row for their lowercased address, after checking that they control it.
+If someone has lost the link, check that they control the address, then delete its row in `email_suppression`: `email` is the lowercased address, and `category` is `invitation`.
 
 ### Accepting
 

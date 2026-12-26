@@ -35,8 +35,8 @@ const env: AuthEnv = {
 };
 const recipient = "jane@example.com";
 const janesInvitations = { email: recipient, category: "invitation" } as const;
-/** Stands for a category that a product adds later. */
-const otherCategory: string = "digest";
+/** Not in the schema, so that adding a real category does not break these tests. */
+const otherCategory: string = "test";
 
 afterAll(close);
 beforeEach(async () => {
@@ -130,7 +130,7 @@ it("stops invitation emails to the address, and starts them again", async () => 
     ...janesInvitations,
     isSuppressed: true,
   });
-  await setSuppressed(token, true); // A repeat is not an error
+  expect((await setSuppressed(token, true)).status).toBe(200); // A repeat
   expect((await getStatus(token)).body.result.data.isSuppressed).toBe(true);
 
   vi.mocked(sendInvitationEmail).mockClear();
@@ -139,7 +139,10 @@ it("stops invitation emails to the address, and starts them again", async () => 
   await invite("someone-else@example.com");
   expect(sendInvitationEmail).toHaveBeenCalledOnce();
 
-  await setSuppressed(token, false);
+  expect((await setSuppressed(token, false)).body.result.data).toEqual({
+    ...janesInvitations,
+    isSuppressed: false,
+  });
   expect(await db.select().from(emailSuppression)).toEqual([]);
   await invite(recipient, true);
   expect(sendInvitationEmail).toHaveBeenCalledTimes(2);
@@ -207,7 +210,7 @@ it("still sends sign-in codes", async () => {
   expect(sendOTPEmail).toHaveBeenCalledOnce();
 });
 
-it("refuses anything but a token from an invitation email", async () => {
+it("refuses anything but a token from an email it sent", async () => {
   const token = await createUnsubscribeToken(
     env.BETTER_AUTH_SECRET,
     janesInvitations,

@@ -6,7 +6,6 @@ import { beforeEach, expect, it } from "vitest";
 
 import {
   failure,
-  fetchMock,
   goOffline,
   goOnline,
   renderApp,
@@ -15,6 +14,7 @@ import {
   server,
   settle,
 } from "#components/test-app";
+import { emailSuppressionQueryOptions } from "#lib/queries/email-suppression";
 
 let isSuppressed = false;
 
@@ -42,10 +42,7 @@ function refuseToken() {
     status: 400,
   });
 }
-const statusRequests = () =>
-  fetchMock.mock.calls.filter(([url]) =>
-    String(url).includes("emailSuppression.get"),
-  );
+const statusRequests = () => requestsTo("emailSuppression.get");
 const changes = () => requestsTo("emailSuppression.set");
 
 it("asks a signed-out visitor first, and can be undone", async () => {
@@ -181,6 +178,7 @@ it("drops an error once another tab changes the choice", async () => {
 
   changeElsewhere(true);
   await heading("Invitation emails are off");
+  expect(button("Turn invitation emails back on")).toBeVisible(); // Not "Undo"
   changeElsewhere(false);
   await heading("Stop all invitation emails?");
   expect(screen.queryByRole("alert")).toBeNull();
@@ -214,6 +212,29 @@ it("keeps the action and its focus when a refetch changes nothing", async () => 
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
+it("ignores an older status that arrives after a save", async () => {
+  const answer = server.override;
+  const { user } = await renderApp("/unsubscribe?token=abc");
+  await heading("Stop all invitation emails?");
+  const gate = Promise.withResolvers<undefined>();
+  const requests = statusRequests().length;
+  server.override = async (path) => {
+    const response = answer?.(path);
+    if (path.endsWith("emailSuppression.get")) await gate.promise;
+    return response;
+  };
+  returnToTab();
+  await waitFor(() =>
+    expect(statusRequests().length).toBeGreaterThan(requests),
+  );
+  await user.click(button("Unsubscribe"));
+  await heading("Invitation emails are off");
+
+  gate.resolve(undefined);
+  await settle();
+  expect(button("Undo")).toBeVisible();
+});
+
 it("checks before it reports a save whose response was lost", async () => {
   const answer = server.override;
   const { user } = await renderApp("/unsubscribe?token=abc");
@@ -234,6 +255,7 @@ it("checks before it reports a save whose response was lost", async () => {
   await settle();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(button("Saving...")).toHaveFocus();
+  expect(button("Saving...")).toHaveAttribute("aria-disabled", "true");
   await user.keyboard("{Enter}");
   expect(changes()).toHaveLength(1);
 
@@ -283,6 +305,20 @@ it("keeps the notice and the focus during a retry", async () => {
 
   gate.resolve(undefined);
   expect(await heading("Stop all invitation emails?")).toHaveFocus();
+});
+
+it("leaves other focus alone when the choice loads after a failure", async () => {
+  const { override } = server;
+  server.override = () => failure(500);
+  await renderApp("/unsubscribe?token=abc");
+  await heading("Could not load your choice");
+  const home = screen.getByRole("link");
+  home.focus();
+
+  server.override = override;
+  returnToTab();
+  await heading("Stop all invitation emails?");
+  expect(home).toHaveFocus();
 });
 
 it("does not claim success when the change fails", async () => {
@@ -359,16 +395,16 @@ it("says so when a retry fails offline, and recovers once online", async () => {
 });
 
 it("leaves the focus alone when a refetch in the background fails", async () => {
-  await renderApp("/unsubscribe?token=abc");
+  const { queryClient } = await renderApp("/unsubscribe?token=abc");
   await heading("Stop all invitation emails?");
   const unsubscribe = button("Unsubscribe");
   unsubscribe.focus();
 
-  const requests = statusRequests().length;
   goOffline();
   act(() => onlineManager.setOnline(true)); // Back online, but the API is not
+  const { queryKey } = emailSuppressionQueryOptions("abc");
   await waitFor(() =>
-    expect(statusRequests().length).toBeGreaterThan(requests + 3),
+    expect(queryClient.getQueryState(queryKey)?.status).toBe("error"),
   );
   await settle();
   expect(unsubscribe).toHaveFocus();

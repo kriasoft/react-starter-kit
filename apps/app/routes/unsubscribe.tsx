@@ -153,7 +153,7 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   }, []);
   useLayoutEffect(() => {
     if (shown.from === "load" ? focusTitle : isSavedHere) {
-      titleRef.current?.focus();
+      takeLostFocus(titleRef.current);
     }
     // Forget the last change made here, or a later refetch could revive its Undo
     // or its error
@@ -218,7 +218,8 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
           }
           note={
             <>
-              People can still invite you, and are not told about this.
+              People can still invite you, and are not told about this. If you
+              already have an organization, you will not see those invitations.
               {isSavedHere &&
                 " To turn the emails back on later, use the unsubscribe link in any invitation email you still have."}
             </>
@@ -261,14 +262,17 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
 function InvalidLink({ focusTitle }: { focusTitle?: boolean }) {
   return (
     <Notice
-      titleRef={focusTitle ? focus : undefined}
+      titleRef={focusTitle ? takeLostFocus : undefined}
       title="This link doesn’t work"
-      description="Open the unsubscribe link at the end of an invitation email. If you copied it, check that it is complete, or use the one in a newer email."
+      description="Open the unsubscribe link at the end of the email again. If you copied it, check that it is complete, or use the one in a newer email."
     />
   );
 }
 
-const focus = (element: HTMLElement | null) => element?.focus();
+/** Not from a link or button that the visitor has moved on to meanwhile. */
+function takeLostFocus(title: HTMLElement | null) {
+  if (document.activeElement === document.body) title?.focus();
+}
 
 function Notice({
   titleRef,

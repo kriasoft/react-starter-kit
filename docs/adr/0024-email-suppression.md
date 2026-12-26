@@ -14,7 +14,7 @@ Products built on the kit will add optional emails, such as onboarding tips, dig
 - **The category is `text`, checked by TypeScript**, not a Postgres enum, so a new one needs no migration.
 - **Whoever sends an optional email checks `isSuppressed()` first.** `sendEmail()` does not know the table, because a check there could stop sign-in codes. For invitations, the check is in `sendInvitationEmail` in `apps/api/lib/auth.ts`.
 - **A missing row is not consent.** It means only that nobody turned the category off. A product that needs consent for marketing has to record it separately.
-- **A token in the link proves control of the address.** It holds the category and the address, encrypted with `BETTER_AUTH_SECRET`. The API takes neither as input, so a link works for one category and one address only. The page needs no account. The invitation ID would not do as proof, because the inviter can see it. Encryption keeps the address from showing in URLs and in the logs that record them.
+- **The token in the link is the permission.** It holds the category and the address, encrypted with `BETTER_AUTH_SECRET`. The API takes neither as input, so a link works for one category and one address only. The page needs no account. The invitation ID would not do, because the inviter can see it. Encryption keeps the address from showing in URLs and in the logs that record them.
 - **Opening the link changes nothing.** The visitor has to submit the form, because mail scanners open links.
 - **The same link undoes it.** The token does not expire, so any invitation email works, including an old one.
 - **The inviter is not told.** The invite succeeds as usual, which already means only that the invitation exists ([ADR-0012](./0012-organization-invitations.md)). It stays valid, counts toward the email limits, and holds its place in the plan ([ADR-0019](./0019-member-limits.md)), or the inviter could tell from the count.
@@ -35,10 +35,12 @@ The kit stops here. It has no list of all categories, no settings page, no campa
 
 ## Consequences
 
-To add a category, add it to the `enum` in `packages/db/schema/email-suppression.ts`, check `isSuppressed()` where the email is sent, and link to `/unsubscribe` with a token for it. The API returns the category from the token, and `choices` in `apps/app/routes/unsubscribe.tsx` has a component for each: without one for the new category, `bun typecheck` fails, so the page cannot describe it as invitations. Renaming a category breaks its links and orphans its rows.
+To add a category, add it to the `enum` in `packages/db/schema/email-suppression.ts`, check `isSuppressed()` where the email is sent, and link to `/unsubscribe` with a token for it. The API returns the category from the token, and `choices` in `apps/app/routes/unsubscribe.tsx` has a component for each: without one for the new category, `bun typecheck` fails, so the page cannot describe it as invitations. Take the form out of `InvitationChoice` then, to share it, and reword the notice for a visitor without a link, which names invitation emails too. Renaming a category breaks its links and orphans its rows.
 
 Whoever has the link, such as from a forwarded email or a request log, can see the address on the page and make the choice for it, at any time. It affects only that category and can be undone.
 
 Changing `BETTER_AUTH_SECRET` breaks the links in emails already sent, but not the choices already made. Someone who has turned invitation emails off gets no newer link, so if theirs is broken or lost, an operator has to delete the row.
 
-The answer to an invite is faster without an email to send, so a patient inviter could guess the choice from its timing. This is accepted.
+Someone who has turned these emails off and already has an organization does not learn of new invitations, because only onboarding lists them. The page says so.
+
+The answer to an invite waits for the email to be sent, so it comes sooner when there is none. An inviter who compares the times can tell. This is accepted: hiding it would take sending emails in the background.

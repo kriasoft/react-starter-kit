@@ -21,9 +21,9 @@ export interface SuppressionKey {
 const getPurpose = (category: EmailCategory) => `unsubscribe:${category}:`;
 
 /**
- * Proves that its holder has read an email to the address. Encrypted, not only
- * signed, so that URLs and request logs do not show the address. It does not
- * expire: a link in an old email must still work.
+ * Lets whoever holds it make the choice, so send it only to the address.
+ * Encrypted, not only signed, so that URLs and request logs do not show the
+ * address. It does not expire: a link in an old email must still work.
  */
 export function createUnsubscribeToken(
   secret: string,
