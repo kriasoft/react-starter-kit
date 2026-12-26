@@ -94,6 +94,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@astrojs/react": "^7.1.10",
+        "@repo/core": "workspace:*",
         "@repo/ui": "workspace:*",
         "astro": "^7.5.2",
         "hono": "^5.0.3",
@@ -109,6 +110,7 @@
         "tailwindcss": "^4.3.5",
         "typescript": "~7.1.2",
         "vite": "~8.4.4",
+        "vitest": "~5.1.2",
       },
     },
     "packages/core": {

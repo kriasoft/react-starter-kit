@@ -26,7 +26,7 @@ const buttons = () =>
 
 async function openBilling(organization: Partial<Organization>) {
   server.organizations = [{ ...acme, ...organization }];
-  const app = await renderApp("/settings/billing");
+  const app = await renderApp("/acme/settings/billing");
   await screen.findByText("Subscription");
   return app;
 }

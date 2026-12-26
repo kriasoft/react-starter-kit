@@ -1,4 +1,4 @@
-/** @file Renaming and deleting the active organization. */
+/** @file Changing the name and the URL of an organization, and deleting it. */
 
 import {
   act,
@@ -25,12 +25,13 @@ import {
   sam,
   server,
   settle,
+  startOpeningMembers,
   userIdHeadersTo,
 } from "#components/test-app";
 
 const notAMember = "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION";
 
-const renderPage = () => renderApp("/settings/general");
+const renderPage = () => renderApp("/acme/settings/general");
 const findNameInput = () => screen.findByLabelText("Organization name");
 const findDeleteButton = () =>
   screen.findByRole("button", { name: "Delete organization" });
@@ -149,19 +150,6 @@ describe("rename", () => {
     expect(input).toHaveValue("Initech 2");
   });
 
-  it("leads to the login page once the session has ended", async () => {
-    const { user, router } = await renderPage();
-    await findNameInput();
-    server.user = null;
-    server.override = (path) =>
-      path === "/organization/update" ? failure(401) : undefined;
-    await rename(user, "Globex");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
-    expect(router.state.location.search).toMatchObject({
-      returnTo: "/settings/general",
-    });
-  });
-
   it("keeps the draft after a failure", async () => {
     const { user } = await renderPage();
     await findNameInput();
@@ -176,11 +164,153 @@ describe("rename", () => {
   });
 });
 
+describe("the URL", () => {
+  const findSlugInput = () => screen.findByLabelText("Organization URL");
+
+  it("does not announce a rename as a switch", async () => {
+    const { user } = await renderApp("/northwind/settings/general");
+    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await expectAnnouncement("Switched to Acme Inc");
+    const input = await findNameInput();
+    await user.clear(input);
+    await user.type(input, "Acme Two{Enter}");
+    await findSwitcher("Acme Two");
+    await expectAnnouncement("Switched to Acme Inc");
+  });
+
+  async function changeSlug(user: UserEvent, slug: string) {
+    const input = await findSlugInput();
+    await user.clear(input);
+    await user.type(input, `${slug}{Enter}`);
+  }
+
+  it("changes, and the page moves along without a history entry", async () => {
+    const { user, router } = await renderPage();
+    await screen.findByText(/links and bookmarks to them stop working/);
+    const historyLength = router.history.length;
+    await changeSlug(user, "Acme Labs");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        "/acme-labs/settings/general",
+      ),
+    );
+    expect(router.history.length).toBe(historyLength);
+    expect(screen.getByText("URL saved.")).toBeVisible();
+    expect(await findSlugInput()).toHaveValue("acme-labs");
+    expect(requestsTo("/organization/update")).toEqual([
+      { organizationId: acme.id, data: { slug: "acme-labs" } },
+    ]);
+    expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute(
+      "href",
+      "/acme-labs/settings/members",
+    );
+
+    // Somebody else changes it
+    server.organizations = [northwind, { ...acme, slug: "acme-hq" }];
+    returnToTab();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/acme-hq/settings/general"),
+    );
+    expect(screen.queryByText("URL saved.")).toBeNull();
+  });
+
+  it("does not change the URL of the page that is opening instead", async () => {
+    const { user, router } = await renderPage();
+    const release = hold("/organization/update");
+    await changeSlug(user, "acme-labs");
+    const finishOpening = startOpeningMembers(router, northwind);
+    release();
+    await settle();
+    expect(router.state.location.pathname).toBe("/northwind/settings/members");
+    finishOpening();
+    await screen.findByText("Dana Ortiz");
+  });
+
+  it("says when it is taken, at the field, and keeps the draft", async () => {
+    const { user, router } = await renderPage();
+    await changeSlug(user, "northwind");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "“northwind” is already taken.",
+    );
+    expect(await findSlugInput()).toHaveFocus();
+    expect(await findSlugInput()).toHaveValue("northwind");
+    expect(router.state.location.pathname).toBe("/acme/settings/general");
+  });
+
+  it("does not send an unchanged URL", async () => {
+    const { user } = await renderPage();
+    const input = await findSlugInput();
+    const button = screen.getByRole("button", { name: "Save URL" });
+    // Changed since by somebody else, which this page does not know
+    server.organizations = [northwind, { ...acme, slug: "acme-hq" }];
+    await user.click(button);
+    await user.type(input, "{Enter}");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await settle();
+    expect(requestsTo("/organization/update")).toEqual([]);
+
+    await user.type(input, "-labs");
+    expect(button).toHaveAttribute("aria-disabled", "false");
+    await user.click(button);
+    await screen.findByText("URL saved.");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+  });
+
+  it("follows a change whose response was lost", async () => {
+    const { user, router } = await renderPage();
+    await findSlugInput();
+    server.override = (path) => {
+      if (path !== "/organization/update") return undefined;
+      server.organizations = [northwind, { ...acme, slug: "acme-labs" }];
+      throw new TypeError("Failed to fetch");
+    };
+    await changeSlug(user, "acme-labs");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        "/acme-labs/settings/general",
+      ),
+    );
+    await screen.findByText("URL saved.");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // The form follows the slug again
+    server.organizations = [northwind, { ...acme, slug: "initech" }];
+    returnToTab();
+    await waitFor(async () =>
+      expect(await findSlugInput()).toHaveValue("initech"),
+    );
+  });
+});
+
+it.each([
+  ["name", "Organization name", "Globex"],
+  ["URL", "Organization URL", "globex"],
+])(
+  "leads to the login page when the session has ended before a new %s",
+  async (_, label, value) => {
+    const { user, router } = await renderPage();
+    const input = await screen.findByLabelText(label);
+    server.user = null;
+    server.override = (path) =>
+      path === "/organization/update" ? failure(401) : undefined;
+    await user.clear(input);
+    await user.type(input, `${value}{Enter}`);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(router.state.location.search).toMatchObject({
+      returnTo: "/acme/settings/general",
+    });
+  },
+);
+
 describe("permissions", () => {
   it("shows a member the name only", async () => {
-    server.activeId = northwind.id;
-    await renderPage();
-    await screen.findByText("Only owners and admins can change it.");
+    await renderApp("/northwind/settings/general");
+    expect(
+      await screen.findAllByText("Only owners and admins can change it."),
+    ).toHaveLength(2);
+    expect(screen.getByText(/\/northwind$/)).toBeVisible();
+    expect(screen.queryByLabelText("Organization URL")).toBeNull();
     expect(screen.queryByLabelText("Organization name")).toBeNull();
     expect(screen.queryByText("Delete organization")).toBeNull();
   });
@@ -207,6 +337,7 @@ describe("permissions", () => {
       await renderPage();
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
       expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "URL" })).toBeNull();
       expect(screen.queryByText("Delete organization")).toBeNull();
     },
   );
@@ -252,6 +383,7 @@ describe("permissions", () => {
     await settle();
     expect(screen.getByRole("alert")).toHaveTextContent(/^You don’t have/);
     expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "URL" })).toBeNull();
     expect(screen.queryByText("Delete organization")).toBeNull();
 
     server.override = undefined;
@@ -283,23 +415,27 @@ describe("delete", () => {
     await user.click(button);
 
     await findSwitcher("Northwind Labs");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    await expectAnnouncement("Now in Northwind Labs");
-    expect(server.activeId).toBe(northwind.id);
-    expect(userIdHeadersTo("/organization/set-active")).toEqual([alex.id]);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/northwind"),
+    );
+    await expectAnnouncement("Switched to Northwind Labs");
     expect(visited).not.toContain("/onboarding");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("opens the first of the others in the switcher", async () => {
-    const birch = { ...northwind, id: "org_birch_2", name: "Birch" };
-    const twin = { ...birch, id: "org_birch_1" };
+    const birch = {
+      ...northwind,
+      id: "org_birch_2",
+      name: "Birch",
+      slug: "birch",
+    };
+    const twin = { ...birch, id: "org_birch_1", slug: "birch-twin" };
     server.organizations = [...server.organizations, birch, twin];
     const { user } = await renderPage();
     await user.click(await prepareDeletion(user));
     await findSwitcher("Birch (irch_1)");
-    expect(server.activeId).toBe(twin.id);
   });
 
   it("leads to onboarding from the last organization", async () => {
@@ -350,31 +486,21 @@ describe("delete", () => {
   });
 
   it("leaves the user on the page they went back to meanwhile", async () => {
-    const { user, router } = await renderApp("/settings/members");
+    // Not a page of the organization, which would be gone too
+    const { user, router } = await renderApp("/settings/account");
     await user.click(await screen.findByRole("link", { name: "General" }));
     const button = await prepareDeletion(user);
     const release = hold("/organization/delete");
     await user.click(button);
     act(() => router.history.back());
-    await screen.findByRole("heading", { name: "Members" });
+    await screen.findByRole("heading", { name: "Account" });
     release();
     await findSwitcher("Northwind Labs");
-    await screen.findByText("Dana Ortiz");
     await settle();
-    expect(router.state.location.pathname).toBe("/settings/members");
+    expect(router.state.location.pathname).toBe("/settings/account");
   });
 
-  it("is locked while the organization is changing", async () => {
-    const { user } = await renderPage();
-    const button = await findDeleteButton();
-    const release = hold("/organization/set-active");
-    await pickOrganization(user, "Acme Inc", "Northwind Labs");
-    expect(button).toBeDisabled();
-    release();
-    await findSwitcher("Northwind Labs");
-  });
-
-  it("closes the dialog when another tab switches the organization", async () => {
+  it("closes the dialog when Back leads to another organization", async () => {
     // The name typed for one also confirms the other
     const twin = {
       ...northwind,
@@ -383,21 +509,21 @@ describe("delete", () => {
       plan: undefined,
     };
     server.organizations = [twin, { ...acme, plan: undefined }];
-    const switchElsewhere = async ({ id }: { id: string }) => {
-      server.activeId = id;
-      returnToTab();
-      await findSwitcher(`Acme Inc (${id.slice(-6)})`);
-    };
-    const { user } = await renderPage();
-    await findDeleteButton();
+    const labelOf = ({ id }: { id: string }) => `Acme Inc (${id.slice(-6)})`;
     // Loads the other role too, or its loading would close the dialog
-    await switchElsewhere(twin);
+    const { user, router } = await renderApp("/northwind/settings/general");
     await findDeleteButton();
-    await switchElsewhere(acme);
+    await user.click(await findSwitcher(labelOf(twin)));
+    await user.click(
+      await screen.findByRole("menuitemradio", {
+        name: new RegExp(acme.id.slice(-6)),
+      }),
+    );
+    await findSwitcher(labelOf(acme));
     await prepareDeletion(user);
-    server.activeId = twin.id;
-    returnToTab();
+    act(() => router.history.back());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await findSwitcher(labelOf(twin));
     expect(requestsTo("/organization/delete")).toEqual([]);
   });
 
@@ -407,15 +533,28 @@ describe("delete", () => {
     server.override = (path) => {
       if (path !== "/organization/delete") return undefined;
       server.organizations = [northwind];
-      server.activeId = null;
       throw new TypeError("Failed to fetch");
     };
     await user.click(button);
     await findSwitcher("Northwind Labs");
   });
 
+  it("leaves the page also when a refetch drops the organization first", async () => {
+    const { user, router } = await renderPage();
+    const button = await prepareDeletion(user);
+    const release = hold("/organization/delete");
+    await user.click(button);
+    server.organizations = [northwind];
+    await returnToTab();
+    await settle();
+    release();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/northwind"),
+    );
+  });
+
   it("does not count a firewall's refusals as success", async () => {
-    const { user } = await renderPage();
+    const { user, router } = await renderPage();
     const button = await prepareDeletion(user);
     server.override = (path) =>
       path.startsWith("/organization/")
@@ -423,7 +562,7 @@ describe("delete", () => {
         : undefined;
     await user.click(button);
     await within(screen.getByRole("dialog")).findByRole("alert");
-    expect(server.activeId).toBe(acme.id);
+    expect(router.state.location.pathname).toBe("/acme/settings/general");
   });
 
   it("succeeds on a retry when the connection was lost after the deletion", async () => {
@@ -432,30 +571,22 @@ describe("delete", () => {
     server.override = (path) => {
       if (path === "/organization/delete") {
         server.organizations = [northwind];
-        server.activeId = null;
       }
       throw new TypeError("Failed to fetch");
     };
     await user.click(button);
     await within(screen.getByRole("dialog")).findByRole("alert");
+    expect(
+      within(screen.getByRole("dialog")).getByRole("textbox"),
+    ).toHaveFocus();
     await settle();
     server.override = undefined;
     await user.click(button);
     await findSwitcher("Northwind Labs");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/northwind"),
+    );
     expect(requestsTo("/organization/delete")).toHaveLength(2);
-  });
-
-  it("keeps the organization that another tab has switched to", async () => {
-    const zephyr = { ...northwind, id: "org_zephyr", name: "Zephyr" };
-    const { user } = await renderPage();
-    const button = await prepareDeletion(user);
-    // Created there, so this tab's list does not have it yet
-    server.organizations = [...server.organizations, zephyr];
-    server.activeId = zephyr.id;
-    await user.click(button);
-    await findSwitcher("Zephyr");
-    expect(requestsTo("/organization/set-active")).toEqual([]);
   });
 
   it("returns the focus when canceled", async () => {
@@ -518,18 +649,15 @@ describe("delete", () => {
     await user.click(button);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(server.organizations).toHaveLength(2);
-    expect(server.activeId).toBe(acme.id);
   });
 
-  it("leads another member with the page open to onboarding", async () => {
+  it("takes the page down for another member", async () => {
     server.organizations = [northwind, { ...acme, role: "member" }];
-    const { router } = await renderPage();
-    await screen.findByText("Only owners and admins can change it.");
-    // Their session goes on naming it
+    await renderPage();
+    await screen.findAllByText("Only owners and admins can change it.");
     server.organizations = [northwind];
     returnToTab();
-    await screen.findByText("Choose an organization");
-    expect(router.state.location.pathname).toBe("/onboarding");
+    await screen.findByRole("heading", { name: "Page not found" });
   });
 });
 
@@ -544,7 +672,7 @@ describe("delete with a subscription", () => {
       );
       expect(
         within(notice).getByRole("link", { name: "Billing" }),
-      ).toHaveAttribute("href", "/settings/billing");
+      ).toHaveAttribute("href", "/acme/settings/billing");
       // The row can be stale, so only the API refuses
       expect(await findDeleteButton()).toBeEnabled();
     },
@@ -571,7 +699,7 @@ describe("delete with a subscription", () => {
     expect(alert).toHaveTextContent(/^Not deleted: Stripe still has/);
     expect(
       within(alert).getByRole("link", { name: "Billing" }),
-    ).toHaveAttribute("href", "/settings/billing");
+    ).toHaveAttribute("href", "/acme/settings/billing");
     expect(server.organizations).toHaveLength(2);
   });
 

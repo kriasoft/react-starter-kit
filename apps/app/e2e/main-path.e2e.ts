@@ -50,17 +50,23 @@ async function signUp(page: Page, email: string) {
 async function getSession(page: Page) {
   const response = await page.request.get("/api/auth/get-session");
   expect(response.ok()).toBe(true);
-  const body: {
-    user: { id: string };
-    session: { activeOrganizationId: string };
-  } = await response.json();
+  const body: { user: { id: string } } = await response.json();
   return body;
 }
 
+/** The suggested URL. */
+const slugOf = (name: string) => name.toLowerCase().replaceAll(" ", "-");
+
+async function getOrganizationId(page: Page, name: string) {
+  const response = await page.request.get("/api/auth/organization/list");
+  expect(response.ok()).toBe(true);
+  const organizations: { id: string; slug: string }[] = await response.json();
+  return organizations.find(({ slug }) => slug === slugOf(name))!.id;
+}
+
 /**
- * Asks the API for one organization's pending invitations, whichever organization
- * the session has active. The UI assertions show what a tab displays; this shows
- * which organization a write reached.
+ * Asks the API for one organization's pending invitations. The UI assertions show
+ * what a tab displays; this shows which organization a write reached.
  */
 async function pendingInvitationEmails(page: Page, organizationId: string) {
   const { user } = await getSession(page);
@@ -101,11 +107,12 @@ test.describe.serial("main path", () => {
       .click();
 
     await expect(organizationSwitcher(ownerPage, acmeName)).toBeVisible();
-    acmeId = (await getSession(ownerPage)).session.activeOrganizationId;
+    await expect(ownerPage).toHaveURL(`/${slugOf(acmeName)}`);
+    acmeId = await getOrganizationId(ownerPage, acmeName);
   });
 
   test("a recipient signs up and joins the organization", async ({ page }) => {
-    await ownerPage.goto("/settings/members");
+    await ownerPage.goto(`/${slugOf(acmeName)}/settings/members`);
     await invite(ownerPage, recipientEmail);
 
     await page.goto(await waitForInvitationPath(recipientEmail));
@@ -125,7 +132,7 @@ test.describe.serial("main path", () => {
     await expect(recipientRow.getByText(/^member$/i)).toBeVisible();
   });
 
-  test("a stale tab writes to the organization it shows", async () => {
+  test("two tabs work in two organizations", async () => {
     await organizationSwitcher(ownerPage).click();
     await ownerPage
       .getByRole("menuitem", { name: "Create organization" })
@@ -134,19 +141,24 @@ test.describe.serial("main path", () => {
     await dialog.getByLabel("Organization name").fill(betaName);
     await dialog.getByRole("button", { name: "Create organization" }).click();
     await expect(organizationSwitcher(ownerPage, betaName)).toBeVisible();
-    betaId = (await getSession(ownerPage)).session.activeOrganizationId;
+    await expect(ownerPage).toHaveURL(`/${slugOf(betaName)}`);
+    betaId = await getOrganizationId(ownerPage, betaName);
     await switchOrganization(ownerPage, acmeName);
+    await ownerPage.goto(`/${slugOf(acmeName)}/settings/members`);
 
     const otherTab = await ownerContext.newPage();
-    await otherTab.goto("/settings/members");
+    await otherTab.goto(`/${slugOf(acmeName)}/settings/members`);
     await switchOrganization(otherTab, betaName);
-    // The precondition of the test: the session names Beta while ownerPage shows Acme.
-    expect((await getSession(ownerPage)).session.activeOrganizationId).toBe(
-      betaId,
-    );
+    await expect(otherTab).toHaveURL(`/${slugOf(betaName)}/settings/members`);
 
-    // The session now names Beta, but this page still shows Acme, and has to act
-    // on what it shows. Requests that name Acme still get Acme's answer.
+    // A new tab opens the one used last in any
+    const newTab = await ownerContext.newPage();
+    await newTab.goto("/");
+    await expect(newTab).toHaveURL(`/${slugOf(betaName)}`);
+    await newTab.close();
+
+    // This tab stays in Acme, also after it was reloaded, and acts on what it shows
+    await ownerPage.reload();
     await expect(organizationSwitcher(ownerPage, acmeName)).toBeVisible();
     expect(await pendingInvitationEmails(ownerPage, acmeId)).not.toContain(
       pendingEmail,
@@ -170,6 +182,22 @@ test.describe.serial("main path", () => {
     await expect(otherTab.getByText("1 member", { exact: true })).toBeVisible();
     await expect(otherTab.getByLabel("Email address")).toBeVisible();
     await expect(otherTab.getByText(pendingEmail)).toBeHidden();
+
+    // Neither do they share the organization of pages whose URL names none
+    for (const [tab, name] of [
+      [ownerPage, acmeName],
+      [otherTab, betaName],
+    ] as const) {
+      await tab.goto("/settings/account");
+      await expect(organizationSwitcher(tab, name)).toBeVisible();
+      await tab.goto("/");
+      await expect(tab).toHaveURL(`/${slugOf(name)}`);
+    }
+
+    await otherTab.goBack();
+    await expect(otherTab.getByRole("heading", { level: 1 })).toHaveText(
+      "Account",
+    );
   });
 
   // Only a real browser refuses to focus what is inert, such as a closed sidebar.
@@ -191,12 +219,10 @@ test.describe.serial("main path", () => {
     await expect(page).toHaveURL(/\/settings\/account$/);
     await expect(page.getByRole("link", { name: "Account" })).toBeFocused();
 
-    await page.goto("/members");
-    await expect(page).toHaveURL(/\/settings\/members$/);
-    // The previous test has left Beta active
-    await switchOrganization(page, acmeName);
-    await expect(page).toHaveURL(/\/settings\/members$/);
-    await expect(page.getByText(`access to ${acmeName}`)).toBeVisible();
+    await page.goto(`/${slugOf(acmeName)}/settings/members`);
+    await switchOrganization(page, betaName);
+    await expect(page).toHaveURL(`/${slugOf(betaName)}/settings/members`);
+    await expect(page.getByText(`access to ${betaName}`)).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     // Off screen rather than hidden, so that it can slide in
@@ -216,15 +242,15 @@ test.describe.serial("main path", () => {
 
     // A pick closes the drawer, and the focus does not get lost in it
     await press("Enter");
-    await organizationSwitcher(page, acmeName).press("Enter");
-    await page.getByRole("menuitemradio", { name: betaName }).press("Enter");
+    await organizationSwitcher(page, betaName).press("Enter");
+    await page.getByRole("menuitemradio", { name: acmeName }).press("Enter");
     await expect(
-      page.getByRole("banner").getByText(betaName, { exact: true }),
+      page.getByRole("banner").getByText(acmeName, { exact: true }),
     ).toBeVisible();
     await expect(openButton).toBeFocused();
 
     await press("Enter");
-    await organizationSwitcher(page, betaName).press("Enter");
+    await organizationSwitcher(page, acmeName).press("Enter");
     await page
       .getByRole("menuitem", { name: "Create organization" })
       .press("Enter");
@@ -234,28 +260,39 @@ test.describe.serial("main path", () => {
     await expect(openButton).toBeFocused();
   });
 
-  test("the owner renames an organization, then deletes both", async () => {
+  test("the owner changes the name and URL of an organization, then deletes both", async () => {
     const page = ownerPage;
     const newName = `Renamed ${runId}`;
-    const deleteOrganization = async (name: string) => {
-      await page.goto("/settings/general");
+    const newSlug = `renamed-${runId}`;
+    const deleteOrganization = async (name: string, slug: string) => {
+      await page.goto(`/${slug}/settings/general`);
       await page.getByRole("button", { name: "Delete organization" }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("textbox").fill(name);
       await dialog.getByRole("button", { name: "Delete organization" }).click();
     };
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto("/settings/general");
-    // The previous test has left Beta active
+    await page.goto(`/${slugOf(acmeName)}/settings/general`);
     await page.getByLabel("Organization name").fill(newName);
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(organizationSwitcher(page, newName)).toBeVisible();
 
-    await deleteOrganization(newName);
-    await expect(organizationSwitcher(page, acmeName)).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByLabel("Organization URL").fill(slugOf(betaName));
+    await page.getByRole("button", { name: "Save URL" }).click();
+    await expect(page.getByText(/is already taken/)).toBeVisible();
+    await page.getByLabel("Organization URL").fill(newSlug);
+    await page.getByRole("button", { name: "Save URL" }).click();
+    await expect(page).toHaveURL(`/${newSlug}/settings/general`);
+    await page.goto(`/${slugOf(acmeName)}`);
+    await expect(
+      page.getByRole("heading", { name: "Page not found" }),
+    ).toBeVisible();
 
-    await deleteOrganization(acmeName);
+    await deleteOrganization(newName, newSlug);
+    await expect(organizationSwitcher(page, betaName)).toBeVisible();
+    await expect(page).toHaveURL(`/${slugOf(betaName)}`);
+
+    await deleteOrganization(betaName, slugOf(betaName));
     await expect(page.getByText("Set up your organization")).toBeVisible();
   });
 });

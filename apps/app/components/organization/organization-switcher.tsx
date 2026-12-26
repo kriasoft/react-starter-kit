@@ -1,3 +1,4 @@
+import { getOrganizationSlugError } from "@repo/core";
 import {
   Button,
   cn,
@@ -5,22 +6,22 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuGroup,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Skeleton,
 } from "@repo/ui";
-import { Link } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, LoaderCircle, Plus, Users } from "lucide-react";
+import { Link, type LinkProps, useMatches } from "@tanstack/react-router";
+import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
 import { type FocusEvent, type ReactNode, useEffect } from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
-  compareOrganizations,
   getOrganizationIdSuffix,
+  sortOrganizations,
 } from "#lib/organization-names";
+import type { Organization } from "#lib/queries/organization";
 
 import { OrganizationAvatar } from "./organization-avatar";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
@@ -39,9 +40,8 @@ export function OrganizationSwitcher({
 }: OrganizationSwitcherProps) {
   const {
     organizations,
-    active,
+    current,
     labelOf,
-    isSwitching,
     isMenuOpen,
     isCreateDialogOpen,
     triggerRef,
@@ -49,7 +49,6 @@ export function OrganizationSwitcher({
     closeMenu,
     openCreateDialog,
     restoreFocus,
-    switchTo,
   } = useOrganizationSwitcher();
 
   // An effect, because the state belongs to the provider
@@ -57,8 +56,8 @@ export function OrganizationSwitcher({
     if (isMenuOpen && !isReachable) closeMenu();
   });
 
-  // While the pages are held back too, see `OrganizationGate`
-  if (!active) {
+  // While the pages are held back too, see `MembershipGate`
+  if (!current) {
     return (
       <div className="flex h-10 items-center gap-2 px-2">
         <Skeleton className="size-6" />
@@ -67,30 +66,21 @@ export function OrganizationSwitcher({
     );
   }
 
-  const sorted = organizations.toSorted(compareOrganizations);
-
   return (
     <DropdownMenu
       open={isMenuOpen}
       onOpenChange={(open) => (open ? openMenu() : closeMenu())}
     >
       <DropdownMenuTrigger asChild>
-        {/* `aria-disabled`, because `disabled` would drop the focus that
-            returns here when the menu closes. `openMenu` ignores the click. */}
         <Button
           ref={triggerRef}
           variant="ghost"
           size="lg"
           className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
-          aria-label={`Switch organization, current: ${labelOf(active)}`}
-          aria-disabled={isSwitching || undefined}
+          aria-label={`Switch organization, current: ${labelOf(current)}`}
         >
           <OrganizationName />
-          {isSwitching ? (
-            <LoaderCircle className="ml-auto animate-spin text-muted-foreground motion-reduce:animate-none" />
-          ) : (
-            <ChevronsUpDown className="ml-auto text-muted-foreground" />
-          )}
+          <ChevronsUpDown className="ml-auto text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
 
@@ -110,33 +100,28 @@ export function OrganizationSwitcher({
           isCreateDialogOpen ? event.preventDefault() : restoreFocus(event)
         }
       >
-        <DropdownMenuRadioGroup
-          value={active.id}
-          onValueChange={(value) => {
-            const target = organizations.find(({ id }) => id === value);
-            if (!target || target.id === active.id) return;
-            switchTo(target);
-            onPick();
-          }}
-        >
+        <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs text-muted-foreground">
             Organizations
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
-            {sorted.map((organization) => {
+            {sortOrganizations(organizations).map((organization) => {
               const idSuffix = getOrganizationIdSuffix(
                 organization,
                 organizations,
               );
+              const isCurrent = organization.id === current.id;
               return (
                 <SwitcherItem
                   key={organization.id}
-                  value={organization.id}
+                  organization={organization}
+                  isCurrent={isCurrent}
                   textValue={labelOf(organization)}
+                  onPick={onPick}
                 >
                   <OrganizationAvatar
                     name={organization.name}
-                    isCurrent={organization.id === active.id}
+                    isCurrent={isCurrent}
                   />
                   <bdi dir="auto" className="min-w-0 wrap-anywhere">
                     {organization.name}
@@ -146,14 +131,15 @@ export function OrganizationSwitcher({
               );
             })}
           </div>
-        </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           asChild
           className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
         >
           <Link
-            to="/settings/members"
+            to="/$organizationSlug/settings/members"
+            params={{ organizationSlug: current.slug }}
             onClick={(event) => {
               if (navigatesInPlace(event)) onPick();
             }}
@@ -182,30 +168,27 @@ export function OrganizationSwitcher({
 }
 
 /** Where the user is, when the sidebar with the switcher is closed. */
-export function ActiveOrganization() {
-  const { active, isSwitching } = useOrganizationSwitcher();
-  if (!active) return null;
+export function CurrentOrganization() {
+  const { current } = useOrganizationSwitcher();
+  if (!current) return null;
 
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
       <OrganizationName />
-      {isSwitching && (
-        <LoaderCircle className="size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
-      )}
     </span>
   );
 }
 
 function OrganizationName() {
-  const { active, organizations } = useOrganizationSwitcher();
-  if (!active) return null;
-  const idSuffix = getOrganizationIdSuffix(active, organizations);
+  const { current, organizations } = useOrganizationSwitcher();
+  if (!current) return null;
+  const idSuffix = getOrganizationIdSuffix(current, organizations);
 
   return (
     <>
-      <OrganizationAvatar name={active.name} isCurrent />
-      <bdi dir="auto" className="truncate" title={active.name}>
-        {active.name}
+      <OrganizationAvatar name={current.name} isCurrent />
+      <bdi dir="auto" className="truncate" title={current.name}>
+        {current.name}
       </bdi>
       {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
     </>
@@ -223,30 +206,59 @@ function focusCheckedItem(event: FocusEvent<HTMLElement>) {
   menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
 }
 
+/** A link, so that it can also open the other organization in a new tab. */
 function SwitcherItem({
-  value,
+  organization,
+  isCurrent,
   textValue,
+  onPick,
   children,
 }: {
-  value: string;
+  organization: Organization;
+  isCurrent: boolean;
   textValue: string;
+  onPick: () => void;
   children: ReactNode;
 }) {
+  // The section stays, but not what in it belongs to the organization being left: a
+  // page with more parameters, or the search params. The personal settings have no
+  // counterpart, so they lead to the organization's settings.
+  const section = useMatches({
+    select: (matches) =>
+      matches.findLast(
+        ({ fullPath }) =>
+          fullPath.startsWith("/$organizationSlug") &&
+          fullPath.lastIndexOf("$") === 1,
+      )?.fullPath,
+    // The type has a trailing slash for index routes, which `to` removes itself
+  }) as LinkProps["to"];
+
   return (
-    <DropdownMenuRadioItem
-      value={value}
+    <DropdownMenuItem
+      asChild
+      role="menuitemradio"
+      aria-checked={isCurrent}
       // Typing a name moves the focus to its item. The text content would not
       // match, since it starts with the avatar's initial.
       textValue={textValue}
-      // The component draws a dot on the left. Hide it for a check on the right.
-      className={cn(
-        "group min-h-11 pl-2 md:min-h-10 [&>span:first-child]:hidden",
-        MENU_ITEM_FOCUS_RING,
-      )}
+      className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
     >
-      {children}
-      <Check className="ml-auto hidden group-aria-checked:block" />
-    </DropdownMenuRadioItem>
+      <Link
+        // As `/` does, for a slug that breaks the rule
+        to={
+          getOrganizationSlugError(organization.slug)
+            ? "/$organizationSlug/settings/general"
+            : (section ?? "/$organizationSlug/settings")
+        }
+        params={{ organizationSlug: organization.slug }}
+        onClick={(event) => {
+          if (navigatesInPlace(event)) onPick();
+        }}
+      >
+        {children}
+        {isCurrent && <Check className="ml-auto" />}
+      </Link>
+    </DropdownMenuItem>
   );
 }
 

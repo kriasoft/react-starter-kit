@@ -12,16 +12,18 @@ import { Route as rootRouteImport } from './../routes/__root'
 import { Route as appRouteRouteImport } from './../routes/(app)/route'
 import { Route as setupRouteRouteImport } from './../routes/(setup)/route'
 import { Route as appIndexRouteImport } from './../routes/(app)/index'
-import { Route as appMembersRouteImport } from './../routes/(app)/members'
+import { Route as appOrganizationSlugRouteRouteImport } from './../routes/(app)/$organizationSlug/route'
 import { Route as authLoginRouteImport } from './../routes/(auth)/login'
 import { Route as authSignupRouteImport } from './../routes/(auth)/signup'
 import { Route as setupOnboardingRouteImport } from './../routes/(setup)/onboarding'
+import { Route as appOrganizationSlugIndexRouteImport } from './../routes/(app)/$organizationSlug/index'
 import { Route as appSettingsIndexRouteImport } from './../routes/(app)/settings/index'
 import { Route as appSettingsAccountRouteImport } from './../routes/(app)/settings/account'
-import { Route as appSettingsBillingRouteImport } from './../routes/(app)/settings/billing'
-import { Route as appSettingsGeneralRouteImport } from './../routes/(app)/settings/general'
-import { Route as appSettingsMembersRouteImport } from './../routes/(app)/settings/members'
 import { Route as setupInviteInvitationIdRouteImport } from './../routes/(setup)/invite.$invitationId'
+import { Route as appOrganizationSlugSettingsIndexRouteImport } from './../routes/(app)/$organizationSlug/settings/index'
+import { Route as appOrganizationSlugSettingsBillingRouteImport } from './../routes/(app)/$organizationSlug/settings/billing'
+import { Route as appOrganizationSlugSettingsGeneralRouteImport } from './../routes/(app)/$organizationSlug/settings/general'
+import { Route as appOrganizationSlugSettingsMembersRouteImport } from './../routes/(app)/$organizationSlug/settings/members'
 
 const appRouteRoute = appRouteRouteImport.update({
   id: '/(app)',
@@ -36,11 +38,12 @@ const appIndexRoute = appIndexRouteImport.update({
   path: '/',
   getParentRoute: () => appRouteRoute,
 } as any)
-const appMembersRoute = appMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
-  getParentRoute: () => appRouteRoute,
-} as any)
+const appOrganizationSlugRouteRoute =
+  appOrganizationSlugRouteRouteImport.update({
+    id: '/$organizationSlug',
+    path: '/$organizationSlug',
+    getParentRoute: () => appRouteRoute,
+  } as any)
 const authLoginRoute = authLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
@@ -56,6 +59,12 @@ const setupOnboardingRoute = setupOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => setupRouteRoute,
 } as any)
+const appOrganizationSlugIndexRoute =
+  appOrganizationSlugIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => appOrganizationSlugRouteRoute,
+  } as any)
 const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -66,111 +75,130 @@ const appSettingsAccountRoute = appSettingsAccountRouteImport.update({
   path: '/settings/account',
   getParentRoute: () => appRouteRoute,
 } as any)
-const appSettingsBillingRoute = appSettingsBillingRouteImport.update({
-  id: '/settings/billing',
-  path: '/settings/billing',
-  getParentRoute: () => appRouteRoute,
-} as any)
-const appSettingsGeneralRoute = appSettingsGeneralRouteImport.update({
-  id: '/settings/general',
-  path: '/settings/general',
-  getParentRoute: () => appRouteRoute,
-} as any)
-const appSettingsMembersRoute = appSettingsMembersRouteImport.update({
-  id: '/settings/members',
-  path: '/settings/members',
-  getParentRoute: () => appRouteRoute,
-} as any)
 const setupInviteInvitationIdRoute = setupInviteInvitationIdRouteImport.update({
   id: '/invite/$invitationId',
   path: '/invite/$invitationId',
   getParentRoute: () => setupRouteRoute,
 } as any)
+const appOrganizationSlugSettingsIndexRoute =
+  appOrganizationSlugSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => appOrganizationSlugRouteRoute,
+  } as any)
+const appOrganizationSlugSettingsBillingRoute =
+  appOrganizationSlugSettingsBillingRouteImport.update({
+    id: '/settings/billing',
+    path: '/settings/billing',
+    getParentRoute: () => appOrganizationSlugRouteRoute,
+  } as any)
+const appOrganizationSlugSettingsGeneralRoute =
+  appOrganizationSlugSettingsGeneralRouteImport.update({
+    id: '/settings/general',
+    path: '/settings/general',
+    getParentRoute: () => appOrganizationSlugRouteRoute,
+  } as any)
+const appOrganizationSlugSettingsMembersRoute =
+  appOrganizationSlugSettingsMembersRouteImport.update({
+    id: '/settings/members',
+    path: '/settings/members',
+    getParentRoute: () => appOrganizationSlugRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof appIndexRoute
-  '/members': typeof appMembersRoute
+  '/$organizationSlug': typeof appOrganizationSlugRouteRouteWithChildren
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
-  '/settings/billing': typeof appSettingsBillingRoute
-  '/settings/general': typeof appSettingsGeneralRoute
-  '/settings/members': typeof appSettingsMembersRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/$organizationSlug/': typeof appOrganizationSlugIndexRoute
   '/settings/': typeof appSettingsIndexRoute
+  '/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
+  '/$organizationSlug/settings/general': typeof appOrganizationSlugSettingsGeneralRoute
+  '/$organizationSlug/settings/members': typeof appOrganizationSlugSettingsMembersRoute
+  '/$organizationSlug/settings/': typeof appOrganizationSlugSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof appIndexRoute
-  '/members': typeof appMembersRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
-  '/settings/billing': typeof appSettingsBillingRoute
-  '/settings/general': typeof appSettingsGeneralRoute
-  '/settings/members': typeof appSettingsMembersRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/$organizationSlug': typeof appOrganizationSlugIndexRoute
   '/settings': typeof appSettingsIndexRoute
+  '/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
+  '/$organizationSlug/settings/general': typeof appOrganizationSlugSettingsGeneralRoute
+  '/$organizationSlug/settings/members': typeof appOrganizationSlugSettingsMembersRoute
+  '/$organizationSlug/settings': typeof appOrganizationSlugSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/(app)': typeof appRouteRouteWithChildren
   '/(setup)': typeof setupRouteRouteWithChildren
-  '/(app)/members': typeof appMembersRoute
+  '/(app)/$organizationSlug': typeof appOrganizationSlugRouteRouteWithChildren
   '/(auth)/login': typeof authLoginRoute
   '/(auth)/signup': typeof authSignupRoute
   '/(setup)/onboarding': typeof setupOnboardingRoute
   '/(app)/': typeof appIndexRoute
   '/(app)/settings/account': typeof appSettingsAccountRoute
-  '/(app)/settings/billing': typeof appSettingsBillingRoute
-  '/(app)/settings/general': typeof appSettingsGeneralRoute
-  '/(app)/settings/members': typeof appSettingsMembersRoute
   '/(setup)/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/(app)/$organizationSlug/': typeof appOrganizationSlugIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
+  '/(app)/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
+  '/(app)/$organizationSlug/settings/general': typeof appOrganizationSlugSettingsGeneralRoute
+  '/(app)/$organizationSlug/settings/members': typeof appOrganizationSlugSettingsMembersRoute
+  '/(app)/$organizationSlug/settings/': typeof appOrganizationSlugSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/members'
+    | '/$organizationSlug'
     | '/login'
     | '/signup'
     | '/onboarding'
     | '/settings/account'
-    | '/settings/billing'
-    | '/settings/general'
-    | '/settings/members'
     | '/invite/$invitationId'
+    | '/$organizationSlug/'
     | '/settings/'
+    | '/$organizationSlug/settings/billing'
+    | '/$organizationSlug/settings/general'
+    | '/$organizationSlug/settings/members'
+    | '/$organizationSlug/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/members'
     | '/login'
     | '/signup'
     | '/onboarding'
     | '/settings/account'
-    | '/settings/billing'
-    | '/settings/general'
-    | '/settings/members'
     | '/invite/$invitationId'
+    | '/$organizationSlug'
     | '/settings'
+    | '/$organizationSlug/settings/billing'
+    | '/$organizationSlug/settings/general'
+    | '/$organizationSlug/settings/members'
+    | '/$organizationSlug/settings'
   id:
     | '__root__'
     | '/(app)'
     | '/(setup)'
-    | '/(app)/members'
+    | '/(app)/$organizationSlug'
     | '/(auth)/login'
     | '/(auth)/signup'
     | '/(setup)/onboarding'
     | '/(app)/'
     | '/(app)/settings/account'
-    | '/(app)/settings/billing'
-    | '/(app)/settings/general'
-    | '/(app)/settings/members'
     | '/(setup)/invite/$invitationId'
+    | '/(app)/$organizationSlug/'
     | '/(app)/settings/'
+    | '/(app)/$organizationSlug/settings/billing'
+    | '/(app)/$organizationSlug/settings/general'
+    | '/(app)/$organizationSlug/settings/members'
+    | '/(app)/$organizationSlug/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,11 +231,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
-    '/(app)/members': {
-      id: '/(app)/members'
-      path: '/members'
-      fullPath: '/members'
-      preLoaderRoute: typeof appMembersRouteImport
+    '/(app)/$organizationSlug': {
+      id: '/(app)/$organizationSlug'
+      path: '/$organizationSlug'
+      fullPath: '/$organizationSlug'
+      preLoaderRoute: typeof appOrganizationSlugRouteRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(auth)/login': {
@@ -231,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof setupOnboardingRouteImport
       parentRoute: typeof setupRouteRoute
     }
+    '/(app)/$organizationSlug/': {
+      id: '/(app)/$organizationSlug/'
+      path: '/'
+      fullPath: '/$organizationSlug/'
+      preLoaderRoute: typeof appOrganizationSlugIndexRouteImport
+      parentRoute: typeof appOrganizationSlugRouteRoute
+    }
     '/(app)/settings/': {
       id: '/(app)/settings/'
       path: '/settings'
@@ -245,27 +280,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSettingsAccountRouteImport
       parentRoute: typeof appRouteRoute
     }
-    '/(app)/settings/billing': {
-      id: '/(app)/settings/billing'
-      path: '/settings/billing'
-      fullPath: '/settings/billing'
-      preLoaderRoute: typeof appSettingsBillingRouteImport
-      parentRoute: typeof appRouteRoute
-    }
-    '/(app)/settings/general': {
-      id: '/(app)/settings/general'
-      path: '/settings/general'
-      fullPath: '/settings/general'
-      preLoaderRoute: typeof appSettingsGeneralRouteImport
-      parentRoute: typeof appRouteRoute
-    }
-    '/(app)/settings/members': {
-      id: '/(app)/settings/members'
-      path: '/settings/members'
-      fullPath: '/settings/members'
-      preLoaderRoute: typeof appSettingsMembersRouteImport
-      parentRoute: typeof appRouteRoute
-    }
     '/(setup)/invite/$invitationId': {
       id: '/(setup)/invite/$invitationId'
       path: '/invite/$invitationId'
@@ -273,26 +287,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof setupInviteInvitationIdRouteImport
       parentRoute: typeof setupRouteRoute
     }
+    '/(app)/$organizationSlug/settings/': {
+      id: '/(app)/$organizationSlug/settings/'
+      path: '/settings'
+      fullPath: '/$organizationSlug/settings/'
+      preLoaderRoute: typeof appOrganizationSlugSettingsIndexRouteImport
+      parentRoute: typeof appOrganizationSlugRouteRoute
+    }
+    '/(app)/$organizationSlug/settings/billing': {
+      id: '/(app)/$organizationSlug/settings/billing'
+      path: '/settings/billing'
+      fullPath: '/$organizationSlug/settings/billing'
+      preLoaderRoute: typeof appOrganizationSlugSettingsBillingRouteImport
+      parentRoute: typeof appOrganizationSlugRouteRoute
+    }
+    '/(app)/$organizationSlug/settings/general': {
+      id: '/(app)/$organizationSlug/settings/general'
+      path: '/settings/general'
+      fullPath: '/$organizationSlug/settings/general'
+      preLoaderRoute: typeof appOrganizationSlugSettingsGeneralRouteImport
+      parentRoute: typeof appOrganizationSlugRouteRoute
+    }
+    '/(app)/$organizationSlug/settings/members': {
+      id: '/(app)/$organizationSlug/settings/members'
+      path: '/settings/members'
+      fullPath: '/$organizationSlug/settings/members'
+      preLoaderRoute: typeof appOrganizationSlugSettingsMembersRouteImport
+      parentRoute: typeof appOrganizationSlugRouteRoute
+    }
   }
 }
 
+interface appOrganizationSlugRouteRouteChildren {
+  appOrganizationSlugIndexRoute: typeof appOrganizationSlugIndexRoute
+  appOrganizationSlugSettingsBillingRoute: typeof appOrganizationSlugSettingsBillingRoute
+  appOrganizationSlugSettingsGeneralRoute: typeof appOrganizationSlugSettingsGeneralRoute
+  appOrganizationSlugSettingsMembersRoute: typeof appOrganizationSlugSettingsMembersRoute
+  appOrganizationSlugSettingsIndexRoute: typeof appOrganizationSlugSettingsIndexRoute
+}
+
+const appOrganizationSlugRouteRouteChildren: appOrganizationSlugRouteRouteChildren =
+  {
+    appOrganizationSlugIndexRoute: appOrganizationSlugIndexRoute,
+    appOrganizationSlugSettingsBillingRoute:
+      appOrganizationSlugSettingsBillingRoute,
+    appOrganizationSlugSettingsGeneralRoute:
+      appOrganizationSlugSettingsGeneralRoute,
+    appOrganizationSlugSettingsMembersRoute:
+      appOrganizationSlugSettingsMembersRoute,
+    appOrganizationSlugSettingsIndexRoute:
+      appOrganizationSlugSettingsIndexRoute,
+  }
+
+const appOrganizationSlugRouteRouteWithChildren =
+  appOrganizationSlugRouteRoute._addFileChildren(
+    appOrganizationSlugRouteRouteChildren,
+  )
+
 interface appRouteRouteChildren {
-  appMembersRoute: typeof appMembersRoute
+  appOrganizationSlugRouteRoute: typeof appOrganizationSlugRouteRouteWithChildren
   appIndexRoute: typeof appIndexRoute
   appSettingsAccountRoute: typeof appSettingsAccountRoute
-  appSettingsBillingRoute: typeof appSettingsBillingRoute
-  appSettingsGeneralRoute: typeof appSettingsGeneralRoute
-  appSettingsMembersRoute: typeof appSettingsMembersRoute
   appSettingsIndexRoute: typeof appSettingsIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
-  appMembersRoute: appMembersRoute,
+  appOrganizationSlugRouteRoute: appOrganizationSlugRouteRouteWithChildren,
   appIndexRoute: appIndexRoute,
   appSettingsAccountRoute: appSettingsAccountRoute,
-  appSettingsBillingRoute: appSettingsBillingRoute,
-  appSettingsGeneralRoute: appSettingsGeneralRoute,
-  appSettingsMembersRoute: appSettingsMembersRoute,
   appSettingsIndexRoute: appSettingsIndexRoute,
 }
 

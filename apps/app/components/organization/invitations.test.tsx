@@ -18,7 +18,10 @@ import {
   sam,
   server,
   settle,
+  startOpeningMembers,
+  userIdHeadersTo,
 } from "#components/test-app";
+import { invitationQueryOptions } from "#lib/queries/invitation";
 
 /** What the plan's limit is compared with, and the limit itself. */
 const limitSources = [
@@ -62,9 +65,10 @@ describe("on the Members page", () => {
         email: "jane@example.com",
         role: "member",
         resend: false,
-        organizationId: server.activeId,
+        organizationId: acme.id,
       },
     ]);
+    expect(userIdHeadersTo("/invite-member")).toEqual([alex.id]);
     expect(input).toHaveValue("");
     expect(input).toHaveFocus();
     const message = screen.getByText(/^jane@example.com is invited/);
@@ -135,6 +139,7 @@ describe("on the Members page", () => {
       screen.queryByRole("list", { name: "Pending invitations" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
+    expect(userIdHeadersTo("/cancel-invitation")).toEqual([alex.id]);
   });
 
   it("moves the focus off a row that someone else removed", async () => {
@@ -176,7 +181,7 @@ describe("on the Members page", () => {
     const confirmation = screen.getByText(/^jane@example.com is invited/);
     expect(confirmation).toBeVisible();
     const link = screen.getByRole("link", { name: "Go to billing" });
-    expect(link).toHaveAttribute("href", "/settings/billing");
+    expect(link).toHaveAttribute("href", "/acme/settings/billing");
     // Read first, or the invite would seem refused
     expect(confirmation.compareDocumentPosition(link)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -418,8 +423,7 @@ describe("on the Members page", () => {
   });
 
   it("shows a plain member the usage, and offers nothing", async () => {
-    server.activeId = northwind.id;
-    const { queryClient } = await renderApp();
+    const { queryClient } = await renderApp("/northwind/settings/members");
     await screen.findByText("Dana Ortiz");
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(screen.getByText("2 of 50 members")).toBeVisible();
@@ -632,10 +636,7 @@ describe("on the Members page", () => {
       { id: "inv_1", email: "jane@example.com", isUsable: true },
     ];
     await renderApp();
-    // A user of several organizations, as a new session can start in another one
-    expect(
-      await screen.findByText(/^Verify your email address to invite people/),
-    ).toHaveTextContent(/switch back to this organization/);
+    await screen.findByText(/^Verify your email address to invite people/);
     expect(screen.getByRole("button", { name: "Log in again" })).toBeVisible();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(
@@ -657,7 +658,7 @@ describe("the invitation page", () => {
 
     await user.click(await findAccept());
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/settings/members"),
+      expect(router.state.location.pathname).toBe("/harbor/settings/members"),
     );
     expect(requestsTo("/accept-invitation")).toEqual([
       { invitationId: "inv_harbor" },
@@ -671,19 +672,35 @@ describe("the invitation page", () => {
     );
   });
 
-  // The page remounts and refetches while the session is reloaded.
   it("does not call the invitation invalid while joining", async () => {
     const { user } = await renderApp(link);
     const accept = await findAccept();
-    const release = hold("/get-session");
+    const release = hold("/organization/list");
     await user.click(accept);
-    await waitFor(() => expect(server.activeId).toBe(harbor.id));
+    await waitFor(() => expect(server.organizations).toContain(harbor));
     returnToTab();
+    await settle();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     release();
     await findSwitcher("Harbor Co");
-    expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
     expect(requestsTo("/get-invitation")).toHaveLength(1);
+  });
+
+  it("opens the organization by its current slug", async () => {
+    const { user, router } = await renderApp(link);
+    const accept = await findAccept();
+    server.override = (path) => {
+      if (path !== "/organization/accept-invitation") return undefined;
+      server.organizations = [
+        ...server.organizations,
+        { ...harbor, slug: "harbor-2" },
+      ];
+      return Response.json({ invitation: { id: "inv_harbor" } });
+    };
+    await user.click(accept);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/harbor-2/settings/members"),
+    );
   });
 
   it("names the new organization even if the list cannot be refreshed", async () => {
@@ -712,21 +729,36 @@ describe("the invitation page", () => {
     const release = hold("/organization/accept-invitation");
     await user.click(accept);
     // The page has no links of its own
-    await act(() => router.navigate({ to: "/settings/billing" }));
-    // Two switches at once would leave the winner to chance.
-    expect(await findSwitcher("Acme Inc")).toHaveAttribute(
-      "aria-disabled",
-      "true",
+    await act(() =>
+      router.navigate({
+        to: "/$organizationSlug/settings/billing",
+        params: { organizationSlug: "acme" },
+      }),
     );
     release();
-    await findSwitcher("Harbor Co");
-    expect(router.state.location.pathname).toBe("/settings/billing");
+    await user.click(await findSwitcher("Acme Inc"));
+    await screen.findByRole("menuitemradio", { name: "Harbor Co" });
+    expect(router.state.location.pathname).toBe("/acme/settings/billing");
 
     // Nor offers the used invitation again, even before the server answers
     hold("/organization/get-invitation");
     act(() => router.history.back());
     await screen.findByText("Loading invitation...");
     expect(screen.queryByRole("button", { name: /^Accept/ })).toBeNull();
+  });
+
+  it("does not pull back a user whose next page is still loading", async () => {
+    const { user, router } = await renderApp(link);
+    const accept = await findAccept();
+    const release = hold("/organization/accept-invitation");
+    await user.click(accept);
+    const finishOpening = startOpeningMembers(router, acme);
+    release();
+    await settle();
+    finishOpening();
+    await screen.findByText("Priya Shah");
+    await settle();
+    expect(router.state.location.pathname).toBe("/acme/settings/members");
   });
 
   it("does not cancel the first requests of someone who signed in while joining", async () => {
@@ -744,34 +776,39 @@ describe("the invitation page", () => {
     server.user = sam;
     returnToTab();
     await screen.findByText(sam.email);
-    act(() => void router.navigate({ to: "/settings/billing" }));
+    act(
+      () =>
+        void router.navigate({
+          to: "/$organizationSlug/settings/billing",
+          params: { organizationSlug: "acme" },
+        }),
+    );
     await settle();
 
     accepted.resolve(Response.json({ invitation: { id: "inv_harbor" } }));
     await settle();
     list.resolve(undefined);
     await findSwitcher("Acme Inc");
-    expect(router.state.location.pathname).toBe("/settings/billing");
+    expect(router.state.location.pathname).toBe("/acme/settings/billing");
   });
 
   it("does not redirect someone who signed in while joining", async () => {
     const { user, router, queryClient } = await renderApp(link);
     const accept = await findAccept();
-    const release = hold("/get-session");
+    // Accepted before the other sign-in, answered after it
+    const accepted = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === "/organization/accept-invitation" ? accepted.promise : undefined;
     await user.click(accept);
-    await waitFor(() => expect(server.activeId).toBe(harbor.id));
     server.user = sam;
-    release();
+    returnToTab();
     await screen.findByText(sam.email);
-    await waitFor(() =>
-      expect(screen.queryByText("Joining...")).not.toBeInTheDocument(),
-    );
+    accepted.resolve(Response.json({ invitation: { id: "inv_harbor" } }));
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
     expect(router.state.location.pathname).toBe(link);
     // Nor is it offered again when they switch back
-    const cached = queryClient.getQueriesData({
-      queryKey: ["invitation", "detail"],
-    });
-    expect(cached.filter(([, data]) => data)).toEqual([]);
+    const { queryKey } = invitationQueryOptions("inv_harbor", alex.id);
+    expect(queryClient.getQueryData(queryKey)).toBeUndefined();
   });
 
   it("recovers when the answer to an acceptance is lost", async () => {
@@ -779,7 +816,6 @@ describe("the invitation page", () => {
     const accept = await findAccept();
     server.override = (path) => {
       if (path !== "/organization/accept-invitation") return undefined;
-      // Joined, but not switched
       server.organizations = [...server.organizations, harbor];
       server.members[harbor.id] = rosterOf(harbor);
       server.invitedEmail = null;
@@ -787,7 +823,6 @@ describe("the invitation page", () => {
     };
     await user.click(accept);
     await findSwitcher("Harbor Co");
-    expect(server.activeId).toBe(harbor.id);
     expect(await screen.findByText("Mia Wolf")).toBeVisible();
   });
 
@@ -809,7 +844,12 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await act(() => router.navigate({ to: "/settings/billing" }));
+    await act(() =>
+      router.navigate({
+        to: "/$organizationSlug/settings/billing",
+        params: { organizationSlug: "acme" },
+      }),
+    );
     release();
     await waitFor(() => expect(server.invitedEmail).toBeNull());
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -824,7 +864,12 @@ describe("the invitation page", () => {
     const decline = await screen.findByRole("button", { name: "Decline" });
     const release = hold("/organization/reject-invitation");
     await user.click(decline);
-    await act(() => router.navigate({ to: "/settings/billing" }));
+    await act(() =>
+      router.navigate({
+        to: "/$organizationSlug/settings/billing",
+        params: { organizationSlug: "acme" },
+      }),
+    );
     act(() => router.history.back());
     // Neither answer can be given again meanwhile
     await user.click(await findAccept());
@@ -898,11 +943,49 @@ describe("the invitation page", () => {
     await findAccept();
   });
 
-  it("opens Members after joining from a link with a trailing slash", async () => {
-    const { user, router } = await renderApp(`${link}/`);
-    await user.click(await findAccept());
+  it.each(["/", "?utm_source=mail", "#top"])(
+    "opens Members after joining from a link that ends in %s",
+    async (end) => {
+      const { user, router } = await renderApp(`${link}${end}`);
+      await user.click(await findAccept());
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/harbor/settings/members"),
+      );
+    },
+  );
+
+  it("opens Members also when the URL has lost its query string since", async () => {
+    const { user, router } = await renderApp(`${link}?utm_source=mail`);
+    const accept = await findAccept();
+    const release = hold("/organization/accept-invitation");
+    await user.click(accept);
+    // As after going back to onboarding and opening the invitation there
+    await act(() => router.navigate({ href: link }));
+    release();
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/settings/members"),
+      expect(router.state.location.pathname).toBe("/harbor/settings/members"),
+    );
+  });
+
+  it("leads to Members after signing in again, also then", async () => {
+    const { user, router } = await renderApp(`${link}?utm_source=mail`);
+    const accept = await findAccept();
+    const gate = Promise.withResolvers<undefined>();
+    server.override = (path) =>
+      path === "/organization/accept-invitation"
+        ? gate.promise
+        : path === "/get-session"
+          ? Response.json(null)
+          : undefined;
+    await user.click(accept);
+    await act(() => router.navigate({ href: link }));
+    returnToTab();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    gate.resolve(undefined);
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({
+        returnTo: "/harbor/settings/members",
+      }),
     );
   });
 
@@ -996,7 +1079,7 @@ describe("the invitation page", () => {
     // Declining is not the only way out
     expect(
       screen.getByRole("link", { name: "Leave invitation page" }),
-    ).toHaveAttribute("href", "/onboarding");
+    ).toHaveAttribute("href", "/");
 
     server.override = undefined;
     await user.click(await findAccept());
@@ -1035,7 +1118,7 @@ describe("the invitation page", () => {
         : undefined;
     const { user } = await renderApp(link);
     await user.click(await findAccept());
-    await waitFor(() => expect(server.activeId).toBe(harbor.id));
+    await waitFor(() => expect(server.organizations).toHaveLength(3));
     gate.resolve(before);
     await findSwitcher("Harbor Co");
   });

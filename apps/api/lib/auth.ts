@@ -103,27 +103,6 @@ export function configuredSocialProviders(env: AuthEnv): string[] {
 }
 
 /**
- * Organization to make active on a newly created session, or null for a user
- * who belongs to none. Oldest membership wins; `id` breaks `createdAt` ties so
- * the choice cannot flip between sign-ins.
- *
- * Takes the Drizzle client rather than Better Auth's `DB`, which is typed
- * `{ [key: string]: any }` and would leave this query unchecked.
- */
-export async function findInitialOrganization(
-  db: Database,
-  userId: string,
-): Promise<string | null> {
-  const membership = await db.query.member.findFirst({
-    columns: { organizationId: true },
-    where: (m, { eq }) => eq(m.userId, userId),
-    orderBy: (m, { asc }) => [asc(m.createdAt), asc(m.id)],
-  });
-
-  return membership?.organizationId ?? null;
-}
-
-/**
  * The address an endpoint will mail, or undefined for input it will reject.
  * Lowercased like Better Auth's lookups, so case cannot multiply a limit.
  */
@@ -344,24 +323,6 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         // A missing or misnamed Drizzle relation fails the request, see
         // docs/auth/index.md.
         joins: true,
-      },
-    },
-
-    databaseHooks: {
-      session: {
-        create: {
-          before: async (session) => {
-            const organizationId = await findInitialOrganization(
-              db,
-              session.userId,
-            );
-            if (!organizationId) return;
-
-            return {
-              data: { ...session, activeOrganizationId: organizationId },
-            };
-          },
-        },
       },
     },
 

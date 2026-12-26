@@ -109,15 +109,22 @@ export function Sidebar({
   );
 }
 
-/** "Settings" and "Back to app" disappear when followed, with the focus on them. */
+/**
+ * "Settings" and "Back to app" disappear when followed, with the focus on them. So
+ * does the switcher, if its menu closes before the next page is there.
+ */
 function handOverFocus(nav: HTMLElement | null) {
   return () => {
-    if (!nav?.contains(document.activeElement)) return;
+    const focused = document.activeElement;
+    if (!focused || !nav?.contains(focused)) return;
+    const next = focused.matches("[aria-haspopup]")
+      ? "[aria-haspopup]"
+      : '[aria-current="page"]';
     queueMicrotask(() => {
       if (nav.isConnected) return;
       document
         .getElementById(SIDEBAR_ID)
-        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.querySelector<HTMLElement>(next)
         ?.focus();
     });
   };

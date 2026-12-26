@@ -1,86 +1,80 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   createContext,
   type ReactNode,
   type RefObject,
   use,
-  useEffect,
   useRef,
   useState,
 } from "react";
 
 import { focusFirstReachable } from "#lib/focus";
+import { findLastOrganization } from "#lib/last-organization";
 import {
   getOrganizationLabel,
   type OrganizationSummary,
 } from "#lib/organization-names";
 import {
   type CreateOrganizationInput,
-  organizationsQueryOptions,
   useCreateOrganization,
-  useIsActivatingOrganization,
   useOrganizationsQuery,
-  useSwitchOrganization,
 } from "#lib/queries/organization";
-import {
-  getCachedSession,
-  isValidSession,
-  type SessionData,
-  useSessionQuery,
-} from "#lib/queries/session";
+import { useSessionQuery } from "#lib/queries/session";
 import { usePathChange } from "#lib/use-path-change";
 
 type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 
 const SwitcherContext = createContext<SwitcherContextValue | null>(null);
 
-/** The switcher, its failure notice and the create dialog. */
+/** The switcher and the create dialog. */
 export function useOrganizationSwitcher(): SwitcherContextValue {
   const context = use(SwitcherContext);
   if (!context) throw new Error("OrganizationSwitcherProvider is missing");
   return context;
 }
 
-export function OrganizationSwitcherProvider({
-  fallbackFocusRef,
-  children,
-}: {
+interface ProviderProps {
   /** Takes the focus while the switcher is in a closed sidebar. */
   fallbackFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
-}) {
-  // Kept while `revalidateSession()` empties the cache, or the name would flicker.
-  // The gap is `undefined`; `null` means signed out.
-  const { data: sessionData } = useSessionQuery();
-  const [lastSessionData, setLastSessionData] = useState(sessionData);
-  if (sessionData !== undefined && sessionData !== lastSessionData) {
-    setLastSessionData(sessionData);
-  }
-  const session = isValidSession(lastSessionData) ? lastSessionData : undefined;
+}
 
+export function OrganizationSwitcherProvider(props: ProviderProps) {
+  const { data: session } = useSessionQuery();
+  const userId = session?.user.id;
+
+  // Keyed, so that the next user does not get a draft of the previous one.
   return (
-    // Keyed, so that the next user does not get a draft or a failed switch of
-    // the previous one.
     <SwitcherStateProvider
-      key={session?.user.id ?? "signed-out"}
-      session={session}
-      fallbackFocusRef={fallbackFocusRef}
-    >
-      {children}
-    </SwitcherStateProvider>
+      key={userId ?? "signed-out"}
+      userId={userId}
+      {...props}
+    />
   );
 }
 
 function SwitcherStateProvider({
-  session,
+  userId,
   fallbackFocusRef,
   children,
-}: {
-  session: SessionData | undefined;
-  fallbackFocusRef: RefObject<HTMLElement | null>;
-  children: ReactNode;
-}) {
-  const switcher = useSwitcherState(session, fallbackFocusRef);
+}: ProviderProps & { userId: string | undefined }) {
+  const switcher = useSwitcherState(userId, fallbackFocusRef);
+
+  // What the page shows changes without a new heading, also on Back
+  const { current, labelOf } = switcher;
+  const { organizationSlug } = useParams({ strict: false });
+  const [announcedId, setAnnouncedId] = useState(current?.id);
+  // Kept as text, or a rename would announce a switch
+  const [announcement, setAnnouncement] = useState("");
+  // Only once it is open: the switcher also falls back to one the user has not opened
+  if (
+    current &&
+    current.id !== announcedId &&
+    (!announcedId || current.slug === organizationSlug)
+  ) {
+    setAnnouncedId(current.id);
+    if (announcedId) setAnnouncement(`Switched to ${labelOf(current)}`);
+  }
 
   return (
     <SwitcherContext value={switcher}>
@@ -89,131 +83,67 @@ function SwitcherStateProvider({
           silent. Always mounted, or its first message is not announced.
           `aria-live` repeats what the role implies, because it is what keeps Radix
           from hiding the element while the create dialog closes. */}
-      <output
-        aria-live="polite"
-        data-slot="organization-announcement"
-        className="sr-only"
-      >
-        {switcher.announcement}
+      <output aria-live="polite" className="sr-only">
+        {announcement}
       </output>
     </SwitcherContext>
   );
 }
 
 function useSwitcherState(
-  session: SessionData | undefined,
+  userId: string | undefined,
   fallbackFocusRef: RefObject<HTMLElement | null>,
 ) {
-  const queryClient = useQueryClient();
-  const { data: current, isError, fetchStatus } = useSessionQuery();
-  // Not `isPaused`: a paused refetch that resumes on reconnect has not answered
-  // yet, and the cached session can predate the failed switch.
-  const isSessionUnconfirmed = isError || fetchStatus !== "idle";
-  const userId = session?.user.id;
-  const switchMutation = useSwitchOrganization(userId);
+  const navigate = useNavigate();
+  const { organizationSlug } = useParams({ strict: false });
   const createMutation = useCreateOrganization(userId);
-  // Creating, joining, leaving and deleting count too: each changes the active
-  // organization.
-  const isSwitching = useIsActivatingOrganization(userId);
 
   const { data: organizations = [] } = useOrganizationsQuery(userId);
-  const activeId = session?.session.activeOrganizationId ?? null;
-
-  const active = organizations.find(({ id }) => id === activeId);
+  // The personal settings name none in their URL, nor does a page that is not found
+  const current =
+    organizations.find(({ slug }) => slug === organizationSlug) ??
+    (userId ? findLastOrganization(userId, organizations) : undefined);
 
   const labelOf = (organization: OrganizationSummary) =>
     getOrganizationLabel(organization, organizations);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
 
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const focusTrigger = () =>
-    focusFirstReachable(triggerRef.current, fallbackFocusRef.current);
 
   // The next page can have another switcher, which would take the open menu over
   usePathChange("leave", () => setIsMenuOpen(false));
 
-  // A failure notice belongs to the page it appeared on.
-  const { isError: hasSwitchFailed, reset: dismissFailedSwitch } =
-    switchMutation;
-  usePathChange("leave", () => {
-    if (hasSwitchFailed) dismissFailedSwitch();
-  });
-
-  // Another tab has since made the same switch. Dismissed rather than hidden, or
-  // the notice would return with the next switch. Read from the query, because
-  // the `session` prop can be one render behind the failure.
-  const isSwitchTargetActive =
-    hasSwitchFailed &&
-    !isSessionUnconfirmed &&
-    isValidSession(current) &&
-    current.session.activeOrganizationId === switchMutation.variables?.id;
-  useEffect(() => {
-    if (isSwitchTargetActive) dismissFailedSwitch();
-  }, [isSwitchTargetActive, dismissFailedSwitch]);
-
-  /**
-   * Where the user is after a mutation. Not always where it was meant to lead,
-   * because another tab can switch too. This render predates the result, so read
-   * the cache.
-   */
-  function getCachedActiveOrganization() {
-    const cached = getCachedSession(queryClient);
-    if (!isValidSession(cached)) return undefined;
-
-    const { queryKey } = organizationsQueryOptions(userId);
-    const knownOrganizations =
-      queryClient.getQueryData(queryKey) ?? organizations;
-    const active = knownOrganizations.find(
-      ({ id }) => id === cached.session.activeOrganizationId,
-    );
-    // The guard is about to move the user elsewhere
-    if (!active) return undefined;
-    return {
-      id: active.id,
-      label: getOrganizationLabel(active, knownOrganizations),
-      knownOrganizations,
-    };
-  }
-
   return {
     organizations,
-    active,
+    /** What the page is about, or what `/` would open. Missing only while loading. */
+    current,
     /**
      * For the sidebar, which is outside `OrganizationGate`. Pages take theirs from
      * `useTenantScope()`, which is never null.
      */
-    scope: userId && active ? { userId, organizationId: active.id } : null,
+    scope: userId && current ? { userId, organizationId: current.id } : null,
     labelOf,
-    // Only the state of the mutations. Calling them directly would bypass the
-    // focus and the announcements below.
-    failedSwitch:
-      switchMutation.isError && !isSwitchTargetActive
-        ? { error: switchMutation.error, target: switchMutation.variables }
-        : null,
+    // Only the state of the mutation. Calling it directly would not open the
+    // organization.
     creation: {
       error: createMutation.error,
       isPending: createMutation.isPending,
       isSuccess: createMutation.isSuccess,
+      submittedSlug: createMutation.variables?.slug,
     },
-    isSwitching,
-    isSessionUnconfirmed,
     isMenuOpen,
     isCreateDialogOpen,
-    announcement,
     triggerRef,
-    focusTrigger,
 
     openMenu() {
-      if (!isSwitching) setIsMenuOpen(true);
+      setIsMenuOpen(true);
     },
     closeMenu() {
       setIsMenuOpen(false);
     },
     openCreateDialog() {
-      if (isSwitching) return;
       createMutation.reset();
       setIsCreateDialogOpen(true);
     },
@@ -221,49 +151,22 @@ function useSwitcherState(
       if (!createMutation.isPending) setIsCreateDialogOpen(false);
     },
 
-    /** For a change that the switcher did not make. */
-    announceActiveOrganization() {
-      const active = getCachedActiveOrganization();
-      setAnnouncement(active ? `Now in ${active.label}` : "");
-    },
-
     /** `onCloseAutoFocus` of the menu and the dialog. */
     restoreFocus(event: Event) {
       event.preventDefault();
-      focusTrigger();
+      focusFirstReachable(triggerRef.current, fallbackFocusRef.current);
     },
 
-    switchTo(target: OrganizationSummary) {
-      if (isSwitching) return;
-
-      setAnnouncement(`Switching to ${labelOf(target)}`);
-      switchMutation.mutate(target, {
-        onSuccess: () => {
-          const active = getCachedActiveOrganization();
-          if (!active) return setAnnouncement("");
-          const verb = active.id === target.id ? "Switched to" : "Now in";
-          setAnnouncement(`${verb} ${active.label}`);
-        },
-        // The failure notice is an alert, which announces itself.
-        onError: () => setAnnouncement(""),
-      });
-    },
-    createOrganization(
-      input: CreateOrganizationInput,
-      onError: (error: Error) => void,
-    ) {
+    createOrganization(input: CreateOrganizationInput) {
       createMutation.mutate(input, {
-        onError,
-        onSuccess: (created) => {
+        onSuccess: async ({ slug }) => {
+          await navigate({
+            to: "/$organizationSlug",
+            params: { organizationSlug: slug },
+          });
+          // Last, because it returns the focus to the switcher, and the next page can
+          // have another one
           setIsCreateDialogOpen(false);
-          dismissFailedSwitch();
-          const active = getCachedActiveOrganization();
-          if (!active) return;
-          const verb =
-            active.id === created.id ? "Created and switched to" : "Created";
-          setAnnouncement(
-            `${verb} ${getOrganizationLabel(created, active.knownOrganizations)}`,
-          );
         },
       });
     },

@@ -3,8 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 
 /**
  * Calls back when the user goes to another page, however they got there: the
- * browser's Back button has no click to handle. Not when the current page reloads,
- * as it does after a switch of the organization.
+ * browser's Back button has no click to handle. Not when the current page reloads.
  *
  * `leave` is before the next page loads, `arrive` once it has rendered.
  */

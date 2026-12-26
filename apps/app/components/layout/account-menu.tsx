@@ -38,7 +38,7 @@ interface AccountMenuProps {
   onPick: () => void;
 }
 
-/** What belongs to the user, whichever organization is active. */
+/** What belongs to the user, whichever organization the page is about. */
 export function AccountMenu({
   isReachable,
   fallbackFocusRef,

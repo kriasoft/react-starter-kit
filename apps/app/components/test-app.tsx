@@ -7,15 +7,16 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import {
+  type AnyRouter,
   createMemoryHistory,
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 
-import { NotFound } from "#components/not-found";
+import { NotFoundPage } from "#components/not-found";
 import type { Billing, PaidPlan, Subscription } from "#lib/queries/billing";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
@@ -111,9 +112,10 @@ export const harbor: Organization = {
   plan: "pro",
 };
 
-/** What the API keeps, with Better Auth's rules for the active organization. */
+/** What the API keeps. */
 export const server = {
   user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
+  /** The session's active organization, which the app has to ignore */
   activeId: null as string | null,
   organizations: [] as Organization[],
   /** Members of each organization, by organization ID. `rosterOf` fills it on create and join. */
@@ -222,6 +224,13 @@ function billingOf(organization: Organization): Billing {
   };
 }
 
+// Requests that are not about a user, or find out who it is
+const withoutUser = /^\/(get-session|sign-|email-otp\/|api\/trpc\/config\.)/;
+/** Requests that do not say for which user they are, as `forUser()` does. */
+let unnamed: string[] = [];
+beforeEach(() => void (unnamed = []));
+afterEach(() => expect(unnamed).toEqual([]));
+
 async function respond(
   url: URL,
   headers: Headers,
@@ -240,6 +249,7 @@ async function respond(
         })
       : failure(409, undefined, message);
   }
+  if (expectedUser === null && !withoutUser.test(path)) unnamed.push(path);
   const overridden = await server.override?.(path);
   if (overridden) return overridden;
 
@@ -274,15 +284,6 @@ async function respond(
         ? Response.json({ role: found.role })
         : failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION");
     }
-    case "/organization/set-active": {
-      const { organizationId } = body as { organizationId: string | null };
-      const found = server.organizations.find((o) => o.id === organizationId);
-      // Like Better Auth: cleared first, refused second
-      server.activeId = found?.id ?? null;
-      return organizationId && !found
-        ? failure(403, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION")
-        : Response.json(found ?? null);
-    }
     case "/organization/create": {
       if (server.organizations.length >= 5) {
         return failure(
@@ -306,7 +307,6 @@ async function respond(
       server.organizations = [...server.organizations, created];
       server.members[id] = rosterOf(created);
       if (server.createFailsAt === "activation") return failure(500);
-      server.activeId = id;
       if (server.createFailsAt === "response") {
         throw new TypeError("Failed to fetch");
       }
@@ -356,14 +356,12 @@ async function respond(
       const target = list.find((member) => member.id === memberIdOrEmail);
       if (!target) return failure(400, "MEMBER_NOT_FOUND", "Member not found");
       server.members[organizationId] = list.filter((m) => m !== target);
-      // Like Better Auth: the removed user's active organization is cleared only
-      // by their own request, so their session keeps naming it.
       return Response.json({ member: target });
     }
     case "/organization/update": {
       const { organizationId, data } = body as {
         organizationId: string;
-        data: { name: string };
+        data: { name?: string; slug?: string };
       };
       const found = server.organizations.find((o) => o.id === organizationId);
       if (!found || found.role === "member") {
@@ -372,6 +370,10 @@ async function respond(
           "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION",
           "You are not allowed to update this organization",
         );
+      }
+      const other = server.organizations.find((o) => o.slug === data.slug);
+      if (other && other !== found) {
+        return failure(400, "ORGANIZATION_SLUG_ALREADY_TAKEN");
       }
       server.organizations = server.organizations.map((o) =>
         o === found ? { ...o, ...data } : o,
@@ -409,7 +411,6 @@ async function respond(
             );
       }
       server.organizations = server.organizations.filter((o) => o !== found);
-      if (server.activeId === organizationId) server.activeId = null;
       return Response.json(found);
     }
     case "/organization/leave": {
@@ -421,7 +422,6 @@ async function respond(
       server.organizations = server.organizations.filter(
         (o) => o.id !== organizationId,
       );
-      if (server.activeId === organizationId) server.activeId = null;
       return Response.json(self);
     }
     case "/api/trpc/invitation.listPending": {
@@ -504,7 +504,6 @@ async function respond(
       if (path === "/organization/accept-invitation") {
         server.organizations = [...server.organizations, harbor];
         server.members[harbor.id] = rosterOf(harbor);
-        server.activeId = harbor.id;
       }
       return Response.json({ invitation: { id: "inv_harbor" } });
     }
@@ -567,9 +566,11 @@ async function respondToBatch(url: URL, headers: Headers): Promise<Response> {
 const consoleError = console.error;
 
 beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
   Object.assign(server, {
     user: alex,
-    activeId: acme.id,
+    activeId: null,
     // Copies: the role update changes the viewer's role in place
     organizations: [{ ...northwind }, { ...acme }],
     members: Object.fromEntries(
@@ -603,7 +604,7 @@ beforeEach(() => {
   });
 });
 
-export async function renderApp(path = "/settings/members") {
+export async function renderApp(path = "/acme/settings/members") {
   const defaults = appQueryClient.getDefaultOptions();
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -615,7 +616,7 @@ export async function renderApp(path = "/settings/members") {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    defaultNotFoundComponent: NotFound,
+    defaultNotFoundComponent: NotFoundPage,
     notFoundMode: "root",
     history: createMemoryHistory({ initialEntries: [path] }),
   });
@@ -653,29 +654,31 @@ export function goOnline() {
   act(() => onlineManager.setOnline(true));
 }
 
-/** Everything the switcher's live region says from now on. */
-export function recordAnnouncements() {
-  const texts: string[] = [];
-  const observer = new MutationObserver(() => {
-    const region = document.querySelector(
-      '[data-slot="organization-announcement"]',
-    );
-    if (region?.textContent) texts.push(region.textContent);
-  });
-  observer.observe(document.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-  });
-  onTestFinished(() => observer.disconnect());
-  return () => texts;
-}
-
 /** Holds back requests to a path until the returned function is called. */
 export function hold(path: string) {
   const gate = Promise.withResolvers<undefined>();
   server.override = (requested) =>
     requested === path ? gate.promise : undefined;
+  return () => gate.resolve(undefined);
+}
+
+/**
+ * Starts to open the Members page of an organization, and holds it back as if its
+ * code were loading. The returned function lets it open.
+ */
+export function startOpeningMembers(router: AnyRouter, { slug }: Organization) {
+  const { options } =
+    router.routesById["/(app)/$organizationSlug/settings/members"];
+  const gate = Promise.withResolvers<undefined>();
+  options.loader = () => gate.promise;
+  onTestFinished(() => void delete options.loader);
+  act(
+    () =>
+      void router.navigate({
+        to: "/$organizationSlug/settings/members",
+        params: { organizationSlug: slug },
+      }),
+  );
   return () => gate.resolve(undefined);
 }
 
