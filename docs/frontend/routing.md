@@ -38,7 +38,7 @@ The route groups differ in what they require:
 
 | Group | Purpose | Auth behavior |
 | --- | --- | --- |
-| `(app)` | Pages of an organization | Redirects to `/login` without a session, and to `/onboarding` without an [active organization](/auth/organizations#onboarding) |
+| `(app)` | Pages of an organization | Redirects to `/login` without a session, and to `/onboarding` without an [active organization](../auth/organizations.md#onboarding) |
 | `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
 | `(auth)` | Login/signup pages | Redirects to `returnTo`, or `/`, if already authenticated |
 
@@ -52,11 +52,8 @@ The `queryClient` in context is what makes `beforeLoad` guards possible – rout
 
 `components/devtools.tsx` mounts [TanStack Devtools](https://tanstack.com/devtools/latest) with the Router and Query panels as plugins of one shell. It renders `null` outside development, so nothing reaches your production bundle.
 
-::: tip
-
-The trigger is invisible until you hover the bottom-right corner. `Ctrl+Shift+X` opens the panel without it.
-
-:::
+> [!TIP]
+> The trigger is invisible until you hover the bottom-right corner. `Ctrl+Shift+X` opens the panel without it.
 
 Position, theme, panel side, and the hotkey are settings the shell persists per browser. The `config` prop only seeds them – once you change one from the panel's settings tab, that value wins.
 
@@ -84,7 +81,7 @@ export const Route = createFileRoute("/(app)")({
 });
 ```
 
-The check is cache-first, which makes later navigations instant. See [Sessions & Protected Routes](/auth/sessions#protected-route-guard).
+The check is cache-first, which makes later navigations instant. See [Sessions & Protected Routes](../auth/sessions.md#protected-route-guard).
 
 ### Redirecting authenticated users
 
@@ -190,6 +187,6 @@ function Projects() {
 
 3. Add `projects` to `APP_PATHS` in `apps/site/worker.ts`. The site worker forwards only the paths listed there, so an unlisted route reaches the app on client-side navigation but 404s on direct load. The path must not collide with a marketing page in `apps/site/pages/` – `apps/app/lib/edge-routing.test.ts` fails on either mistake.
 
-4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](/adr/0016-settings-in-the-app-shell)). See [State & Data Fetching](./state.md) for loading data in your new route.
+4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](../adr/0016-settings-in-the-app-shell.md)). See [State & Data Fetching](./state.md) for loading data in your new route.
 
 For more on TanStack Router, see the [official docs](https://tanstack.com/router/latest/docs/framework/react/overview).

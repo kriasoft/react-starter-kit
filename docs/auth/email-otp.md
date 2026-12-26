@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Email & OTP
 
 The primary sign-in method is passwordless email OTP. Users enter their email, receive a 6-digit code, and enter it to authenticate. The same flow handles both login and signup – if the email doesn't exist, Better Auth creates the user automatically.
@@ -23,19 +19,18 @@ emailOTP({
 
 OTP codes are stored in the `verification` table and automatically expire. After 3 failed attempts, the code is invalidated and the user must request a new one.
 
-In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./#rate-limiting).
+In staging and production, each lowercased address can request 5 codes per hour, a limit shared with password reset and verification links. Since each code allows 3 wrong guesses, limiting new codes also limits new guesses. Past the limit, the request fails with 429, `Retry-After` and a message saying how long to wait, and any outstanding code is left untouched. See [Rate Limiting](./index.md#rate-limiting).
 
-::: warning Unverified accounts lose their password
-
-Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
-
-:::
+> [!WARNING]
+> **Unverified accounts lose their password**
+>
+> Proving control of the mailbox outranks anything set on an account that never confirmed its email. If someone signs up with a password, skips the verification email, then signs in with an OTP, Better Auth deletes that password and any linked social accounts, revokes existing sessions, and signs them in – they have to set a new password through reset. Verified accounts are untouched.
 
 ### Email Delivery
 
 `sendOTPEmail()` in `apps/api/lib/email.ts` renders the HTML and plain-text versions with [React Email](https://react.email/) and sends them through [Resend](https://resend.com/).
 
-In development, enter the code printed in the terminal. To receive it by email too, see [Local Delivery](/email#local-delivery).
+In development, enter the code printed in the terminal. To receive it by email too, see [Local Delivery](../email.md#local-delivery).
 
 ## Client Flow
 
@@ -93,7 +88,7 @@ The input keeps only the first 6 digits, so a pasted `123 456` works. `inputMode
 
 ## Error Handling
 
-Verification errors carry codes the form maps to messages; a send past the [email limit](./#rate-limiting) returns 429:
+Verification errors carry codes the form maps to messages; a send past the [email limit](./index.md#rate-limiting) returns 429:
 
 | Error Code | User Message | Behavior |
 | --- | --- | --- |
@@ -107,7 +102,7 @@ When `TOO_MANY_ATTEMPTS` or `OTP_EXPIRED` occurs, the form automatically returns
 
 ### Resend Cooldown
 
-After a successful resend, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one.
+After a successful resend, the button is disabled for 30 seconds and shows a countdown. After a 429, it waits as long as the response asks, in `Retry-After` from the [email limit](./index.md#rate-limiting) or `X-Retry-After` from Better Auth's own limiter. The form then keeps the typed code, because a 429 does not invalidate the previous one.
 
 ## Component Architecture
 
@@ -122,10 +117,7 @@ AuthForm
     └── OtpVerification      Code entry and verification
 ```
 
-The `AuthForm` accepts a `mode` prop (`"login"` or `"signup"`). Both modes run the same OTP flow; the difference is headings, the account-switch link, and passkey availability – see the [auth form spec](/specs/auth-form).
+The `AuthForm` accepts a `mode` prop (`"login"` or `"signup"`). Both modes run the same OTP flow; the difference is headings, the account-switch link, and passkey availability – see the [auth form spec](../specs/auth-form.md).
 
-::: info
-
-The form offers passkeys only for login. They require an existing account with a registered passkey – see [Passkeys](./passkeys).
-
-:::
+> [!NOTE]
+> The form offers passkeys only for login. They require an existing account with a registered passkey – see [Passkeys](./passkeys.md).

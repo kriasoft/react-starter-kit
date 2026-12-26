@@ -2,7 +2,7 @@
 
 ## Scope
 
-Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-0002](/adr/0002-terraform-wrangler-boundary) for the decision.
+Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md) for the decision.
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |
@@ -54,7 +54,7 @@ The origin is four variables – `database_host`, `database_name`, `database_use
 
 ## State
 
-HCP Terraform, via a `cloud` block – runs, state, locking and version history in one place, with no bucket to provision first. See [ADR-0003](/adr/0003-hcp-terraform).
+HCP Terraform, via a `cloud` block – runs, state, locking and version history in one place, with no bucket to provision first. See [ADR-0003](../adr/0003-hcp-terraform.md).
 
 Each workspace must also set **Terraform Working Directory** to `envs/<env>`. A root references `../../modules/cloudflare`, outside its own directory, and Terraform uploads parent directories only to the depth of that setting. The upload is therefore all of `infra/`, both environments included, and ignores `.gitignore`; `infra/.terraformignore` keeps local state, variable files and saved plans out of it.
 

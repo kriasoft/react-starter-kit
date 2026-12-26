@@ -38,15 +38,12 @@ bun db:studio
 
 Use `push` only for a disposable prototyping database. It is faster because it skips migration file generation, but it records nothing in the migration history.
 
-::: warning
-
-Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first; `db:migrate` creates it again.
-
-:::
+> [!WARNING]
+> Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first; `db:migrate` creates it again.
 
 ## Targeting Environments
 
-To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:production`. Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](/database/#environment-targeting).
+To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:production`. Each reads only its own `.env.<environment>.local` file and fails if that file is missing. See [Environment Targeting](./index.md#environment-targeting).
 
 ## Migration History Checks
 

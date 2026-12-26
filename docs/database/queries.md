@@ -1,14 +1,10 @@
----
-outline: [2, 3]
----
-
 # Query Patterns
 
 Common patterns for querying the database in tRPC procedures.
 
 ## Multi-tenant Queries
 
-Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](/frontend/state#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
+Every query that returns tenant data must be scoped to one organization. Take its ID as input, the same one the client puts in the [query key](../frontend/state.md#query-modules), because another tab can switch the session before the request arrives. The ID does not prove that the user is a member, so use `organizationProcedure` from `apps/api/lib/trpc.ts`, which checks membership before the handler runs:
 
 ```ts
 export const productRouter = router({
@@ -22,11 +18,8 @@ export const productRouter = router({
 
 Scope by `ctx.organizationId`, not the input: a `.input()` added later can overwrite the `organizationId` input, but not the verified context value.
 
-::: warning
-
-Forgetting either the membership check or the organization filter leaks data across tenants. Treat both as security invariants – every table with an `organizationId` column must filter by it.
-
-:::
+> [!WARNING]
+> Forgetting either the membership check or the organization filter leaks data across tenants. Treat both as security invariants – every table with an `organizationId` column must filter by it.
 
 ## Relations
 
@@ -50,7 +43,7 @@ If a procedure grows past those two, reach for a batching library such as [DataL
 
 ## Transactions
 
-Inside a `db.transaction()` callback, query only through `tx`. On Workers and in development the client has a single connection, which the transaction holds, so awaiting `ctx.db` there fails with `timeout exceeded when trying to connect` and rolls the transaction back. The [container image](/deployment/container) has a pool, five connections by default, so the same mistake silently runs the query outside the transaction whenever another connection is free.
+Inside a `db.transaction()` callback, query only through `tx`. On Workers and in development the client has a single connection, which the transaction holds, so awaiting `ctx.db` there fails with `timeout exceeded when trying to connect` and rolls the transaction back. The [container image](../deployment/container.md) has a pool, five connections by default, so the same mistake silently runs the query outside the transaction whenever another connection is free.
 
 ## Access Control
 

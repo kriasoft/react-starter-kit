@@ -69,7 +69,6 @@
     "trpc",
     "typechecking",
     "vite",
-    "vitepress",
     "vitest"
   ]
 }

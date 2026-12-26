@@ -88,7 +88,7 @@ Common tRPC error codes:
 | `UNAUTHORIZED` | 401 | Not authenticated (automatic from `protectedProcedure`) |
 | `FORBIDDEN` | 403 | Authenticated but lacking permission, including not a member of the organization (`organizationProcedure`) |
 | `NOT_FOUND` | 404 | Resource doesn't exist |
-| `CONFLICT` | 409 | Duplicate or conflicting state. `protectedProcedure` also uses it when [another account is signed in](/auth/sessions#several-accounts-in-one-browser) |
+| `CONFLICT` | 409 | Duplicate or conflicting state. `protectedProcedure` also uses it when [another account is signed in](../auth/sessions.md#several-accounts-in-one-browser) |
 | `INTERNAL_SERVER_ERROR` | 500 | Unexpected server error |
 
 See the full list in the [tRPC error codes reference](https://trpc.io/docs/server/error-handling#error-codes).

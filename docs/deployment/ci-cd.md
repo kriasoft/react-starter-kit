@@ -4,7 +4,7 @@ GitHub Actions builds and verifies every change. Once deployment is enabled, a p
 
 ## Pipeline Overview
 
-`ci.yml` runs a **build** job, followed by the applicable deploy job, beside it a **container** job that checks the [container image](/deployment/container), and an **e2e** job that runs the browser tests. Staging deploys wait only for the build, so a failing e2e job does not stop it. Production waits for the e2e job too, so a broken sign-up or invitation flow cannot reach users. Pull requests are verified but never deployed:
+`ci.yml` runs a **build** job, followed by the applicable deploy job, beside it a **container** job that checks the [container image](./container.md), and an **e2e** job that runs the browser tests. Staging deploys wait only for the build, so a failing e2e job does not stop it. Production waits for the e2e job too, so a broken sign-up or invitation flow cannot reach users. Pull requests are verified but never deployed:
 
 | Trigger | Condition | Deploys to |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ steps:
   # Formatting and linting run for every trigger
   - run: bun run format:check
   - run: bun lint
+  - run: bun docs:check # dead links and anchors, ADR numbers
 
   # Terraform fmt + validate for both roots, without credentials or state
   - uses: hashicorp/setup-terraform@...
@@ -42,7 +43,6 @@ steps:
   - run: bun run test -- --run # Vitest
   - run: bun --filter @repo/site build
   - run: bun --filter @repo/app build
-  - run: bun docs:build # dead links, and errors VitePress only logs
 
   # Fails the run if a deployable `dist/index.html` is missing or empty
   - name: Verify frontend assets
@@ -124,15 +124,14 @@ unset DATABASE_URL
 bun run "db:migrate:${DEPLOY_ENV}"
 ```
 
-That is because `drizzle.config.ts` [fails closed](/database/#environment-targeting) for staging and production – it reads that one file and refuses a `DATABASE_URL` inherited from the shell, so a stale exported value cannot migrate the wrong database. Writing the file satisfies that check with the single value the environment is allowed to see, and the `trap` removes it when the step exits. Give it Neon's **unpooled** connection string: migrations take DDL locks, and Hyperdrive is for the request path.
+That is because `drizzle.config.ts` [fails closed](../database/index.md#environment-targeting) for staging and production – it reads that one file and refuses a `DATABASE_URL` inherited from the shell, so a stale exported value cannot migrate the wrong database. Writing the file satisfies that check with the single value the environment is allowed to see, and the `trap` removes it when the step exits. Give it Neon's **unpooled** connection string: migrations take DDL locks, and Hyperdrive is for the request path.
 
-::: warning Migrations are additive by obligation
-
-Migrations run _before_ the new workers, so the currently deployed workers keep serving traffic against the migrated schema. A rollback replaces workers but does not revert the schema.
-
-Expand first – add the column, backfill it, ship code that reads both shapes – and contract in a later release. A migration that drops or renames something the running workers still use breaks production between the two steps.
-
-:::
+> [!WARNING]
+> **Migrations are additive by obligation**
+>
+> Migrations run _before_ the new workers, so the currently deployed workers keep serving traffic against the migrated schema. A rollback replaces workers but does not revert the schema.
+>
+> Expand first – add the column, backfill it, ship code that reads both shapes – and contract in a later release. A migration that drops or renames something the running workers still use breaks production between the two steps.
 
 Worker order matters too: a service binding resolves its target by name at deploy time, so `api` and `app` have to exist before `site` binds to them. It is not a traffic switch: the running `site` reaches each new worker as soon as it deploys.
 
@@ -142,7 +141,7 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 
 ## Enabling Deployments
 
-1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](/deployment/cloudflare).
+1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. See [Cloudflare Workers](./cloudflare.md).
 2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
 3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
 4. Create the GitHub environments below and add their secrets.
@@ -175,7 +174,7 @@ Repository scope is safe for both: an account identifier grants nothing on its o
 | `CLOUDFLARE_API_TOKEN` | Cloudflare's **Edit Cloudflare Workers** API token template |
 | `DATABASE_URL` | Unpooled Neon connection string for that environment's database |
 
-Two kinds of credential deliberately never appear here. Terraform's own Cloudflare and database credentials are workspace variables in HCP Terraform – see [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](/deployment/cloudflare#secrets).
+Two kinds of credential deliberately never appear here. Terraform's own Cloudflare and database credentials are workspace variables in HCP Terraform – see [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](./cloudflare.md#secrets).
 
 One limit worth stating plainly: with staging and production in the same Cloudflare account, the two `CLOUDFLARE_API_TOKEN` values are not a provider-level boundary. Worker uploads need account-scoped `Workers Scripts Write`, so the staging token is not intrinsically incapable of writing a production worker – a job naming the `staging` environment could target one without ever naming `production`.
 
@@ -183,11 +182,8 @@ What the environment split does buy is control over which database credential is
 
 If you do use two accounts, move `CLOUDFLARE_ACCOUNT_ID` from a repository variable to an environment variable on `staging` and `production`. `deploy.yml` reads it from the `vars` context either way – naming the environment is what selects the value – so no workflow change is needed.
 
-::: warning
-
-Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: follow the manual release procedure in the [Deployment Checklist](./index.md#deployment-checklist) from a trusted machine instead. It ends with the same deploy script this workflow calls, so a hand-run release still deploys in the same order.
-
-:::
+> [!WARNING]
+> Private repositories need Pro, Team or Enterprise for environments at all – see the matrix under [Required Reviewers](#required-reviewers). Without them there is no boundary to build, so do not fall back to repository secrets: follow the manual release procedure in the [Deployment Checklist](./index.md#deployment-checklist) from a trusted machine instead. It ends with the same deploy script this workflow calls, so a hand-run release still deploys in the same order.
 
 ### Required Reviewers
 
@@ -228,11 +224,8 @@ Commit your deployment targets to `wrangler.jsonc`, so that they are the same lo
 
 Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
 
-::: warning
-
-Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.
-
-:::
+> [!WARNING]
+> Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.
 
 ## Pinned Actions
 

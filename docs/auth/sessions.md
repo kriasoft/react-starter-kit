@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Sessions & Protected Routes
 
 Session state is managed exclusively through TanStack Query. The auth client fetches session data, TanStack Query caches it, and route guards use the cache to protect pages – no direct `auth.useSession()` calls or local storage.
@@ -32,7 +28,7 @@ Key behaviors:
 - 30-second stale time keeps auth state current without excessive requests
 - Refetches each time the browser tab becomes visible again, even while fresh, because another tab can switch the organization or sign out
 - 401/403/409 errors are not retried – retrying won't help for auth failures. The organization, members and billing queries share the rule, `retryUnlessDenied` in `apps/app/lib/errors.ts`
-- Everything else follows the shared `QueryClient` – see [State & Data Fetching](/frontend/state)
+- Everything else follows the shared `QueryClient` – see [State & Data Fetching](../frontend/state.md)
 
 ### Session Data Shape
 
@@ -71,7 +67,7 @@ A request without the header is not compared, so this is no authorization check.
 
 ## Protected Route Guard
 
-The `(app)/route.tsx` layout route requires a session and an [active organization](/auth/organizations#onboarding):
+The `(app)/route.tsx` layout route requires a session and an [active organization](./organizations.md#onboarding):
 
 ```ts
 // apps/app/routes/(app)/route.tsx
@@ -259,4 +255,4 @@ The cookie lifecycle is managed by Better Auth hooks:
 | Sign-out                              | Clear cookie       |
 | Session check with no valid session   | Clear stale cookie |
 
-See [ADR-0001](/adr/0001-auth-hint-cookie) for the design rationale.
+See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the design rationale.

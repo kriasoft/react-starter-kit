@@ -79,7 +79,7 @@ Don't bring in upstream features that conflict with documented product scope.
 bun install --frozen-lockfile && bun run format:check && bun lint && bun typecheck && bun run test -- --run && bun run build
 ```
 
-Also run `bun docs:build` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed.
+Also run `bun docs:check` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed.
 
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 

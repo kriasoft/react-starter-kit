@@ -1,10 +1,6 @@
----
-outline: [2, 3]
----
-
 # Organizations & Roles
 
-Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations and switch between them. Every signed-in user works in one: billing and application data belong to organizations, not to users ([ADR-0013](/adr/0013-every-user-has-an-organization)).
+Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations and switch between them. Every signed-in user works in one: billing and application data belong to organizations, not to users ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
 
 ## Server Configuration
 
@@ -35,7 +31,7 @@ organization({
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
 | `invitationExpiresIn` | 7 days | Invitation lifetime, in seconds |
 | `organizationHooks` | `invitationHooks(db)`, `organizationHooks(db, …)` | Rules for [invitations](#invitations) and one role per member, and for [names](#renaming) and [deletion](#deleting) |
-| `sendInvitationEmail` | callback | Emails the [invitation link](/email) |
+| `sendInvitationEmail` | callback | Emails the [invitation link](../email.md) |
 
 ## Database Tables
 
@@ -113,7 +109,7 @@ Better Auth also leaves it null on every newly created session, so a `databaseHo
 
 ## Onboarding
 
-The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule; there is no "onboarding completed" flag. The [route guard](/auth/sessions#protected-route-guard) sends a user who does not meet it to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
+The pages in `(app)` require that the session's active organization is one the user belongs to. The session alone does not prove it, because it can outlive the membership. `hasActiveOrganization()` in `apps/app/lib/queries/organization.ts` is that rule; there is no "onboarding completed" flag. The [route guard](./sessions.md#protected-route-guard) sends a user who does not meet it to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
 
 1. The organizations the user is a member of
 2. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
@@ -161,7 +157,7 @@ A name has 1 to 100 characters and no spaces around it. The forms trim it, and `
 
 The owner types the organization's name to confirm. `useDeleteOrganization()` then activates the first remaining organization by name and opens its dashboard, or [onboarding](#onboarding) if none is left. It keeps an organization that another tab has switched to, and does not move a user who has gone to another page. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open are sent to onboarding by the guard.
 
-A [live subscription](/billing/checkout#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
+A [live subscription](../billing/checkout.md#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
 Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`. Without the key their rows stay behind, and without the cascade they stop the deletion after the members are gone. Clean up files and data in other services in `afterDeleteOrganization`.
 
@@ -177,17 +173,17 @@ Subscriptions belong to organizations. Who may use them is enforced in two place
 
 **Stripe mutations** – checkout, portal, plan changes – go through the Better Auth plugin, whose `authorizeReference` hook in `apps/api/lib/stripe.ts` allows only an `owner` or `admin`.
 
-**Application reads** are not covered by that hook. `billing.subscription` in `apps/api/routers/billing.ts` takes the organization ID as input, so it verifies the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](/database/queries#multi-tenant-queries).
+**Application reads** are not covered by that hook. `billing.subscription` in `apps/api/routers/billing.ts` takes the organization ID as input, so it verifies the membership before reading anything, and returns the caller's `canManage` from the same lookup so the UI does not offer actions the plugin will reject. See [Query Patterns > Multi-tenant Queries](../database/queries.md#multi-tenant-queries).
 
 ## Invitations
 
-Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitations.ts` adds the rules it does not enforce – see [ADR-0012](/adr/0012-organization-invitations).
+Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitations.ts` adds the rules it does not enforce – see [ADR-0012](../adr/0012-organization-invitations.md).
 
 ### Inviting
 
 Owners and admins invite from the Members page. The API requires a sender who is not anonymous and has a verified email address, and accepts only the `member` role.
 
-In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](/auth/#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
+In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
 A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover.
 
@@ -215,15 +211,12 @@ The email links to `/invite/<id>`, where `<id>` is the invitation ID without its
 
 Accepting creates the `member` row and makes the organization active. The app refetches the organization list and the session, then replaces the invitation page with its own `returnTo`, or `/settings/members`. If the request reports a failure but the user is a member, `useAcceptInvitation()` activates the organization and counts it as success. The queries and mutations are in `apps/app/lib/queries/invitation.ts`.
 
-::: warning
-
-[Plan member limits](/billing/plans#how-limits-are-exposed) are not enforced, neither when inviting nor when accepting. Only Better Auth's `membershipLimit` applies on accept, 100 by default.
-
-:::
+> [!WARNING]
+> [Plan member limits](../billing/plans.md#how-limits-are-exposed) are not enforced, neither when inviting nor when accepting. Only Better Auth's `membershipLimit` applies on accept, 100 by default.
 
 ## Client API
 
-The `organizationClient()` plugin adds organization methods to the auth client. Name the user on the page in each call, so that the API can [refuse it if someone else has signed in](/auth/sessions#several-accounts-in-one-browser):
+The `organizationClient()` plugin adds organization methods to the auth client. Name the user on the page in each call, so that the API can [refuse it if someone else has signed in](./sessions.md#several-accounts-in-one-browser):
 
 ```ts
 import { forUser } from "#lib/for-user";

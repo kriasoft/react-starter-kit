@@ -9,8 +9,8 @@ Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_P
 ```typescript
 const AUTH_PREFIX = {
   // ...existing prefixes
-  team: "tea", // [!code ++]
-  teamMember: "tmb", // [!code ++]
+  team: "tea",
+  teamMember: "tmb",
 } as const;
 ```
 
@@ -100,22 +100,22 @@ export const teamMemberRelations = relations(teamMember, ({ one }) => ({
 }));
 ```
 
-Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](/auth/#database-joins). Add the other side in `packages/db/schema/organization.ts`:
+Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](../auth/index.md#database-joins). Add the other side in `packages/db/schema/organization.ts`:
 
 ```typescript
-import { team } from "./team"; // [!code ++]
+import { team } from "./team";
 
 export const organizationRelations = relations(organization, ({ many }) => ({
   members: many(member),
   invitations: many(invitation),
-  teams: many(team), // [!code ++]
+  teams: many(team),
 }));
 ```
 
 Export the new file from `packages/db/schema/index.ts`:
 
 ```typescript
-export * from "./team"; // [!code ++]
+export * from "./team";
 ```
 
 ## 2. Extend session and invitation tables
@@ -128,7 +128,7 @@ export const session = pgTable(
   {
     // ...existing columns
     activeOrganizationId: text(),
-    activeTeamId: text(), // [!code ++]
+    activeTeamId: text(),
   },
   // ...
 );
@@ -141,7 +141,7 @@ export const invitation = pgTable(
   "invitation",
   {
     // ...existing columns
-    teamId: text(), // [!code ++]
+    teamId: text(),
   },
   // ...
 );
@@ -158,8 +158,8 @@ database: drizzleAdapter(db, {
   provider: "pg",
   schema: {
     // ...existing mappings
-    team: Db.team, // [!code ++]
-    teamMember: Db.teamMember, // [!code ++]
+    team: Db.team,
+    teamMember: Db.teamMember,
   },
 }),
 
@@ -168,7 +168,7 @@ database: drizzleAdapter(db, {
 plugins: [
   organization({
     // ...existing options
-    teams: { enabled: true }, // [!code ++]
+    teams: { enabled: true },
   }),
   // ...other plugins
 ],
@@ -181,7 +181,7 @@ export const auth = createAuthClient({
   // ...
   plugins: [
     organizationClient({
-      teams: { enabled: true }, // [!code ++]
+      teams: { enabled: true },
     }),
     // ...other plugins
   ],
@@ -237,4 +237,4 @@ The active team ID is available in the session as `session.activeTeamId`, alongs
 ## Reference
 
 - [Better Auth organization plugin – Teams](https://www.better-auth.com/docs/plugins/organization#teams)
-- [Organizations & Roles](/auth/organizations) – base organization setup
+- [Organizations & Roles](../auth/organizations.md) – base organization setup

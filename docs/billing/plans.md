@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Plans & Pricing
 
 What each plan includes is defined in `apps/api/lib/plans.ts`, and the paid plans, with their prices and trials, in `apps/api/lib/stripe.ts`. Checkout and the billing page both use that list.
@@ -55,11 +51,8 @@ For each paid plan, create a **Product** and **Price** in the [Stripe Dashboard]
 | Pro (monthly) | `STRIPE_PRO_PRICE_ID`        | "Pro Plan" – $29/month    |
 | Pro (annual)  | `STRIPE_PRO_ANNUAL_PRICE_ID` | "Pro Plan" – $290/year    |
 
-::: info
-
-Use Stripe **test mode** during development. The price IDs are different between test and live modes.
-
-:::
+> [!NOTE]
+> Use Stripe **test mode** during development. The price IDs are different between test and live modes.
 
 ## How Limits Are Exposed
 
@@ -79,21 +72,15 @@ const { members } = planLimits[plan];
 
 If there are several subscriptions, the first status in this table wins, then the newest subscription. The function reads only the database, whether or not Stripe is configured.
 
-::: warning
-
-The grace period ends when Stripe gives up. In its [settings for failed payments](https://dashboard.stripe.com/settings/billing/automatic), choose to cancel the subscription or mark it as unpaid. If it is left past due, the organization keeps the plan without paying.
-
-:::
+> [!WARNING]
+> The grace period ends when Stripe gives up. In its [settings for failed payments](https://dashboard.stripe.com/settings/billing/automatic), choose to cancel the subscription or mark it as unpaid. If it is left past due, the organization keeps the plan without paying.
 
 The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans the caller can check out, with their limits and trial. There are none next to a subscription, or for members who cannot manage billing.
 
 Without Stripe configuration, it returns only `enabled: false`. Non-members get `FORBIDDEN` either way, because membership is checked first.
 
-::: warning
-
-Nothing in the starter enforces the member limit: [invitations](/auth/organizations#invitations) can be sent and accepted beyond it. Better Auth's own `membershipLimit`, 100 by default, is independent of the plan.
-
-:::
+> [!WARNING]
+> Nothing in the starter enforces the member limit: [invitations](../auth/organizations.md#invitations) can be sent and accepted beyond it. Better Auth's own `membershipLimit`, 100 by default, is independent of the plan.
 
 ## Adding or Modifying Plans
 

@@ -4,7 +4,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 
 ## Basic Pattern
 
-An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below comes from [Add a tRPC Procedure](/recipes/new-procedure) – no tRPC mutation ships in the starter, so build it first:
+An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below comes from [Add a tRPC Procedure](../recipes/new-procedure.md) – no tRPC mutation ships in the starter, so build it first:
 
 ```tsx
 import { useOrganizationSwitcher } from "#components/organization";

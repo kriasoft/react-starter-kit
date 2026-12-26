@@ -48,7 +48,7 @@ export type NewProject = typeof project.$inferInsert;
 
 Key conventions:
 
-- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix (see [Schema](/database/schema) for existing prefixes)
+- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix (see [Schema](../database/schema.md) for existing prefixes)
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
 - **Foreign keys** – use `onDelete: "cascade"` for owned resources
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses
@@ -58,7 +58,7 @@ Key conventions:
 
 ```ts
 // packages/db/schema/index.ts
-export * from "./project"; // [!code ++]
+export * from "./project";
 ```
 
 ## 3. Generate and apply the migration
@@ -102,6 +102,6 @@ await seedProjects(db);
 
 ## Reference
 
-- [Schema](/database/schema) – column conventions, ID prefixes, entity reference
-- [Migrations](/database/migrations) – migration workflow and best practices
-- [Query Patterns](/database/queries) – multi-tenant queries, joins, transactions
+- [Schema](../database/schema.md) – column conventions, ID prefixes, entity reference
+- [Migrations](../database/migrations.md) – migration workflow and best practices
+- [Query Patterns](../database/queries.md) – multi-tenant queries, joins, transactions

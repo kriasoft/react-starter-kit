@@ -19,4 +19,4 @@ TypeScript 7 ships a native language server instead of the `tsserver.js` that VS
 
 ## Consequences
 
-Tools that need the older API are ruled out, which is why Oxlint does the linting ([ADR-0005](/adr/0005-oxlint-oxfmt)). The content mapper is pre-1.0 and reports errors only, without the hints `astro check` prints, such as uses of deprecated APIs.
+Tools that need the older API are ruled out, which is why Oxlint does the linting ([ADR-0005](./0005-oxlint-oxfmt.md)). The content mapper is pre-1.0 and reports errors only, without the hints `astro check` prints, such as uses of deprecated APIs.

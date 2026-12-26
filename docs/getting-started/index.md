@@ -1,7 +1,3 @@
----
-outline: [2, 3]
----
-
 # Introduction
 
 React Starter Kit is a production-ready monorepo for building SaaS web applications. It wires together authentication, database migrations, billing, email, and edge deployment so you can skip months of boilerplate and focus on your product.
@@ -41,6 +37,6 @@ To see it deployed before you install anything, try the [live demo](https://demo
 
 ## How the Docs Are Organized
 
-**[Getting Started](/getting-started/quick-start)** covers setup and orientation. **[Architecture](/architecture/)** explains the worker model and request flow. Feature sections – [Frontend](/frontend/routing), [API](/api/), [Auth](/auth/), [Database](/database/), [Billing](/billing/) – document each subsystem. **[Recipes](/recipes/new-page)** provide step-by-step guides for common tasks. **[Deployment](/deployment/)** covers shipping to production.
+**[Getting Started](./quick-start.md)** covers setup and orientation. **[Architecture](../architecture/index.md)** explains the worker model and request flow. Feature sections – [Frontend](../frontend/routing.md), [API](../api/index.md), [Auth](../auth/index.md), [Database](../database/index.md), [Billing](../billing/index.md) – document each subsystem. **[Recipes](../recipes/new-page.md)** provide step-by-step guides for common tasks. **[Deployment](../deployment/index.md)** covers shipping to production.
 
-Ready to start? Head to [Quick Start](./quick-start).
+Ready to start? Head to [Quick Start](./quick-start.md).

@@ -6,7 +6,7 @@ Every entity table needs a primary key that works before the row reaches the dat
 
 ## Decision
 
-Primary keys of entity tables are application-generated `text` IDs: a 3-letter lowercase prefix, `_`, and 16 random characters from `0-9a-z`, e.g. `usr_ght4k2jxm7pqbv01`. See `packages/db/schema/id.ts` and the [spec](/specs/prefixed-ids).
+Primary keys of entity tables are application-generated `text` IDs: a 3-letter lowercase prefix, `_`, and 16 random characters from `0-9a-z`, e.g. `usr_ght4k2jxm7pqbv01`. See `packages/db/schema/id.ts` and the [spec](../specs/prefixed-ids.md).
 
 - **Prefix** – makes local entity types recognizable in logs and support tickets.
 - **Lowercase alphanumeric body** – avoids hyphens that can interrupt double-click selection, keeps `_` as the only separator, and removes case distinctions when copying or dictating IDs.

@@ -1,19 +1,15 @@
----
-outline: [2, 3]
----
-
 # Authentication Overview
 
-Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API, whether a Worker or the [container image](/deployment/container). The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
+Authentication is handled by [Better Auth](https://www.better-auth.com/) – a TypeScript-native auth framework that runs entirely in the API, whether a Worker or the [container image](../deployment/container.md). The project ships with multiple sign-in methods, organization-based multi-tenancy, and Stripe billing integration out of the box.
 
 ## What's Included
 
 | Method | Description |
 | --- | --- |
-| [Email & OTP](./email-otp) | Passwordless 6-digit code via email |
+| [Email & OTP](./email-otp.md) | Passwordless 6-digit code via email |
 | Email & Password | Enabled server-side with reset email; no password form ships in the starter UI |
-| [Google OAuth](./social-providers) | Social login with redirect flow (optional) |
-| [Passkeys](./passkeys) | WebAuthn biometric / security key |
+| [Google OAuth](./social-providers.md) | Social login with redirect flow (optional) |
+| [Passkeys](./passkeys.md) | WebAuthn biometric / security key |
 | Anonymous | Server/client capability for guest sessions; no guest-session control ships in the starter UI |
 
 All methods produce the same session format, and one user can have several.
@@ -34,7 +30,7 @@ The Stripe plugin is conditionally loaded – it activates only when all four re
 
 ## Server Configuration
 
-The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per request on Workers and in development, once per process in the [container image](/deployment/container).
+The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per request on Workers and in development, once per process in the [container image](../deployment/container.md).
 
 ```ts
 // apps/api/lib/auth.ts
@@ -111,9 +107,9 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
 
-Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](/deployment/container#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](/security/checklist#edge-controls).
+Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](../security/checklist.md#edge-controls).
 
-An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for OTP codes, password reset links and verification links per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a password reset for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](/adr/0010-auth-email-limit).
+An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for OTP codes, password reset links and verification links per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a password reset for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
 
 ## Client Configuration
 
@@ -135,11 +131,8 @@ export const auth = createAuthClient({
 });
 ```
 
-::: warning
-
-Do not use `auth.useSession()` directly. Session state is managed exclusively through TanStack Query – see [Sessions & Protected Routes](./sessions).
-
-:::
+> [!WARNING]
+> Do not use `auth.useSession()` directly. Session state is managed exclusively through TanStack Query – see [Sessions & Protected Routes](./sessions.md).
 
 ## Auth Routes
 
@@ -177,7 +170,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 
 ## Auth Hint Cookie
 
-The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](/adr/0001-auth-hint-cookie) for the full rationale.
+The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full rationale.
 
 ## Environment Variables
 
