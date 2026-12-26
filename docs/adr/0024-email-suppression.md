@@ -41,6 +41,6 @@ Whoever has the link, such as from a forwarded email or a request log, can see t
 
 Changing `BETTER_AUTH_SECRET` breaks the links in emails already sent, but not the choices already made. Someone who has turned invitation emails off gets no newer link, so if theirs is broken or lost, an operator has to delete the row.
 
-Someone who has turned these emails off and already has an organization does not learn of new invitations, because only onboarding lists them. The page says so.
+Someone who has turned these emails off and already belongs to an organization does not learn of new invitations, because only onboarding lists them. The page says so.
 
 The answer to an invite waits for the email to be sent, so it comes sooner when there is none. An inviter who compares the times can tell. This is accepted: hiding it would take sending emails in the background.

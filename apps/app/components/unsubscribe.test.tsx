@@ -60,7 +60,9 @@ it("asks a signed-out visitor first, and can be undone", async () => {
   await user.click(button("Unsubscribe"));
   expect(await heading("Invitation emails are off")).toHaveFocus();
   expect(screen.getByText("jane@example.com")).toBeVisible();
-  expect(screen.getByText(/any invitation email you still have/)).toBeVisible();
+  expect(
+    screen.getByText(/link you used also turns the emails back on/),
+  ).toBeVisible();
   expect(changes()).toEqual([{ 0: { token: "abc", isSuppressed: true } }]);
 
   await user.click(button("Undo"));

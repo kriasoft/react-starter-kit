@@ -84,7 +84,9 @@ function EmailChoice({ token }: { token: string }) {
       return (
         <>
           <h1 className="sr-only">Email preferences</h1>
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <p className="text-center text-sm text-muted-foreground">
+            Loading...
+          </p>
         </>
       );
     }
@@ -219,9 +221,10 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
           note={
             <>
               People can still invite you, and are not told about this. If you
-              already have an organization, you will not see those invitations.
+              already belong to an organization, you will not see those
+              invitations in {APP_NAME} either.
               {isSavedHere &&
-                " To turn the emails back on later, use the unsubscribe link in any invitation email you still have."}
+                " The link you used also turns the emails back on."}
             </>
           }
         >
