@@ -38,13 +38,13 @@ outline: [2, 3]
 
 **Settings → Billing** (`/settings/billing`) is about the active organization, and needs [Stripe](/billing/).
 
-- ✓ Every member sees the plan, when it renews or ends, and whether a payment failed
-- ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — Pro starts with a 14-day trial, once per organization
+- ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
+- ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
-- ✓ One subscription per organization — [a second checkout is refused](/billing/checkout#one-subscription-per-organization)
-- ✓ A failed payment keeps the plan while Stripe retries it — if Stripe gives up, the Free limits apply
-- ◐ Switch between Starter and Pro — in the portal, once you [turn that on in Stripe](/billing/checkout#customer-portal)
+- ✓ One subscription per organization — [a second one is refused](/billing/checkout#one-subscription-per-organization)
+- ✓ The plan stays while a payment is past due — [Free limits apply](/billing/plans#how-limits-are-exposed) once the subscription is unpaid, paused or canceled
 - ◐ Annual price for Pro — [API only](/billing/checkout)
+- ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](/billing/checkout#customer-portal)
 - ○ Member limits per plan — defined in `apps/api/lib/plans.ts`, but not enforced
 
 [Organizations guide](/auth/organizations) · [ADR-0012](/adr/0012-organization-invitations)
