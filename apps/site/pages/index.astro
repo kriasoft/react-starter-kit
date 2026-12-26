@@ -8,7 +8,12 @@ import {
   buttonVariants,
 } from "@repo/ui";
 
+import { brand } from "#brand.ts";
 import BaseLayout from "#layouts/BaseLayout.astro";
+
+const title = `${brand.name} - Modern Full-Stack Web Application`;
+const description =
+  "Modern full-stack web application template optimized for serverless deployment to CDN edge locations. Built with React, TypeScript, and the latest web technologies.";
 
 const features = [
   {
@@ -66,12 +71,12 @@ const technologies = [
 ];
 ---
 
-<BaseLayout>
+<BaseLayout title={title} description={description}>
   <!-- Hero Section -->
   <section class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-background to-muted/20">
     <div class="container mx-auto text-center">
       <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-        React Starter Kit
+        {brand.name}
       </h1>
       <p class="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
         Modern full-stack web application template optimized for serverless
@@ -83,7 +88,7 @@ const technologies = [
           Try the Demo
         </a>
         <a
-          href="https://github.com/kriasoft/react-starter-kit"
+          href={brand.links.github}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ variant: "outline", size: "lg" })}
@@ -156,7 +161,7 @@ const technologies = [
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <a
-          href="https://github.com/kriasoft/react-starter-kit"
+          href={brand.links.github}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ size: "lg" })}
@@ -164,7 +169,7 @@ const technologies = [
           Clone Repository
         </a>
         <a
-          href="https://reactstarter.com/getting-started/"
+          href={brand.links.docs}
           target="_blank"
           rel="noopener noreferrer"
           class={buttonVariants({ variant: "outline", size: "lg" })}

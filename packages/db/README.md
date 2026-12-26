@@ -10,7 +10,7 @@ Database layer using [Drizzle ORM](https://orm.drizzle.team/) and PostgreSQL ([N
 packages/db/
 ├── schema/             # Table definitions and relations
 ├── migrations/         # Auto-generated migration files
-├── seeds/              # Seed scripts (e.g., users)
+├── seeds/              # Test users and an example organization
 ├── scripts/            # Seed, dump, database setup, app role SQL
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
@@ -32,7 +32,7 @@ From the repo root:
 | `bun db:migrate` | Run pending migrations; creates a missing local database |
 | `bun db:push` | Sync schema without a migration (disposable databases only) |
 | `bun db:studio` | Open Drizzle Studio |
-| `bun db:seed` | Run seed scripts |
+| `bun db:seed` | Add [test users and an organization](https://reactstarter.com/database/seeding) |
 | `bun db:check` | Check generated migration history for conflicts |
 | `bun db:dump` | Dump the schema with `pg_dump` to `packages/db/backups/` |
 

@@ -5,8 +5,8 @@ import { EmailLayout, colors } from "../components/email-layout";
 interface VerificationEmailProps {
   userName?: string;
   verificationUrl: string;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 export function VerificationEmail({
@@ -15,7 +15,7 @@ export function VerificationEmail({
   appName,
   appUrl,
 }: VerificationEmailProps) {
-  const preview = `Verify your email address for ${appName || "your account"}`;
+  const preview = `Verify your email address for ${appName}`;
 
   return (
     <EmailLayout preview={preview} appName={appName} appUrl={appUrl}>

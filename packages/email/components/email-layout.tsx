@@ -14,8 +14,8 @@ import {
 interface EmailLayoutProps {
   preview: string;
   children: ReactNode;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 // Text needs 4.5:1 on each background it is used on (WCAG AA).
@@ -35,8 +35,8 @@ const colors = {
 export function EmailLayout({
   preview,
   children,
-  appName = "React Starter Kit",
-  appUrl = "https://example.com",
+  appName,
+  appUrl,
 }: EmailLayoutProps) {
   return (
     <Html>

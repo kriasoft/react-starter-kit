@@ -10,20 +10,32 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 
 import "../drizzle.config";
 import { isLocalDatabase } from "./local-database";
+import { explainSetupError } from "./setup-error";
 
 const url = process.env.DATABASE_URL!;
-const client = new Client(url);
 
 try {
-  // The target comes first, so a role that can't create databases still works
-  // with an existing one.
-  await client.connect();
+  await ensureDatabase();
 } catch (error) {
-  const isMissing = error instanceof DatabaseError && error.code === "3D000";
-  if (!isMissing || !isLocalDatabase(url)) throw error;
-  await createDatabase(client.database!);
-} finally {
-  await client.end();
+  const explanation = explainSetupError(error, url);
+  if (!explanation) throw error;
+  console.error(`\n${explanation}\n`);
+  process.exit(1);
+}
+
+async function ensureDatabase() {
+  const client = new Client(url);
+  try {
+    // The target comes first, so a role that can't create databases still works
+    // with an existing one.
+    await client.connect();
+  } catch (error) {
+    const isMissing = error instanceof DatabaseError && error.code === "3D000";
+    if (!isMissing || !isLocalDatabase(url)) throw error;
+    await createDatabase(client.database!);
+  } finally {
+    await client.end();
+  }
 }
 
 async function createDatabase(name: string) {

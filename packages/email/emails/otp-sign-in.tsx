@@ -6,7 +6,7 @@ export default function OTPSignInPreview() {
       otp="123456"
       type="sign-in"
       expiresInMinutes={5}
-      appName="React Starter Kit"
+      appName="Example"
       appUrl="https://example.com"
     />
   );

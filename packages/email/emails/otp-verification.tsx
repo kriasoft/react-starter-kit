@@ -6,7 +6,7 @@ export default function OTPVerificationPreview() {
       otp="789012"
       type="email-verification"
       expiresInMinutes={5}
-      appName="React Starter Kit"
+      appName="Example"
       appUrl="https://example.com"
     />
   );

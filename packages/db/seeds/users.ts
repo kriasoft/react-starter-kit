@@ -26,7 +26,7 @@ export async function seedUsers(db: Database) {
   ];
 
   for (const u of users) {
-    await db.insert(user).values(u).onConflictDoNothing();
+    await db.insert(user).values(u).onConflictDoNothing({ target: user.email });
   }
 
   console.log(`✅ Seeded ${users.length} test users`);

@@ -5,7 +5,7 @@ export default function EmailVerificationPreview() {
     <VerificationEmail
       userName="John Doe"
       verificationUrl="https://example.com/verify?token=abc123"
-      appName="React Starter Kit"
+      appName="Example"
       appUrl="https://example.com"
     />
   );

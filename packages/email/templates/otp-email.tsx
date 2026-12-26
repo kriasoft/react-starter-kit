@@ -28,8 +28,8 @@ interface OTPEmailProps {
   otp: string;
   type: OTPEmailType;
   expiresInMinutes: number;
-  appName?: string;
-  appUrl?: string;
+  appName: string;
+  appUrl: string;
 }
 
 /**

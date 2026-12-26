@@ -8,7 +8,7 @@ export default function InvitationPreview() {
       organizationName="Acme Inc."
       invitationUrl="https://example.com/invite/abc123"
       expiresInDays={7}
-      appName="React Starter Kit"
+      appName="Example"
       appUrl="https://example.com"
     />
   );

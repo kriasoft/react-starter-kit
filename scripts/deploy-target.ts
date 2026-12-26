@@ -209,6 +209,18 @@ export function checkTarget(
       );
     }
 
+    // Staging only warns, so a trial needs no commit. There is no override: the
+    // app is built with the committed name, before the environment is known.
+    const appName = api.vars?.APP_NAME;
+    if (
+      typeof appName !== "string" ||
+      ["", "example"].includes(appName.trim().toLowerCase())
+    ) {
+      (environment === "production" ? errors : warnings).push(
+        `${at(API_CONFIG, "vars.APP_NAME")} is ${quote(appName)}. Set it to your product's name, which emails and passkey prompts show, and do the same in .env for the app's pages.`,
+      );
+    }
+
     const value = api.vars?.APP_ORIGIN;
     if (typeof value === "string") origin = value;
     const originSource = source(

@@ -25,7 +25,8 @@
 
 ## Seeds
 
-- Use `onConflictDoNothing()` for idempotent seeds (safe to rerun).
+- Seeds add what is missing and overwrite nothing, so they are safe to rerun. Give a row a fixed ID, unless it has a unique value that nobody edits, and pass that column as the `target` of `onConflictDoNothing()`. Without a target, a conflict on any other unique column skips the row silently.
+- `EXAMPLE_ORGANIZATION_ID` in `seeds/organizations.ts` is the organization to attach tenant data to. Who is in it: `docs/database/seeding.md`.
 
 ## Testing
 
@@ -38,7 +39,7 @@
 
 - Commands target development. `migrate`, `studio` and `dump` also have `:staging` and `:production` variants, `seed` only `:staging`. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it – do the same in a new one. `ENVIRONMENT` is the API's runtime mode and has no effect here.
 - In a linked worktree, every development script that connects first runs `scripts/worktree.ts --strict` at the root, which writes the worktree's own `DATABASE_URL` to `.env.local` and checks that it is local, has the worktree's suffix and is free of conflicting overrides. The check refuses the four worktree keys in the env files Bun loads in `packages/db`. See `docs/getting-started/worktrees.md`.
-- `migrate` then runs `scripts/ensure-database.ts`, which creates a missing database only if it is local. The `:staging` and `:production` variants skip it.
+- `migrate` then runs `scripts/ensure-database.ts`, which creates a missing database only if it is local and explains the usual setup failures (`scripts/setup-error.ts`). The `:staging` and `:production` variants skip it.
 - **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.
 - `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. Run it by hand; nothing in the repo does.
 - Development loads `.env.local` → `.env`, first value wins, and an exported value beats both, except that a non-local `DATABASE_URL` is refused unless it matches the files. The local API uses the same order without that check. Staging and production load only `.env.{DATABASE_ENV}.local`, override exported values, and throw if it is absent.
