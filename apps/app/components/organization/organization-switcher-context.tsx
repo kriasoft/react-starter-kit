@@ -112,7 +112,8 @@ function useSwitcherState(
   const userId = session?.user.id;
   const switchMutation = useSwitchOrganization(userId);
   const createMutation = useCreateOrganization(userId);
-  // Creating, joining and leaving count too: each changes the active organization.
+  // Creating, joining, leaving and deleting count too: each changes the active
+  // organization.
   const isSwitching = useIsActivatingOrganization(userId);
 
   const { data: organizations = [] } = useOrganizationsQuery(userId);

@@ -50,10 +50,11 @@ export function OrganizationNameCard({
   const isLocked = rename.isPending || isSwitching;
   // Saving an untouched name could undo a rename this page has not loaded yet
   const canSave = !isLocked && (draft ?? name).trim() !== name;
-  // Not once somebody else has renamed it. A lost response can hide a success.
+  // By name, not by `isSuccess`: a lost response can hide a success, and the
+  // message has to go once somebody else renames it.
   const isSaved = !rename.isPending && rename.variables === name;
-  // Or the input would keep the name over one that somebody else gives it. After a
-  // success, theirs can be here before this renders with the saved one.
+  // Once saved, the input follows the name again. `isSuccess` too, because somebody
+  // else's name can arrive before this renders with the saved one.
   if ((rename.isSuccess || isSaved) && draft !== undefined) setDraft(undefined);
 
   return (
@@ -191,7 +192,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
             <DeleteForm
               name={active.name}
               contentRef={contentRef}
-              isLocked={isSwitching || deletion.isSuccess}
+              isLocked={isSwitching || deletion.isPending || deletion.isSuccess}
               isPending={deletion.isPending}
               error={deletion.error}
               onSubmit={() => {

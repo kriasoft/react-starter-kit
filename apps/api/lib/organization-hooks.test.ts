@@ -45,9 +45,6 @@ const stripe = {
   calls: [] as string[],
 };
 
-const list = (data: object[]) =>
-  Response.json({ object: "list", data, has_more: false, url: "/" });
-
 const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   const { pathname, searchParams } = new URL(
     input instanceof Request ? input.url : input,
@@ -78,7 +75,12 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (pathname === "/v1/subscriptions") {
     expect(searchParams.get("customer")).toBe("cus_acme");
     expect(searchParams.get("status")).toBe("all");
-    return list(stripe.subscriptions);
+    return Response.json({
+      object: "list",
+      data: stripe.subscriptions,
+      has_more: false,
+      url: pathname,
+    });
   }
   const id = pathname.match(/^\/v1\/checkout\/sessions\/(\w+)\/expire$/)?.[1];
   if (!id) throw new Error(`Unexpected request: ${method} ${pathname}`);

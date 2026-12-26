@@ -1,5 +1,5 @@
 /**
- * @file Organization membership state via TanStack Query.
+ * @file Organizations and their members via TanStack Query.
  *
  * Backed by Better Auth's organization plugin rather than a tRPC procedure:
  * the plugin already enforces membership, roles, and pagination server-side,
@@ -476,6 +476,8 @@ async function activateRemainingOrganization(
   deletedId: string,
 ) {
   try {
+    // Not through the query: cached without an active organization, the session
+    // would send the user to onboarding before the next one is active.
     const { data: session, error } = await auth.getSession();
     const activeId = session?.session.activeOrganizationId;
     if (error || (activeId && activeId !== deletedId)) return;
