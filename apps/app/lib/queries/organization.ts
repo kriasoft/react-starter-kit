@@ -19,7 +19,7 @@ import { useRouter } from "@tanstack/react-router";
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 
 import { auth } from "../auth";
-import { getErrorStatus, retryUnlessDenied } from "../errors";
+import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
 import {
   compareOrganizations,
@@ -131,7 +131,13 @@ async function getOwnRole({ userId, organizationId }: TenantScope) {
     query: { organizationId },
     fetchOptions: { headers: forUser(userId) },
   });
-  if (getErrorStatus(error) === 403) return null;
+  // Not any 403, which a firewall can send too: a deletion would count as done
+  if (
+    error?.code ===
+    ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION.code
+  ) {
+    return null;
+  }
   if (error) throw error;
   return data.role;
 }

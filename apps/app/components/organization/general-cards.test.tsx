@@ -28,6 +28,8 @@ import {
   userIdHeadersTo,
 } from "#components/test-app";
 
+const notAMember = "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION";
+
 const renderPage = () => renderApp("/settings/general");
 const findNameInput = () => screen.findByLabelText("Organization name");
 const findDeleteButton = () =>
@@ -192,14 +194,15 @@ describe("permissions", () => {
   });
 
   it.each([
-    [403, /^You don’t have access to this organization/],
-    [400, /^Could not load your role/],
+    [403, notAMember, /^You don’t have access to this organization/],
+    [403, undefined, /^Could not load your role/], // Not from the API
+    [400, undefined, /^Could not load your role/],
   ])(
-    "shows only the error when the role fails with %i",
-    async (status, message) => {
+    "shows only the error when the role fails with %i %s",
+    async (status, code, message) => {
       server.override = (path) =>
         path === "/organization/get-active-member-role"
-          ? failure(status)
+          ? failure(status, code)
           : undefined;
       await renderPage();
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
@@ -222,21 +225,23 @@ describe("permissions", () => {
   it("removes the cards on losing access until it is back, but not on a failed refresh", async () => {
     const { user } = await renderPage();
     await user.type(await findNameInput(), " 2");
-    let status = 400;
+    let denied = false;
     server.override = (path) =>
       path === "/organization/get-active-member-role"
-        ? failure(status)
+        ? denied
+          ? failure(403, notAMember)
+          : failure(400)
         : undefined;
     returnToTab();
     await screen.findByText(/^Could not load your role/);
     expect(await findNameInput()).toHaveValue("Acme Inc 2");
-    status = 403;
+    denied = true;
     returnToTab();
     await screen.findByText(/^You don’t have access to this organization/);
     expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
 
     // A failure after the denial must not bring the old role back
-    status = 400;
+    denied = false;
     const before = requestsTo("/organization/get-active-member-role").length;
     returnToTab();
     await waitFor(() =>
@@ -407,6 +412,18 @@ describe("delete", () => {
     };
     await user.click(button);
     await findSwitcher("Northwind Labs");
+  });
+
+  it("does not count a firewall's refusals as success", async () => {
+    const { user } = await renderPage();
+    const button = await prepareDeletion(user);
+    server.override = (path) =>
+      path.startsWith("/organization/")
+        ? new Response(null, { status: 403 })
+        : undefined;
+    await user.click(button);
+    await within(screen.getByRole("dialog")).findByRole("alert");
+    expect(server.activeId).toBe(acme.id);
   });
 
   it("succeeds on a retry when the connection was lost after the deletion", async () => {
