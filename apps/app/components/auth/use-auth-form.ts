@@ -4,13 +4,13 @@ import { useCallback, useRef, useState } from "react";
 import { auth } from "#lib/auth";
 
 import {
-  clearCodeRequest,
-  type CodeRequest,
-  endCodeRequest,
-  getNextCodeRequest,
-  loadCodeRequest,
-  saveCodeRequest,
-} from "./code-request";
+  clearOtpRequest,
+  type OtpRequest,
+  endOtpRequest,
+  getNextOtpRequest,
+  loadOtpRequest,
+  saveOtpRequest,
+} from "./otp-request";
 
 type AuthStep = "method" | "email" | "otp";
 
@@ -43,10 +43,10 @@ export function useAuthForm({
 }: UseAuthFormOptions) {
   // A phone can discard the tab while its user reads the code in the mail app, so a
   // reload has to come back to the code step.
-  const page = `${mode} ${returnTo ?? ""}`;
-  const [codeRequest, setCodeRequest] = useState(() => loadCodeRequest(page));
-  const [step, setStep] = useState<AuthStep>(codeRequest ? "otp" : "method");
-  const [email, setEmail] = useState(codeRequest?.email ?? "");
+  const pageKey = `${mode} ${returnTo ?? ""}`;
+  const [otpRequest, setOtpRequest] = useState(() => loadOtpRequest(pageKey));
+  const [step, setStep] = useState<AuthStep>(otpRequest ? "otp" : "method");
+  const [email, setEmail] = useState(otpRequest?.email ?? "");
   const [isLoading, setIsLoading] = useState(false);
   // Counter-based to handle overlapping child operations (e.g., rapid double-click)
   const [pendingOps, setPendingOps] = useState(0);
@@ -69,8 +69,8 @@ export function useAuthForm({
     if (hasSucceededRef.current) return;
     hasSucceededRef.current = true;
     // Used, so nothing may return to it, even if the rest fails
-    clearCodeRequest();
-    setCodeRequest((request) => request && endCodeRequest(request));
+    clearOtpRequest();
+    setOtpRequest((request) => request && endOtpRequest(request));
 
     try {
       setIsLoading(true);
@@ -101,13 +101,13 @@ export function useAuthForm({
   const goToEmailStep = () => transitionTo("email");
   const goToMethodStep = () => transitionTo("method");
   const backToEmailStep = () => {
-    clearCodeRequest();
+    clearOtpRequest();
     transitionTo("email");
   };
 
-  const updateCodeRequest = (request: CodeRequest) => {
-    setCodeRequest(request);
-    saveCodeRequest(page, request);
+  const updateOtpRequest = (request: OtpRequest) => {
+    setOtpRequest(request);
+    saveOtpRequest(pageKey, request);
   };
 
   const sendOtp = async (e?: SubmitEvent) => {
@@ -122,10 +122,10 @@ export function useAuthForm({
     // here would use up the limit, and once past it nobody could get back to a code
     // that still works.
     if (
-      codeRequest?.email === normalizedEmail &&
-      Date.now() < codeRequest.expiresAt
+      otpRequest?.email === normalizedEmail &&
+      Date.now() < otpRequest.expiresAt
     ) {
-      saveCodeRequest(page, codeRequest);
+      saveOtpRequest(pageKey, otpRequest);
       transitionTo("otp");
       return;
     }
@@ -141,7 +141,7 @@ export function useAuthForm({
       });
 
       if (result.data) {
-        updateCodeRequest(getNextCodeRequest(normalizedEmail));
+        updateOtpRequest(getNextOtpRequest(normalizedEmail));
         transitionTo("otp");
       } else if (result.error) {
         setError(
@@ -164,7 +164,7 @@ export function useAuthForm({
     // State
     step,
     email,
-    codeRequest,
+    otpRequest,
     isDisabled,
     error,
     mode,
@@ -177,7 +177,7 @@ export function useAuthForm({
     goToEmailStep,
     goToMethodStep,
     backToEmailStep,
-    updateCodeRequest,
+    updateOtpRequest,
     setChildBusy,
   };
 }

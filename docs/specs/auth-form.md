@@ -85,7 +85,7 @@ The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `
 | Shared form and step UI   | `apps/app/components/auth/auth-form.tsx`        |
 | OTP state machine         | `apps/app/components/auth/use-auth-form.ts`     |
 | Code entry and resend     | `apps/app/components/auth/otp-verification.tsx` |
-| Reload on the code step   | `apps/app/components/auth/code-request.ts`      |
+| Reload on the code step   | `apps/app/components/auth/otp-request.ts`       |
 | Passkey flow              | `apps/app/components/auth/passkey-login.tsx`    |
 | Google redirect           | `apps/app/components/auth/google-login.tsx`     |
 | Server capabilities query | `apps/api/routers/config.ts`                    |

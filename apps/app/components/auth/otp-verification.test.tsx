@@ -8,7 +8,7 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { CodeRequest } from "./code-request";
+import type { OtpRequest } from "./otp-request";
 import { OtpVerification } from "./otp-verification";
 
 // Hoisted, because the auth client captures `fetch` when it is imported
@@ -29,14 +29,14 @@ afterEach(() => {
 
 const onLoadingChange = vi.fn<(loading: boolean) => void>();
 
-function setup({ resendIn = 0 } = {}) {
+function setup({ resendInSeconds = 0 } = {}) {
   const onRequestChange = vi.fn();
   function Step() {
-    const [request, setRequest] = useState<CodeRequest>({
+    const [request, setRequest] = useState<OtpRequest>({
       email: "user@example.com",
-      resendAt: Date.now() + resendIn * 1000,
+      resendAt: Date.now() + resendInSeconds * 1000,
       expiresAt: Date.now() + 300_000,
-      wrongGuesses: 0,
+      failedAttempts: 0,
     });
     onRequestChange.mockImplementation(setRequest);
     return (
@@ -173,7 +173,7 @@ it.each(["123 456", "123-456"])("accepts the formatted code %s", (value) => {
 });
 
 it("waits 30 seconds from the first send, and after a reload what is left", () => {
-  setup({ resendIn: 12 });
+  setup({ resendInSeconds: 12 });
   expect(resendButton()).toBeDisabled();
   expect(resendButton()).toHaveTextContent("Resend code in 0:12");
   act(() => vi.advanceTimersByTime(12_000));
@@ -218,7 +218,7 @@ it.each([
   ["OTP_EXPIRED", 400, "This code has expired."],
 ])("offers a new code in place after %s", async (code, status, message) => {
   // No email is on its way that the wait after a send would be for
-  setup({ resendIn: 20 });
+  setup({ resendInSeconds: 20 });
   await submitCode(refused(code, status));
 
   expect(screen.getByRole("alert")).toHaveTextContent(message);

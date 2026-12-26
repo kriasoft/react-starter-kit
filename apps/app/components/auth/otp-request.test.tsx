@@ -18,7 +18,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const sends = () =>
+const sendCount = () =>
   fetchMock.mock.calls.filter(([url]) =>
     String(url).includes("send-verification-otp"),
   ).length;
@@ -53,7 +53,7 @@ it.each(["/login", "/signup?returnTo=%2Finvite%2Fabc"])(
     expect(
       screen.getByRole("button", { name: /^Resend code in 0:(20|19)$/ }),
     ).toBeDisabled();
-    expect(sends()).toBe(1);
+    expect(sendCount()).toBe(1);
   },
 );
 
@@ -120,7 +120,7 @@ it("forgets the address on going back, but not a code that still works", async (
   // Another request could be past the limit, and keep the user from the code step
   fireEvent.click(screen.getByRole("button", { name: "Continue with email" }));
   await screen.findByLabelText("Verification code");
-  expect(sends()).toBe(1);
+  expect(sendCount()).toBe(1);
   expect(sessionStorage).toHaveLength(1);
 
   fireEvent.click(screen.getByRole("button", { name: "Back to email" }));
@@ -129,7 +129,7 @@ it("forgets the address on going back, but not a code that still works", async (
   });
   fireEvent.click(screen.getByRole("button", { name: "Continue with email" }));
   await screen.findByText("sam@example.com");
-  expect(sends()).toBe(2);
+  expect(sendCount()).toBe(2);
 });
 
 it("never stores the code, and forgets the address after sign-in", async () => {
@@ -137,8 +137,8 @@ it("never stores the code, and forgets the address after sign-in", async () => {
   fireEvent.change(screen.getByLabelText("Verification code"), {
     target: { value: "482901" },
   });
-  expect(sessionStorage.getItem("code-request")).toContain("alex@example.com");
-  expect(sessionStorage.getItem("code-request")).not.toContain("482901");
+  expect(sessionStorage.getItem("otp-request")).toContain("alex@example.com");
+  expect(sessionStorage.getItem("otp-request")).not.toContain("482901");
 
   server.override = (path) =>
     path === "/sign-in/email-otp" ? Response.json({ token: "t" }) : undefined;

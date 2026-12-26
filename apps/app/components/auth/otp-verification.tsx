@@ -16,16 +16,16 @@ import {
 import { auth } from "#lib/auth";
 
 import {
-  type CodeRequest,
-  endCodeRequest,
-  getNextCodeRequest,
+  type OtpRequest,
+  endOtpRequest,
+  getNextOtpRequest,
   RESEND_COOLDOWN_SECONDS,
-} from "./code-request";
+} from "./otp-request";
 
-interface Problem {
+interface OtpError {
   message: string;
   /** The API refused what is in the field. */
-  isEntryRefused?: boolean;
+  isInputInvalid?: boolean;
 }
 
 // The per-address limit sends Retry-After, Better Auth sends X-Retry-After.
@@ -57,9 +57,9 @@ function useSecondsUntil(deadline: number) {
 }
 
 interface OtpVerificationProps {
-  request: CodeRequest;
+  request: OtpRequest;
   /** Called after another request or a wrong guess. */
-  onRequestChange: (request: CodeRequest) => void;
+  onRequestChange: (request: OtpRequest) => void;
   onSuccess: () => void;
   onLoadingChange?: (loading: boolean) => void;
   isDisabled?: boolean;
@@ -75,16 +75,16 @@ export function OtpVerification({
   const { email } = request;
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [error, setError] = useState<OtpError | null>(null);
   // For good: only a new code helps
-  const [isCodeRefused, setIsCodeRefused] = useState(false);
+  const [needsNewOtp, setNeedsNewOtp] = useState(false);
   const cooldownSecondsLeft = useSecondsUntil(request.resendAt);
   const isCoolingDown = cooldownSecondsLeft > 0;
   const disabled = isDisabled || isLoading;
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const newCodeRef = useRef<HTMLButtonElement>(null);
-  const problemRef = useRef<HTMLParagraphElement>(null);
+  const resendButtonRef = useRef<HTMLButtonElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const shouldRestoreFocusRef = useRef(false);
 
   const setLoading = useCallback(
@@ -103,20 +103,20 @@ export function OtpVerification({
     if (disabled || !shouldRestoreFocusRef.current) return;
     shouldRestoreFocusRef.current = false;
     if (document.activeElement !== document.body) return;
-    if (isCodeRefused) {
-      newCodeRef.current?.focus();
-      if (newCodeRef.current?.disabled) problemRef.current?.focus();
+    if (needsNewOtp) {
+      resendButtonRef.current?.focus();
+      if (resendButtonRef.current?.disabled) errorRef.current?.focus();
     } else {
       inputRef.current?.focus();
       inputRef.current?.select();
     }
-  }, [disabled, isCodeRefused]);
+  }, [disabled, needsNewOtp]);
 
-  const refuseCode = (message: string) => {
-    onRequestChange(endCodeRequest(request));
+  const requireNewOtp = (message: string) => {
+    onRequestChange(endOtpRequest(request));
     setOtp("");
-    setIsCodeRefused(true);
-    setProblem({ message });
+    setNeedsNewOtp(true);
+    setError({ message });
   };
 
   const handleOtpVerification = async (e: SubmitEvent) => {
@@ -127,7 +127,7 @@ export function OtpVerification({
 
     try {
       setLoading(true);
-      setProblem(null);
+      setError(null);
 
       const result = await auth.signIn.emailOtp({
         email,
@@ -139,37 +139,37 @@ export function OtpVerification({
         return;
       }
 
-      const code = "code" in result.error ? result.error.code : undefined;
-      const wrongGuesses =
-        request.wrongGuesses + (code === "INVALID_OTP" ? 1 : 0);
+      const errorCode = "code" in result.error ? result.error.code : undefined;
+      const failedAttempts =
+        request.failedAttempts + (errorCode === "INVALID_OTP" ? 1 : 0);
 
       if (
-        code === "TOO_MANY_ATTEMPTS" ||
+        errorCode === "TOO_MANY_ATTEMPTS" ||
         // The API says so only on the next try, which its rate limit may refuse
-        wrongGuesses >= EMAIL_OTP_ALLOWED_ATTEMPTS
+        failedAttempts >= EMAIL_OTP_ALLOWED_ATTEMPTS
       ) {
-        refuseCode("Too many wrong codes. Get a new code to continue.");
-      } else if (code === "OTP_EXPIRED") {
-        refuseCode("This code has expired. Get a new code to continue.");
-      } else if (code === "INVALID_OTP") {
-        onRequestChange({ ...request, wrongGuesses });
+        requireNewOtp("Too many wrong codes. Get a new code to continue.");
+      } else if (errorCode === "OTP_EXPIRED") {
+        requireNewOtp("This code has expired. Get a new code to continue.");
+      } else if (errorCode === "INVALID_OTP") {
+        onRequestChange({ ...request, failedAttempts });
         // Not only a typo: also the answer when no code is left to compare with
-        setProblem({
+        setError({
           message:
             "That code didn’t work. Check the latest email or resend the code.",
-          isEntryRefused: true,
+          isInputInvalid: true,
         });
       } else if (result.error.status === 429) {
-        setProblem({
+        setError({
           message: "Too many attempts. Wait a minute, then try again.",
         });
       } else {
-        setProblem({ message: "Couldn’t check the code. Please try again." });
+        setError({ message: "Couldn’t check the code. Please try again." });
       }
       shouldRestoreFocusRef.current = true;
     } catch (err) {
       console.error("OTP verification error:", err);
-      setProblem({ message: "Couldn’t check the code. Please try again." });
+      setError({ message: "Couldn’t check the code. Please try again." });
       shouldRestoreFocusRef.current = true;
     } finally {
       setLoading(false);
@@ -181,7 +181,7 @@ export function OtpVerification({
 
     try {
       setLoading(true);
-      setProblem(null);
+      setError(null);
 
       // Read in a hook, because `result.error` has no headers
       let retryAfterSeconds = RESEND_COOLDOWN_SECONDS;
@@ -203,25 +203,25 @@ export function OtpVerification({
         });
         // The server's message may name a wait, which would go stale beside
         // the countdown
-        setProblem({
+        setError({
           message: "Too many requests. No new code was sent.",
         });
       } else if (result.error) {
-        setProblem({
+        setError({
           message: "Couldn’t send the code. Please try again.",
         });
       } else {
         // Not on failure: a 429 does not invalidate the previous code
         setOtp("");
-        setIsCodeRefused(false);
-        onRequestChange(getNextCodeRequest(email, request));
+        setNeedsNewOtp(false);
+        onRequestChange(getNextOtpRequest(email, request));
       }
     } catch (err) {
       console.error("Email OTP error:", err);
       // Only the answer can be lost, as when a phone leaves for the mail app, so a
       // new code may arrive and must not be shut out
-      setIsCodeRefused(false);
-      setProblem({
+      setNeedsNewOtp(false);
+      setError({
         message: "Couldn’t send the code. Please try again.",
       });
     } finally {
@@ -230,12 +230,12 @@ export function OtpVerification({
     }
   };
 
-  const resendLabel = isCodeRefused ? "Get a new code" : "Resend code";
+  const resendLabel = needsNewOtp ? "Get a new code" : "Resend code";
 
   return (
     <form onSubmit={handleOtpVerification} className="flex flex-col gap-3">
       {/* Without a usable code there is nothing to enter, only a new one to get */}
-      {!isCodeRefused && (
+      {!needsNewOtp && (
         <>
           <label htmlFor={id} className="sr-only">
             Verification code
@@ -248,14 +248,12 @@ export function OtpVerification({
             value={otp}
             onChange={(e) => {
               setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-              setProblem(null);
+              setError(null);
             }}
             disabled={disabled}
             autoComplete="one-time-code"
-            aria-invalid={problem?.isEntryRefused ?? false}
-            aria-describedby={
-              problem ? `${id}-problem ${id}-hint` : `${id}-hint`
-            }
+            aria-invalid={error?.isInputInvalid ?? false}
+            aria-describedby={error ? `${id}-error ${id}-hint` : `${id}-hint`}
             required
             // The step exists only to collect this code, so focusing it is what
             // a screen reader user expects on arrival, not a context change.
@@ -269,18 +267,18 @@ export function OtpVerification({
           />
         </>
       )}
-      {problem && (
+      {error && (
         <p
-          ref={problemRef}
-          id={`${id}-problem`}
+          ref={errorRef}
+          id={`${id}-error`}
           role="alert"
           tabIndex={-1}
           className="text-center text-sm text-balance text-destructive outline-none"
         >
-          {problem.message}
+          {error.message}
         </p>
       )}
-      {!isCodeRefused && (
+      {!needsNewOtp && (
         <>
           <Button
             type="submit"
@@ -301,9 +299,9 @@ export function OtpVerification({
         </>
       )}
       <Button
-        ref={newCodeRef}
+        ref={resendButtonRef}
         type="button"
-        variant={isCodeRefused && !isCoolingDown ? "default" : "ghost"}
+        variant={needsNewOtp && !isCoolingDown ? "default" : "ghost"}
         className={cn(
           "w-full text-sm max-sm:h-11 tabular-nums",
           // Disabled, but people read the countdown

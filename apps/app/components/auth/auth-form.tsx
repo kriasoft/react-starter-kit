@@ -38,7 +38,7 @@ export function AuthForm({
   const {
     step,
     email,
-    codeRequest,
+    otpRequest,
     isDisabled,
     error,
     changeEmail,
@@ -48,7 +48,7 @@ export function AuthForm({
     goToEmailStep,
     goToMethodStep,
     backToEmailStep,
-    updateCodeRequest,
+    updateOtpRequest,
     setChildBusy,
     mode: formMode,
   } = useAuthForm({ onSuccess, mode, returnTo });
@@ -121,11 +121,11 @@ export function AuthForm({
       )}
 
       {/* Step: OTP Verification */}
-      {step === "otp" && codeRequest && (
+      {step === "otp" && otpRequest && (
         <OtpStep
-          request={codeRequest}
+          request={otpRequest}
           isDisabled={isDisabled}
-          onRequestChange={updateCodeRequest}
+          onRequestChange={updateOtpRequest}
           onSuccess={onAuthSuccess}
           onLoadingChange={setChildBusy}
           onBack={backToEmailStep}

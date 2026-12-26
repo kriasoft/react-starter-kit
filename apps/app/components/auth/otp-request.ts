@@ -12,9 +12,9 @@ import { z } from "zod";
 
 export const RESEND_COOLDOWN_SECONDS = 30;
 
-const STORAGE_KEY = "code-request";
+const STORAGE_KEY = "otp-request";
 
-const codeRequestSchema = z.object({
+const otpRequestSchema = z.object({
   email: z.string(),
   /** When another email can be asked for, in ms since the epoch. */
   resendAt: z.number(),
@@ -25,31 +25,31 @@ const codeRequestSchema = z.object({
    */
   expiresAt: z.number(),
   /** At the current code. The API counts them too, but does not tell. */
-  wrongGuesses: z.number(),
+  failedAttempts: z.number(),
 });
 
-export type CodeRequest = z.infer<typeof codeRequestSchema>;
+export type OtpRequest = z.infer<typeof otpRequestSchema>;
 
 const storedSchema = z.object({
-  page: z.string(),
-  request: codeRequestSchema,
+  pageKey: z.string(),
+  request: otpRequestSchema,
 });
 
 /**
  * The state after an accepted request. While the previous code is valid, a resend
  * renews its lifetime but not its guesses. Otherwise there is a new code.
  */
-export function getNextCodeRequest(
+export function getNextOtpRequest(
   email: string,
-  previous?: CodeRequest,
-): CodeRequest {
+  previous?: OtpRequest,
+): OtpRequest {
   const now = Date.now();
   return {
     email,
     resendAt: now + RESEND_COOLDOWN_SECONDS * 1000,
     expiresAt: now + EMAIL_OTP_EXPIRES_IN_SECONDS * 1000,
-    wrongGuesses:
-      previous && now < previous.expiresAt ? previous.wrongGuesses : 0,
+    failedAttempts:
+      previous && now < previous.expiresAt ? previous.failedAttempts : 0,
   };
 }
 
@@ -57,7 +57,7 @@ export function getNextCodeRequest(
  * The state once the code is used or refused for good: nothing to return to, and no
  * email on its way to wait for.
  */
-export function endCodeRequest(request: CodeRequest): CodeRequest {
+export function endOtpRequest(request: OtpRequest): OtpRequest {
   const now = Date.now();
   // Longer than the form's own wait, so the API asked for it. If a shorter one is
   // cut, the next request only brings it back.
@@ -70,32 +70,32 @@ export function endCodeRequest(request: CodeRequest): CodeRequest {
 }
 
 /**
- * `page` tells apart login, signup and where they return to: opening an invitation
+ * `pageKey` tells apart login, signup and where they return to: opening an invitation
  * must not show the code step of an earlier sign-in with another address.
  */
-export function loadCodeRequest(page: string): CodeRequest | null {
+export function loadOtpRequest(pageKey: string): OtpRequest | null {
   try {
-    const { page: storedPage, request } = storedSchema.parse(
+    const { pageKey: storedPageKey, request } = storedSchema.parse(
       JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null"),
     );
-    if (request.expiresAt <= Date.now()) clearCodeRequest();
-    else if (storedPage === page) return request;
+    if (request.expiresAt <= Date.now()) clearOtpRequest();
+    else if (storedPageKey === pageKey) return request;
   } catch {
     // Absent, invalid, or the browser denies storage. The form then starts over.
   }
   return null;
 }
 
-export function saveCodeRequest(page: string, request: CodeRequest) {
-  if (request.expiresAt <= Date.now()) return clearCodeRequest();
+export function saveOtpRequest(pageKey: string, request: OtpRequest) {
+  if (request.expiresAt <= Date.now()) return clearOtpRequest();
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ page, request }));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ pageKey, request }));
   } catch {
     // Best effort: the flow works without it until a reload.
   }
 }
 
-export function clearCodeRequest() {
+export function clearOtpRequest() {
   try {
     sessionStorage.removeItem(STORAGE_KEY);
   } catch {
