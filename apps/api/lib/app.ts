@@ -12,6 +12,7 @@ import { timing } from "hono/timing";
 
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
+import { emailSuppressionRouter } from "../routers/email-suppression.js";
 import { invitationRouter } from "../routers/invitation.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
@@ -30,6 +31,7 @@ import { router } from "./trpc.js";
 const appRouter = router({
   billing: billingRouter,
   config: configRouter,
+  emailSuppression: emailSuppressionRouter,
   invitation: invitationRouter,
 });
 

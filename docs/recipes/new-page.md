@@ -44,6 +44,7 @@ const APP_PATHS = [
   "projects",
   "settings",
   "signup",
+  "unsubscribe",
 ] as const;
 ```
 

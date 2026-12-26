@@ -36,7 +36,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## Components
 
 - Named exports, functional only. shadcn/ui from `@repo/ui`.
-- Navigation: `<Link>` from TanStack Router with `activeProps` for active styling, for every route this SPA owns. Crossing to an edge-owned URL needs a document navigation – `<a href="/">` in `auth-form.tsx` is the one case, because `/` is this app's protected dashboard and only the edge router can answer it with the marketing page.
+- Navigation: `<Link>` from TanStack Router with `activeProps` for active styling, for every route this SPA owns. Crossing to an edge-owned URL needs a document navigation – `<a href="/">` in `auth-form.tsx` and `unsubscribe.tsx`, because `/` is this app's protected dashboard and only the edge router can answer it with the marketing page.
 - Name a page in its route's `staticData: { title }`, which becomes the document title, and give it an `<h1>`: the shell focuses it when the link that led there is gone.
 - Route context: `Route.useSearch()` for search params, `Route.useRouteContext()` for data a route's `beforeLoad` actually returns.
 - `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it under `/settings/*`. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.

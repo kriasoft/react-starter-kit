@@ -29,8 +29,9 @@
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
 - ✓ Accepting is not subject to the limit of five organizations
+- ✓ Recipients turn invitation emails from all organizations off or back on, through a link in each — no account needed, and the inviter is not told
 - ◐ Invitations grant only the member role — promote after joining
-- ◐ Received invitations are listed only in onboarding — otherwise, use the link in the email
+- ◐ Received invitations are listed only in onboarding — people already in an organization learn of them only by email
 
 ## Billing
 
@@ -47,4 +48,4 @@
 - ◐ Annual price for Pro — [API only](../billing/checkout.md)
 - ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](../billing/checkout.md#customer-portal)
 
-[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md)
+[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0024](../adr/0024-email-suppression.md)

@@ -2,13 +2,14 @@
 
 - Every new table file must be re-exported from `schema/index.ts`. `drizzle.config.ts` points at that barrel rather than the directory, so an unexported table is invisible to `db:generate`, which reports no changes instead of failing.
 - Drizzle `casing: "snake_case"` – use camelCase in TypeScript, columns map to snake_case in DB.
-- Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exception is `email_limit`, keyed by what it counts.
+- Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exceptions are `email_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.
 - Better Auth reads related rows through Drizzle relations (`advanced.database.joins`). Name a `one` relation after its model, such as `user`, and a `many` relation after its model plus `s`, such as `invitations`; a missing or misnamed one fails the request.
 - `organization.metadata` is `text`, not JSONB – Better Auth handles serialization.
 - Migrations differ by role. The starter kit itself keeps a single `0000_init.sql` and regenerates it: contributors changing its schema follow `.github/CONTRIBUTING.md`. In a project generated from it, they are append-only: never edit, delete or reorder one that is on `main`. When a merge brings in schema changes, or `db:migrate` refuses, follow `docs/database/migrations.md`, even if Git reports no conflict. See `docs/adr/0021-kit-and-project-migrations.md`.
 - `db:generate` needs a terminal when a change could be a rename. Without one it writes nothing and exits with 0, so check that the file exists.
+- A column that holds personal data goes in `docs/security/personal-data.md`, in the same change.
 
 ## Extended Fields (beyond Better Auth defaults)
 
