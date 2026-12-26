@@ -313,26 +313,31 @@ it("does not take an organization it created before for a new one", async () => 
   expect(router.state.location.pathname).toBe("/settings/account");
 });
 
-it("does not take one joined after a refusal in an earlier dialog for the new one", async () => {
-  const { user, router } = await renderApp();
-  server.override = (path) =>
-    path === "/organization/create"
-      ? failure(400, "ORGANIZATION_ALREADY_EXISTS")
-      : undefined;
-  await submitCreateDialog(user, "Acme Inc", "Harbor");
-  await screen.findByText(/is already taken/);
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  server.organizations = [
-    ...server.organizations,
-    { id: "org_harbor", name: "Harbor", slug: "harbor", role: "member" },
-  ];
-  returnToTab();
-  await settle();
-  await submitCreateDialog(user, "Acme Inc", "Harbor");
-  expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe("/acme/settings/members");
-});
+it.each([
+  ["a refusal", failure(400, "ORGANIZATION_ALREADY_EXISTS")],
+  ["a failure", failure(500)],
+])(
+  "does not take one joined after %s in an earlier dialog for the new one",
+  async (_, answer) => {
+    const { user, router } = await renderApp();
+    server.override = (path) =>
+      path === "/organization/create" ? answer : undefined;
+    await submitCreateDialog(user, "Acme Inc", "Harbor");
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    server.override = undefined;
+    server.organizations = [
+      ...server.organizations,
+      { id: "org_harbor", name: "Harbor", slug: "harbor", role: "member" },
+    ];
+    returnToTab();
+    await settle();
+    await submitCreateDialog(user, "Acme Inc", "Harbor");
+    expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/acme/settings/members");
+  },
+);
 
 it("opens the new organization when another one had its URL before", async () => {
   const { user, router } = await renderApp();

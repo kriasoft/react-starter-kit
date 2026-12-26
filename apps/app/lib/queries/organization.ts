@@ -277,7 +277,7 @@ export function useCreateOrganization(userId: string | undefined) {
   // created before its answer was lost. Kept only until an answer settles it.
   const previousRef = useRef<{ slug: string; ids: string[] }>(undefined);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: (input: CreateOrganizationInput) => {
       if (previousRef.current?.slug !== input.slug) {
         const organizations = queryClient.getQueryData(queryKey) ?? [];
@@ -303,6 +303,15 @@ export function useCreateOrganization(userId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
     },
   });
+
+  return {
+    ...mutation,
+    /** Also forgets the attempts: the user can have joined one with the slug since. */
+    reset() {
+      previousRef.current = undefined;
+      mutation.reset();
+    },
+  };
 }
 
 /**
