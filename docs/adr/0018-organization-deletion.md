@@ -1,4 +1,4 @@
-# ADR-0018 Deleting an organization never touches its subscription
+# ADR-0018 A live subscription blocks deleting an organization
 
 ## Context
 

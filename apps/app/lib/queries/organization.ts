@@ -141,7 +141,7 @@ async function getOwnRole({ userId, organizationId }: TenantScope) {
  * rather than an error, a denial replaces the old role and survives a later
  * failure.
  */
-export function useMemberRoleQuery({ userId, organizationId }: TenantScope) {
+export function useOwnRoleQuery({ userId, organizationId }: TenantScope) {
   return useQuery({
     // Under `membersQueryKey`, because whatever changes the members can change it
     queryKey: [
@@ -414,7 +414,10 @@ export function generateOrganizationSlug(name: string): string {
  * lost, and a retry is then refused. So the membership decides: a user who is no
  * longer in the organization can do nothing more there, and moves on.
  */
-export function useDeleteOrganization(userId: string, onDeleted: () => void) {
+export function useDeleteOrganization(
+  userId: string,
+  onRedirected: () => void,
+) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -450,7 +453,7 @@ export function useDeleteOrganization(userId: string, onDeleted: () => void) {
         await queryClient.cancelQueries({ queryKey: sessionQueryKey });
         if (router.state.location.pathname === startPath) {
           await router.navigate({ to: "/", replace: true });
-          onDeleted();
+          onRedirected();
         } else {
           // A refetch can have led to onboarding, which lets the user out only once
           // the session names the newly active organization

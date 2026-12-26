@@ -151,7 +151,7 @@ A creation that reports a failure can have worked, because Better Auth activates
 
 ## General Page
 
-`apps/app/routes/(app)/settings/general.tsx` shows the active organization's name. Owners and admins can change it, and owners can delete the organization. The viewer's role comes from `useMemberRoleQuery()`, not from the roster, which stops at 100 members.
+`apps/app/routes/(app)/settings/general.tsx` shows the active organization's name. Owners and admins can change it, and owners can delete the organization. The viewer's role comes from `useOwnRoleQuery()`, not from the roster, which stops at 100 members.
 
 ### Renaming
 

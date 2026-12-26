@@ -92,7 +92,7 @@ export function getStripeConfig(env: StripeEnv) {
  * The config with a client, or undefined while billing is off. The plugin and the
  * check before deleting an organization share them.
  */
-export function createStripe(env: StripeEnv) {
+export function createStripeSettings(env: StripeEnv) {
   const config = getStripeConfig(env);
   return (
     config && {
@@ -107,7 +107,7 @@ export function createStripe(env: StripeEnv) {
 /** The plugin, or nothing while billing is off. */
 export function stripePlugin(
   db: Database,
-  settings: ReturnType<typeof createStripe>,
+  settings: ReturnType<typeof createStripeSettings>,
 ): BetterAuthPlugin[] {
   if (!settings) return [];
 
@@ -170,7 +170,7 @@ async function refuseSecondSubscription(
   if (!customer) throw new Error("Checkout without a Stripe customer");
 
   // Before the list, or a checkout paid in between would be missed
-  await expireOpenCheckouts(stripeClient, customer);
+  await expireSubscriptionCheckouts(stripeClient, customer);
 
   for await (const { status } of stripeClient.subscriptions.list({
     customer,
@@ -193,7 +193,7 @@ async function refuseSecondSubscription(
  * for a day, even after a newer one. Call it before looking for subscriptions, or
  * one paid in between is missed. Throws if one is paid before it can be expired.
  */
-export async function expireOpenCheckouts(
+export async function expireSubscriptionCheckouts(
   stripeClient: Stripe,
   customer: string,
 ) {

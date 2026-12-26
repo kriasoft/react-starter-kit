@@ -10,7 +10,7 @@ import { authConfig } from "#lib/auth-config";
 import { canManage, hasRole } from "#lib/member-roles";
 import {
   useActiveOrganizationLabel,
-  useMemberRoleQuery,
+  useOwnRoleQuery,
 } from "#lib/queries/organization";
 
 export const Route = createFileRoute("/(app)/settings/general")({
@@ -22,7 +22,7 @@ function General() {
   const scope = useTenantScope();
   const organizationLabel = useActiveOrganizationLabel();
   // A failed refresh keeps the role, so the cards stay, and with them a draft
-  const { data: role, error, isPending } = useMemberRoleQuery(scope);
+  const { data: role, error, isPending } = useOwnRoleQuery(scope);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">

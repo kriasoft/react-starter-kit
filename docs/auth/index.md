@@ -39,7 +39,7 @@ The auth instance is created by `createAuth()` in `apps/api/lib/auth.ts`: per re
 ```ts
 // apps/api/lib/auth.ts
 export function createAuth(db: Database, env: AuthEnv): Auth {
-  const stripeSettings = createStripe(env);
+  const stripeSettings = createStripeSettings(env);
 
   return betterAuth({
     baseURL: `${env.APP_ORIGIN}/api/auth`,

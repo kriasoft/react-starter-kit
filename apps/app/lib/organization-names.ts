@@ -20,7 +20,7 @@ const normalize = (name: string) => asShown(name).toLowerCase();
  * Whether the user typed the name as they see it. Never for an empty input, which
  * would match a stored name of only spaces.
  */
-export const isTypedName = (typed: string, name: string) =>
+export const matchesName = (typed: string, name: string) =>
   asShown(typed) !== "" && asShown(typed) === asShown(name);
 
 /** By name. The ID keeps the order of equal ones stable. */

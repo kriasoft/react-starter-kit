@@ -10,12 +10,12 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
 import { findOrganizationPlan } from "./plans";
-import { expireOpenCheckouts } from "./stripe";
+import { expireSubscriptionCheckouts } from "./stripe";
 
 type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
 /** Mirrored by `apps/app/lib/organization-names.ts`. */
-const MAX_NAME_LENGTH = 100;
+const MAX_ORGANIZATION_NAME_LENGTH = 100;
 
 /**
  * The plugin accepts any non-empty name. Refused rather than trimmed: the forms
@@ -25,10 +25,14 @@ const MAX_NAME_LENGTH = 100;
 function assertValidName(name: string | undefined) {
   // Absent from an update of other fields
   if (name === undefined) return;
-  if (!name || name !== name.trim() || name.length > MAX_NAME_LENGTH) {
+  if (
+    !name ||
+    name !== name.trim() ||
+    name.length > MAX_ORGANIZATION_NAME_LENGTH
+  ) {
     throw new APIError("BAD_REQUEST", {
       code: "INVALID_ORGANIZATION_NAME",
-      message: `Enter a name of 1 to ${MAX_NAME_LENGTH} characters, with no spaces around it`,
+      message: `Enter a name of 1 to ${MAX_ORGANIZATION_NAME_LENGTH} characters, with no spaces around it`,
     });
   }
 }
@@ -49,7 +53,7 @@ export function organizationHooks(
       if (stripeClient) {
         const customer: unknown = organization.stripeCustomerId;
         if (typeof customer === "string") {
-          await expireOpenCheckouts(stripeClient, customer);
+          await expireSubscriptionCheckouts(stripeClient, customer);
         }
         return;
       }

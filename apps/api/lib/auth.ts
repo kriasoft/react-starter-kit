@@ -42,7 +42,7 @@ import {
 } from "./invitations";
 import { organizationHooks } from "./organization-hooks";
 import {
-  createStripe,
+  createStripeSettings,
   requireOrganizationCustomer,
   type StripeEnv,
   stripePlugin,
@@ -183,7 +183,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
   const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
   // Off in development, where one developer signs in with one address all day.
   const enforceLimits = env.ENVIRONMENT !== "development";
-  const stripeSettings = createStripe(env);
+  const stripeSettings = createStripeSettings(env);
 
   // Widen options to prevent declaration emit from inferring `Auth<O>` through
   // non-portable Stripe internals (TS2742). Plugin factories remain typechecked;

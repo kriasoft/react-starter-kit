@@ -519,7 +519,7 @@ describe("delete with a subscription", () => {
     },
   );
 
-  it("says when a canceled one ends", async () => {
+  it("says when one that is set to cancel ends", async () => {
     const cancelAt = "2030-03-04T12:00:00.000Z";
     server.organizations = [{ ...acme, subscription: { cancelAt } }];
     await renderPage();

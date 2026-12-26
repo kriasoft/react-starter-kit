@@ -21,7 +21,7 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
 import {
-  isTypedName,
+  matchesName,
   MAX_ORGANIZATION_NAME_LENGTH,
 } from "#lib/organization-names";
 import { useBillingQuery } from "#lib/queries/billing";
@@ -225,7 +225,7 @@ function DeleteForm({
   const id = useId();
   const [typed, setTyped] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const canSubmit = !isLocked && isTypedName(typed, name);
+  const canSubmit = !isLocked && matchesName(typed, name);
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
   // page behind.
