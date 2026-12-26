@@ -28,8 +28,9 @@ if (!check.success) {
   process.exit(1);
 }
 
-// The settings as the driver resolved them for the check. Editing the URL
-// instead can change how it is parsed, and so which server it names.
+// The settings as the driver resolved them, which is what the check judged.
+// Replacing the path in the URL can change how the driver parses the rest, and
+// so which server it names.
 const { database, host, port, user, password, ssl } = new Client(url);
 const name = database!;
 const client = new Client({
