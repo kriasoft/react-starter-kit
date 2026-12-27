@@ -1,6 +1,12 @@
 import { useMatches } from "@tanstack/react-router";
-import { atom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -9,12 +15,16 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const titleOverrideAtom = atom<string>();
-const organizationLabelAtom = atom<string>();
+// The setters only, which never change, so a new title renders no page again. They
+// do nothing by default, so that a component can render alone in a test.
+const TitleContext = createContext<{
+  setOverride: (title: string | undefined) => void;
+  setOrganization: (label: string | undefined) => void;
+}>({ setOverride: () => {}, setOrganization: () => {} });
 
 /** For what a page finds out only once it is open. The route's title is the default. */
 export function useDocumentTitle(title: string) {
-  const setOverride = useSetAtom(titleOverrideAtom);
+  const { setOverride } = use(TitleContext);
   useEffect(() => {
     setOverride(title);
     return () => setOverride(undefined);
@@ -23,11 +33,11 @@ export function useDocumentTitle(title: string) {
 
 /** Tells apart tabs that show the same page of different organizations. */
 export function useDocumentTitleOrganization(label: string | undefined) {
-  const setLabel = useSetAtom(organizationLabelAtom);
+  const { setOrganization } = use(TitleContext);
   useEffect(() => {
-    setLabel(label);
-    return () => setLabel(undefined);
-  }, [label, setLabel]);
+    setOrganization(label);
+    return () => setOrganization(undefined);
+  }, [label, setOrganization]);
 }
 
 /**
@@ -36,9 +46,10 @@ export function useDocumentTitleOrganization(label: string | undefined) {
  * Not the router's `head` option: it renders a second `<title>`, and browsers use
  * the first, which `index.html` needs while the app loads.
  */
-export function DocumentTitle() {
-  const override = useAtomValue(titleOverrideAtom);
-  const organization = useAtomValue(organizationLabelAtom);
+export function DocumentTitle({ children }: { children: ReactNode }) {
+  const [override, setOverride] = useState<string>();
+  const [organization, setOrganization] = useState<string>();
+  const setters = useMemo(() => ({ setOverride, setOrganization }), []);
   const routeTitle = useMatches({
     select: (matches) =>
       matches.findLast(({ staticData }) => staticData.title)?.staticData.title,
@@ -52,5 +63,5 @@ export function DocumentTitle() {
     document.title = title;
   }, [title]);
 
-  return null;
+  return <TitleContext value={setters}>{children}</TitleContext>;
 }

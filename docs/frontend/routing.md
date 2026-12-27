@@ -48,7 +48,7 @@ The route groups differ in what they require:
 
 ## Root Route
 
-The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Beside it, `DocumentTitle` names the tab after the `staticData.title` of the open page and, under `$organizationSlug`, the organization: "Members – Acme Inc – App". Tabs of two organizations are then easy to tell apart.
+The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Around both, `DocumentTitle` names the tab after the `staticData.title` of the open page and, under `$organizationSlug`, the organization: "Members – Acme Inc – App". Tabs of two organizations are then easy to tell apart.
 
 The `queryClient` in context is what makes `beforeLoad` guards possible – route guards can prefetch or read cached data before rendering.
 

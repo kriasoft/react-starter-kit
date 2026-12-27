@@ -16,10 +16,11 @@ export const Route = createRootRouteWithContext<{
 export function Root() {
   return (
     <>
-      <AppErrorBoundary>
-        <Outlet />
-      </AppErrorBoundary>
-      <DocumentTitle />
+      <DocumentTitle>
+        <AppErrorBoundary>
+          <Outlet />
+        </AppErrorBoundary>
+      </DocumentTitle>
       <Devtools />
     </>
   );
