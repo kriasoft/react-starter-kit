@@ -49,7 +49,7 @@ export function OrganizationSlugField({
           id={`${id}-host`}
           className="flex max-w-1/2 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-foreground/70"
         >
-          <span className="truncate">{window.location.host}/</span>
+          <span className="truncate">{window.location.host}</span>/
         </span>
         <Input
           ref={inputRef}
