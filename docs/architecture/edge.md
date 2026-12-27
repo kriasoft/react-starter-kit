@@ -67,6 +67,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 "assets": {
   "directory": "./dist",
   "binding": "ASSETS",
+  "html_handling": "drop-trailing-slash",
   "run_worker_first": ["/", "/api", "/api/*"]
 }
 ```
@@ -76,6 +77,8 @@ On `/`, the worker checks the auth hint cookie to decide between the marketing p
 Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 
 The worker cannot know which organizations exist. A mistyped `/pricng` therefore opens the app, which asks a visitor to log in and tells a user that there is no such page. See [ADR-0020](../adr/0020-organization-urls.md).
+
+Marketing pages have no trailing slash. Astro builds `about/index.html`, and `html_handling` serves it at `/about` and redirects `/about/` there. `trailingSlash: "never"` in `astro.config.mjs` gives the page's canonical link the same address. It also makes the dev server answer `/about/` with a 404, so a wrong link is noticed.
 
 ### App Worker
 
@@ -122,18 +125,11 @@ The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN an
 
 ## Infrastructure
 
-Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
+Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, you create once from your terminal, then paste its ID or name into `wrangler.jsonc`: a [Hyperdrive configuration](../deployment/production-database.md#hyperdrive-configuration) per environment and, for [file uploads](../recipes/file-uploads.md), an R2 bucket.
 
-```
-infra/
-├── modules/
-│   └── cloudflare/    # Hyperdrive, optional R2 bucket
-└── envs/              # One root = one HCP Terraform workspace = one state
-    ├── staging/
-    └── production/
-```
+[Optional Terraform](../deployment/cloudflare.md#infrastructure-with-terraform) can manage those resources instead, but never the workers, so the two tools cannot disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
 
-Applying a root outputs `hyperdrive_id`, which you paste into that environment's `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
+Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
 
 ## Local Development
 

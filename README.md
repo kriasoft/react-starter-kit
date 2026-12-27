@@ -47,7 +47,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 │   ├── core/               Code shared at runtime, such as the rules for emailed codes and organization slugs
 │   ├── ws-protocol/        WebSocket message template, not used by the apps
 │   └── typescript-config/  Shared tsconfig.json presets
-├── infra/                  Terraform (Hyperdrive, optional R2 storage)
+├── infra/                  Optional Terraform (Hyperdrive, R2 storage)
 ├── docs/                   Documentation and architecture decision records
 └── scripts/                Repository scripts, such as the deploy
 ```
@@ -57,7 +57,7 @@ Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the AP
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.4+ (replaces npm)
-- [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
+- [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/), where setup starts it for you
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
 
 Node.js is optional; if installed, it must be 22.23.4 or newer. Only `bun run coverage` requires it.
@@ -77,14 +77,11 @@ cd your-project-name
 
 ### 2. Set Up
 
-The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user and password `postgres`. If nothing is running there, setup [starts it in Docker](https://reactstarter.com/getting-started/quick-start#set-up-the-database), which must be running.
 
-```bash
-docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres postgres:18
-```
+To use a different database, first set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
-To use a different database, set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
+For a second project made from the kit, first change the database name in `.env`, or both share one database.
 
 Then install the dependencies, create the database and apply the migrations:
 

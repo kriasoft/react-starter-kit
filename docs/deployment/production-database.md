@@ -4,16 +4,45 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 
 ## Neon Setup
 
-1. Create a Neon project at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR))
-2. Create separate databases for staging and production (or use Neon branching)
-3. Create the [least-privilege app role](../database/index.md#database-roles) Hyperdrive connects as: `app_staging` in the staging database, `app_production` in production, with different passwords. Postgres roles span databases, so one shared role would let staging's credential open production
-4. Save the owner's **unpooled** connection string, the one without `-pooler`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
+1. Create a Neon project for staging at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR)), and later another for production. In a shared project, the owner's credential for staging would also open production, and by default a Neon branch copies the roles with their passwords
+2. For each project, save the owner's **unpooled** connection string, the one without `-pooler`, as `DATABASE_URL` in `.env.staging.local` or `.env.production.local`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
 
 ## Hyperdrive Configuration
 
-Hyperdrive is provisioned via Terraform. The module in `infra/modules/cloudflare/` creates one configuration per environment, with query caching [turned off](../database/index.md#connection-architecture). The [infrastructure setup](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) takes the app role's credentials and Neon's unpooled host, and gives you the ID to bind in `apps/api/wrangler.jsonc`. The host is unpooled because Hyperdrive is itself the pool, and a second one would compete for the same connection budget. Hyperdrive opens up to `origin_connection_limit` connections and may briefly exceed it, so leave headroom in the database's `max_connections`.
+The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both. If your team uses [Terraform](./cloudflare.md#infrastructure-with-terraform) for this, follow its guide instead.
 
-See [Database: Connection Architecture](../database/index.md#connection-architecture) for how application code uses the binding.
+You need `psql`, the `DATABASE_URL` from the step above, your own [worker name prefix](./index.md#deployment-checklist), and Wrangler signed in with `bun wrangler login`. If Wrangler can use several accounts, the command lists them: run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. An API token instead of the login needs **Account → Hyperdrive → Edit**.
+
+**1. Look first.** This changes nothing, and prints the account, the database and what it would create:
+
+```bash
+bun hyperdrive:staging
+```
+
+**2. Create them:**
+
+```bash
+bun hyperdrive:staging --apply
+```
+
+**3. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level.
+
+Once staging works, sign-in included, do the same with `bun hyperdrive:production`. To see an ID again, run the command without `--apply`.
+
+- **Query caching is off.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture). The command refuses a configuration that has it on.
+- **The host is unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
+- **The connection limit is 20**, which fits the Workers Free plan. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) with `bun wrangler hyperdrive update <id> --origin-connection-limit <n>`. Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
+- **The command makes a random password, and never shows or stores it.** Neither side returns it, so if a run stops halfway, the way out is a new one: the error says when to add `--reset-password`.
+
+### Rotate the Password
+
+If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes): this command would leave its copy of the password out of date.
+
+```bash
+bun hyperdrive:staging --apply --reset-password
+```
+
+This changes the password in Postgres, then in Hyperdrive. New database connections fail in between, usually for a moment. If the second part fails, they keep failing until you solve the problem it prints and run the command again. The ID stays the same, so nothing needs a deploy. Afterwards, sign in to the app to check that the API reaches its database.
 
 ## API Placement
 

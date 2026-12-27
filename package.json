@@ -21,6 +21,8 @@
     "build": "bun --filter @repo/site --filter @repo/api --filter @repo/app build",
     "deploy:staging": "bun --no-env-file scripts/deploy.ts staging",
     "deploy:production": "bun --no-env-file scripts/deploy.ts production",
+    "hyperdrive:staging": "bun --no-env-file scripts/hyperdrive.ts staging",
+    "hyperdrive:production": "bun --no-env-file scripts/hyperdrive.ts production",
     "postinstall": "bun scripts/worktree.ts",
     "prepare": "husky",
     "docs:check": "bun scripts/docs-check.ts",

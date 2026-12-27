@@ -10,7 +10,7 @@
 - `packages/ws-protocol/` – WebSocket message template, not used by the apps
 - `packages/typescript-config/` – Shared `tsconfig.json` presets
 - `scripts/` – Repository scripts, such as the deploy
-- `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
+- `infra/` – Optional Terraform for Hyperdrive and R2, which `bun hyperdrive:*` and Wrangler create by default; Wrangler always owns Workers and DNS
 - `docs/` – Documentation in GitHub Markdown, also published at reactstarter.com; `docs/adr/` for architecture decision records
 - `docs/features/` – What users of the app can already do; check before adding a feature, and update in the same change
 
@@ -23,12 +23,12 @@
 - **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
 - **Email:** React Email, Resend
 - **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start); Playwright for the browser flows in `apps/app/e2e/`
-- **Deployment:** Cloudflare Workers (Wrangler), Terraform
+- **Deployment:** Cloudflare Workers (Wrangler), Terraform optional
 
 ## Commands
 
 ```bash
-bun run setup                  # Install, then create and migrate the development database
+bun run setup                  # Install, start Postgres in Docker if needed, create and migrate the database
 bun dev                        # Start site + api + app concurrently
 bun run build                  # Build the site, api, and app workspaces
 bun run test --run             # Vitest, single run (omit --run to watch)
@@ -39,7 +39,8 @@ bun typecheck                  # tsc --build, .astro included
 bun docs:check                 # Dead links and anchors in docs/, ADR numbers
 bun infra:check                # Terraform fmt + validate, no credentials or state
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
-bun deploy:{staging,production} # Build and deploy api → app → site; no migrations
+bun deploy:{staging,production} # Build and deploy api → app → site; no migrations. --preflight only checks
+bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --apply creates them
 
 # Per-app: bun {site,app,api}:{dev,build}; test for app/api
 # Database: bun db:{push,generate,check,migrate,studio,seed,dump,drop}
@@ -53,7 +54,8 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 - Run the narrowest checks covering what you changed, then report what you ran. Never imply verification you did not perform.
 - To sign in locally, enter any `@example.com` address, then the code the API prints as `OTP code for <email>: <code>`. No email is sent unless `RESEND_API_KEY` is set.
 - The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient. `Unsubscribe link for <email>: <path>` works the same way. With `STRIPE_*` set, a new organization is on the Free plan, which has room for one more person.
-- Do not run migrations, deployments, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
+- Do not run migrations, deployments, `bun hyperdrive:*` with `--apply`, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
+- Before any deploy, release or hosting setup, read `.agents/skills/deploy/SKILL.md`, also if your tool did not load it: it says what to ask first and which secrets not to touch.
 
 ### Browser tests
 
@@ -66,7 +68,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 ## Worktrees
 
 - Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as Vitest tests, can go on.
-- In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
+- In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission. If the default Postgres server isn't running, the command starts one in Docker, shared by all worktrees.
 - Before you remove a worktree, run `bun db:drop` in it.
 - Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
 - If a port is taken, never stop another checkout's processes: stop this worktree's `bun dev`, change the port in its `.env.local` block and restart.

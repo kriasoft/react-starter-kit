@@ -22,7 +22,7 @@ To see it deployed before you install anything, try the [live demo](https://demo
 | Billing | [Stripe](https://stripe.com) subscriptions via Better Auth plugin |
 | Database | [Neon](https://neon.tech) PostgreSQL, [Drizzle ORM](https://orm.drizzle.team) |
 | Email | [React Email](https://react.email), [Resend](https://resend.com) |
-| Deployment | [Cloudflare Workers](https://developers.cloudflare.com/workers/), Terraform |
+| Deployment | [Cloudflare Workers](https://developers.cloudflare.com/workers/), optional Terraform |
 | Testing | [Vitest](https://vitest.dev) 5, Happy DOM, [PGlite](https://pglite.dev) |
 
 ## What's Included

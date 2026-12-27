@@ -1,6 +1,6 @@
 # CI/CD
 
-GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure is not part of it: [Terraform runs from your terminal](./cloudflare.md#infrastructure-with-terraform), and CI only validates it.
+GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure is not part of it: you create [Hyperdrive](./production-database.md#hyperdrive-configuration) from your terminal. CI only validates the [optional Terraform](./cloudflare.md#infrastructure-with-terraform), which needs no account.
 
 ## Pipeline Overview
 
@@ -34,7 +34,7 @@ steps:
   - run: bun lint
   - run: bun docs:check # dead links and anchors, ADR numbers
 
-  # Terraform fmt + validate for both roots, without credentials or state
+  # Optional Terraform: fmt + validate, without credentials or state
   - uses: hashicorp/setup-terraform@...
   - run: bun infra:check
 
@@ -144,13 +144,11 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 
 ## Enabling Deployments
 
-1. Provision infrastructure and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. Set `APP_NAME` in `apps/api/wrangler.jsonc` and in `.env`, which the app is built with. See [Cloudflare Workers](./cloudflare.md).
-2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
-3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
-4. Create the GitHub environments below and add their secrets.
-5. Set the `DEPLOY_ENABLED` repository variable to `true`.
+1. Complete steps 1 to 3 of the [deployment checklist](./index.md#deployment-checklist) for each environment. The preflight stops the release if a required secret is missing.
+2. Create the GitHub environments below and add their secrets.
+3. Set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, which `bun wrangler whoami` shows, and `DEPLOY_ENABLED`, to `true`.
 
-To keep the origin, Hyperdrive ID and sender out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
+To keep the staging origin, Hyperdrive IDs and senders out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
 
 ### Environments
 
@@ -168,7 +166,7 @@ Store these as **environment** secrets, not repository secrets, and do not add r
 | Variable | Scope | Description |
 | --- | --- | --- |
 | `DEPLOY_ENABLED` | Repository | Set to `true` to enable both deploy jobs |
-| `CLOUDFLARE_ACCOUNT_ID` | Repository | Target account – a multi-account token cannot infer it |
+| `CLOUDFLARE_ACCOUNT_ID` | Repository | Target account. Always required |
 
 Repository scope is safe for both: an account identifier grants nothing on its own, and `DEPLOY_ENABLED` only decides whether jobs that still need environment credentials get to run.
 
@@ -177,7 +175,7 @@ Repository scope is safe for both: an account identifier grants nothing on its o
 | `CLOUDFLARE_API_TOKEN` | Cloudflare's **Edit Cloudflare Workers** API token template |
 | `DATABASE_URL` | Unpooled Neon connection string for that environment's database |
 
-Two kinds of credential deliberately never appear here. Terraform's own Cloudflare and database credentials are workspace variables in HCP Terraform – see [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](./cloudflare.md#secrets).
+Two kinds of credential deliberately never appear here. The app role's database password is only in Hyperdrive and, if you use Terraform, in its HCP workspace with Terraform's own Cloudflare token. Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](./cloudflare.md#secrets).
 
 One limit worth stating plainly: with staging and production in the same Cloudflare account, the two `CLOUDFLARE_API_TOKEN` values are not a provider-level boundary. Worker uploads need account-scoped `Workers Scripts Write`, so the staging token is not intrinsically incapable of writing a production worker – a job naming the `staging` environment could target one without ever naming `production`.
 
@@ -226,6 +224,8 @@ Commit your deployment targets to `wrangler.jsonc`, so that they are the same lo
 | `DEPLOY_RESEND_EMAIL_FROM` | `RESEND_EMAIL_FROM` of the API |
 
 Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
+
+Still commit the production origin, as described in [Custom Domain](./cloudflare.md#custom-domain). The marketing pages are built before the overrides apply, so their canonical links send search engines to the committed domain.
 
 > [!WARNING]
 > Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.

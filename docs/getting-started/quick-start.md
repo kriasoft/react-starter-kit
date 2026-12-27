@@ -11,12 +11,12 @@
 > bun dev
 > ```
 >
-> This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
+> This needs Docker running, or PostgreSQL on `localhost:5432` with user and password `postgres`. For any other server, or a second project made from the kit, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 ## Prerequisites
 
 - **[Bun](https://bun.sh)** 1.4.0 or later
-- **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
+- **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/), where setup starts it for you
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
 Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it. Only [`bun run coverage`](../testing.md) requires it.
@@ -65,14 +65,12 @@ Commit or stash your work first – the workflow requires a clean working tree. 
 
 ## Set Up the Database
 
-The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
+The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If a server is running there, setup uses it. If not, setup starts one in Docker, which must be running.
 
-```bash
-docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres postgres:18
-```
+To use a different server or a hosted database, first set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database). A hosted database must already exist: setup migrates it but never creates it.
 
-To use a different server or a hosted database, set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
+> [!WARNING]
+> By default, all projects made from the kit use the same server. Two that both keep the database name `example` also share their data and migrations. Before you set up a second one, change the name at the end of `DATABASE_URL` in its `.env`.
 
 Then install the dependencies, create the database and apply the migrations:
 
@@ -82,7 +80,11 @@ bun run setup
 
 Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](../database/seeding.md#who-is-who).
 
-If the database is hosted, it must already exist: setup migrates it but never creates it.
+If setup starts the server:
+
+- The first time, it downloads the official Postgres image and creates a container and a volume for the data, both named `rsk-postgres`.
+- The server starts again with Docker, also after a reboot, unless you stop it with `docker stop rsk-postgres`. After that, `docker start rsk-postgres` or the next `bun db:migrate` starts it.
+- To remove the server with every project's databases, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
 
 ## Start the Dev Server
 
@@ -138,7 +140,7 @@ To do it by hand:
 2. **Marketing site** – set your name, company, links and contact email in `apps/site/brand.ts`. The text in `apps/site/pages/` and in the footer of `apps/site/layouts/BaseLayout.astro` describes the kit and links to its community and license: rewrite or delete it, and remove the header and footer links to any page you delete. The exception is `pricing.astro`, which lists the app's own plans: keep it if you use [billing](../billing/index.md). Keep a homepage, `index.astro`: a deploy fails without it.
 3. **Icons and manifest** – in `apps/app/public/`, replace `favicon.ico`, `logo192.png` and `logo512.png`, and set both names in `site.manifest`. Copy all four to `apps/site/public/`, because production serves those. Link previews show `logo512.png`; for a wide image, change the default `image` in `BaseLayout.astro`.
 4. **Email** – set `RESEND_EMAIL_FROM` to [your own sender](../deployment/cloudflare.md#environment-variables) in `.env` and in every `vars` block of `apps/api/wrangler.jsonc`.
-5. **Worker names and domains** – replace `example` and `example.com` as "Name the workers and set the origins" and "Provision infrastructure" in the [deployment checklist](../deployment/index.md#deployment-checklist) describe.
+5. **Worker names and domains** – replace `example` and `example.com` as "Name the workers and set the origins" in the [deployment checklist](../deployment/index.md#deployment-checklist) describes. Leave the ones in `infra/` unless you use [Terraform](../deployment/cloudflare.md#infrastructure-with-terraform).
 6. **License** – keep the copyright and permission notice from `LICENSE` with the code, even if you license your own work differently. The MIT license does not ask for credit in your product's pages or emails.
 7. **Repository** – rewrite `README.md` and, in `.github/`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and `SECURITY.md`; the last two send reports to Kriasoft, and the schema instructions, MIT license grant and DCO sign-off in `CONTRIBUTING.md` are the kit's own. For `SECURITY.md`, start from the [policy template](../security/policy-template.md). Delete `FUNDING.yml`, which asks for sponsors for the kit, or list your own. In `AGENTS.md`, remove the mention of reactstarter.com, and in `packages/db/AGENTS.md`, the kit's own migration rule.
 8. **Docs** – `docs/` can stay as your team's reference. To make it describe your product, edit the files that `git grep -liE 'kriasoft|react ?starter' -- docs` lists.
