@@ -8,7 +8,7 @@ Terraform and Wrangler can also both configure a Worker. When both do, each undo
 
 ## Decision
 
-By default, `scripts/hyperdrive.ts` creates the Hyperdrive configuration with its database role, and Wrangler commands create the bucket, so a first deploy needs no account or state for infrastructure. Hyperdrive gets a script because Postgres and Cloudflare must receive the same password, and neither returns it. By hand, that means a secret held in a shell between commands, which coding agents cannot do, and passed as an argument that other processes can see. `infra/` holds the same resources in Terraform, for teams that want drift detection and reviewable changes. Its module, the script and the commands use the same names and settings, so a team can adopt what Wrangler created without a new Hyperdrive ID.
+By default, `scripts/hyperdrive.ts` creates the Hyperdrive configuration with its database role, and Wrangler commands create the bucket, so a first deploy needs no account or state for infrastructure. Hyperdrive gets a script because Postgres and Cloudflare must receive the same password, and neither returns it. By hand, that means a secret held in a shell between commands, which coding agents cannot do, and passed as an argument that other processes can see. `infra/` holds the same resources in Terraform, for teams that want drift detection and reviewable changes. Its module, the script and the commands use the same names and settings, so a team can adopt what they created without a new Hyperdrive ID.
 
 Wrangler always owns everything about the Workers, including routes and the public hostname. No field is managed by both tools: once Terraform manages a resource, change it only there. The [infrastructure spec](../specs/infra-terraform.md#scope) lists what falls on each side.
 
@@ -28,6 +28,6 @@ Only stable, non-secret identifiers go into `wrangler.jsonc`: the Hyperdrive ID 
 ## Consequences
 
 - Application deploys never run Terraform. The identifiers are copied into `wrangler.jsonc` by hand, once per environment.
-- Without Terraform, nothing reports a setting changed in the dashboard. The one that matters most is query caching, which must stay off.
+- Without Terraform, nothing reports a setting changed in the dashboard until someone runs `bun hyperdrive:<environment>`, which refuses another origin and enabled query caching.
 - The script calls the Cloudflare API with Wrangler's login, because Wrangler takes the password only as an argument.
 - The settings exist twice, in the script or the docs and in the module, and must change together.

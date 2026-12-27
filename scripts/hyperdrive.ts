@@ -116,7 +116,7 @@ function findConfiguration(
   let name: string;
 
   if (configured) {
-    // The deployed worker uses this one, whatever its name.
+    // The worker uses this one, whatever its name.
     current = existing.find((entry) => entry.id === id.toLowerCase());
     if (!current) {
       throw new Error(
@@ -432,8 +432,8 @@ if (import.meta.main) {
       );
     }
 
-    // A new password would last only until the next apply. Not an error, because
-    // a changed name does not prove that anything was applied.
+    // Terraform's copy of the password would go out of date unnoticed. Not an
+    // error, because a changed name does not prove that anything was applied.
     const rootFile = resolve(repoRoot, `infra/envs/${environment}/main.tf`);
     if (
       existsSync(rootFile) &&

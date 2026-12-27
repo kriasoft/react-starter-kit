@@ -17,10 +17,16 @@ The steps and commands are in `docs/deployment/index.md` and the sections it lin
 ## Choose the path
 
 1. Run `bun --no-env-file scripts/deploy-target.ts <environment>`. It reads only files.
-2. Run `gh variable list` if `gh` works. With `DEPLOY_ENABLED` set to `true`, CI releases: a push to `main` goes to staging, a manual dispatch to production. CI can also take the domain, Hyperdrive ID and sender from `DEPLOY_*` variables, which `gh variable list --env <environment>` shows. A placeholder in the files is no error only if its variable is set.
-3. If CI releases, use it. Do not also deploy by hand, unless the user asks because CI is broken.
-4. If something is missing, or nothing was ever deployed, follow [setup.md](setup.md).
-5. Otherwise release by hand, below.
+2. Run `gh variable list` if `gh` works. With `DEPLOY_ENABLED` set to `true`, CI releases. It can also take the domain, Hyperdrive ID and sender from `DEPLOY_*` variables, which `gh variable list --env <environment>` shows. A placeholder in the files is no error only if its variable is set.
+3. If something is missing, or nothing was ever deployed, follow [setup.md](setup.md) first.
+4. If CI releases, use it, and release by hand only if the user asks. Otherwise release by hand.
+
+## Release through CI
+
+- **Staging:** every push to `main` releases it.
+- **Production:** `gh workflow run ci.yml --ref main -f deploy_production=true`. Without that input, the run only checks. It releases what `main` is now, so confirm that this is still the commit the user saw on staging.
+
+Migrations are part of both. Read the new ones first, as below, and watch the run to its end.
 
 ## Release by hand
 

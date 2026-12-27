@@ -144,11 +144,9 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 
 ## Enabling Deployments
 
-1. Create the [databases and Hyperdrive configurations](./production-database.md), and rename the `example-*` placeholders in each `apps/*/wrangler.jsonc`. Set `APP_NAME` in `apps/api/wrangler.jsonc` and in `.env`, which the app is built with. See [Cloudflare Workers](./cloudflare.md).
-2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
-3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
-4. Create the GitHub environments below and add their secrets.
-5. Set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, which `bun wrangler whoami` shows, and `DEPLOY_ENABLED`, to `true`.
+1. Complete steps 1 to 3 of the [deployment checklist](./index.md#deployment-checklist) for each environment. The preflight stops the release if a required secret is missing.
+2. Create the GitHub environments below and add their secrets.
+3. Set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, which `bun wrangler whoami` shows, and `DEPLOY_ENABLED`, to `true`.
 
 To keep the staging origin, Hyperdrive IDs and senders out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
 

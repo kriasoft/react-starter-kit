@@ -4,7 +4,7 @@ This recipe adds file uploads using [Cloudflare R2](https://developers.cloudflar
 
 ## 1. Create the R2 bucket
 
-First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account. Then create a bucket for the environment you are working in, with your worker name prefix instead of `example`:
+First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account. If Terraform manages your infrastructure, [create the bucket with it](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) and go on with the next section. Otherwise create one for the environment you are working in, with your worker name prefix instead of `example`:
 
 ```bash
 bun wrangler r2 bucket create example-staging-uploads
@@ -35,8 +35,6 @@ bun wrangler r2 bucket cors list example-staging-uploads
 ```
 
 R2 compares origins as exact strings, so leave out any path or trailing slash. Do not use a wildcard: it would let any site upload with a presigned URL. Reads go back through the API worker, so the browser never needs `GET` here.
-
-If Terraform manages your infrastructure, [create the bucket with it](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) instead.
 
 ## 2. Configure bindings and secrets
 

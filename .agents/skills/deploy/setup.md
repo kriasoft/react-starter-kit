@@ -23,18 +23,18 @@ With those answers, edit the files as the first checklist step describes. The ta
 
 ## 3. Database access
 
-Run `bun hyperdrive:<environment>`, which only reads. Show the user the account, the database and the planned change, and ask before you add `--apply`. Put the ID it prints into `apps/api/wrangler.jsonc` with a small edit that keeps the comments.
+Run `bun hyperdrive:<environment>`, which only reads. Show the user the account, the database and the planned change, and ask before you add `--apply`. Put the ID it prints into `apps/api/wrangler.jsonc` with a small edit that keeps the comments, or into `DEPLOY_HYPERDRIVE_ID` if the project keeps its targets in GitHub.
 
 `--reset-password` changes the password of a role that exists. Anything else that signs in with it loses access, so say that when you ask. If a run fails after it changed Postgres, the API may be without its database: solve the printed cause first, then repeat.
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
+Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed. It does not know the targets that GitHub holds: with those, take the commands from "Secrets" in `docs/deployment/cloudflare.md`.
 
-An optional integration can wait. It needs its whole group in one `secret bulk`, as "Secrets" in `docs/deployment/cloudflare.md` explains: a partial group makes every API request fail.
+An optional integration can wait. It needs its whole group in one `secret bulk`, as the same section explains: a partial group makes every API request fail.
 
 ## 5. Release
 
-Show the changed files and ask whether to commit them, so that the release matches a commit. Then follow "Release by hand" in [SKILL.md](SKILL.md), migration included.
+Show the changed files and ask whether to commit them, so that the release matches a commit. Then release as [SKILL.md](SKILL.md) says, migration included.
 
-Afterwards, offer releases from CI: "Enabling Deployments" in `docs/deployment/ci-cd.md`. The user adds the credentials to GitHub.
+If CI does not release yet, offer it afterwards: "Enabling Deployments" in `docs/deployment/ci-cd.md`. The user adds the credentials to GitHub.

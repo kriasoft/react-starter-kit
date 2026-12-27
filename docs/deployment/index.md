@@ -42,7 +42,7 @@ Your coding agent can guide you through this: run the repository's `deploy` skil
 5. **Run migrations** – apply the schema to the environment's database. See [Running Migrations](./production-database.md#running-migrations)
 6. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first. Wrangler creates the routes and the custom domain's DNS
 
-CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
+CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging, and a manual run with `deploy_production` releases what `main` is then to production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
 
 To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. Release staging first; for production, replace `staging` in both commands:
 

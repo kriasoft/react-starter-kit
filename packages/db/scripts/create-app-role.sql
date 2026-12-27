@@ -1,9 +1,9 @@
 -- Creates the least-privilege role the API worker uses through Hyperdrive.
 --
---   psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \
---     -v role=app_staging -v password="$APP_PASSWORD"
+--   psql "${OWNER_URL:?is empty}" -f packages/db/scripts/create-app-role.sql \
+--     -v role=app_staging -v password="${APP_PASSWORD:?is empty}"
 --
--- `bun hyperdrive:staging` runs it for you (scripts/hyperdrive.ts).
+-- `bun hyperdrive:staging --apply` runs it for you (scripts/hyperdrive.ts).
 --
 -- Run as the role that applies migrations, which must own the database and
 -- schema `public`. The closing ALTER DEFAULT PRIVILEGES bind to `current_user`,
