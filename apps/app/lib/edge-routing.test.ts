@@ -288,14 +288,24 @@ describe("edge routing", () => {
   });
 
   it("serves marketing pages without a trailing slash", () => {
-    // Without the first, `/about` redirects to `/about/`. Without the second, the page
-    // still names `/about/` as its address. An environment can replace `assets`.
+    // `html_handling` decides which address answers without a redirect, `trailingSlash`
+    // which one a page gives as its own. An environment can replace `assets`.
     const config = readConfig("site");
-    for (const environment of [config, ...Object.values(config.env ?? {})]) {
-      const assets = environment.assets ?? config.assets;
-      expect(assets?.html_handling).toBe("drop-trailing-slash");
+    const environments = { "top level": config, ...config.env };
+    for (const [name, { assets = config.assets }] of Object.entries(
+      environments,
+    )) {
+      expect(
+        assets?.html_handling,
+        `"html_handling" (${name}) in apps/site/wrangler.jsonc`,
+      ).toBe("drop-trailing-slash");
     }
-    expect(astroConfigSource).toMatch(/^[ \t]*trailingSlash:\s*["']never["']/m);
+    const trailingSlash = astroConfigSource.match(
+      /^[ \t]*trailingSlash:\s*["']([^"']+)["']/m,
+    )?.[1];
+    expect(trailingSlash, "trailingSlash in apps/site/astro.config.mjs").toBe(
+      "never",
+    );
   });
 
   it("sets Astro's site to a production custom domain", () => {
