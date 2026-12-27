@@ -6,7 +6,7 @@ import { APIError } from "better-auth/api";
 // Only the client entry exports the codes.
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { DBAdapter, Where } from "better-auth/types";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, notExists } from "drizzle-orm";
 
 /** Never `db` itself: a lock lasts as long as its transaction. */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -31,6 +31,9 @@ export async function lockOrganizations(tx: Transaction, ids: string[]) {
  * owners who leave at once, or one who leaves while the other deletes their account,
  * would both pass. Checked here, at the write, no endpoint can get around it.
  * `deleteMany` is left alone: only deleting an organization uses it on members.
+ *
+ * It also removes a new organization whose owner cannot be added. The plugin writes
+ * the two separately, and the account can be deleted in between.
  */
 export function keepLastOwner(
   db: Database,
@@ -40,7 +43,7 @@ export function keepLastOwner(
 ) {
   return (options: BetterAuthOptions): DBAdapter<BetterAuthOptions> => {
     const adapter = createAdapter(db)(options);
-    const { delete: remove, update } = adapter;
+    const { create, delete: remove, update } = adapter;
 
     const writeMember = <T>(
       where: Where[],
@@ -81,8 +84,36 @@ export function keepLastOwner(
         return result;
       });
 
+    const removeIfEmpty = (organizationId: string) =>
+      db.transaction(async (tx) => {
+        await lockOrganizations(tx, [organizationId]);
+        await tx
+          .delete(organization)
+          .where(
+            and(
+              eq(organization.id, organizationId),
+              notExists(
+                tx
+                  .select({ id: member.id })
+                  .from(member)
+                  .where(eq(member.organizationId, organizationId)),
+              ),
+            ),
+          );
+      });
+
     // In place: Better Auth keys its schema check by this object
     return Object.assign(adapter, {
+      create: async (data) => {
+        try {
+          return await create(data);
+        } catch (error) {
+          if (data.model === "member") {
+            await removeIfEmpty(String(data.data.organizationId));
+          }
+          throw error;
+        }
+      },
       delete: (data) =>
         data.model === "member"
           ? writeMember(data.where, (tx) => tx.delete(data))
@@ -91,6 +122,9 @@ export function keepLastOwner(
         data.model === "member"
           ? writeMember(data.where, (tx) => tx.update(data))
           : update(data),
-    } satisfies Pick<DBAdapter<BetterAuthOptions>, "delete" | "update">);
+    } satisfies Pick<
+      DBAdapter<BetterAuthOptions>,
+      "create" | "delete" | "update"
+    >);
   };
 }

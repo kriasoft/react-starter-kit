@@ -46,6 +46,8 @@ vi.mock(import("stripe"), async (importOriginal) => {
 const race = vi.hoisted(() => ({
   /** Runs once, between the organization plugin's look at the members and its write */
   afterMembersRead: undefined as (() => Promise<unknown>) | undefined,
+  /** Runs once, between its writes of a new organization and of the owner */
+  afterOrganizationCreated: undefined as (() => Promise<unknown>) | undefined,
 }));
 vi.mock(import("./last-owner"), async (importOriginal) => {
   const original = await importOriginal();
@@ -53,8 +55,17 @@ vi.mock(import("./last-owner"), async (importOriginal) => {
     ...original,
     keepLastOwner: (db, createAdapter) => (options) => {
       const adapter = original.keepLastOwner(db, createAdapter)(options);
-      const { findMany } = adapter;
+      const { create, findMany } = adapter;
       return Object.assign(adapter, {
+        create: async (data: Parameters<typeof create>[0]) => {
+          const row = await create(data);
+          if (data.model === "organization") {
+            const run = race.afterOrganizationCreated;
+            race.afterOrganizationCreated = undefined;
+            await run?.();
+          }
+          return row;
+        },
         findMany: async (data: Parameters<typeof findMany>[0]) => {
           const rows = await findMany(data);
           if (data.model === "member") {
@@ -122,6 +133,7 @@ afterEach(() => {
 beforeEach(async () => {
   await reset();
   race.afterMembersRead = undefined;
+  race.afterOrganizationCreated = undefined;
   Object.assign(stripe, {
     checkouts: [],
     subscriptions: [],
@@ -547,6 +559,23 @@ describe("the last owner stays", () => {
       "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER",
     );
     expect(await rolesIn(acme)).toEqual(["member", "owner"]);
+  });
+
+  it("or a new organization goes, if its creator deletes their account meanwhile", async () => {
+    const alex = await signIn("alex");
+    race.afterOrganizationCreated = async () => {
+      expect((await alex.deleteAccount()).status).toBe(200);
+    };
+    const data = { name: "Acme", slug: "acme" };
+    const created = await alex.post("/organization/create", data);
+    expect(created.ok).toBe(false);
+    expect(await hasUser(alex.id)).toBe(false);
+    expect(await db.select().from(organization)).toEqual([]);
+
+    // Its URL is free again
+    const sam = await signIn("sam");
+    const again = await sam.post("/organization/create", data);
+    expect(again.status).toBe(200);
   });
 
   it("but another owner can be removed", async () => {

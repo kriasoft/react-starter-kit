@@ -17,6 +17,7 @@ People delete their account through Better Auth's `/delete-user`. Its `beforeDel
 - **The rules for [deleting an organization](./0018-organization-deletion.md) apply to each of those**, because the same plugin hooks run: open checkouts expire, and a live subscription blocks. They run only once no organization blocks.
 - **The deletion is one transaction.** It locks the user, so that they cannot join another organization, then their organizations, and checks again. If that finds an organization which the hooks have not cleared, or a new Stripe customer, it refuses. Better Auth then finds nothing left to delete, and clears the cookies.
 - **Every write that ends an ownership takes the same lock.** `keepLastOwner()` in `apps/api/lib/last-owner.ts` wraps the database adapter: it writes, looks for an owner, and rolls back if none is left. No endpoint can get around it.
+- **A new organization whose owner cannot be added is removed**, by the same wrapper. The plugin writes the organization first and its owner second, and the account can be deleted in between.
 - **The sign-in must be less than a day old**, Better Auth's own rule, also for adding a passkey. There is no password to ask for.
 - **The person confirms on the page by typing their email address**, a guard against accidents. The API asks for the `X-Delete-Organizations` header with the organizations that the page named, and never deletes another one. Without the header it refuses.
 - **Onboarding offers the deletion too.** Someone who had to delete their last organization first cannot open the settings any more.
@@ -38,7 +39,5 @@ An owner whose subscription runs until the end of its period has to wait until t
 `databaseHooks` for deleting a user, session or account do not run. Clean up in `afterDelete`, and for an organization in `afterDeleteOrganization`. By the time the latter runs, the account is gone, so a failure is only logged, and an operator has to finish the cleanup.
 
 A foreign key to `user.id` must have an `onDelete`, or it stops the deletion. With `cascade`, the user's rows go in every organization, also in those that stay.
-
-Someone who creates an organization at the very moment they delete their account can leave it behind without members, as [ADR-0013](./0013-every-user-has-an-organization.md#consequences) describes.
 
 SQL that changes `member` directly gets around the last owner's guard.
