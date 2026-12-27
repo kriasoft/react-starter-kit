@@ -217,7 +217,7 @@ describe("edge routing", () => {
       expect(assets?.run_worker_first).toEqual(["/", "/api", "/api/*"]);
     }
     // Without this page, the worker's 404 is empty.
-    expect([...MARKETING_OWNED]).toContain("404");
+    expect(existsSync(join(repoRoot, "apps/site/pages/404.astro"))).toBe(true);
   });
 
   it("reserves /api for the API worker", () => {

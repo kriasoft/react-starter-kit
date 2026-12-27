@@ -89,11 +89,19 @@ it("answers a missing page with the 404 page, its headers and status 404", async
 });
 
 it("leaves other methods on / to the static files", async () => {
-  const fetch = async () => new Response(null, { status: 405 });
+  const fetch = vi.fn(
+    async (_request: Request) => new Response(null, { status: 405 }),
+  );
   const response = await worker.request(
     "/",
     { method: "POST" },
     { ASSETS: { fetch } },
   );
   expect(response.status).toBe(405);
+  expect(
+    fetch.mock.calls.map(([{ method, url }]) => [
+      method,
+      new URL(url).pathname,
+    ]),
+  ).toEqual([["POST", "/"]]);
 });
