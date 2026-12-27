@@ -403,11 +403,15 @@ it("keeps a refused URL, and the focus, while the user edits the name", async ()
 
 it("says at the field why the API refuses a URL", async () => {
   const { user } = await renderApp();
+  const answer = Promise.withResolvers<Response>();
   server.override = (path) =>
-    path === "/organization/create"
-      ? failure(400, "INVALID_ORGANIZATION_SLUG", "“login” is reserved.")
-      : undefined;
+    path === "/organization/create" ? answer.promise : undefined;
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
+  // Which has the focus while its controls are disabled
+  await waitFor(() => expect(screen.getByRole("dialog")).toHaveFocus());
+  answer.resolve(
+    failure(400, "INVALID_ORGANIZATION_SLUG", "“login” is reserved."),
+  );
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "“login” is reserved.",
   );

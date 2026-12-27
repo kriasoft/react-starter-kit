@@ -385,12 +385,18 @@ it("closes the drawer when the page follows a new slug", async () => {
 });
 
 it("closes the switcher on Back, but leaves the sidebar beside the page open", async () => {
-  const { user, router } = await renderApp("/");
-  await user.click(link("Settings"));
+  // Between two settings pages, which keep the switcher mounted
+  const { user, router } = await renderApp("/acme/settings/general");
+  await user.click(link("Members"));
+  await screen.findByRole("heading", { level: 1, name: "Members" });
   await user.click(await findSwitcher("Acme Inc"));
   await screen.findByRole("menu");
   act(() => router.history.back());
-  await screen.findByRole("heading", { level: 1, name: /^Welcome/ });
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "General",
+    hidden: true,
+  });
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   expectDrawerOpen(true);
 });
