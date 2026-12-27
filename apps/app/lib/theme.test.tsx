@@ -23,16 +23,16 @@ async function renderTheme() {
   const { ThemeSync, useTheme } = await import("./theme");
 
   function ThemeProbe() {
-    const { theme, preference, setPreference } = useTheme();
+    const { theme, resolvedTheme, setTheme } = useTheme();
 
     return (
       <>
+        <span data-testid="resolved">{resolvedTheme}</span>
         <span data-testid="theme">{theme}</span>
-        <span data-testid="preference">{preference}</span>
-        <button type="button" onClick={() => setPreference("dark")}>
+        <button type="button" onClick={() => setTheme("dark")}>
           dark
         </button>
-        <button type="button" onClick={() => setPreference("system")}>
+        <button type="button" onClick={() => setTheme("system")}>
           system
         </button>
       </>
@@ -95,8 +95,8 @@ describe("theme", () => {
     systemPrefersDark = true;
     await renderTheme();
 
-    expect(screen.getByTestId("preference")).toHaveTextContent("system");
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("theme")).toHaveTextContent("system");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     // The default is never written back.
     expect(localStorage.getItem("theme")).toBeNull();
   });
@@ -123,7 +123,7 @@ describe("theme", () => {
     localStorage.setItem("theme", JSON.stringify("dark"));
     await renderTheme();
 
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
     expect(root.style.colorScheme).toBe("dark");
   });
@@ -135,30 +135,30 @@ describe("theme", () => {
     localStorage.setItem("theme", stored);
     await renderTheme();
 
-    expect(screen.getByTestId("preference")).toHaveTextContent("system");
+    expect(screen.getByTestId("theme")).toHaveTextContent("system");
   });
 
   it("persists the preference and updates the document", async () => {
     await renderTheme();
 
     click("dark");
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
     expect(localStorage.getItem("theme")).toBe(JSON.stringify("dark"));
 
     click("system");
-    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("light");
     expect(root.classList.contains("dark")).toBe(false);
     expect(root.style.colorScheme).toBe("light");
   });
 
   it("tracks OS changes while following the system", async () => {
     await renderTheme();
-    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("light");
 
     setSystemPrefersDark(true);
 
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
 
@@ -168,7 +168,7 @@ describe("theme", () => {
     click("dark");
     setSystemPrefersDark(false);
 
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
   });
 
   it("returns to the current OS setting, not the one it started with", async () => {
@@ -176,10 +176,10 @@ describe("theme", () => {
     await renderTheme();
 
     setSystemPrefersDark(true);
-    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("light");
 
     click("system");
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
   });
 
   it("syncs across tabs via storage events", async () => {
@@ -189,7 +189,7 @@ describe("theme", () => {
       localStorage.setItem("theme", JSON.stringify("dark")),
     );
 
-    expect(screen.getByTestId("preference")).toHaveTextContent("dark");
+    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
 
@@ -197,6 +197,11 @@ describe("theme", () => {
     [
       "sets an unrecognized value",
       () => localStorage.setItem("theme", JSON.stringify("sepia")),
+      "theme",
+    ],
+    [
+      "sets a malformed value",
+      () => localStorage.setItem("theme", "dark"),
       "theme",
     ],
     ["removes the value", () => localStorage.removeItem("theme"), "theme"],
@@ -207,8 +212,8 @@ describe("theme", () => {
     click("dark");
     changeInOtherTab(change, key);
 
-    expect(screen.getByTestId("preference")).toHaveTextContent("system");
-    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+    expect(screen.getByTestId("theme")).toHaveTextContent("system");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("light");
   });
 
   it("keeps a choice made here when an older change arrives late", async () => {
@@ -223,7 +228,7 @@ describe("theme", () => {
       }),
     );
 
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
   });
 
   it("still applies the theme when persistence fails", async () => {
@@ -236,7 +241,7 @@ describe("theme", () => {
     // Reading storage again here would lose the choice.
     changeInOtherTab(() => {}, "other");
 
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
 
@@ -250,11 +255,11 @@ describe("theme", () => {
       },
     });
     await renderTheme();
-    expect(screen.getByTestId("preference")).toHaveTextContent("system");
+    expect(screen.getByTestId("theme")).toHaveTextContent("system");
 
     click("dark");
     changeInOtherTab(() => {});
-    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("resolved")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
 

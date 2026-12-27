@@ -47,7 +47,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 ## Theming
 
 - `<html>` is written by exactly two things: the inline script in `index.html` (pre-paint) and `<ThemeSync />` in `lib/theme.tsx` (everything after). Read via `useTheme()`; never toggle the class from a component.
-- `preference` is what the user chose (`light` | `dark` | `system`); `theme` is the resolved value (`light` | `dark`) and is derived, never stored.
+- `theme` is what the user chose (`light` | `dark` | `system`); `resolvedTheme` is what is showing (`light` | `dark`) and is derived, never stored. To style by theme in JavaScript, read `resolvedTheme`.
 - Mounting never writes to storage – the default stays absent until the user picks. An absent key and a stored `"system"` behave identically, so don't build logic on the difference.
 - That script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
 - The OS setting is read during render. Starting from a guess would repaint a frame after the inline script already got it right – `theme.test.tsx` guards this.

@@ -347,7 +347,7 @@ export function SessionsCard({ user }: { user: User }) {
 }
 
 export function AppearanceCard() {
-  const { preference, setPreference } = useTheme();
+  const { theme, setTheme } = useTheme();
   const themeLabelId = useId();
 
   return (
@@ -373,10 +373,10 @@ export function AppearanceCard() {
           <ToggleGroup
             type="single"
             spacing={1}
-            value={preference}
+            value={theme}
             onValueChange={(value) => {
               const option = THEME_OPTIONS.find((o) => o.value === value);
-              if (option) setPreference(option.value);
+              if (option) setTheme(option.value);
             }}
             aria-labelledby={themeLabelId}
             className="shrink-0 rounded-lg border bg-muted p-1"
