@@ -563,15 +563,13 @@ it("keeps the roster when a refresh fails, and says so", async () => {
   expect(screen.getByText("Priya Shah")).toBeInTheDocument();
 });
 
-it("falls back to a generic message when a failure has no message", async () => {
-  await renderApp();
-  await screen.findByText("Priya Shah");
-
+it("shows a generic message when the API sends none", async () => {
+  // What the API answers to an unexpected error
   server.override = (path) =>
     path === "/organization/list-members"
-      ? failure(500, undefined, "")
+      ? Response.json({ error: "Internal Server Error" }, { status: 500 })
       : undefined;
-  returnToTab();
+  await renderApp();
 
   expect(
     await screen.findByText(
