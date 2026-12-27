@@ -20,7 +20,7 @@ const navLinks = [
   { href: "/about", label: "About" },
 ];
 const { pathname } = Astro.url;
-// The 404 page answers for any missing address, so it has none of its own.
+// The 404 page answers for many addresses, so it has none of its own.
 const canonicalUrl =
   Astro.routePattern === "/404"
     ? undefined
