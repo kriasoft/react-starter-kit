@@ -99,14 +99,14 @@ test.each([
     "one that Drizzle 0.x ran and that has no folder",
     [next],
     [ran0x(init), ran0x(next)],
-    `1970-01-01T00:00:01.613Z – the database ran a migration of this time that has no folder, ${ran(init).hash}`,
+    `1970-01-01T00:00:01.613Z – Drizzle 0.x ran a migration of this time that has no folder, ${ran(init).hash}`,
   ],
   // Drizzle matches both rows to the one folder, and runs the other again.
   [
     "one that Drizzle 0.x recorded under another time",
     [init, file("2_same", 2000, init.sql[0])],
     [ran0x(init), { ...ran0x(init), created_at: "5000" }],
-    `1970-01-01T00:00:05.000Z – the database ran a migration of this time that has no folder, ${ran(init).hash}`,
+    `1970-01-01T00:00:05.000Z – Drizzle 0.x ran a migration of this time that has no folder, ${ran(init).hash}`,
   ],
   [
     "one that Drizzle 0.x skipped",

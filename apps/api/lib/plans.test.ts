@@ -116,6 +116,17 @@ describe("findOrganizationPlan", () => {
     });
   });
 
+  it("breaks a tie in time by ID", async () => {
+    const createdAt = new Date("2026-01-01");
+    await insert(
+      { id: "sub_a", plan: "starter", status: "active", createdAt },
+      { id: "sub_b", plan: "pro", status: "active", createdAt },
+    );
+    expect(await findOrganizationPlan(db, referenceId)).toMatchObject({
+      plan: "pro",
+    });
+  });
+
   // A plan that `planLimits` lacks would otherwise be served as an unlimited one
   it.each(["enterprise", "constructor"])(
     "throws on an unknown plan (%s)",
@@ -137,6 +148,17 @@ describe("hasUsedTrial", () => {
   ])("finds a trial stored with %s", async (_, row) => {
     await insert({ plan: "pro", ...row }, { plan: "pro", status: "active" });
     expect(await hasUsedTrial(db, referenceId)).toBe(true);
+  });
+
+  it("ignores another organization's trial", async () => {
+    await db.insert(subscription).values({
+      referenceId: "org_globex",
+      plan: "pro",
+      status: "trialing",
+      trialStart: new Date("2026-01-01"),
+      trialEnd: new Date("2026-01-15"),
+    });
+    expect(await hasUsedTrial(db, referenceId)).toBe(false);
   });
 
   it("finds none in a subscription without one", async () => {

@@ -56,7 +56,7 @@ export function findHistoryProblems(
     } else if (row.name === undefined) {
       const time = new Date(Number(row.created_at)).toISOString();
       problems.push(
-        `${time} – the database ran a migration of this time that has no folder, ${row.hash}`,
+        `${time} – Drizzle 0.x ran a migration of this time that has no folder, ${row.hash}`,
       );
     } else {
       withoutFolder.push(row);

@@ -123,8 +123,9 @@ updatedBy: text().references(() => user.id),
 Use array values for bulk operations:
 
 ```ts
+const { organizationId } = ctx;
 await ctx.db.insert(product).values([
-  { name: "Product A", price: 1000, organizationId: ctx.organizationId },
-  { name: "Product B", price: 2000, organizationId: ctx.organizationId },
+  { name: "Product A", price: 1000, organizationId, createdBy: ctx.user.id },
+  { name: "Product B", price: 2000, organizationId, createdBy: ctx.user.id },
 ]);
 ```

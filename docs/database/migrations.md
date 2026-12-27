@@ -41,7 +41,7 @@ bun db:studio
 Use `push` only for a disposable prototyping database. It is faster because it skips migration file generation, but it records nothing in the migration history.
 
 > [!WARNING]
-> Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first; `db:migrate` creates it again.
+> Running `bun db:migrate` on a database created with `push` fails, because it starts from the first migration and the tables already exist. Drop the local database first, with `bun db:drop` in a linked worktree and `dropdb` elsewhere; `db:migrate` creates it again.
 
 ## Targeting Environments
 
@@ -114,7 +114,7 @@ git diff "$MB" MERGE_HEAD -- '*/migrations/*.sql'
 git log "$MB..MERGE_HEAD" -- '*/migrations/*'
 ```
 
-**3. Restore your history, then generate the rest.** The first command also undoes edits that Git merged without a conflict and removes the kit's files. If it brings back `meta/_journal.json`, follow steps 1 to 4 of the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267) before the second:
+**3. Restore your history, then generate the rest.** The first command also undoes edits that Git merged without a conflict and removes the kit's files. If it brings back `meta/_journal.json`, follow steps 2 to 4 of the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267) before the second:
 
 ```bash
 git restore --source=HEAD --staged --worktree packages/db/migrations
@@ -148,7 +148,7 @@ If the database is disposable, drop it and migrate again. Otherwise fix the file
   `db:generate` finds only schema changes. Add the rest of the edit, such as a backfill, to the new file, or use `--custom` if it finds nothing. Databases that ran different versions can't share one history: keep the one that production ran. Recreate the others if their data is disposable, otherwise stop and plan how to move it.
 
 - **The database ran it under another name** – give the folder its old name back.
-- **Drizzle 0.x** – the database ran its last migrations with a version that recorded no names. See "If `db:migrate` refuses" in the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
+- **Drizzle 0.x** – the database ran its last migrations with a version that recorded no names. Only here a record may need a change: see "If `db:migrate` refuses" in the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
 
 A database may have run migrations that you have no folder for, such as those of another branch or a later release. That is allowed, so that you can deploy an older commit.
 
