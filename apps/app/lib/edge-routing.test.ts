@@ -225,8 +225,8 @@ describe("edge routing", () => {
   });
 
   it("runs the app worker only for paths without a file", () => {
-    // With `not_found_handling`, a navigation to a missing bundle gets the page before
-    // the worker runs. With `run_worker_first`, a bundle that exists loses its cache.
+    // An SPA fallback would answer a navigation to a missing bundle before the worker
+    // runs. With the worker first, existing bundles would get its `no-store` too.
     const config = readConfig("app");
     for (const environment of [config, ...Object.values(config.env ?? {})]) {
       const assets = environment.assets ?? config.assets;

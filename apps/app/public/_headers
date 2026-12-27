@@ -16,7 +16,7 @@
 /
   Cache-Control: public, max-age=0, must-revalidate
 
-# Vite emits content-hashed filenames under /_app/assets. This matches missing files
-# too, so worker.ts replaces it on a 404.
+# Vite emits content-hashed filenames under /_app/assets. This rule also
+# matches missing files, so worker.ts overrides Cache-Control on a 404.
 /_app/*
   Cache-Control: public, max-age=31536000, immutable

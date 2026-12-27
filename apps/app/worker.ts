@@ -2,10 +2,9 @@
  * Answers the requests that no file in `dist/` matches. Cloudflare serves the files
  * itself, before this worker runs.
  *
- * `not_found_handling: "single-page-application"` would need no worker, but it also
- * answers for a missing bundle: with `index.html`, status 200 and the year-long cache
- * that `public/_headers` gives `/_app/*`. A browser that asks for a bundle during a
- * deploy would then keep the page in its place.
+ * `not_found_handling: "single-page-application"` would need no script, but it returns
+ * `index.html` with status 200 for a missing bundle too, and `public/_headers` lets
+ * browsers keep that page at the bundle's URL for a year.
  */
 
 interface Env {
