@@ -5,11 +5,10 @@
  * @see https://www.better-auth.com/docs/adapters/drizzle
  */
 
-import { relations } from "drizzle-orm";
 import {
   boolean,
   index,
-  pgTable,
+  snakeCase,
   text,
   timestamp,
   unique,
@@ -20,12 +19,12 @@ import { newAuthId } from "./id";
 /**
  * Users with profile information.
  */
-export const user = pgTable("user", {
+export const user = snakeCase.table("user", {
   id: text()
     .primaryKey()
     .$defaultFn(() => newAuthId("user")),
   name: text().notNull(),
-  email: text().notNull().unique(),
+  email: text().notNull().unique("user_email_unique"),
   emailVerified: boolean().default(false).notNull(),
   image: text(),
   isAnonymous: boolean().default(false).notNull(),
@@ -45,14 +44,14 @@ export type NewUser = typeof user.$inferInsert;
 /**
  * Stores user session data for authentication.
  */
-export const session = pgTable(
+export const session = snakeCase.table(
   "session",
   {
     id: text()
       .primaryKey()
       .$defaultFn(() => newAuthId("session")),
     expiresAt: timestamp({ withTimezone: true, mode: "date" }).notNull(),
-    token: text().notNull().unique(),
+    token: text().notNull().unique("session_token_unique"),
     createdAt: timestamp({ withTimezone: true, mode: "date" })
       .defaultNow()
       .notNull(),
@@ -87,7 +86,7 @@ export type NewSession = typeof session.$inferInsert;
  *
  * @see https://www.better-auth.com/docs/guides/1-7-upgrade-guide
  */
-export const account = pgTable(
+export const account = snakeCase.table(
   "account",
   {
     id: text()
@@ -128,7 +127,7 @@ export type NewAccount = typeof account.$inferInsert;
 /**
  * Short-lived emailed codes and OAuth state.
  */
-export const verification = pgTable(
+export const verification = snakeCase.table(
   "verification",
   {
     id: text()
@@ -158,26 +157,3 @@ export const verification = pgTable(
 
 export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
-
-// —————————————————————————————————————————————————————————————————————————————
-// Relations – Better Auth joins through these by name, see docs/auth/index.md
-// —————————————————————————————————————————————————————————————————————————————
-
-export const userRelations = relations(user, ({ many }) => ({
-  sessions: many(session),
-  accounts: many(account),
-}));
-
-export const sessionRelations = relations(session, ({ one }) => ({
-  user: one(user, {
-    fields: [session.userId],
-    references: [user.id],
-  }),
-}));
-
-export const accountRelations = relations(account, ({ one }) => ({
-  user: one(user, {
-    fields: [account.userId],
-    references: [user.id],
-  }),
-}));

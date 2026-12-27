@@ -63,8 +63,7 @@ create: organizationProcedure
   .input(z.object({ name: z.string().min(1) }))
   .mutation(async ({ ctx, input }) => {
     const existing = await ctx.db.query.project.findFirst({
-      where: (p, { and, eq }) =>
-        and(eq(p.organizationId, ctx.organizationId), eq(p.name, input.name)),
+      where: { organizationId: ctx.organizationId, name: input.name },
     });
 
     if (existing) {

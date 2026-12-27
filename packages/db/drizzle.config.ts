@@ -87,7 +87,6 @@ export default defineConfig({
   // file in a directory, including colocated Vitest files.
   schema: "./schema/index.ts",
   dialect: "postgresql",
-  casing: "snake_case",
   dbCredentials: {
     url: process.env.DATABASE_URL,
   },

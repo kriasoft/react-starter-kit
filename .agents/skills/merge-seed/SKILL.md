@@ -39,6 +39,15 @@ git replace --graft "$ROOT" "$MB"
 
 If the graft fails, stop and ask. Either `main` has several roots, or no upstream commit matched.
 
+Check whether the merge upgrades Drizzle from 0.x:
+
+```bash
+git ls-tree -r --name-only main | grep migrations/meta/_journal.json       # this project
+git ls-tree -r --name-only seed/main | grep migrations/meta/_journal.json  # upstream
+```
+
+If only the first prints a file, read "Upgrade from Drizzle 0.x" in `git show seed/main:docs/database/migrations.md` now. Its step 1 needs the old version, so before you merge, ask the user to confirm that every shared database has run all migrations of `main`. Don't connect to one yourself.
+
 Then merge:
 
 ```bash
@@ -67,7 +76,8 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **Lockfile** — never hand-merge: resolve every manifest first, take upstream's lockfile, then `bun install` and stage the regenerated result.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
-- **Migrations** — keep this project's `packages/db/migrations/`, never upstream's. Whenever `git diff --name-only "$MB" seed/main -- '*/migrations/*'` lists a file, even without a conflict, resolve `packages/db/schema/`, the manifests and the lockfile, then follow steps 2 to 4 of "Merging Schema Changes" in `docs/database/migrations.md` with `KEEP=HEAD OTHER=seed/main BASE="$MB"`, and stage the result. If `db:generate` asks about a rename and you have no terminal, ask the user to run it, and say which answer the commit messages from step 2 support.
+- **Migrations** — keep this project's `packages/db/migrations/`, never upstream's. Whenever `git diff --name-only "$MB" seed/main -- '*/migrations/*'` lists a file, even without a conflict, resolve `packages/db/schema/`, the manifests and the lockfile, then follow steps 2 to 4 of "From React Starter Kit" in `docs/database/migrations.md`, and stage the result. If `db:generate` asks about a rename, pass the `--hints` it prints with the answer that the commit messages from step 2 support, and ask the user if they support none.
+- **Upgrade from Drizzle 0.x** — if the check before the merge found one, convert the history after you restore it in step 3 and before `db:generate`, with steps 2 to 4 of that guide. If nobody confirmed its step 1, stop and ask: it explains how to do it with the merge open. Convert this project's own tables, relations and `db.query` filters as upstream did its own. `bun db:generate --explain` must then list only the kit's schema changes: never let a migration rename constraints or columns, or recreate indexes, because of the upgrade. Never edit a time in the journal. Tell the user to migrate a copy of production before release.
 - **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, merges and deletions, carrying local reasoning that still applies into the surviving record, or into an ADR of this project's own if none survives. Local ADRs keep their numbers, in upstream's `NNNN-` format. An incoming ADR collides when this project ever used its number for another decision, deleted ADRs included; give it the next number per `docs/adr/template.md`, keep that number in later merges, and update its heading and every reference except links to upstream's site.
 - **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 

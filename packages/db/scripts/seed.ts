@@ -6,7 +6,7 @@
 
 import { drizzle } from "drizzle-orm/node-postgres";
 
-import * as schema from "../schema";
+import { relations } from "../relations";
 import { seedOrganizations } from "../seeds/organizations";
 import { seedUsers } from "../seeds/users";
 // Import drizzle config to trigger environment loading
@@ -16,7 +16,7 @@ if (process.env.DATABASE_ENV === "production") {
   throw new Error("Refusing to seed production: the seeds create test users.");
 }
 
-const db = drizzle(process.env.DATABASE_URL!, { schema, casing: "snake_case" });
+const db = drizzle(process.env.DATABASE_URL!, { relations });
 
 console.log("🌱 Starting database seeding...");
 

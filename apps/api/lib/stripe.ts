@@ -164,7 +164,7 @@ async function refuseSecondSubscription(
   // name an older one, because the plugin reuses the row of an abandoned checkout.
   const organization = await db.query.organization.findFirst({
     columns: { stripeCustomerId: true },
-    where: (o, { eq }) => eq(o.id, organizationId),
+    where: { id: organizationId },
   });
   const customer = organization?.stripeCustomerId;
   if (!customer) throw new Error("Checkout without a Stripe customer");

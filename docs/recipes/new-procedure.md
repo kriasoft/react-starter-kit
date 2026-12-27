@@ -20,8 +20,8 @@ import { organizationProcedure, router } from "../lib/trpc.js";
 export const projectRouter = router({
   list: organizationProcedure.query(async ({ ctx }) => {
     const projects = await ctx.db.query.project.findMany({
-      where: (p, { eq }) => eq(p.organizationId, ctx.organizationId),
-      orderBy: (p, { desc }) => desc(p.createdAt),
+      where: { organizationId: ctx.organizationId },
+      orderBy: { createdAt: "desc" },
     });
     return { projects };
   }),

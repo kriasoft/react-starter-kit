@@ -13,8 +13,7 @@ export async function findMemberRole(
 ): Promise<string | undefined> {
   const row = await db.query.member.findFirst({
     columns: { role: true },
-    where: (m, { and, eq }) =>
-      and(eq(m.organizationId, organizationId), eq(m.userId, userId)),
+    where: { organizationId, userId },
   });
   return row?.role;
 }

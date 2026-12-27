@@ -476,7 +476,7 @@ describe("inviting again", () => {
     expect((await resend()).body.code).toBe("INVITATION_LIMIT_REACHED");
     expect(
       await db.query.invitation.findFirst({
-        where: (i, { eq }) => eq(i.id, old.id),
+        where: { id: old.id },
       }),
     ).toMatchObject({ status: "pending" });
 
@@ -521,7 +521,7 @@ describe("answering", () => {
     expect(session.session.activeOrganizationId).toBe(orgId);
     expect(
       await db.query.member.findFirst({
-        where: (m, { eq }) => eq(m.userId, invitee.id),
+        where: { userId: invitee.id },
       }),
     ).toMatchObject({ organizationId: orgId, role: "member" });
 

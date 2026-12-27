@@ -29,6 +29,7 @@
 - The formatter in `lib/trpc.ts` hides the message of every `INTERNAL_SERVER_ERROR`, even one you throw, so keep that code for unexpected failures. For expected ones, throw the code that describes the failure and always set `message`: with only a `cause`, tRPC sends the cause's message to the client. It also sends the message of an exception thrown inside an input schema, so query the database and call APIs in the procedure body.
 - To find the reason for a 500, search the API log for the response's `X-Request-Id`. `[Better Auth]` entries have no request ID; match them by time. Log request errors with `logError()`, not `console.error(error)`, which can expose SQL parameters and, on Workers, loses causes.
 - Router in `lib/app.ts` combines routers from `routers/`. Input validation with Zod.
+- In `db.query`, `where` is an object, such as `{ organizationId }`. Never silence a type error there: Drizzle ignores the function form of older versions at run time and returns every tenant's rows.
 - Test procedures whose behavior depends on query scoping with `createCallerFactory` and `@repo/db/testing`; a mocked `db.query.*` lookup cannot catch a wrong `where`. See `routers/billing.test.ts`.
 
 ## Email

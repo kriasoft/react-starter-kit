@@ -35,7 +35,7 @@ Migrations are part of both. Read the new ones first, as below, and watch the ru
 3. Read the migrations this release adds, and say if one drops, renames or rewrites something: the old workers run against the new schema until the deploy ends.
 4. Ask, then run `bun db:migrate:<environment> && bun deploy:<environment> --skip-build`.
 
-If the migration fails, do not deploy. If the deploy fails partway, some workers are new and some old: fix the cause and run the deploy again. Neither rolls back the other. See "Rollback" in `docs/deployment/monitoring.md` before you suggest one.
+If the migration fails, do not deploy. If the deploy fails partway, some workers are new and some old: fix the cause and run the deploy again. Neither rolls back the other. See "Rollback" in `docs/deployment/monitoring.md` before you suggest one, also before you re-run an old workflow.
 
 ## Verify
 

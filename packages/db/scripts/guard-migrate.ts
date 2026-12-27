@@ -1,38 +1,46 @@
 /**
- * @file Refuses `db:migrate` when Drizzle would skip a migration and still
- * report success. Reads the database and changes nothing.
+ * @file Refuses `db:migrate` when the files don't match what the database ran, in
+ * the cases that Drizzle accepts without an error, and warns about one that ran
+ * twice. Reads the database and changes nothing.
  */
 
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { Client, escapeIdentifier } from "pg";
 
 import config from "../drizzle.config";
-import { findSkippedMigrations } from "./skipped-migrations";
+import { findHistoryProblems, findRepeated } from "./migration-history";
 
-const folder = fileURLToPath(new URL("../migrations", import.meta.url));
-// Not a URL per file: a migration name can contain `#`.
-const read = (path: string) => readFileSync(`${folder}/${path}`, "utf8");
+const files = readMigrationFiles({
+  migrationsFolder: fileURLToPath(new URL("../migrations", import.meta.url)),
+});
+const applied = await readAppliedMigrations();
+const problems = findHistoryProblems(files, applied);
+const repeated = findRepeated(applied);
 
-const journal: { entries: { tag: string; when: number }[] } = JSON.parse(
-  read("meta/_journal.json"),
-);
-const files = journal.entries.map(({ tag, when }) => ({
-  tag,
-  when,
-  sql: read(`${tag}.sql`),
-}));
+if (repeated.length > 0) {
+  console.warn(
+    [
+      ``,
+      `Warning: the database ran these more than once, which can have changed its`,
+      `data twice. See "If It Warns About a Repeated Migration" in`,
+      `docs/database/migrations.md.`,
+      ``,
+      ...repeated.map((line) => `  ${line}`),
+      ``,
+    ].join("\n"),
+  );
+}
 
-const skipped = findSkippedMigrations(files, await readAppliedMigrations());
-
-if (skipped.length > 0) {
+if (problems.length > 0) {
   console.error(
     [
       ``,
-      `Refusing to migrate. Drizzle would skip these and report success:`,
+      `Refusing to migrate. These don't match what the database ran, and Drizzle`,
+      `would not notice:`,
       ``,
-      ...skipped.map((line) => `  ${line}`),
+      ...problems.map((line) => `  ${line}`),
       ``,
       `If another local project shares this database, give this one its own database`,
       `name in DATABASE_URL.`,
@@ -58,13 +66,13 @@ async function readAppliedMigrations() {
     );
     if (!found[0].exists) return [];
 
-    const { rows } = await client.query<{ created_at: string; hash: string }>(
-      `select created_at, hash from ${migrationsTable}`,
-    );
-    return rows.map((row) => ({
-      when: Number(row.created_at),
-      hash: row.hash,
-    }));
+    // `*`, because a table of Drizzle 0.x has no `name`.
+    const { rows } = await client.query<{
+      name?: string | null;
+      created_at: string;
+      hash: string;
+    }>(`select * from ${migrationsTable} order by id`);
+    return rows;
   } finally {
     await client.end();
   }

@@ -30,7 +30,7 @@ import { protectedProcedure, router } from "../lib/trpc.js";
 export const apiKeyRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     return ctx.db.query.apiKey.findMany({
-      where: (k, { eq }) => eq(k.userId, ctx.user.id), // ✓ guaranteed non-null
+      where: { userId: ctx.user.id }, // ✓ guaranteed non-null
     });
   }),
 });
@@ -46,7 +46,7 @@ import { organizationProcedure, router } from "../lib/trpc.js";
 export const projectRouter = router({
   list: organizationProcedure.query(({ ctx }) =>
     ctx.db.query.project.findMany({
-      where: (p, { eq }) => eq(p.organizationId, ctx.organizationId),
+      where: { organizationId: ctx.organizationId },
     }),
   ),
 });

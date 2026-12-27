@@ -49,7 +49,7 @@ import { EXAMPLE_ORGANIZATION_ID } from "./organizations";
 export async function seedProducts(db: Database) {
   // User IDs are random, so look the user up by email
   const alice = await db.query.user.findFirst({
-    where: (u, { eq }) => eq(u.email, "alice@example.com"),
+    where: { email: "alice@example.com" },
   });
   if (!alice) throw new Error("Seed user alice@example.com not found");
 

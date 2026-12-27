@@ -1,7 +1,7 @@
 /** @file Drizzle client for PostgreSQL. */
 
-import { schema } from "@repo/db";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { relations } from "@repo/db";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 /**
@@ -10,7 +10,10 @@ import { Pool } from "pg";
  * after the timeout below. With a spare connection that mistake no longer
  * fails: the query silently runs outside the transaction.
  */
-export function createDb(connectionString: string, { max = 1 } = {}) {
+export function createDb(
+  connectionString: string,
+  { max = 1 } = {},
+): NodePgDatabase<typeof relations> & { $client: Pool } {
   const pool = new Pool({
     connectionString,
     max,
@@ -23,5 +26,5 @@ export function createDb(connectionString: string, { max = 1 } = {}) {
     console.error("Idle database connection dropped:", error.message);
   });
 
-  return drizzle(pool, { schema, casing: "snake_case" });
+  return drizzle({ client: pool, relations });
 }

@@ -9,11 +9,7 @@
   "sortImports": true,
   // .gitignore is read automatically. These are tracked files that are
   // generated or machine-owned, so formatting them only creates diff noise.
-  "ignorePatterns": [
-    "**/*.gen.ts",
-    "bun.lock",
-    "packages/db/migrations/meta/**"
-  ],
+  "ignorePatterns": ["**/*.gen.ts", "bun.lock", "packages/db/migrations/**"],
   "overrides": [
     {
       // Prose stays on one line per paragraph; structure comes from headings,

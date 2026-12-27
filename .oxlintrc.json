@@ -33,6 +33,21 @@
     // with the module system. Oxlint files this under `restriction`.
     "typescript/no-require-imports": "error",
 
+    // Its camelCase keys would become camelCase columns, and to Drizzle Kit that
+    // looks like a rename. `snakeCase.table()` converts them.
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "drizzle-orm/pg-core",
+            "importNames": ["pgTable"],
+            "message": "Use snakeCase.table() instead."
+          }
+        ]
+      }
+    ],
+
     // Not redundant here: Tailwind's reset removes the list style, and Safari then
     // no longer announces a list.
     "jsx-a11y/no-redundant-roles": ["error", { "ul": ["list"] }],

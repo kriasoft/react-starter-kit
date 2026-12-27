@@ -6,13 +6,14 @@ The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://o
 
 ```bash
 packages/db/
-├── schema/             # Table definitions and relations
+├── schema/             # Table definitions
 ├── migrations/         # Auto-generated SQL migrations
 ├── seeds/              # Seed data scripts
 ├── scripts/            # Seed, dump, database setup
 ├── drizzle.config.ts   # Drizzle Kit configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
-└── index.ts            # Re-exports schema, DatabaseSchema and Database types
+├── relations.ts        # Relations between tables, for db.query
+└── index.ts            # Re-exports schema, relations and the Database type
 ```
 
 Schema files are organized by domain – one file per entity group (e.g., `user.ts` contains the user, session, account, and verification tables). All tables are re-exported from `schema/index.ts`, and that barrel is the only file Drizzle Kit reads: a table missing from it is invisible to `bun db:generate`, which then reports no changes rather than an error.
@@ -27,7 +28,7 @@ The client is exposed in [tRPC context](../api/context.md) as `ctx.db`, and Bett
 // apps/api/lib/db.ts (simplified)
 export function createDb(connectionString: string, { max = 1 } = {}) {
   const pool = new Pool({ connectionString, max });
-  return drizzle(pool, { schema, casing: "snake_case" });
+  return drizzle({ client: pool, relations });
 }
 ```
 
@@ -74,7 +75,7 @@ Run from the repo root. Some take a `:staging` or `:production` suffix to target
 | `bun db:studio`   | Open Drizzle Studio browser UI                       |
 | `bun db:seed`     | Run seed scripts                                     |
 | `bun db:drop`     | Drop a linked worktree's own database                |
-| `bun db:check`    | Check generated migration history for conflicts      |
+| `bun db:check`    | Check migrations of parallel branches for conflicts  |
 | `bun db:dump`     | Dump database with pg_dump to `packages/db/backups/` |
 
 ## Environment Targeting
@@ -136,7 +137,7 @@ import type { Database } from "@repo/db";
 
 function findUserByEmail(db: Database, email: string) {
   return db.query.user.findFirst({
-    where: (u, { eq }) => eq(u.email, email),
+    where: { email },
   });
 }
 ```

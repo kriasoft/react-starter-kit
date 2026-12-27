@@ -20,7 +20,7 @@
 - **Production runtime:** Cloudflare Workers (workerd) – not Bun. Code that ships must run on Workers APIs.
 - **Frontend:** React 19, TanStack Router, TanStack Query, shadcn/ui (new-york), Tailwind CSS v4
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations), Stripe billing
-- **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
+- **Database:** Neon PostgreSQL, Drizzle ORM 1.0 release candidate, pinned (`snake_case` columns), Cloudflare Hyperdrive
 - **Email:** React Email, Resend
 - **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start); Playwright for the browser flows in `apps/app/e2e/`
 - **Deployment:** Cloudflare Workers (Wrangler), Terraform optional

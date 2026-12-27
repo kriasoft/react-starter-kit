@@ -240,7 +240,7 @@ describe("names", () => {
       expect(response.status).toBe(200);
     }
     const row = await db.query.organization.findFirst({
-      where: (o, { eq }) => eq(o.id, acmeId),
+      where: { id: acmeId },
     });
     expect(row).toMatchObject({ name: "x".repeat(100), slug: "globex" });
   });

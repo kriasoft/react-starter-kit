@@ -29,7 +29,7 @@
     "typecheck": "tsc --build"
   },
   "dependencies": {
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "1.0.0-rc.6",
     "nanoid": "^6.0.2",
     "pg": "^8.23.1"
   },
@@ -39,7 +39,7 @@
     "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
-    "drizzle-kit": "^0.31.11",
+    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2"
   }
