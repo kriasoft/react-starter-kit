@@ -29,7 +29,7 @@ Run `bun hyperdrive:<environment>`, which only reads. Show the user the account,
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. The release below repeats it.
+Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
 
 An optional integration can wait. It needs its whole group in one `secret bulk`, as "Secrets" in `docs/deployment/cloudflare.md` explains: a partial group makes every API request fail.
 

@@ -104,7 +104,7 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default ema
 
 ## Build and Deploy
 
-`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks everything a release needs and stops before changing anything. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
+`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks the target, the Cloudflare login, the API's required secrets and the builds, then stops before changing anything. It does not connect to the database. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
 
 CI runs the same command, but a local deploy does not run tests, migrations or, without `--preflight`, the rest of the preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
 

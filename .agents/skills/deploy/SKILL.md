@@ -17,7 +17,7 @@ The steps and commands are in `docs/deployment/index.md` and the sections it lin
 ## Choose the path
 
 1. Run `bun --no-env-file scripts/deploy-target.ts <environment>`. It reads only files.
-2. Run `gh variable list` if `gh` works. With `DEPLOY_ENABLED` set to `true`, CI releases: a push to `main` goes to staging, a manual dispatch to production. CI can also take the domain, Hyperdrive ID and sender from GitHub's `DEPLOY_*` variables, so placeholders in the files are then no error.
+2. Run `gh variable list` if `gh` works. With `DEPLOY_ENABLED` set to `true`, CI releases: a push to `main` goes to staging, a manual dispatch to production. CI can also take the domain, Hyperdrive ID and sender from `DEPLOY_*` variables, which `gh variable list --env <environment>` shows. A placeholder in the files is no error only if its variable is set.
 3. If CI releases, use it. Do not also deploy by hand, unless the user asks because CI is broken.
 4. If something is missing, or nothing was ever deployed, follow [setup.md](setup.md).
 5. Otherwise release by hand, below.
@@ -33,6 +33,6 @@ If the migration fails, do not deploy. If the deploy fails partway, some workers
 
 ## Verify
 
-Request `/api/health` and the home page on the environment's origin. The health check makes no queries, so also ask the user to sign in: only that proves the database, the secrets and email work together. With the sender `onboarding@resend.dev`, codes reach only the owner of the Resend account.
+Request `/api/health` and the home page on the environment's origin, which is `DEPLOY_APP_ORIGIN` if CI has it. The health check makes no queries, so also ask the user to sign in: only that proves the database, the secrets and email work together. With the sender `onboarding@resend.dev`, codes reach only the owner of the Resend account.
 
 Report what was released, from which commit, where, and what you did not check.

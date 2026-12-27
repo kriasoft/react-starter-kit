@@ -63,7 +63,7 @@ beforeEach(() => {
     "bin/bun",
     `#!/bin/sh
 echo "$*" >> "${dir}/log"
-case "$*" in *"secret list"*) echo "$SECRETS"; echo "$SECRETS_ERROR" >&2; [ -z "$SECRETS_ERROR" ]; exit;; esac
+case "$*" in *whoami*) echo '{"accounts":[{"id":"a1","name":"Acme"}]}'; exit "$LOGIN_EXIT";; *"secret list"*) echo "$SECRETS"; echo "$SECRETS_ERROR" >&2; [ -z "$SECRETS_ERROR" ]; exit;; esac
 `,
   );
   chmodSync(join(dir, "bin/bun"), 0o755);
@@ -71,7 +71,7 @@ case "$*" in *"secret list"*) echo "$SECRETS"; echo "$SECRETS_ERROR" >&2; [ -z "
 
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function preflight(secrets: string[], secretsError = "") {
+function preflight(secrets: string[], secretsError = "", loginExit = 0) {
   const { PATH } = process.env;
   // Found before the fake one goes on the PATH.
   const bun = spawnSync("bun", ["-e", "console.log(process.execPath)"], {
@@ -86,6 +86,7 @@ function preflight(secrets: string[], secretsError = "") {
         PATH: join(dir, "bin") + delimiter + PATH,
         SECRETS: JSON.stringify(secrets.map((name) => ({ name }))),
         SECRETS_ERROR: secretsError,
+        LOGIN_EXIT: String(loginExit),
       },
       encoding: "utf8",
     },
@@ -103,9 +104,11 @@ test("the preflight checks everything and deploys nothing", () => {
     "RESEND_API_KEY",
   ]);
   expect(status).toBe(0);
-  expect(stdout).toContain("Ready to release staging");
+  expect(stdout).toContain(
+    "bun db:migrate:staging && bun deploy:staging --skip-build",
+  );
   expect(commands).toEqual([
-    "wrangler whoami --config apps/api/wrangler.jsonc --env staging",
+    "wrangler whoami --json --config apps/api/wrangler.jsonc --env=staging",
     "wrangler secret list --config apps/api/wrangler.jsonc --env=staging",
     "run build",
     "wrangler deploy --config apps/api/wrangler.jsonc --env staging --dry-run",
@@ -146,4 +149,11 @@ test("the preflight never suggests setting secrets it could not list", () => {
   expect(status).toBe(1);
   expect(stderr).toContain("Authentication error");
   expect(stderr).not.toContain("secret put");
+});
+
+test("the preflight stops at once without a login", () => {
+  const { status, stderr, commands } = preflight([], "", 1);
+  expect(status).toBe(1);
+  expect(stderr).toContain("bun wrangler login");
+  expect(commands).toHaveLength(2); // `whoami` and the log's last newline
 });

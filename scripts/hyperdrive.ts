@@ -411,6 +411,8 @@ export async function setUpHyperdrive(
 
   log(`\nDone: ${actions}.`);
   reportId(id);
+  if (current)
+    log("Sign in to the app to check that the API reaches its database.");
 }
 
 if (import.meta.main) {

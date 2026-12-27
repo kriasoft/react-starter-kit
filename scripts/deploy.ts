@@ -49,6 +49,11 @@ const skipBuild = options.includes("--skip-build");
 
 // An empty `--env` selects Wrangler's top-level environment, production.
 const wranglerEnvironment = environment === "production" ? "" : environment;
+const apiWorker = [
+  "--config",
+  "apps/api/wrangler.jsonc",
+  `--env=${wranglerEnvironment}`,
+];
 
 async function run(command: string[]): Promise<void> {
   console.log(`\n$ ${command.map((part) => JSON.stringify(part)).join(" ")}`);
@@ -64,16 +69,9 @@ async function run(command: string[]): Promise<void> {
   if (exitCode !== 0) process.exit(exitCode);
 }
 
-/** Wrangler enforces `secrets.required` only at upload, after the migration. */
-async function checkSecrets(required: string[]) {
-  if (required.length === 0) return;
-
-  const worker = [
-    "--config",
-    "apps/api/wrangler.jsonc",
-    `--env=${wranglerEnvironment}`,
-  ];
-  const child = Bun.spawn(["bun", "wrangler", "secret", "list", ...worker], {
+/** Runs Wrangler on the API worker, with the env files and login of a deploy. */
+async function readWrangler(...args: string[]) {
+  const child = Bun.spawn(["bun", "wrangler", ...args, ...apiWorker], {
     cwd: repoRoot,
     stdout: "pipe",
     stderr: "pipe",
@@ -83,6 +81,29 @@ async function checkSecrets(required: string[]) {
     new Response(child.stderr).text(),
     child.exited,
   ]);
+  return { stdout, stderr, exitCode };
+}
+
+/** A dry run never authenticates, so a missing login would surface too late. */
+async function checkLogin() {
+  const { stdout, stderr, exitCode } = await readWrangler("whoami", "--json");
+  if (exitCode !== 0) {
+    console.error(
+      `${stderr}\nCannot verify the Cloudflare login. Sign in with \`bun wrangler login\`.`,
+    );
+    process.exit(exitCode);
+  }
+  const { accounts }: { accounts: { id: string; name: string }[] } =
+    JSON.parse(stdout);
+  console.log("Cloudflare accounts of this login:");
+  for (const { id, name } of accounts) console.log(`  ${id}  ${name}`);
+}
+
+/** Wrangler enforces `secrets.required` only at upload, after the migration. */
+async function checkSecrets(required: string[]) {
+  if (required.length === 0) return;
+
+  const { stdout, stderr, exitCode } = await readWrangler("secret", "list");
 
   // Only a missing worker has no secrets. After any other failure, setting them
   // again could replace a live BETTER_AUTH_SECRET and sign everyone out.
@@ -106,7 +127,7 @@ async function checkSecrets(required: string[]) {
       : "\nThe API worker is missing secrets. Set each one:",
   );
   for (const name of missing) {
-    console.error(`  bun wrangler secret put ${name} ${worker.join(" ")}`);
+    console.error(`  bun wrangler secret put ${name} ${apiWorker.join(" ")}`);
   }
   process.exit(1);
 }
@@ -115,18 +136,8 @@ const configs = await readConfigs();
 reportProblems(checkTarget(environment, configs));
 
 if (preflight) {
-  // First, because they take seconds and a build does not, and a dry run never
-  // authenticates. The same flags as the deploy, so that Wrangler reads the same
-  // env files and shows the same login.
-  await run([
-    "bun",
-    "wrangler",
-    "whoami",
-    "--config",
-    "apps/api/wrangler.jsonc",
-    "--env",
-    wranglerEnvironment,
-  ]);
+  // First, because these take seconds and a build does not.
+  await checkLogin();
   // `checkTarget` has proved that this is a list.
   await checkSecrets(
     selectBlock(configs.api, environment)?.secrets?.required as string[],
@@ -183,6 +194,6 @@ for (const config of [
 
 if (preflight) {
   console.log(
-    `\nReady to release ${environment}, if that is the right Cloudflare account. Nothing was changed there or in the database.`,
+    `\nThe workers are ready for ${environment}, and nothing was changed. Check that the account is right, and review new migrations. Then run:\n  bun db:migrate:${environment} && bun deploy:${environment} --skip-build`,
   );
 }
