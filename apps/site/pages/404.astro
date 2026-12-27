@@ -9,12 +9,13 @@ const description = "The address may be mistyped, or the page may have moved.";
 ---
 
 <BaseLayout title={title} description={description}>
-  <div class="container mx-auto flex flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
-    {/* Sized in px, so that a larger browser font size does not push it off a phone.
+  <div class="container m-auto flex flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
+    {/* Sized in px, so that a larger browser font size does not push it off a phone,
+        and by height, so that it does not push the button off a short window.
         The padding balances the tight tracking after the last digit. */}
     <p
       aria-hidden="true"
-      class="pr-[0.05em] text-[clamp(144px,26vw,336px)] leading-[0.8] font-bold tracking-tighter text-border select-none"
+      class="pr-[0.05em] text-[clamp(144px,min(26vw,40svh),336px)] leading-[0.8] font-bold tracking-tighter text-border select-none"
     >
       404
     </p>
