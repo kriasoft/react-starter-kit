@@ -57,7 +57,7 @@ Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the AP
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.4+ (replaces npm)
-- [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
+- [PostgreSQL](https://www.postgresql.org/) for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/), where setup starts it for you
 - [Cloudflare account](https://dash.cloudflare.com/sign-up) for deployment
 
 Node.js is optional; if installed, it must be 22.23.4 or newer. Only `bun run coverage` requires it.
@@ -77,20 +77,15 @@ cd your-project-name
 
 ### 2. Set Up
 
-The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
-
-```bash
-docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres postgres:18
-```
-
-To use a different database, set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
-
-Then install the dependencies, create the database and apply the migrations:
+Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
 
 ```bash
 bun run setup
 ```
+
+The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user and password `postgres`. If nothing is running there, setup [starts it in Docker](https://reactstarter.com/getting-started/quick-start#set-up-the-database), which must be running.
+
+To use a different database, first set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
 Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](https://reactstarter.com/database/seeding#who-is-who).
 

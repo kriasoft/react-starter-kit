@@ -2,12 +2,16 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 
 import { isLocalDatabase } from "./local-database";
 
-/**
- * Serves the default `DATABASE_URL` in `.env`. The README and the quick start
- * show the same command: change them together.
- */
-export const DOCKER_COMMAND = `docker run -d --name example-db -p 127.0.0.1:5432:5432 \\
-  -e POSTGRES_PASSWORD=postgres postgres:18`;
+/** A failure whose message already explains it. */
+export class SetupError extends Error {}
+
+/** Whether nothing listens at the server's address. */
+export function isRefused(error: unknown): boolean {
+  // Match the code: the message is empty if `localhost` has several addresses.
+  return (
+    error instanceof Error && "code" in error && error.code === "ECONNREFUSED"
+  );
+}
 
 /**
  * Explains the usual reasons why setup can't reach or create the database.
@@ -18,29 +22,19 @@ export function explainSetupError(
   error: unknown,
   databaseUrl: string,
 ): string | undefined {
+  if (error instanceof SetupError) return error.message;
+
   // As the driver resolves them. Never print the password or the URL.
   const { host, port, user, database } = new Client(databaseUrl);
   const server = `${host}:${port}`;
 
-  // Match the code: the message is empty if `localhost` has several addresses.
-  if (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "ECONNREFUSED"
-  ) {
+  if (isRefused(error)) {
     const problem = `Can't connect to Postgres at ${server}. Is it running?
 
 Start it, or set DATABASE_URL in .env.local to another server.`;
     if (!isLocalDatabase(databaseUrl)) return problem;
-    return `${problem}
-
-To run one in Docker for the default DATABASE_URL (localhost:5432, user and
-password "postgres"):
-
-${DOCKER_COMMAND}
-
-If that container already exists, run \`docker start example-db\` instead.
-Give Postgres a few seconds to start, then run \`bun db:migrate\` again.`;
+    return `${problem} For the default
+URL in .env, setup starts Postgres in Docker by itself.`;
   }
 
   if (!(error instanceof DatabaseError)) return;

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { DatabaseError } from "pg";
 import { describe, expect, it } from "vitest";
 
-import { DOCKER_COMMAND, explainSetupError } from "./setup-error";
+import { explainSetupError, SetupError } from "./setup-error";
 
 const LOCAL = "postgres://ann:s3cret@localhost:5432/app";
 const HOSTED = "postgres://ann:s3cret@db.example.com:5432/app";
@@ -34,18 +34,24 @@ const noCreateDb = databaseError(
 );
 
 describe("explainSetupError", () => {
-  it("offers Docker when a local server is down", () => {
+  it("says when setup starts Postgres if a local server is down", () => {
     const message = explainSetupError(refused, LOCAL);
     expect(message).toContain("localhost:5432");
-    expect(message).toContain(DOCKER_COMMAND);
+    expect(message).toMatch(/docker/i);
     expect(message).not.toContain("s3cret");
   });
 
-  it("does not offer Docker for a hosted server", () => {
+  it("does not mention Docker for a hosted server", () => {
     const message = explainSetupError(refused, HOSTED);
     expect(message).toContain("db.example.com:5432");
     expect(message).not.toMatch(/docker/i);
     expect(message).not.toContain("s3cret");
+  });
+
+  it("passes on an error that explains itself", () => {
+    expect(explainSetupError(new SetupError("Do this."), LOCAL)).toBe(
+      "Do this.",
+    );
   });
 
   it.each([wrongPassword, unknownRole])("explains: $message", (error) => {
@@ -87,7 +93,7 @@ it("ends setup with the explanation instead of a stack trace", async () => {
       env: { ...process.env, DATABASE_ENV: "development", DATABASE_URL: url },
     },
   );
-  expect(stderr).toContain(DOCKER_COMMAND);
+  expect(stderr).toContain("Is it running?");
   expect(stderr).not.toMatch(/ECONNREFUSED|^\s+at /m);
   expect(status).toBe(1);
 });

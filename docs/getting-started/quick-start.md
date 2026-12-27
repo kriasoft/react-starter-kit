@@ -11,12 +11,12 @@
 > bun dev
 > ```
 >
-> This assumes PostgreSQL on `localhost:5432` with user and password `postgres`; otherwise, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
+> This needs Docker running, or PostgreSQL on `localhost:5432` with user and password `postgres`. For any other server, [set up the database](#set-up-the-database) first. Then [sign in](#sign-in).
 
 ## Prerequisites
 
 - **[Bun](https://bun.sh)** 1.4.0 or later
-- **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/)
+- **[PostgreSQL](https://www.postgresql.org/)** for local development – installed, hosted, or in [Docker](https://docs.docker.com/get-started/get-docker/), where setup starts it for you
 - A **[Cloudflare](https://dash.cloudflare.com/sign-up)** account for deployment
 
 Node.js is optional; if installed, it must be 22.23.4 or newer, because Astro's command runs on it. Only [`bun run coverage`](../testing.md) requires it.
@@ -65,20 +65,20 @@ Commit or stash your work first – the workflow requires a clean working tree. 
 
 ## Set Up the Database
 
-The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If you don't have it running, start one in Docker and give it a few seconds to accept connections:
-
-```bash
-docker run -d --name example-db -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_PASSWORD=postgres postgres:18
-```
-
-To use a different server or a hosted database, set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
-
-Then install the dependencies, create the database and apply the migrations:
+Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
 
 ```bash
 bun run setup
 ```
+
+The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If a server is running there, setup uses it. If not, setup starts one in Docker and waits until it accepts connections. `bun db:migrate` does the same.
+
+- The container and its volume, which holds the data, are both named `rsk-postgres`. Setup never deletes either.
+- It starts again with Docker, for example after a reboot, unless you stop it with `docker stop rsk-postgres`. The next setup or `bun db:migrate` starts it again.
+- Setup uses only Docker on this machine, through a local socket or named pipe, and refuses any other Docker context or `DOCKER_HOST`.
+- All projects made from the kit share this server. If you work on several, give each its own database name in `DATABASE_URL` in `.env`.
+
+To use a different server or a hosted database, first set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
 
 Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](../database/seeding.md#who-is-who).
 

@@ -40,6 +40,7 @@ Say that whatever they skip stays a placeholder, with two exceptions. Text that 
 
 - **Marketing pages.** Most of their text describes the kit without naming it: templates, cloning, the tech stack, "Try the Demo". Read each page in full, title and description included. Claim only what the user told you or `docs/features/` lists. A page with nothing true to say goes, along with every link to it. `pricing.astro` lists the app's own plans, without amounts, which are only in Stripe: keep it unless the user will not sell them.
 - **`example` has several meanings.** Replace it where it names this project: worker names, service bindings, domains, workspace names, and comments that state one of those names. Leave it in tests, seeds, email previews, input placeholders, CI, general explanations, and the local database's name, because renaming that abandons the developer's data.
+- **`rsk-postgres`** is the local Postgres container, shared by every project made from the kit. Leave it, also in `docs/`.
 - **Terraform `organization`** is the user's HCP Terraform organization, not the slug. Leave it unless they name it.
 - **`RESEND_EMAIL_FROM`** needs a domain verified in Resend. Leave it unless the user gives a sender.
 - **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product, or present `LICENSE` as one: it covers the kit's code.

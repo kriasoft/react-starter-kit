@@ -31,7 +31,7 @@ Node.js is optional; if installed, it must be 22.23.4 or newer. Only `bun run co
    git remote add upstream https://github.com/kriasoft/react-starter-kit.git
    ```
 
-2. With [PostgreSQL running](https://reactstarter.com/getting-started/quick-start#set-up-the-database), install dependencies and set up the database:
+2. With [PostgreSQL or Docker running](https://reactstarter.com/getting-started/quick-start#set-up-the-database), install dependencies and set up the database:
 
    ```bash
    bun run setup
