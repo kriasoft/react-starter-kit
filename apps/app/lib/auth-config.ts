@@ -27,9 +27,8 @@ export function getSafeRedirectUrl(url: unknown): string {
 }
 
 /**
- * `returnTo` in the search params: the page to open once the user is signed in
- * and has an organization. Consumers get a safe path, or undefined for their own
- * default. "/" is kept, because that default can be another page.
+ * `returnTo` in the search params: the page to open once the user is signed in.
+ * Consumers get a safe path, or undefined.
  */
 export const returnToSearchSchema = z.object({
   returnTo: z

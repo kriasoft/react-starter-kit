@@ -1,3 +1,4 @@
+import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/core";
 import {
   Button,
   Dialog,
@@ -9,22 +10,17 @@ import {
   DialogTitle,
   Input,
   Label,
-  cn,
 } from "@repo/ui";
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
-import {
-  hasOrganizationNamed,
-  MAX_ORGANIZATION_NAME_LENGTH,
-} from "#lib/organization-names";
-import {
-  generateOrganizationSlug,
-  isSlugTakenError,
-} from "#lib/queries/organization";
+import { hasOrganizationNamed } from "#lib/organization-names";
+import { suggestOrganizationSlug } from "#lib/organization-slug";
+import { getSlugErrorMessage } from "#lib/queries/organization";
 import { usePathChange } from "#lib/use-path-change";
 
+import { OrganizationSlugField } from "./organization-slug-field";
 import { useOrganizationSwitcher } from "./organization-switcher-context";
 
 export function CreateOrganizationDialog() {
@@ -67,18 +63,20 @@ function CreateOrganizationForm({
   const { closeCreateDialog, creation, organizations, createOrganization } =
     useOrganizationSwitcher();
   const [name, setName] = useState("");
-  const slugsRef = useRef(new Map<string, string>());
+  const [editedSlug, setEditedSlug] = useState<string>();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  // Back closes an untouched dialog, as it closes a menu, but must not lose a typed
-  // name, which a pending creation always has.
+  // Back closes an untouched dialog, as it closes a menu, but must not lose a
+  // typed name or URL. A pending creation always has a name.
   usePathChange("leave", () => {
-    if (name === "") closeCreateDialog();
+    if (name === "" && !editedSlug) closeCreateDialog();
   });
 
-  const { error, isPending, isSuccess } = creation;
+  const { isPending, isSuccess, submittedSlug } = creation;
+  const slugError = getSlugErrorMessage(creation.error, submittedSlug);
+  const error = slugError ? null : creation.error;
   const isLimitReached =
     error !== null &&
     "code" in error &&
@@ -88,10 +86,13 @@ function CreateOrganizationForm({
   // Still locked after a success, while the dialog animates out.
   const isLocked = isPending || isSuccess;
   const trimmed = name.trim();
-  const canSubmit = !isLocked && !isLimitReached && trimmed !== "";
+  // Follows the name until edited or sent
+  const slug = editedSlug ?? suggestOrganizationSlug(trimmed);
+  const canSubmit =
+    !isLocked && !isLimitReached && trimmed !== "" && slug !== "";
 
   const hint =
-    canSubmit && hasOrganizationNamed(trimmed, organizations)
+    !isLocked && !isLimitReached && hasOrganizationNamed(trimmed, organizations)
       ? "You already have an organization with this name."
       : "";
 
@@ -108,18 +109,11 @@ function CreateOrganizationForm({
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        // Scripts and extensions can submit past the disabled button.
+        // Scripts and extensions can submit past the disabled button and the browser's
+        // checks.
         if (!canSubmit) return;
-        // One slug per name: it identifies the organization if a failed attempt
-        // created it.
-        const slug =
-          slugsRef.current.get(trimmed) ?? generateOrganizationSlug(trimmed);
-        slugsRef.current.set(trimmed, slug);
-        createOrganization({ name: trimmed, slug }, (error) => {
-          // Better Auth creates an organization before its owner, and the second
-          // write can fail.
-          if (isSlugTakenError(error)) slugsRef.current.delete(trimmed);
-        });
+        setEditedSlug(slug); // By which a retry finds what a failed attempt created
+        createOrganization({ name: trimmed, slug });
       }}
     >
       <div className="grid gap-1.5">
@@ -127,27 +121,34 @@ function CreateOrganizationForm({
         <Input
           ref={inputRef}
           id={`${id}-name`}
-          className="h-11 md:h-10"
+          className="h-11 sm:h-10"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Acme Inc"
           autoComplete="organization"
+          // `required` alone accepts spaces. The browser says what is wrong.
           required
+          pattern=".*\S.*"
+          title="Enter at least one non-space character."
           maxLength={MAX_ORGANIZATION_NAME_LENGTH}
           disabled={isLocked || isLimitReached}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         />
         <output
           id={`${id}-hint`}
-          className={cn(
-            "block text-sm text-muted-foreground",
-            // Room for the hint, so that typing does not move the buttons
-            !error && "min-h-5",
-          )}
+          className={hint ? "block text-sm text-muted-foreground" : "sr-only"}
         >
           {hint}
         </output>
       </div>
+
+      <OrganizationSlugField
+        value={slug}
+        onChange={setEditedSlug}
+        submitted={submittedSlug}
+        error={slugError}
+        disabled={isLocked || isLimitReached}
+      />
 
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
@@ -165,7 +166,7 @@ function CreateOrganizationForm({
             type="button"
             variant="outline"
             size="lg"
-            className="max-md:h-11"
+            className="max-sm:h-11"
             disabled={isLocked}
           >
             {isLimitReached ? "Close" : "Cancel"}
@@ -175,8 +176,9 @@ function CreateOrganizationForm({
           <Button
             type="submit"
             size="lg"
-            className="max-md:h-11"
-            disabled={!canSubmit}
+            className="max-sm:h-11"
+            // Not for an empty field: the browser says which one is missing
+            disabled={isLocked}
           >
             {isLocked ? "Creating..." : "Create organization"}
           </Button>

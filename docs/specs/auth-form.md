@@ -75,7 +75,7 @@ The caller owns post-auth cache invalidation and navigation. `AuthForm` awaits `
 - The email and OTP steps focus their input, and focus it again after a request, unless the user has moved the focus. A refused code is then selected, so that typing replaces it. Once the code no longer works, **Get a new code** receives the focus, or the explanation while that button counts down.
 - Native forms support Enter submission.
 - Busy states disable conflicting controls.
-- The logo link has an accessible name while its image remains decorative. It is an `<a href="/">`, not a `<Link>`: `/` inside the SPA is the protected dashboard, so only a request reaching the edge router can answer with the marketing page.
+- The logo link has an accessible name while its image remains decorative. It is an `<a href="/">`, not a `<Link>`: `/` inside the SPA is a protected route, so only a request reaching the edge router can answer with the marketing page.
 - Errors are announced through `role="alert"`. The code field refers to its error and to the hint with `aria-describedby`, and is `aria-invalid` when the code was refused.
 
 ## File Map

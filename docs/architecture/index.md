@@ -15,7 +15,7 @@ sequenceDiagram
     Browser->>Site: GET /
     alt auth-hint cookie is 1
         Site->>App: service binding
-        App-->>Site: SPA (dashboard)
+        App-->>Site: SPA
     else otherwise
         Site-->>Browser: marketing page
     end
@@ -45,16 +45,18 @@ sequenceDiagram
 The site worker is the only worker attached to a public hostname (`example.com`). It decides where each request goes:
 
 - `/api/*` – forwarded to the API worker
-- The SPA paths listed in `APP_PATHS` (`/invite`, `/login`, `/signup`, `/members`, `/onboarding`, `/settings`, `/unsubscribe`) and `/_app/*` – forwarded to the app worker
+- The SPA paths listed in `APP_PATHS` (`/invite`, `/login`, `/signup`, `/onboarding`, `/settings`, `/unsubscribe`) and `/_app/*` – forwarded to the app worker
 - `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if its value is `1`, marketing site if not)
-- Everything else – served from the site worker's own static assets (marketing pages)
+- Marketing pages and static files – served from the site worker's own assets
+- What else can be an [organization's URL](../auth/organizations.md#urls), such as `/acme/settings` – forwarded to the app worker
+- Everything else – the marketing site's 404
 
 ```ts
 // apps/site/worker.ts (simplified)
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
 // Exact path plus descendants – never a bare prefix, which would send
-// /members-only to the SPA fallback. `apps/app/lib/edge-routing.test.ts`
+// /settings.php to the SPA fallback. `apps/app/lib/edge-routing.test.ts`
 // checks this list against the route files.
 for (const path of APP_PATHS) {
   app.all(`/${path}`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
@@ -113,7 +115,7 @@ The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudfl
 
 ## Auth Hint Cookie
 
-The `/` route serves two different experiences – a marketing page for visitors and the app dashboard for signed-in users. The site worker needs a fast signal to choose without owning auth logic.
+The `/` route serves two different experiences – a marketing page for visitors and the app for signed-in users. The site worker needs a fast signal to choose without owning auth logic.
 
 **How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The site worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
 

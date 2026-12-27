@@ -55,7 +55,7 @@ it("logs in with a password that was set with an emailed code", async () => {
     );
   const email = "a@example.com";
   const password = "test-password";
-  await insertUser(email);
+  await post("/sign-in/email-otp", await getSignInBody(auth, email, "A"));
 
   const type = "forget-password";
   await post("/email-otp/send-verification-otp", { email, type });

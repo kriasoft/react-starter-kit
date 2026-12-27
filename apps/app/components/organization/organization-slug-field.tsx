@@ -1,0 +1,91 @@
+import { Input, Label } from "@repo/ui";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
+
+/** The first segment of the organization's URLs. */
+export function OrganizationSlugField({
+  value,
+  onChange,
+  submitted,
+  error,
+  disabled,
+  readOnly,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The value sent last, which `error` is about. */
+  submitted: string | undefined;
+  /** Why the API refused it, from `getSlugErrorMessage()`. */
+  error: string | undefined;
+  disabled?: boolean;
+  readOnly?: boolean;
+}) {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const shownError = value === submitted ? error : undefined;
+
+  // Once per answer, not each time the refused value is back in the field
+  const focusIfShown = useEffectEvent(() => {
+    const input = inputRef.current;
+    const active = document.activeElement;
+    // Not if the user went on to another field meanwhile. The focus is in this form, or
+    // on what is around it, such as the dialog that holds it during a request.
+    if (
+      shownError &&
+      (input?.form?.contains(active) || active?.contains(input))
+    ) {
+      input?.focus();
+    }
+  });
+  useEffect(() => {
+    if (error) focusIfShown();
+  }, [error]);
+
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>Organization URL</Label>
+      <div className="flex">
+        <span
+          id={`${id}-host`}
+          className="flex max-w-1/2 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-foreground/70"
+        >
+          <span className="truncate">{window.location.host}</span>/
+        </span>
+        <Input
+          ref={inputRef}
+          id={id}
+          className="h-11 rounded-l-none sm:h-10"
+          value={value}
+          onChange={({ target }) => {
+            const caret = target.selectionStart;
+            // What a slug cannot have but people type. Replaced in the input first,
+            // because a value that React changes moves the caret to the end.
+            target.value = target.value.toLowerCase().replace(/\s/g, "-");
+            target.setSelectionRange(caret, caret);
+            onChange(target.value);
+          }}
+          placeholder="acme-inc"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          disabled={disabled}
+          readOnly={readOnly}
+          aria-invalid={shownError !== undefined}
+          aria-describedby={
+            shownError ? `${id}-host ${id}-error` : `${id}-host`
+          }
+        />
+      </div>
+      {shownError && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-sm wrap-anywhere text-destructive"
+        >
+          {shownError}
+        </p>
+      )}
+    </div>
+  );
+}

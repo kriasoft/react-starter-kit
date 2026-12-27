@@ -143,7 +143,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | Table | File | Description |
 | --- | --- | --- |
 | `user` | `user.ts` | Users with profile info |
-| `session` | `user.ts` | Active sessions with `activeOrganizationId` |
+| `session` | `user.ts` | Active sessions |
 | `account` | `user.ts` | Linked OAuth provider accounts |
 | `verification` | `user.ts` | Emailed codes and OAuth state |
 | `organization` | `organization.ts` | Tenant organizations |

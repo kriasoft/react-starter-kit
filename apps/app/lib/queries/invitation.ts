@@ -24,28 +24,22 @@ import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
 import { billingQueryKey } from "./billing";
 import {
-  activateOrganizationMutationKey,
+  addOrganization,
   membersQueryKey,
   organizationsQueryKey,
   organizationsQueryOptions,
 } from "./organization";
-import {
-  getCachedSession,
-  isCurrentUser,
-  revalidateSession,
-  sessionQueryKey,
-  type TenantScope,
-} from "./session";
+import { getCachedSession, sessionQueryKey, type TenantScope } from "./session";
 
 export const pendingInvitationsQueryKey = ["invitation", "pending"] as const;
-export const receivedInvitationsQueryKey = ["invitation", "received"] as const;
-export const invitationQueryKey = ["invitation", "detail"] as const;
+const receivedInvitationsQueryKey = ["invitation", "received"] as const;
+const invitationQueryKey = ["invitation", "detail"] as const;
 
 /**
  * Pending invitations of the organization in scope, and whether the user may
  * manage them. For a member who may not, the list is empty.
  */
-export function pendingInvitationsQueryOptions({
+function pendingInvitationsQueryOptions({
   userId,
   organizationId,
 }: TenantScope) {
@@ -221,30 +215,24 @@ interface InvitationSummary {
 }
 
 const acceptMutationKey = (userId: string | undefined) =>
-  [...activateOrganizationMutationKey(userId), "invitation"] as const;
+  ["invitation", "accept", userId ?? null] as const;
 
 /**
- * Whether an acceptance is under way, up to the arrival on the next page.
- * The mutation's own state does not last that long: the page remounts when
- * `revalidateSession()` empties the session cache.
+ * Whether an acceptance is under way, up to the arrival on the next page. Also for
+ * one started before the page was left and opened again.
  */
 export function useIsAcceptingInvitation(userId: string | undefined): boolean {
   return useIsMutating({ mutationKey: acceptMutationKey(userId) }) > 0;
 }
 
 /**
- * Joins the organization, which Better Auth also makes the active one, and opens
- * `returnTo`, or its Members page.
+ * Joins the organization, and opens its Members page.
  *
- * An acceptance that reports a failure can have worked, because a response can
- * get lost and the organization is activated in a separate write. So look up the
- * membership, and activate the organization if there is one: the invitation is
- * used up, and a retry could only fail.
+ * An acceptance that reports a failure can have worked, because a response can get
+ * lost. So look up the membership: if there is one, the invitation is used up, and
+ * a retry could only fail.
  */
-export function useAcceptInvitation(
-  userId: string | undefined,
-  returnTo: string | undefined,
-) {
+export function useAcceptInvitation(userId: string | undefined) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
@@ -260,65 +248,53 @@ export function useAcceptInvitation(
         });
         if (error) throw error;
       } catch (error) {
-        // Checked before activating: the plugin clears the active organization when it
-        // refuses a former member.
         const membership = await auth.organization
           .getActiveMemberRole({ query: { organizationId }, fetchOptions })
           .catch(() => {
             throw error;
           });
         if (membership.error) throw error;
-        const activated = await auth.organization.setActive({
-          organizationId,
-          fetchOptions,
-        });
-        if (activated.error) throw activated.error;
       }
     },
-    onMutate: () => router.state.location.href,
-    onSuccess: async (_, invitation, invitationHref) => {
-      // Before the session, which would otherwise name an organization that the
-      // switcher does not know yet. Canceled first, because an initial load still
-      // under way would be joined rather than repeated. Only this user's, because
-      // the guard of someone who signed in since can be waiting for theirs.
+    onSuccess: async (_, invitation) => {
+      // Only this user's list, because the guard of someone who signed in since can
+      // be waiting for theirs
       const { queryKey } = organizationsQueryOptions(userId);
-      await queryClient.cancelQueries({ queryKey });
-      // Shown before the refetch below, which can fail.
-      queryClient.setQueryData(
-        queryKey,
-        (organizations) =>
-          organizations && [
-            ...organizations.filter(
-              ({ id }) => id !== invitation.organizationId,
-            ),
-            {
-              id: invitation.organizationId,
-              name: invitation.organizationName,
-              slug: invitation.organizationSlug,
-            },
-          ],
-      );
+      await addOrganization(queryClient, userId, {
+        id: invitation.organizationId,
+        name: invitation.organizationName,
+        slug: invitation.organizationSlug,
+      });
       await queryClient.invalidateQueries({ queryKey });
-      try {
-        if (isCurrentUser(queryClient, userId)) {
-          await revalidateSession(queryClient, router);
-        }
-        // Whether the user has not moved on. Navigations replace the page, so
-        // that Back does not lead to a used invitation.
-        const isViewingInvitation = router.state.matches.some(
-          ({ params }) =>
-            "invitationId" in params && params.invitationId === invitation.id,
-        );
-        const destination = returnTo ?? "/settings/members";
+      // The slug can have changed since the invitation was loaded
+      const { slug = invitation.organizationSlug } =
+        queryClient
+          .getQueryData(queryKey)
+          ?.find(({ id }) => id === invitation.organizationId) ?? {};
+      const destination = router.buildLocation({
+        to: "/$organizationSlug/settings/members",
+        params: { organizationSlug: slug },
+      }).href;
 
+      try {
+        // Whether the user has not moved on: the location is where they are going
+        // while the next page loads. Navigations replace the page, so that Back does
+        // not lead to a used invitation.
+        const { pathname, search } = router.state.location;
+        // Only the start, because the link can have a slash, a query or a hash after it
+        const { pathname: invitationPath } = router.buildLocation({
+          to: "/invite/$invitationId",
+          params: { invitationId: invitation.id },
+        });
+        const isViewingInvitation = pathname.startsWith(invitationPath);
         const session = getCachedSession(queryClient);
         if (session === null) {
-          // Signed out, maybe long before the answer. The guard leads back to the
-          // used invitation, so replace that link, but no other.
-          const { pathname, search } = router.state.location;
+          // Signed out before the answer. The guard leads back to the used
+          // invitation, so replace that link, but no other.
           if (
             isViewingInvitation ||
-            (pathname === "/login" && search.returnTo === invitationHref)
+            (pathname === "/login" &&
+              search.returnTo?.startsWith(invitationPath))
           ) {
             await router.navigate({
               to: "/login",
@@ -328,9 +304,7 @@ export function useAcceptInvitation(
           }
           return;
         }
-        // Another tab can sign in as someone else in the meantime. Without an
-        // answer go on: the next guard asks again, while a retry here would find
-        // a used invitation.
+        // Another tab can sign in as someone else in the meantime.
         if (session && session.user.id !== userId) return;
         if (isViewingInvitation) {
           await router.navigate({ href: destination, replace: true });

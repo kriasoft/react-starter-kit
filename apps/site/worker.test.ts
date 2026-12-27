@@ -1,0 +1,67 @@
+/** @file Which worker answers a request that no marketing page or static file has. */
+
+import { expect, it } from "vitest";
+
+import worker from "./worker";
+
+const fetcher = (name: string) =>
+  ({ fetch: async () => new Response(name) }) as unknown as Fetcher;
+
+const request = (path: string, headers?: HeadersInit) =>
+  worker.request(
+    path,
+    { headers },
+    {
+      ASSETS: fetcher("marketing"),
+      APP_SERVICE: fetcher("app"),
+      API_SERVICE: fetcher("api"),
+    },
+  );
+
+it.each([
+  // Organizations, whether they exist or not
+  { path: "/acme", answer: "app" },
+  { path: "/acme/", answer: "app" },
+  { path: "/acme/settings/members?tab=1", answer: "app" },
+  // Only the first segment counts, so a page of the app can end in a file name
+  { path: "/acme/files/report.pdf", answer: "app" },
+  // Where the app sends an organization with a reserved slug, to change it
+  { path: "/login/settings/general", answer: "app" },
+  { path: "/harbor-studio-0123456789abcdef", answer: "app" },
+  // Other pages of the app
+  { path: "/login", answer: "app" },
+  { path: "/settings/account", answer: "app" },
+  { path: "/_app/assets/index.js", answer: "app" },
+  { path: "/api/health", answer: "api" },
+  // The first segment cannot be a slug
+  { path: "/pricing/typo", answer: "marketing" },
+  { path: "/blog/post", answer: "marketing" },
+  { path: "/members", answer: "marketing" },
+  { path: "/cdn-cgi/trace", answer: "marketing" },
+  { path: "/wp-login.php", answer: "marketing" },
+  { path: "/.well-known/security.txt", answer: "marketing" },
+  { path: "/.env", answer: "marketing" },
+  { path: "/settings.php", answer: "marketing" },
+  { path: "/_astro/gone.css", answer: "marketing" },
+  { path: "/en", answer: "marketing" },
+  { path: "/Acme", answer: "marketing" },
+  { path: "/caf%C3%A9", answer: "marketing" },
+  { path: "//acme", answer: "marketing" },
+])("answers $path from the $answer worker", async ({ path, answer }) => {
+  expect(await (await request(path)).text()).toBe(answer);
+});
+
+it("keeps organization URLs, and only those, out of search engines", async () => {
+  const robots = async (path: string) =>
+    (await request(path)).headers.get("X-Robots-Tag");
+  expect(await robots("/acme/settings")).toBe("noindex");
+  expect(await robots("/pricing/typo")).toBeNull();
+});
+
+it("routes / by the auth hint, uncached", async () => {
+  const visitor = await request("/");
+  expect(await visitor.text()).toBe("marketing");
+  const user = await request("/", { Cookie: "auth=1" });
+  expect(await user.text()).toBe("app");
+  expect(user.headers.get("Cache-Control")).toBe("private, no-store");
+});

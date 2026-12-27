@@ -32,7 +32,6 @@ import {
 } from "#lib/queries/passkey";
 import {
   revokeOtherSessions,
-  type SessionData,
   sessionQueryKey,
   updateUserName,
 } from "#lib/queries/session";
@@ -103,14 +102,7 @@ export function ProfileCard({ user }: { user: User }) {
   const [draft, setDraft] = useState<string>();
   const queryClient = useQueryClient();
   const save = useMutation({
-    mutationFn: (name: string) => updateUserName(user.id, name),
-    // Written into the cache, because a refetch can fail and then show the old name
-    onSuccess: (_, name) =>
-      queryClient.setQueryData<SessionData | null>(sessionQueryKey, (session) =>
-        session?.user.id === user.id
-          ? { ...session, user: { ...session.user, name } }
-          : session,
-      ),
+    mutationFn: (name: string) => updateUserName(queryClient, user.id, name),
     // Also after a refusal, which can mean that another tab changed the account
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey });

@@ -10,7 +10,6 @@ import { flushSync } from "react-dom";
 import {
   CreateOrganizationDialog,
   OrganizationSwitcherProvider,
-  OrganizationSwitchAlert,
 } from "#components/organization";
 import { SignOutAlert } from "#components/sign-out-alert";
 import { useSignOut } from "#lib/queries/session";
@@ -30,9 +29,8 @@ export function Layout({ children }: LayoutProps) {
   const openButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    // Above the pages, which unmount when `revalidateSession()` empties the
-    // session cache: a switch and the create dialog have to outlive that. Above
-    // the shell too, which must not show the next user a failed sign-out.
+    // Keyed by user. Above the pages, because the sidebar has the switcher, and
+    // above the shell, which must not show the next user a failed sign-out.
     <OrganizationSwitcherProvider fallbackFocusRef={openButtonRef}>
       <Shell openButtonRef={openButtonRef}>{children}</Shell>
       <CreateOrganizationDialog />
@@ -71,9 +69,10 @@ function Shell({ openButtonRef, children }: ShellProps) {
     openButtonRef.current?.focus();
   }
 
-  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick
+  // A pick in the drawer closes it, see `onPick` below, but Back is not a pick. In a
+  // microtask, because an effect can navigate too, and React cannot flush during one.
   usePathChange("leave", () => {
-    if (isDrawerOpen) closeSidebar();
+    if (isDrawerOpen) queueMicrotask(closeSidebar);
   });
 
   // The link that led here may be gone with its page, and the focus with it. After
@@ -128,8 +127,7 @@ function Shell({ openButtonRef, children }: ShellProps) {
         isOpen={isSidebarOpen}
         signOut={signOut}
         onClose={closeSidebar}
-        // Whatever the user picks in the drawer shows on the page under it, a
-        // failed switch included.
+        // Whatever the user picks in the drawer shows on the page under it
         onPick={() => {
           if (isDrawerOpen) closeSidebar();
         }}
@@ -149,7 +147,6 @@ function Shell({ openButtonRef, children }: ShellProps) {
         {!isSidebarOpen && signOut.error && (
           <SignOutAlert error={signOut.error} className="px-4 py-2" />
         )}
-        <OrganizationSwitchAlert />
 
         {/* Scrolls instead of the window, see `createRouter()`. `relative`
             contains the `sr-only` elements, which are `absolute` and would

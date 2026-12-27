@@ -3,10 +3,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 
-import {
-  hasActiveOrganization,
-  organizationsQueryOptions,
-} from "./queries/organization";
+import type { Organization } from "./organization-names";
+import { organizationsQueryOptions } from "./queries/organization";
 import {
   isValidSession,
   type SessionData,
@@ -38,26 +36,49 @@ export async function requireSession(
 }
 
 /**
- * Whether the user may enter the app, see `hasActiveOrganization()`. Only fresh
- * data can deny it, because another tab can have created or joined the
- * organization. A failed request throws: it does not mean that there is none.
+ * The user and their organizations. Cache-first, unless the cached list fails
+ * `isEnough`: only fresh data can deny entry, because another tab can have created
+ * or joined an organization. A failed request throws: it does not mean that there
+ * is none.
  */
-export async function canEnterApp(args: GuardArgs): Promise<boolean> {
+export async function loadOrganizations(
+  args: GuardArgs,
+  isEnough: (organizations: readonly Organization[]) => boolean,
+): Promise<{ userId: string; organizations: Organization[] }> {
   const { queryClient } = args.context;
-  const session = await requireSession(args);
-  const organizations = await queryClient.query({
-    ...organizationsQueryOptions(session.user.id),
-    staleTime: "static",
-  });
-  if (hasActiveOrganization(session, organizations)) return true;
+  const { user } = await requireSession(args);
+  const { queryKey } = organizationsQueryOptions(user.id);
+  const cached = queryClient.getQueryData(queryKey);
+  if (cached && isEnough(cached)) {
+    return { userId: user.id, organizations: cached };
+  }
 
-  // The user can have changed as well.
-  const freshSession = await requireSession(args, { fresh: true });
-  return hasActiveOrganization(
-    freshSession,
-    await queryClient.query({
-      ...organizationsQueryOptions(freshSession.user.id),
+  // The user can have changed since the list was cached. Without a list, the API
+  // refuses the request if they have.
+  const userId = cached
+    ? (await requireSession(args, { fresh: true })).user.id
+    : user.id;
+  return {
+    userId,
+    organizations: await queryClient.query({
+      ...organizationsQueryOptions(userId),
       staleTime: 0,
     }),
-  );
+  };
+}
+
+/**
+ * The rule for entering the app, and for leaving the onboarding page. One for the
+ * guards and the mounted pages, or they could redirect to each other forever.
+ */
+export function canEnterApp(
+  organizations: readonly Organization[] | undefined,
+): boolean {
+  return organizations !== undefined && organizations.length > 0;
+}
+
+/** `canEnterApp()`, for guards. */
+export async function hasOrganization(args: GuardArgs): Promise<boolean> {
+  const { organizations } = await loadOrganizations(args, canEnterApp);
+  return canEnterApp(organizations);
 }

@@ -75,8 +75,8 @@ export function AuthForm({
       className={cn("flex flex-col gap-4 sm:gap-6 w-full", className)}
       {...props}
     >
-      {/* A document navigation, not a <Link>: "/" inside the SPA is the
-          protected dashboard, and only a request that reaches the edge router
+      {/* A document navigation, not a <Link>: "/" inside the SPA is a
+          protected route, and only a request that reaches the edge router
           can be answered with the marketing home page. */}
       <div className="flex justify-center">
         <a

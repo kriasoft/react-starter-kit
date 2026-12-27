@@ -8,7 +8,7 @@ import {
   Input,
   Label,
 } from "@repo/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useCallback, useId, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
@@ -21,9 +21,10 @@ import {
   useInviteMember,
   usePendingInvitationsQuery,
 } from "#lib/queries/invitation";
-import { useMembersQuery } from "#lib/queries/organization";
-
-import { useOrganizationSwitcher } from "./organization-switcher-context";
+import {
+  useMembersQuery,
+  useOrganizationLabel,
+} from "#lib/queries/organization";
 
 /** Invites people, and lists who has not answered yet. Only for owners and admins. */
 export function Invitations({
@@ -33,6 +34,7 @@ export function Invitations({
   user: User;
   organizationId: string;
 }) {
+  const { organizationSlug } = useParams({ from: "/(app)/$organizationSlug" });
   const scope = { userId: user.id, organizationId };
   const { data, error } = usePendingInvitationsQuery(scope);
   const invite = useInviteMember(scope);
@@ -44,12 +46,7 @@ export function Invitations({
     failureCount: rosterFailureCount,
     isError: isRosterError,
   } = useMembersQuery(scope);
-  const { isSwitching, labelOf, organizations } = useOrganizationSwitcher();
-  // The one people are invited to, even if another tab has switched meanwhile
-  const organization = organizations.find(({ id }) => id === organizationId);
-  const organizationLabel = organization
-    ? labelOf(organization)
-    : "this organization";
+  const organizationLabel = useOrganizationLabel(scope);
   const [email, setEmail] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -115,7 +112,7 @@ export function Invitations({
   );
 
   function start() {
-    if (isBusy || isSwitching) return false;
+    if (isBusy) return false;
     invite.reset();
     cancel.reset();
     setAnnouncement("");
@@ -170,12 +167,7 @@ export function Invitations({
                 }`
             : user.isAnonymous
               ? "Guests cannot invite people."
-              : `Verify your email address to invite people: log in again with a code sent to ${user.email}.${
-                  // A new session starts in the oldest membership
-                  organizations.length > 1
-                    ? " You may have to switch back to this organization."
-                    : ""
-                }`}
+              : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -217,7 +209,6 @@ export function Invitations({
                 size="lg"
                 className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 aria-disabled={isBusy}
-                disabled={isSwitching}
               >
                 {isInviting ? "Inviting..." : "Invite"}
               </Button>
@@ -270,7 +261,12 @@ export function Invitations({
               . You can invite people once there’s a free place on your plan.
             </p>
             <Button asChild variant="outline" size="lg" className="max-sm:h-11">
-              <Link to="/settings/billing">Go to billing</Link>
+              <Link
+                to="/$organizationSlug/settings/billing"
+                params={{ organizationSlug }}
+              >
+                Go to billing
+              </Link>
             </Button>
           </div>
         )}
@@ -337,7 +333,6 @@ export function Invitations({
                           className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                           aria-label={`Resend invitation to ${invitation.email}${isResending ? " (resending)" : ""}`}
                           aria-disabled={isBusy}
-                          disabled={isSwitching}
                           onClick={() => send(invitation.email, true)}
                         >
                           {/* Same text while busy: a longer one moves the buttons */}
@@ -351,7 +346,6 @@ export function Invitations({
                         className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                         aria-label={`Cancel invitation to ${invitation.email}${isCanceling ? " (canceling)" : ""}`}
                         aria-disabled={isBusy}
-                        disabled={isSwitching}
                         onClick={() => cancelInvitation(invitation)}
                       >
                         Cancel

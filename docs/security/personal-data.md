@@ -40,6 +40,7 @@ An invitation email also shows the inviter's email address to the recipient.
 | `__Secure-better-auth.session_token` | Cookie, 7 days, renewed with use | Keeps the person signed in |
 | `__Host-auth` | Cookie, until the browser closes | Tells the edge that `/` should open the app. See [ADR-0001](../adr/0001-auth-hint-cookie.md) |
 | `theme` | `localStorage` | Light or dark theme |
+| `last-organization:<user ID>` | `localStorage` and `sessionStorage` | The ID of the organization opened last, for `/`. It stays after sign-out. See [ADR-0020](../adr/0020-organization-urls.md) |
 | `otp-request` | `sessionStorage`, until the tab closes | The address a sign-in code was sent to, so that a reload returns to the code |
 
 These are the names over HTTPS. Better Auth also sets short-lived cookies during a Google or passkey sign-in. The starter has no analytics, advertising or tracking.

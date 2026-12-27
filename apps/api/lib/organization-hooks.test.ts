@@ -33,6 +33,28 @@ vi.mock(import("stripe"), async (importOriginal) => {
   return { ...original, default: FetchStripe as typeof Stripe };
 });
 
+/** Runs between the plugin's check of a slug and its write. */
+const race = vi.hoisted(() => ({ beforeWrite: async () => {} }));
+vi.mock(import("./organization-hooks"), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    organizationHooks: (...args) => {
+      const hooks = original.organizationHooks(...args);
+      return {
+        ...hooks,
+        beforeCreateOrganization: async (data) => {
+          await hooks.beforeCreateOrganization(data);
+          await race.beforeWrite();
+        },
+        beforeUpdateOrganization: async (data) => {
+          await hooks.beforeUpdateOrganization(data);
+          await race.beforeWrite();
+        },
+      };
+    },
+  };
+});
+
 const { db, reset, close } = await createTestDatabase();
 
 /** What Stripe has for the customer. Completing a checkout creates a subscription. */
@@ -103,6 +125,7 @@ afterEach(() => {
 });
 beforeEach(async () => {
   await reset();
+  race.beforeWrite = async () => {};
   Object.assign(stripe, {
     checkouts: [],
     subscriptions: [],
@@ -220,6 +243,94 @@ describe("names", () => {
       where: (o, { eq }) => eq(o.id, acmeId),
     });
     expect(row).toMatchObject({ name: "x".repeat(100), slug: "globex" });
+  });
+});
+
+describe("slugs", () => {
+  async function setUpSlugs() {
+    const { userId, post } = await signUp(env);
+    return {
+      userId,
+      create: (slug: string) =>
+        post("/organization/create", { name: "Acme", slug }),
+      update: (organizationId: string, data: object) =>
+        post("/organization/update", { organizationId, data }),
+    };
+  }
+
+  it.each([
+    "acme",
+    "ibm",
+    "3m-labs",
+    "a".repeat(50),
+    // Slugs with a random suffix, which existing organizations can have
+    `${"a".repeat(31)}--0123456789abcdef`,
+    "org-0123456789abcdef",
+  ])("accepts %s", async (slug) => {
+    const { create } = await setUpSlugs();
+    expect((await create(slug)).status).toBe(200);
+    expect(await slugs()).toEqual([slug]);
+  });
+
+  it.each([
+    "ac",
+    "a".repeat(51),
+    "Acme",
+    "acme inc",
+    " acme",
+    "acme\n",
+    "-acme",
+    "acme-",
+    "acme.html",
+    "acme/settings",
+    "..",
+    "café",
+    "login",
+    "api",
+  ])("refuses %j on create and on update", async (slug) => {
+    const { create, update } = await setUpSlugs();
+    const created = await create(slug);
+    expect(created.status).toBe(400);
+    expect(await created.json()).toMatchObject({
+      code: "INVALID_ORGANIZATION_SLUG",
+    });
+
+    const { id } = (await (await create("acme")).json()) as { id: string };
+    expect((await update(id, { slug })).status).toBe(400);
+    expect(await slugs()).toEqual(["acme"]);
+    expect((await update(id, { slug: "acme-labs" })).status).toBe(200);
+    expect(await slugs()).toEqual(["acme-labs"]);
+  });
+
+  it("does not keep an organization whose stored slug breaks the rule from being renamed", async () => {
+    const { userId, update } = await setUpSlugs();
+    const [{ id }] = await db
+      .insert(organization)
+      .values({ name: "Acme", slug: "Login" })
+      .returning();
+    await db
+      .insert(member)
+      .values({ organizationId: id, userId, role: "owner" });
+    expect((await update(id, { name: "Acme Labs" })).status).toBe(200);
+  });
+
+  it("says that the slug is taken when another request takes it after the check", async () => {
+    const { create, update } = await setUpSlugs();
+    const { id } = (await (await create("acme")).json()) as { id: string };
+    for (const [slug, send] of [
+      ["beta", () => create("beta")],
+      ["gamma", () => update(id, { slug: "gamma" })],
+    ] as const) {
+      race.beforeWrite = async () => {
+        await db.insert(organization).values({ name: "Other", slug });
+      };
+      const response = await send();
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        code: "ORGANIZATION_SLUG_ALREADY_TAKEN",
+      });
+    }
+    expect(await slugs()).toEqual(["acme", "beta", "gamma"]);
   });
 });
 
