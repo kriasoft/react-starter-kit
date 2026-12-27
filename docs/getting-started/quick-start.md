@@ -65,24 +65,26 @@ Commit or stash your work first – the workflow requires a clean working tree. 
 
 ## Set Up the Database
 
+The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If a server is running there, setup uses it. If not, setup starts one in Docker, which must be running.
+
+To use a different server or a hosted database, first set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database). A hosted database must already exist: setup migrates it but never creates it.
+
 Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
 
 ```bash
 bun run setup
 ```
 
-The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and password `postgres`. If a server is running there, setup uses it. If not, setup starts one in Docker and waits until it accepts connections. `bun db:migrate` does the same.
-
-- The container and its volume, which holds the data, are both named `rsk-postgres`. Setup never deletes either.
-- It starts again with Docker, for example after a reboot, unless you stop it with `docker stop rsk-postgres`. The next setup or `bun db:migrate` starts it again.
-- Setup uses only Docker on this machine, through a local socket or named pipe, and refuses any other Docker context or `DOCKER_HOST`.
-- All projects made from the kit share this server. If you work on several, give each its own database name in `DATABASE_URL` in `.env`.
-
-To use a different server or a hosted database, first set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database).
-
 Optionally, add sample data with `bun db:seed`: an organization with [users to sign in as](../database/seeding.md#who-is-who).
 
-If the database is hosted, it must already exist: setup migrates it but never creates it.
+If setup starts the server:
+
+- It downloads the `postgres:18` image and creates a container and a volume for the data, both named `rsk-postgres`. It never deletes them.
+- The server starts again with Docker, also after a reboot, unless you stop it with `docker stop rsk-postgres`. After that, `bun run setup` or `bun db:migrate` starts it.
+- To remove it with every database on it, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
+
+> [!WARNING]
+> All projects made from the kit use the same server. Two that both keep the database name `example` also share their data and migrations. Before you set up a second one, change the name at the end of `DATABASE_URL` in its `.env`.
 
 ## Start the Dev Server
 

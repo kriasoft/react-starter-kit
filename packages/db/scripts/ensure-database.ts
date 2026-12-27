@@ -39,8 +39,12 @@ async function ensureDatabase() {
   }
 }
 
-async function connect(connectionTimeoutMillis: number) {
-  const client = new Client({ connectionString: url, connectionTimeoutMillis });
+async function connect() {
+  const client = new Client({
+    connectionString: url,
+    // The port proxy of a starting container can hold a connection forever.
+    connectionTimeoutMillis: isLocalDatabase(url) ? 10_000 : 0,
+  });
   try {
     await client.connect();
   } finally {
@@ -54,17 +58,14 @@ function docker(...args: string[]) {
   });
   if (status === 0) return stdout;
   const isMissing = error && "code" in error && error.code === "ENOENT";
-  const details = (stderr?.trim() || error?.message || `exit code ${status}`)
-    // Docker can quote DOCKER_HOST, and a URL can hold a password.
-    .replace(/\/\/[^\s/]*@/g, "//");
   const reason = isMissing
     ? "Docker isn't installed."
-    : `Docker failed:\n\n${details}`;
+    : `Docker failed:\n\n${stderr?.trim() || error?.message || `exit code ${status}`}`;
   throw new SetupError(
     `No Postgres at localhost:5432, and setup can't start one. ${reason}
 
 Fix that, or start Postgres yourself, or set DATABASE_URL in .env.local to
-another server. Then run \`bun db:migrate\` again.`,
+another server. Then run \`bun db:migrate\`.`,
   );
 }
 

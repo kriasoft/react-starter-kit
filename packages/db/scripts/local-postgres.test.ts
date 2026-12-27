@@ -43,83 +43,55 @@ describe("isDefaultServer", () => {
 });
 
 describe("startPostgres", () => {
-  // Answers by subcommand; a function can throw or change its answer.
-  function fakeDocker(answers: Record<string, string | (() => string)>) {
+  // Answers by subcommand. An error is thrown.
+  function fakeDocker(answers: Record<string, string | Error>) {
     return vi.fn((...args: string[]) => {
-      const command = args[0] === "--host" ? args[2] : args[0];
-      const answer = answers[command] ?? "";
-      return typeof answer === "function" ? answer() : answer;
+      const answer = answers[args[0]] ?? "";
+      if (answer instanceof Error) throw answer;
+      return answer;
     });
   }
   const commands = (docker: ReturnType<typeof fakeDocker>) =>
-    docker.mock.calls.map((args) => (args[0] === "--host" ? args[2] : args[0]));
-  const fail = (message: string) => () => {
-    throw new SetupError(message);
-  };
+    docker.mock.calls.map(([command]) => command);
   const local = "unix:///var/run/docker.sock\n";
 
-  it("creates the container on the local Docker", async () => {
+  it("creates the container", () => {
     const docker = fakeDocker({ context: local });
-    await startPostgres(docker);
+    startPostgres(docker);
     expect(commands(docker)).toEqual(["context", "ps", "run"]);
-    for (const args of docker.mock.calls.slice(1))
-      expect(args.slice(0, 2)).toEqual([
-        "--host",
-        "unix:///var/run/docker.sock",
-      ]);
   });
 
-  it("starts the existing container", async () => {
+  it("starts the existing container", () => {
     const docker = fakeDocker({ context: local, ps: "abc\n" });
-    await startPostgres(docker);
+    startPostgres(docker);
     expect(commands(docker)).toEqual(["context", "ps", "start"]);
-    expect(docker.mock.lastCall?.at(-1)).toBe("abc");
+    expect(docker).toHaveBeenLastCalledWith("start", "abc");
   });
 
   it.each([
     "ssh://ann:s3cret@example.com",
     "tcp://127.0.0.1:2375",
     "npipe:////example/pipe/docker_engine",
-  ])("refuses Docker at %s", async (host) => {
+  ])("refuses Docker at %s", (host) => {
     const docker = fakeDocker({ context: host });
-    const error = await startPostgres(docker).catch(String);
-    expect(error).toMatch(/another machine/);
-    expect(error).not.toContain(host);
-    expect(commands(docker)).toEqual(["context"]);
+    expect(() => startPostgres(docker)).toThrow(/another machine/);
+    expect(() => startPostgres(docker)).not.toThrow(host);
+    expect(commands(docker)).not.toContain("run");
   });
 
-  const conflict = fail(
-    'Conflict. The container name "/rsk-postgres" is already in use by container "abc".',
-  );
-
-  it("joins a setup that took the name first", async () => {
-    let lookups = 0;
-    const docker = fakeDocker({
-      context: local,
-      ps: () => (++lookups < 3 ? "" : "abc"),
-      run: conflict,
-    });
-    const done = startPostgres(docker);
-    await vi.runAllTimersAsync();
-    await done;
-    expect(commands(docker).at(-1)).toBe("start");
-  });
-
-  it("leaves a container alone that only has the name", async () => {
-    const docker = fakeDocker({ context: local, run: conflict });
-    const done = expect(startPostgres(docker)).rejects.toThrow("Conflict");
-    await vi.runAllTimersAsync();
-    await done;
-    expect(commands(docker)).not.toContain("start");
-  });
-
-  it("passes on Docker's error", async () => {
-    const docker = fakeDocker({
-      context: local,
-      run: fail("port is already allocated"),
-    });
-    await expect(startPostgres(docker)).rejects.toThrow("already allocated");
+  it("leaves the start to a setup that took the name first", () => {
+    const run = new SetupError(
+      'Conflict. The container name "/rsk-postgres" is already in use by container "abc".',
+    );
+    const docker = fakeDocker({ context: local, run });
+    startPostgres(docker);
     expect(commands(docker)).toEqual(["context", "ps", "run"]);
+  });
+
+  it("passes on Docker's error", () => {
+    const run = new SetupError("port is already allocated");
+    const docker = fakeDocker({ context: local, run });
+    expect(() => startPostgres(docker)).toThrow(run);
   });
 });
 
@@ -191,8 +163,7 @@ describe("connectWhenReady", () => {
     const connect = vi.fn(async () => {
       throw refused;
     });
-    const start = () =>
-      new Promise<void>((done) => setTimeout(done, 5 * 60_000));
+    const start = () => void vi.advanceTimersByTime(5 * 60_000);
     const began = Date.now();
     const done = expect(
       connectWhenReady(DEFAULT, connect, start),

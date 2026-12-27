@@ -1,7 +1,5 @@
 import { Client, DatabaseError, escapeIdentifier } from "pg";
 
-import { isLocalDatabase } from "./local-database";
-
 /** A failure whose message already explains it. */
 export class SetupError extends Error {}
 
@@ -28,14 +26,10 @@ export function explainSetupError(
   const { host, port, user, database } = new Client(databaseUrl);
   const server = `${host}:${port}`;
 
-  if (isRefused(error)) {
-    const problem = `Can't connect to Postgres at ${server}. Is it running?
+  if (isRefused(error))
+    return `Can't connect to Postgres at ${server}. Is it running?
 
 Start it, or set DATABASE_URL in .env.local to another server.`;
-    if (!isLocalDatabase(databaseUrl)) return problem;
-    return `${problem} For the default
-URL in .env, setup starts Postgres in Docker by itself.`;
-  }
 
   if (!(error instanceof DatabaseError)) return;
 
@@ -55,7 +49,7 @@ Set DATABASE_URL in .env.local to a user and password that this server accepts.`
     const name = escapeIdentifier(database!);
     return `Database ${name} doesn't exist at ${server}, and role ${role} can't create it.
 
-Run one of these as a Postgres superuser, then \`bun db:migrate\` again:
+Run one of these as a Postgres superuser, then \`bun db:migrate\`:
 
 ALTER ROLE ${role} CREATEDB;
 CREATE DATABASE ${name} OWNER ${role};`;

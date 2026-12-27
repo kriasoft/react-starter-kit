@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { explainSetupError, SetupError } from "./setup-error";
 
 const LOCAL = "postgres://ann:s3cret@localhost:5432/app";
-const HOSTED = "postgres://ann:s3cret@db.example.com:5432/app";
 
 const refused = Object.assign(new AggregateError([]), { code: "ECONNREFUSED" });
 
@@ -34,17 +33,9 @@ const noCreateDb = databaseError(
 );
 
 describe("explainSetupError", () => {
-  it("says when setup starts Postgres if a local server is down", () => {
+  it("names a server that is down, without the password", () => {
     const message = explainSetupError(refused, LOCAL);
     expect(message).toContain("localhost:5432");
-    expect(message).toMatch(/docker/i);
-    expect(message).not.toContain("s3cret");
-  });
-
-  it("does not mention Docker for a hosted server", () => {
-    const message = explainSetupError(refused, HOSTED);
-    expect(message).toContain("db.example.com:5432");
-    expect(message).not.toMatch(/docker/i);
     expect(message).not.toContain("s3cret");
   });
 

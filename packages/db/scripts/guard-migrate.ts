@@ -34,6 +34,8 @@ if (skipped.length > 0) {
       ``,
       ...skipped.map((line) => `  ${line}`),
       ``,
+      `If another project uses this database too, give this one its own database name`,
+      `in DATABASE_URL.`,
       `If the database is disposable, drop it and migrate again. Otherwise see`,
       `"When db:migrate Refuses" in docs/database/migrations.md.`,
       ``,
