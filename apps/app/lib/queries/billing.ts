@@ -113,8 +113,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
 
 /**
  * Creates a Stripe Checkout or, for an active or trialing subscription, a page of the
- * customer portal that confirms the switch. Resolves with its URL. The page opens it, because
- * the user can have moved on: Better Auth's own redirect does not look, hence
+ * customer portal that confirms the switch. Resolves with its URL. The page opens it,
+ * because the user can have moved on: Better Auth's own redirect does not look, hence
  * `disableRedirect`.
  *
  * Better Auth resolves with `{ error }` instead of throwing, so both mutations
