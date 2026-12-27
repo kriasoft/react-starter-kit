@@ -23,6 +23,7 @@ import {
 } from "@repo/ui";
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { authConfig } from "#lib/auth-config";
 import { getAvatarInitial } from "#lib/avatar-initial";
 import { getErrorStatus } from "#lib/errors";
 import { focusFirstReachable } from "#lib/focus";
@@ -82,7 +83,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const errorMessage = error
     ? forbidden
       ? "You don’t have access to this organization. Switch to another one in the sidebar."
-      : `Could not load members: ${error.message}`
+      : `Could not load members: ${error.message || authConfig.errors.genericError}`
     : undefined;
 
   if (!data || forbidden) {

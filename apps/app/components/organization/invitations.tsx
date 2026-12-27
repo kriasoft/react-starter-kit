@@ -13,6 +13,7 @@ import { useCallback, useId, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
+import { authConfig } from "#lib/auth-config";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import { useMemberLimit } from "#lib/queries/billing";
@@ -68,7 +69,8 @@ export function Invitations({
     // The member list explains a 403.
     return getErrorStatus(error) === 403 ? null : (
       <p role="alert" className="text-sm text-destructive">
-        Could not load invitations: {error.message}
+        Could not load invitations:{" "}
+        {error.message || authConfig.errors.genericError}
       </p>
     );
   }

@@ -562,3 +562,18 @@ it("keeps the roster when a refresh fails, and says so", async () => {
   expect(await screen.findByText(/^Could not load members/)).toBeVisible();
   expect(screen.getByText("Priya Shah")).toBeInTheDocument();
 });
+
+it("shows a generic message when the API sends none", async () => {
+  // What the API answers to an unexpected error
+  server.override = (path) =>
+    path === "/organization/list-members"
+      ? Response.json({ error: "Internal Server Error" }, { status: 500 })
+      : undefined;
+  await renderApp();
+
+  expect(
+    await screen.findByText(
+      "Could not load members: Something went wrong. Please try again.",
+    ),
+  ).toBeVisible();
+});

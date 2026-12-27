@@ -75,6 +75,11 @@ function Shell({ openButtonRef, children }: ShellProps) {
     if (isDrawerOpen) queueMicrotask(closeSidebar);
   });
 
+  // Not while it is pending: that would hide a failure that arrives on the next page.
+  usePathChange("leave", () => {
+    if (signOut.isError) signOut.reset();
+  });
+
   // The link that led here may be gone with its page, and the focus with it. After
   // the sidebar has had its turn, see `handOverFocus()`.
   usePathChange("arrive", () =>
@@ -145,7 +150,7 @@ function Shell({ openButtonRef, children }: ShellProps) {
           />
         )}
         {!isSidebarOpen && signOut.error && (
-          <SignOutAlert error={signOut.error} className="px-4 py-2" />
+          <SignOutAlert error={signOut.error} className="border-b px-6 py-2" />
         )}
 
         {/* Scrolls instead of the window, see `createRouter()`. `relative`
