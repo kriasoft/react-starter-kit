@@ -90,17 +90,7 @@ Login and signup routes redirect authenticated users away:
 // apps/app/routes/(auth)/login.tsx
 export const Route = createFileRoute("/(auth)/login")({
   validateSearch: returnToSearchSchema,
-  beforeLoad: async ({ context, search }) => {
-    try {
-      const session = await context.queryClient.query(sessionQueryOptions());
-      if (isValidSession(session)) {
-        throw redirect({ href: search.returnTo ?? "/" });
-      }
-    } catch (error) {
-      if (isRedirect(error)) throw error;
-      // Show login form for fetch errors
-    }
-  },
+  beforeLoad: redirectSignedInUser, // From apps/app/lib/guards.ts
   component: LoginPage,
 });
 ```

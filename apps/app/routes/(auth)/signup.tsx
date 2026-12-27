@@ -1,43 +1,15 @@
-import { noop, useQueryClient } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  isRedirect,
-  redirect,
-  useRouter,
-} from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { AuthForm } from "#components/auth";
 import { returnToSearchSchema } from "#lib/auth-config";
-import { socialProvidersQueryOptions } from "#lib/queries/config";
-import {
-  isValidSession,
-  revalidateSession,
-  sessionQueryOptions,
-} from "#lib/queries/session";
+import { redirectSignedInUser } from "#lib/guards";
+import { revalidateSession } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(auth)/signup")({
   staticData: { title: "Sign up" },
   validateSearch: returnToSearchSchema,
-  beforeLoad: async ({ context, search }) => {
-    // Overlap this request with the session check, then render the form once.
-    const socialProviders = context.queryClient
-      .query(socialProvidersQueryOptions())
-      .catch(noop);
-
-    try {
-      const session = await context.queryClient.query(sessionQueryOptions());
-
-      // Redirect authenticated users to their destination
-      if (isValidSession(session)) {
-        throw redirect({ href: search.returnTo ?? "/" });
-      }
-    } catch (error) {
-      // Re-throw redirects, show signup form for fetch errors
-      if (isRedirect(error)) throw error;
-    }
-
-    await socialProviders;
-  },
+  beforeLoad: redirectSignedInUser,
   component: SignupPage,
 });
 

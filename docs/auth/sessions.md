@@ -91,7 +91,7 @@ A failed request is not an answer: `RouteError` offers a retry instead of sendin
 
 `beforeLoad` returns nothing: pages read the session through `useSessionQuery()`, and a copy placed in route context would go stale the moment the session is revalidated.
 
-`isValidSession()` is the single definition of "authenticated". `requireSession()`, `SessionGate` below, and the login and signup guards all call it, so the partial-data rule can't drift between them.
+`isValidSession()` is the single definition of "authenticated". `requireSession()`, `SessionGate` below, and `redirectSignedInUser()` all call it, so the partial-data rule can't drift between them.
 
 ### Mounted-Page Gates
 
@@ -138,25 +138,17 @@ Two more gates cover a refetch that finds that the user was removed. `Membership
 
 ## Login Page
 
-The login route (`(auth)/login.tsx`) handles the inverse – redirecting authenticated users away:
+The login and signup routes handle the inverse – redirecting authenticated users away:
 
 ```ts
 // apps/app/routes/(auth)/login.tsx
 export const Route = createFileRoute("/(auth)/login")({
   validateSearch: returnToSearchSchema,
-  beforeLoad: async ({ context, search }) => {
-    try {
-      const session = await context.queryClient.query(sessionQueryOptions());
-      if (isValidSession(session)) {
-        throw redirect({ href: search.returnTo ?? "/" });
-      }
-    } catch (error) {
-      if (isRedirect(error)) throw error;
-      // Fetch errors → show login form
-    }
-  },
+  beforeLoad: redirectSignedInUser,
 });
 ```
+
+`redirectSignedInUser()` in `apps/app/lib/guards.ts` sends a signed-in user to `returnTo`, or to `/` without one. If the session check fails, the form still shows.
 
 After successful authentication, the login page revalidates the session. `beforeLoad` then redirects to the destination, unless its request failed, in which case the page navigates itself and the next guard offers a retry:
 
