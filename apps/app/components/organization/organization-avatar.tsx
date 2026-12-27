@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, cn } from "@repo/ui";
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+import { getAvatarInitial } from "#lib/avatar-initial";
 
 /** Decorative: a name follows. */
 export function OrganizationAvatar({
@@ -21,7 +21,7 @@ export function OrganizationAvatar({
               "group-data-[highlighted]:bg-background",
         )}
       >
-        {graphemes.segment(name.trim()).containing(0)?.segment.toUpperCase()}
+        {getAvatarInitial(name)}
       </AvatarFallback>
     </Avatar>
   );

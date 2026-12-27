@@ -72,7 +72,8 @@ export function AccountMenu({
         <Button
           ref={triggerRef}
           variant="ghost"
-          className="h-12 w-full justify-start px-2 has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent"
+          // In the sidebar, `accent` is the same color as the avatar
+          className="h-12 w-full justify-start px-2 has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent aria-expanded:**:data-[slot=avatar-fallback]:bg-sidebar"
           aria-label={["Account menu", user.name?.trim(), user.email]
             .filter(Boolean)
             .join(", ")}

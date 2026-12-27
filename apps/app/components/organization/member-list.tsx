@@ -23,6 +23,7 @@ import {
 } from "@repo/ui";
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { getAvatarInitial } from "#lib/avatar-initial";
 import { getErrorStatus } from "#lib/errors";
 import { focusFirstReachable } from "#lib/focus";
 import { formatCount } from "#lib/format-count";
@@ -265,9 +266,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                 className="flex items-start gap-3 py-3 @lg:items-center"
               >
                 <Avatar aria-hidden>
-                  <AvatarFallback>
-                    {Array.from(name)[0]?.toUpperCase()}
-                  </AvatarFallback>
+                  <AvatarFallback>{getAvatarInitial(name)}</AvatarFallback>
                 </Avatar>
                 {/* Wraps the controls under the name, not under the avatar */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
