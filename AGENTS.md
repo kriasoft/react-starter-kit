@@ -18,7 +18,7 @@
 
 - **Toolchain:** Bun >=1.4.0 (package manager, scripts, local API server), TypeScript 7.1 (native compiler), Oxlint + Oxfmt, ESM (`"type": "module"`)
 - **Production runtime:** Cloudflare Workers (workerd) – not Bun. Code that ships must run on Workers APIs.
-- **Frontend:** React 19, TanStack Router, TanStack Query, Jotai, shadcn/ui (new-york), Tailwind CSS v4
+- **Frontend:** React 19, TanStack Router, TanStack Query, shadcn/ui (new-york), Tailwind CSS v4
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations), Stripe billing
 - **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
 - **Email:** React Email, Resend

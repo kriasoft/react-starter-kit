@@ -185,9 +185,9 @@ function ThemeButton() {
 }
 ```
 
-The preference and the resolved theme are backed by Jotai atoms rather than a bespoke React context, so `theme` stays a derived value instead of state somebody has to keep in step. The atoms are private – `useTheme()` is the only way app code reads or sets the theme, and it resolves against the `StoreProvider` at the root of `index.tsx` like every other atom in the app.
+The module keeps the preference and reads the OS setting through React's [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), so `theme` stays a derived value instead of state somebody has to keep in step, and no provider is needed. `useTheme()` is the only way app code reads or sets the theme.
 
-The preference is persisted to `localStorage` and synced across tabs by [`atomWithStorage`](https://jotai.org/docs/utilities/storage). `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto `<html>`: the `dark` class, the `color-scheme` property (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
+The preference is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto `<html>`: the `dark` class, the `color-scheme` property (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
 An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
 

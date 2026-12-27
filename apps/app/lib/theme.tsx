@@ -1,6 +1,4 @@
-import { atom, useAtom, useAtomValue } from "jotai";
-import { atomWithLazy, atomWithStorage, createJSONStorage } from "jotai/utils";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
 export type ThemePreference = Theme | "system";
@@ -13,84 +11,76 @@ const STORAGE_KEY = "theme";
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
-const jsonStorage = createJSONStorage<ThemePreference>();
-
-function toPreference(
-  value: unknown,
-  fallback: ThemePreference,
-): ThemePreference {
-  return value === "light" || value === "dark" || value === "system"
-    ? value
-    : fallback;
+/** Anything can end up in `localStorage`, so both read paths come through here. */
+function parsePreference(json: string | null): ThemePreference {
+  try {
+    const value: unknown = JSON.parse(json ?? "null");
+    return value === "light" || value === "dark" ? value : "system";
+  } catch {
+    return "system";
+  }
 }
 
 /**
- * Persisted preference, mirrored across tabs by `atomWithStorage`.
- *
- * The three overrides exist because anything can end up in `localStorage`:
- * both read paths are validated (the storage-event path bypasses `getItem`),
- * and both directions swallow failures. The read especially – `getOnInit` runs
- * it while this module evaluates, so a browser that denies storage access would
- * otherwise take down the bundle before anything renders.
+ * Runs while this module evaluates, so a browser that denies storage access
+ * would otherwise take down the bundle before anything renders.
  */
-const themePreferenceAtom = atomWithStorage<ThemePreference>(
-  STORAGE_KEY,
-  "system",
-  {
-    ...jsonStorage,
-    getItem: (key, initialValue) => {
-      try {
-        return toPreference(
-          jsonStorage.getItem(key, initialValue),
-          initialValue,
-        );
-      } catch {
-        return initialValue;
-      }
-    },
-    setItem: (key, value) => {
-      try {
-        jsonStorage.setItem(key, value);
-      } catch {
-        // Persistence is best-effort; the choice still applies this session.
-      }
-    },
-    subscribe: (key, callback, initialValue) =>
-      jsonStorage.subscribe?.(
-        key,
-        (value) => callback(toPreference(value, initialValue)),
-        initialValue,
-      ),
-  },
-  { getOnInit: true },
-);
+function readPreference(): ThemePreference {
+  try {
+    return parsePreference(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return "system";
+  }
+}
 
 /**
- * OS color scheme, kept current while any subscriber is mounted. Lazy so the
- * first read happens during render – seeding it with a guess would repaint the
- * document a frame after the bootstrap script already got it right.
+ * Held in memory rather than read back from storage on each render, so that a
+ * choice still applies when the browser refuses to save it.
  */
-const systemThemeAtom = atomWithLazy<Theme>(() =>
-  window.matchMedia(COLOR_SCHEME_QUERY).matches ? "dark" : "light",
-);
+let currentPreference = readPreference();
 
-systemThemeAtom.onMount = (set) => {
-  const media = window.matchMedia(COLOR_SCHEME_QUERY);
-  // Re-read: a change between the lazy init and this subscription is missed.
-  set(media.matches ? "dark" : "light");
+const listeners = new Set<() => void>();
 
-  const onChange = (event: MediaQueryListEvent) => {
-    set(event.matches ? "dark" : "light");
-  };
+function updatePreference(preference: ThemePreference) {
+  currentPreference = preference;
+  listeners.forEach((listener) => listener());
+}
 
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-};
+function setPreference(preference: ThemePreference) {
+  updatePreference(preference);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(preference));
+  } catch {
+    // Persistence is best-effort; the choice still applies this session.
+  }
+}
 
-const themeAtom = atom<Theme>((get) => {
-  const preference = get(themePreferenceAtom);
-  return preference === "system" ? get(systemThemeAtom) : preference;
+// Fires only for changes made in other tabs. Attached here, not on subscribe,
+// so that no change is missed between the read above and the first mount.
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY && event.storageArea === localStorage) {
+    updatePreference(parsePreference(event.newValue));
+  }
 });
+
+function subscribeToPreference(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function subscribeToSystemTheme(listener: () => void) {
+  const media = window.matchMedia(COLOR_SCHEME_QUERY);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+/**
+ * Read during render – starting from a guess would repaint the document a frame
+ * after the bootstrap script already got it right.
+ */
+function getSystemTheme(): Theme {
+  return window.matchMedia(COLOR_SCHEME_QUERY).matches ? "dark" : "light";
+}
 
 /**
  * Keeps `<html>` in sync with the resolved theme: the `dark` class drives
@@ -102,7 +92,7 @@ const themeAtom = atom<Theme>((get) => {
  * cross-tab change that landed between that script and React starting.
  */
 export function ThemeSync() {
-  const theme = useAtomValue(themeAtom);
+  const { theme } = useTheme();
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -126,16 +116,19 @@ export function ThemeSync() {
   return null;
 }
 
-/**
- * The return type is written out to keep the atoms an implementation detail:
- * Jotai's own setter also accepts updater functions and `RESET`, which are
- * persistence mechanics callers shouldn't reach for.
- */
 export function useTheme(): {
   theme: Theme;
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
 } {
-  const [preference, setPreference] = useAtom(themePreferenceAtom);
-  return { theme: useAtomValue(themeAtom), preference, setPreference };
+  const preference = useSyncExternalStore(
+    subscribeToPreference,
+    () => currentPreference,
+  );
+  const systemTheme = useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemTheme,
+  );
+  const theme = preference === "system" ? systemTheme : preference;
+  return { theme, preference, setPreference };
 }

@@ -1,6 +1,6 @@
 # State & Data Fetching
 
-Server state is managed with [TanStack Query](https://tanstack.com/query/latest). Query modules call either the tRPC client or the Better Auth client, depending on which system owns the operation. Client state uses [Jotai](https://jotai.org/) atoms when needed.
+Server state is managed with [TanStack Query](https://tanstack.com/query/latest). Query modules call either the tRPC client or the Better Auth client, depending on which system owns the operation. Client state needs [no library](#client-state).
 
 ## tRPC Client
 
@@ -137,23 +137,15 @@ queryClient.invalidateQueries({ queryKey: ["billing", "subscription"] });
 
 For session changes, call `revalidateSession(queryClient, router)`. It uses `resetQueries` instead of `invalidateQueries`, which forces `beforeLoad` guards to fetch fresh data rather than serving stale cache. `removeQueries` would not do: it leaves mounted components on the old data.
 
-## Jotai Store
+## Client State
 
-A global Jotai store is set up in `apps/app/lib/store.ts` and wired into the app via `StoreProvider`. Reach for it only when client state genuinely crosses a component or route boundary – TanStack Query owns server state, and `useState` handles the rest. The sidebar stays local in `components/layout/index.tsx` for exactly that reason: nothing outside that subtree reads it.
+Put client state in the first of these that fits:
 
-Theme is the shipped case, in `apps/app/lib/theme.tsx` – an inline script, the account page, the account menu, and every component that renders differently in dark mode all read the same value:
+1. **Component state** – `useState` in the closest component that needs it. The sidebar stays in `components/layout/index.tsx` because nothing outside that subtree reads it.
+2. **The URL** – a path or [search param](https://tanstack.com/router/latest/docs/framework/react/guide/search-params) for what a reload, the Back button, or a shared link must keep, such as a tab or a filter.
+3. **Context** – for a value that one subtree shares, such as the tenant scope in `apps/app/components/organization/`.
+4. **A store** – only for state that lives outside React, or that distant parts of the app read and change. Start with a module variable and [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), as the theme does in `apps/app/lib/theme.tsx`. Add a library when you have several such stores, not before.
 
-```tsx
-import { atom, useAtomValue } from "jotai";
-import { atomWithStorage } from "jotai/utils";
+Data from the server is not client state. Keep it in TanStack Query, and do not copy it into any of these.
 
-const themePreferenceAtom = atomWithStorage<ThemePreference>("theme", "system");
-
-// Derived, never stored: "system" resolves against the OS setting.
-const themeAtom = atom<Theme>((get) => {
-  const preference = get(themePreferenceAtom);
-  return preference === "system" ? get(systemThemeAtom) : preference;
-});
-```
-
-See [Forms & Validation](./forms.md) for mutation patterns in form submissions. For library reference, see the [TanStack Query docs](https://tanstack.com/query/latest/docs/framework/react/overview), [tRPC docs](https://trpc.io/docs/client/react), and [Jotai docs](https://jotai.org/docs/introduction).
+See [Forms & Validation](./forms.md) for mutation patterns in form submissions. For library reference, see the [TanStack Query docs](https://tanstack.com/query/latest/docs/framework/react/overview) and [tRPC docs](https://trpc.io/docs/client/react).

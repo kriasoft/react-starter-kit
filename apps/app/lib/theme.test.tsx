@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import indexHtml from "../index.html?raw";
-import { ThemeSync, useTheme } from "./theme";
 
 const root = document.documentElement;
 
@@ -19,30 +17,33 @@ function setSystemPrefersDark(matches: boolean) {
   });
 }
 
-function ThemeProbe() {
-  const { theme, preference, setPreference } = useTheme();
+/** A fresh module per render, because it reads storage while it loads. */
+async function renderTheme() {
+  vi.resetModules();
+  const { ThemeSync, useTheme } = await import("./theme");
 
-  return (
-    <>
-      <span data-testid="theme">{theme}</span>
-      <span data-testid="preference">{preference}</span>
-      <button type="button" onClick={() => setPreference("dark")}>
-        dark
-      </button>
-      <button type="button" onClick={() => setPreference("system")}>
-        system
-      </button>
-    </>
-  );
-}
+  function ThemeProbe() {
+    const { theme, preference, setPreference } = useTheme();
 
-/** A fresh Jotai store per render, so atoms re-read storage instead of reusing state. */
-function renderTheme() {
+    return (
+      <>
+        <span data-testid="theme">{theme}</span>
+        <span data-testid="preference">{preference}</span>
+        <button type="button" onClick={() => setPreference("dark")}>
+          dark
+        </button>
+        <button type="button" onClick={() => setPreference("system")}>
+          system
+        </button>
+      </>
+    );
+  }
+
   return render(
-    <Provider>
+    <>
       <ThemeSync />
       <ThemeProbe />
-    </Provider>,
+    </>,
   );
 }
 
@@ -50,15 +51,19 @@ function click(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
-function syncFromOtherTab(value: string) {
+function fireStorageEvent(init: StorageEventInit) {
   fireEvent(
     window,
     new StorageEvent("storage", {
       key: "theme",
-      newValue: JSON.stringify(value),
       storageArea: localStorage,
+      ...init,
     }),
   );
+}
+
+function syncFromOtherTab(value: string) {
+  fireStorageEvent({ newValue: JSON.stringify(value) });
 }
 
 describe("theme", () => {
@@ -95,9 +100,9 @@ describe("theme", () => {
     vi.restoreAllMocks();
   });
 
-  it("follows the OS setting by default", () => {
+  it("follows the OS setting by default", async () => {
     systemPrefersDark = true;
-    renderTheme();
+    await renderTheme();
 
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
@@ -105,7 +110,7 @@ describe("theme", () => {
     expect(localStorage.getItem("theme")).toBeNull();
   });
 
-  it("does not undo what the bootstrap script already applied", () => {
+  it("does not undo what the bootstrap script already applied", async () => {
     // A system-dark user, with the class already on <html> as index.html leaves
     // it. Resolving the OS setting a frame late here would repaint to light.
     systemPrefersDark = true;
@@ -118,29 +123,32 @@ describe("theme", () => {
       return toggle(token, force);
     });
 
-    renderTheme();
+    await renderTheme();
 
     expect(applied).toEqual([true]);
   });
 
-  it("restores a persisted preference over the OS setting", () => {
+  it("restores a persisted preference over the OS setting", async () => {
     localStorage.setItem("theme", JSON.stringify("dark"));
-    renderTheme();
+    await renderTheme();
 
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
     expect(root.style.colorScheme).toBe("dark");
   });
 
-  it("ignores an unrecognized persisted value", () => {
-    localStorage.setItem("theme", JSON.stringify("sepia"));
-    renderTheme();
+  it.each([
+    ["unrecognized", JSON.stringify("sepia")],
+    ["malformed", "dark"],
+  ])("ignores an %s persisted value", async (_, stored) => {
+    localStorage.setItem("theme", stored);
+    await renderTheme();
 
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
   });
 
-  it("persists the preference and updates the document", () => {
-    renderTheme();
+  it("persists the preference and updates the document", async () => {
+    await renderTheme();
 
     click("dark");
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
@@ -153,8 +161,8 @@ describe("theme", () => {
     expect(root.style.colorScheme).toBe("light");
   });
 
-  it("tracks OS changes while following the system", () => {
-    renderTheme();
+  it("tracks OS changes while following the system", async () => {
+    await renderTheme();
     expect(screen.getByTestId("theme")).toHaveTextContent("light");
 
     setSystemPrefersDark(true);
@@ -163,8 +171,8 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
   });
 
-  it("ignores OS changes once a preference is set", () => {
-    renderTheme();
+  it("ignores OS changes once a preference is set", async () => {
+    await renderTheme();
 
     click("dark");
     setSystemPrefersDark(false);
@@ -172,8 +180,19 @@ describe("theme", () => {
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
   });
 
-  it("syncs across tabs via storage events", () => {
-    renderTheme();
+  it("returns to the current OS setting, not the one it started with", async () => {
+    localStorage.setItem("theme", JSON.stringify("light"));
+    await renderTheme();
+
+    setSystemPrefersDark(true);
+    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+
+    click("system");
+    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+  });
+
+  it("syncs across tabs via storage events", async () => {
+    await renderTheme();
 
     syncFromOtherTab("dark");
 
@@ -181,22 +200,39 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
   });
 
-  it("ignores an unrecognized value from another tab", () => {
-    renderTheme();
+  it.each([
+    ["unrecognized", JSON.stringify("sepia")],
+    ["malformed", "light"],
+    ["removed", null],
+  ])(
+    "falls back to the OS for an %s value from another tab",
+    async (_, newValue) => {
+      await renderTheme();
 
-    // Sync to dark first, so falling back to "system" can't pass by doing nothing.
-    syncFromOtherTab("dark");
-    syncFromOtherTab("sepia");
+      // Sync to dark first, so falling back to "system" can't pass by doing nothing.
+      syncFromOtherTab("dark");
+      fireStorageEvent({ newValue });
+
+      expect(screen.getByTestId("preference")).toHaveTextContent("system");
+      expect(screen.getByTestId("theme")).toHaveTextContent("light");
+    },
+  );
+
+  it("ignores storage events for anything else", async () => {
+    await renderTheme();
+
+    const newValue = JSON.stringify("dark");
+    fireStorageEvent({ key: "other", newValue });
+    fireStorageEvent({ storageArea: sessionStorage, newValue });
 
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
-    expect(screen.getByTestId("theme")).toHaveTextContent("light");
   });
 
-  it("still applies the theme when persistence fails", () => {
+  it("still applies the theme when persistence fails", async () => {
     vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceededError");
     });
-    renderTheme();
+    await renderTheme();
 
     click("dark");
 
@@ -204,13 +240,30 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
   });
 
-  it("survives a browser that denies storage access", () => {
+  it("survives storage that throws on read", async () => {
     vi.spyOn(localStorage, "getItem").mockImplementation(() => {
       throw new Error("SecurityError");
     });
+    await renderTheme();
 
-    expect(() => renderTheme()).not.toThrow();
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
+  });
+
+  it("survives a browser that denies storage access", async () => {
+    // Blocked cookies make the property itself throw. `beforeEach` stubbed it,
+    // so `vi.unstubAllGlobals` restores the original.
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("SecurityError");
+      },
+    });
+    await renderTheme();
+    expect(screen.getByTestId("preference")).toHaveTextContent("system");
+
+    click("dark");
+    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
+    expect(root.classList.contains("dark")).toBe(true);
   });
 
   it("shares its storage contract with the pre-paint bootstrap", () => {

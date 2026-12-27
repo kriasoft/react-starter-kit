@@ -1,6 +1,6 @@
 # React Application
 
-Single-page application built with React 19, TanStack Router, Jotai, shadcn/ui, and Tailwind CSS v4.
+Single-page application built with React 19, TanStack Router, shadcn/ui, and Tailwind CSS v4.
 
 [Documentation](https://reactstarter.com/frontend/routing) | [Getting Started](https://reactstarter.com/getting-started/quick-start) | [Deployment](https://reactstarter.com/deployment/)
 
@@ -17,7 +17,7 @@ Single-page application built with React 19, TanStack Router, Jotai, shadcn/ui, 
 ```bash
 routes/           # File-based routes (TanStack Router)
 components/       # Shared app components
-lib/              # Auth client, tRPC client, Jotai atoms, utilities
+lib/              # Auth client, tRPC client, theme, utilities
 styles/           # Global CSS and theme variables
 ```
 
