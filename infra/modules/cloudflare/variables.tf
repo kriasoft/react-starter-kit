@@ -67,7 +67,7 @@ variable "origin_connection_limit" {
 }
 
 variable "uploads_enabled" {
-  description = "Provision R2 storage for user uploads (bucket plus CORS policy). See docs/recipes/file-uploads.md."
+  description = "Provision R2 storage for user uploads (bucket plus CORS policy). See infra/README.md#uploads-bucket."
   type        = bool
   default     = false
 }

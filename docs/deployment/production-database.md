@@ -60,7 +60,7 @@ Once both environments are done, check with `bun wrangler hyperdrive list` that 
 
 You never need the password again, so nothing stores it. It also stays out of your shell history, but `psql` and Wrangler take credentials only as arguments here, so other processes on your machine can see them while a command runs. Do not run these steps on a shared host. Close the shell when you are done.
 
-[Terraform](./cloudflare.md#infrastructure-with-terraform) can manage the same configuration instead, if your team wants drift detection and reviewable changes.
+[Terraform](./cloudflare.md#infrastructure-with-terraform) can manage the same configuration instead.
 
 ### Rotate the Password
 

@@ -2,9 +2,9 @@
 
 **Optional.** Terraform for the durable Cloudflare resources the Workers depend on. By default you create them with a few Wrangler commands: [Hyperdrive](https://reactstarter.com/deployment/production-database#hyperdrive-configuration), and [an R2 bucket](https://reactstarter.com/recipes/file-uploads) for uploads. Until you choose Terraform, nothing here needs an edit or an account.
 
-It is worth the setup when several people change infrastructure, or an audit asks how:
+It is worth the setup when several people change infrastructure, or an audit asks who changed what:
 
-- **Drift detection.** A plan shows what someone changed in the dashboard, except the database password, which Cloudflare never returns.
+- **Drift detection.** A plan shows what someone changed in the dashboard.
 - **Reviewable changes.** Names and settings are code, so a pull request shows a change before it applies. The connection details are workspace variables.
 
 The cost is an HCP Terraform account, with a workspace and its variables per environment.
