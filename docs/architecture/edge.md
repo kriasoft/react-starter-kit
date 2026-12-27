@@ -125,7 +125,7 @@ The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN an
 
 ## Infrastructure
 
-Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, a Hyperdrive configuration per environment and an optional R2 bucket, you create once with [Wrangler commands](../deployment/production-database.md#hyperdrive-configuration), then paste its ID or name into `wrangler.jsonc`.
+Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, you create once with Wrangler commands, then paste its ID or name into `wrangler.jsonc`: a [Hyperdrive configuration](../deployment/production-database.md#hyperdrive-configuration) per environment and, for [file uploads](../recipes/file-uploads.md), an R2 bucket.
 
 Teams that want drift detection and reviewable changes can manage those resources with Terraform instead, in [`infra/`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). It never touches the workers, so the two tools cannot disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
 

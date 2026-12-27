@@ -137,6 +137,4 @@ To serve a second worker from a path on the same hostname, give that worker a ro
 
 Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). Wrangler creates both with a few commands, and they rarely change.
 
-Terraform is worth its setup when several people change infrastructure: it shows changes made outside the code, and makes yours reviewable in a pull request. It needs an [HCP Terraform](https://app.terraform.io) account with one workspace per environment, which hold the Cloudflare token and database password. It never manages the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)).
-
-[`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) covers the setup, and how to adopt a configuration that Wrangler created.
+Terraform can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what Wrangler created.

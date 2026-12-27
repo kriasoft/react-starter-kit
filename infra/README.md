@@ -124,7 +124,21 @@ A Hyperdrive configuration that Wrangler created keeps its ID when Terraform ado
 
 4. Run `plan`. It must show one import, and nothing to create or destroy. An update of the password is expected, because Cloudflare does not return the current one. If it shows a create, the import block is missing or wrong: applying would make a second configuration.
 
-5. Set the same password in Postgres and apply right away: until then, new Hyperdrive connections fail. Use steps 1 and 2 of [Rotate the Password](https://reactstarter.com/deployment/production-database#rotate-the-password), but set `APP_PASSWORD` with `read -rs APP_PASSWORD` and paste yours. Then remove the `import` block.
+5. Set the same password in Postgres and apply right away: until then, new Hyperdrive connections fail. Paste the owner's connection string at the first prompt and the new password at the second; neither shows:
+
+   ```bash
+   read -rs OWNER_URL
+   ```
+
+   ```bash
+   read -rs APP_PASSWORD
+   ```
+
+   ```bash
+   psql "$OWNER_URL" <<< "ALTER ROLE app_staging PASSWORD '${APP_PASSWORD:?is empty}'"
+   ```
+
+   Use `app_production` for production. Once applied, remove the `import` block.
 
 From then on, change the configuration only through Terraform.
 
@@ -132,7 +146,7 @@ For an uploads bucket, turn it on as [below](#uploads-bucket) and import `module
 
 ## Uploads bucket
 
-The [file uploads recipe](https://reactstarter.com/recipes/file-uploads) needs an R2 bucket. To create it here, give the workspace's `CLOUDFLARE_API_TOKEN` the **Account → Workers R2 Storage → Edit** permission, and set in the environment's `main.tf`:
+The [file uploads recipe](https://reactstarter.com/recipes/file-uploads) needs an R2 bucket. To create it here, check that the workspace's Cloudflare token has the [R2 permission](#setup), and set in the environment's `main.tf`:
 
 ```hcl
 module "edge" {
