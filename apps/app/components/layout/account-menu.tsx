@@ -13,7 +13,13 @@ import {
 } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ChevronsUpDown, LoaderCircle, LogOut, User } from "lucide-react";
-import { type RefObject, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { THEME_OPTIONS } from "#components/theme-options";
@@ -25,8 +31,35 @@ import { useTheme } from "#lib/theme";
 import { usePathChange } from "#lib/use-path-change";
 
 const ITEM_CLASS = cn("min-h-11 md:min-h-9", MENU_ITEM_FOCUS_RING);
+const THEME_ITEM_CLASS = cn(
+  "size-11 cursor-default justify-center p-0 md:size-9 [&>span]:hidden",
+  MENU_ITEM_FOCUS_RING,
+  "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+  "data-[state=checked]:focus:bg-primary data-[state=checked]:focus:text-primary-foreground",
+  // The default ring blends into the chosen fill, so use the fill's text color
+  "data-[state=checked]:focus-visible:ring-primary-foreground/70",
+);
 // Fits the menu on a phone on its side, where the items keep their height
 const SEPARATOR_CLASS = "short:my-0";
+
+function handleThemeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+  const { key } = event;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+
+  const options = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+  ).filter((item) => item.getAttribute("aria-disabled") !== "true");
+  const focused =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('[role="menuitemradio"]')
+      : null;
+  const index = focused ? options.indexOf(focused) : -1;
+  if (index === -1 || options.length === 0) return;
+
+  event.preventDefault();
+  const step = key === "ArrowRight" ? 1 : -1;
+  options[(index + step + options.length) % options.length]?.focus();
+}
 
 interface AccountMenuProps {
   /** False in a closed sidebar, which must not leave the open menu behind. */
@@ -114,29 +147,37 @@ export function AccountMenu({
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-        <DropdownMenuLabel
-          id={themeLabelId}
-          className="text-xs text-muted-foreground short:py-0"
-        >
-          Theme
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup aria-labelledby={themeLabelId} value={theme}>
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              className={ITEM_CLASS}
-              onSelect={(event) => {
-                // Stays open, to compare the themes
-                event.preventDefault();
-                setTheme(value);
-              }}
-            >
-              {label}
-              <Icon className="ml-auto text-muted-foreground" />
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <div className="flex items-center justify-between gap-2 px-2">
+          <DropdownMenuLabel
+            id={themeLabelId}
+            className="p-0 text-xs text-muted-foreground"
+          >
+            Theme
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            aria-labelledby={themeLabelId}
+            value={theme}
+            className="flex items-center gap-0.5"
+            onKeyDown={handleThemeKeyDown}
+          >
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuRadioItem
+                key={value}
+                value={value}
+                aria-label={label}
+                title={label}
+                className={THEME_ITEM_CLASS}
+                onSelect={(event) => {
+                  // Stays open, to compare the themes
+                  event.preventDefault();
+                  setTheme(value);
+                }}
+              >
+                <Icon className="size-4 text-current" />
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </div>
         <DropdownMenuSeparator className={SEPARATOR_CLASS} />
         <DropdownMenuItem
           className={ITEM_CLASS}
