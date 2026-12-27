@@ -4,7 +4,7 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 export class SetupError extends Error {}
 
 /** Whether nothing listens at the server's address. */
-export function isRefused(error: unknown): boolean {
+export function isRefused(error: unknown): error is Error {
   // Match the code: the message is empty if `localhost` has several addresses.
   return (
     error instanceof Error && "code" in error && error.code === "ECONNREFUSED"
@@ -29,7 +29,7 @@ export function explainSetupError(
   if (isRefused(error))
     return `Can't connect to Postgres at ${server}. Is it running?
 
-Start it, or set DATABASE_URL in .env.local to another server.`;
+Start it, or set DATABASE_URL in .env.local to another server. Then run \`bun db:migrate\`.`;
 
   if (!(error instanceof DatabaseError)) return;
 
@@ -41,7 +41,7 @@ Start it, or set DATABASE_URL in .env.local to another server.`;
   ) {
     return `Postgres at ${server} refused the login: ${error.message}
 
-Set DATABASE_URL in .env.local to a user and password that this server accepts.`;
+Set DATABASE_URL in .env.local to a user and password that this server accepts. Then run \`bun db:migrate\`.`;
   }
 
   if (error.code === "42501" && error.routine === "createdb") {

@@ -60,12 +60,13 @@ function docker(...args: string[]) {
   const isMissing = error && "code" in error && error.code === "ENOENT";
   const reason = isMissing
     ? "The `docker` command was not found."
-    : `Docker failed:\n\n${stderr?.trim() || error?.message || `exit code ${status}`}`;
+    : stderr?.trim() || error?.message || `Exit code ${status}`;
   throw new SetupError(
-    `No Postgres at localhost:5432, and setup can't start one. ${reason}
+    `No Postgres at localhost:5432, and Docker couldn't start one:
 
-Fix that, or start Postgres yourself, or set DATABASE_URL in .env.local to
-another server. Then run \`bun db:migrate\`.`,
+${reason}
+
+Fix that, start Postgres yourself, or set DATABASE_URL in .env.local to another server. Then run \`bun db:migrate\`.`,
   );
 }
 
