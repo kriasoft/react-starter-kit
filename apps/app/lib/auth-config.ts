@@ -9,7 +9,7 @@ export const authConfig = {
 
   errors: {
     networkError: "Network error. Please check your connection and try again.",
-    passkeyNotSupported: "Your browser doesn't support passkeys.",
+    passkeyNotSupported: "Your browser doesn’t support passkeys.",
     genericError: "Something went wrong. Please try again.",
   },
 } as const;
