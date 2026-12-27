@@ -42,6 +42,22 @@ const APP_PATHS = [
   "unsubscribe",
 ] as const;
 
+/**
+ * Answers from the marketing site, with `pages/404.astro` for a missing page.
+ *
+ * Not `not_found_handling` in `wrangler.jsonc`: together with a list in
+ * `run_worker_first` it answers every path without a file before this worker
+ * runs, `/login` and the other app paths included.
+ */
+async function serveMarketing(request: Request, assets: Fetcher) {
+  const response = await assets.fetch(request);
+  if (response.status !== 404) return response;
+
+  // Without `.html`, which would redirect. The page itself comes with a 200.
+  const page = await assets.fetch(new URL("/404", request.url));
+  return new Response(page.body, { status: 404, headers: page.headers });
+}
+
 const app = new Hono<{ Bindings: Env }>();
 
 // API proxy. Keep it a `fetch()` to the default entrypoint: Cloudflare ignores
@@ -85,7 +101,7 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 // `/pricing/typo`. See docs/adr/0020-organization-urls.md.
 app.all("*", async (c) => {
   if (getOrganizationSlugError(c.req.path.split("/")[1])) {
-    return c.env.ASSETS.fetch(c.req.raw);
+    return serveMarketing(c.req.raw, c.env.ASSETS);
   }
 
   const upstream = await c.env.APP_SERVICE.fetch(c.req.raw);

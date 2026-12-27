@@ -20,6 +20,6 @@ Style links as buttons with `class={buttonVariants()}`: `<Button asChild>` loses
 ## Routing
 
 - `/api/*` → API worker
-- App routes → App worker
+- App routes, and what can be an [organization's URL](https://reactstarter.com/adr/0020-organization-urls) → App worker
 - `/` → App worker or the marketing page, by the [auth hint cookie](https://reactstarter.com/adr/0001-auth-hint-cookie)
-- Everything else → marketing pages and static files
+- Everything else → marketing pages and static files, or `pages/404.astro` with status 404

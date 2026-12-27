@@ -138,6 +138,7 @@ type Environment = {
 };
 type Config = Environment & {
   name: string;
+  assets?: { not_found_handling?: string };
   env?: Record<string, Environment>;
 };
 
@@ -198,6 +199,12 @@ describe("edge routing", () => {
   it("does not forward paths the marketing site owns", () => {
     const forwarded = forwardedPaths();
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
+  });
+
+  it("leaves missing files to the site worker", () => {
+    // With `run_worker_first` a list, this setting answers every path without a
+    // file before the worker runs, so /login would get the marketing site's 404.
+    expect(readConfig("site").assets).not.toHaveProperty("not_found_handling");
   });
 
   it("reserves /api for the API worker", () => {
