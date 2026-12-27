@@ -1,6 +1,6 @@
 /** @file Which worker answers a request that no marketing page or static file has. */
 
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import worker from "./worker";
 
@@ -64,4 +64,33 @@ it("routes / by the auth hint, uncached", async () => {
   const user = await request("/", { Cookie: "auth=1" });
   expect(await user.text()).toBe("app");
   expect(user.headers.get("Cache-Control")).toBe("private, no-store");
+});
+
+it("answers a missing page with the 404 page, its headers and status 404", async () => {
+  const fetch = vi.fn(
+    async (_url: URL) =>
+      new Response("Page not found", {
+        headers: { "X-Frame-Options": "DENY" },
+      }),
+  );
+  const response = await worker.request(
+    "/pricing/typo",
+    {},
+    { ASSETS: { fetch } },
+  );
+  expect(response.status).toBe(404);
+  expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+  expect(await response.text()).toBe("Page not found");
+  // The worker runs only when no file matches, so it need not look again
+  expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(["/404"]);
+});
+
+it("leaves other methods on / to the static files", async () => {
+  const fetch = async () => new Response(null, { status: 405 });
+  const response = await worker.request(
+    "/",
+    { method: "POST" },
+    { ASSETS: { fetch } },
+  );
+  expect(response.status).toBe(405);
 });
