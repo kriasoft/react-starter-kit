@@ -389,7 +389,7 @@ export async function setUpHyperdrive(
         name,
         origin: { ...origin, password },
         caching: { disabled: true },
-        // The most the Workers Free plan allows.
+        // Fits the Workers Free plan.
         origin_connection_limit: 20,
       });
       id = result.id;

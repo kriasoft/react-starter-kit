@@ -31,7 +31,7 @@ Once staging works, sign-in included, do the same with `bun hyperdrive:productio
 
 - **Query caching is off.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture). The command refuses a configuration that has it on.
 - **The host is unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
-- **The connection limit is 20**, the most the Workers Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) with `bun wrangler hyperdrive update <id> --origin-connection-limit <n>`. Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
+- **The connection limit is 20**, which fits the Workers Free plan. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) with `bun wrangler hyperdrive update <id> --origin-connection-limit <n>`. Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
 - **The command makes a random password, and never shows or stores it.** Neither side returns it, so if a run stops halfway, the way out is a new one: the error says when to add `--reset-password`.
 
 ### Rotate the Password

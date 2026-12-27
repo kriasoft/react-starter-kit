@@ -5,7 +5,7 @@
 It is worth the setup when several people change infrastructure, or an audit asks who changed what:
 
 - **Drift detection.** A plan shows what someone changed in the dashboard.
-- **Reviewable changes.** Names and settings are code, so a pull request shows a change before it applies. The connection details are workspace variables.
+- **Reviewable changes.** Settings are code, so a pull request shows a change before it applies. The name prefix and connection details are workspace variables.
 
 The cost is an HCP Terraform account, with a workspace and its variables per environment.
 

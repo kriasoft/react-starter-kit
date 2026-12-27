@@ -8,9 +8,9 @@
  * It deploys what the `wrangler.jsonc` files say, after the same target check
  * CI runs. CI applies its `DEPLOY_*` overrides to those files beforehand.
  *
- * `--preflight` builds and checks everything a release needs, then stops before
- * changing anything. CI has its own, whose steps get only the credentials they
- * need (`deploy.yml`).
+ * `--preflight` checks the target, login and secrets, builds, bundles each
+ * worker, then stops. It does not connect to the database. CI has its own, whose
+ * steps get only the credentials they need (`deploy.yml`).
  *
  * Migrations are a separate step that runs first: `bun db:migrate:staging`.
  *

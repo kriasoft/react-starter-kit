@@ -25,11 +25,11 @@ With those answers, edit the files as the first checklist step describes. The ta
 
 Run `bun hyperdrive:<environment>`, which only reads. Show the user the account, the database and the planned change, and ask before you add `--apply`. Put the ID it prints into `apps/api/wrangler.jsonc` with a small edit that keeps the comments, or into `DEPLOY_HYPERDRIVE_ID` if the project keeps its targets in GitHub.
 
-`--reset-password` changes the password of a role that exists. Anything else that signs in with it loses access, so say that when you ask. If a run fails after it changed Postgres, the API may be without its database: solve the printed cause first, then repeat.
+`--reset-password` changes the password of a role that exists. Anything else that signs in with it loses access, so say that when you ask. If a run fails after it changed Postgres, the API may be without its database: solve the printed cause first, then repeat with the flags that the error names.
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
+Run `bun deploy:<environment> --preflight`. If secrets are missing, it stops before the build and prints a command for each, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
 
 The preflight does not know targets that GitHub holds. With those, run `bun wrangler secret list` with the flags from "Secrets" in `docs/deployment/cloudflare.md`, and have the user set only what is missing: a new `BETTER_AUTH_SECRET` signs everyone out. Only "not found" means that there are none yet; stop on any other error.
 
