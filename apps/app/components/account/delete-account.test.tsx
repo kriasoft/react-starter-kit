@@ -120,7 +120,7 @@ it("tells apart organizations with the same name", async () => {
   belongTo(solo, { ...northwind, name: solo.name });
   const { user } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
-  await dialog.findByText(`Solo Studio (${solo.id.slice(-6)})`);
+  await dialog.findByText(`Solo Studio (${solo.slug})`);
 });
 
 it("asks to log in again when the sign-in is too old", async () => {

@@ -19,7 +19,10 @@ import { SignInAgain } from "#components/auth";
 import { DeleteForm } from "#components/delete-form";
 import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
-import { getOrganizationLabel } from "#lib/organization-names";
+import {
+  getOrganizationLabel,
+  type Organization,
+} from "#lib/organization-names";
 import {
   isSignInTooOldError,
   useDeleteAccount,
@@ -27,7 +30,6 @@ import {
 } from "#lib/queries/account";
 import {
   isLiveSubscriptionError,
-  type Organization,
   useOrganizationsQuery,
 } from "#lib/queries/organization";
 
@@ -175,14 +177,12 @@ export function DeleteAccountDialog({
   );
 }
 
-type OrganizationSummary = Pick<Organization, "id" | "name" | "slug">;
-
 function BlockingOrganizations({
   organizations,
   all,
 }: {
-  organizations: OrganizationSummary[];
-  all: OrganizationSummary[];
+  organizations: Organization[];
+  all: Organization[];
 }) {
   return (
     <div className="grid gap-3 text-sm">
@@ -231,8 +231,8 @@ function DeletionError({
   all,
 }: {
   error: Error;
-  organizations: OrganizationSummary[];
-  all: OrganizationSummary[];
+  organizations: Organization[];
+  all: Organization[];
 }) {
   // The API adds the organization that Stripe has a subscription for
   const organization =
