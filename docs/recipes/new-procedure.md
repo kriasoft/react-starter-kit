@@ -55,9 +55,7 @@ Import and add it to the app router in `apps/api/lib/app.ts`:
 import { projectRouter } from "../routers/project.js";
 
 const appRouter = router({
-  billing: billingRouter,
-  config: configRouter,
-  invitation: invitationRouter,
+  // ...existing routers
   project: projectRouter,
 });
 ```

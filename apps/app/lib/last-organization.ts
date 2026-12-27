@@ -2,8 +2,8 @@
  * @file The organization the user opened last, for the pages whose URL names none:
  * `/` opens it, and the sidebar of the personal settings shows it.
  *
- * `sessionStorage` keeps two tabs apart, also after a reload. `localStorage` answers
- * in a new tab. Not the session's active organization, which all tabs share: their
+ * `sessionStorage` keeps apart two tabs that have opened one each, also after a
+ * reload. `localStorage` answers in any other tab. Not the session's active organization, which all tabs share: their
  * writes would race, and a refused one clears it.
  */
 

@@ -101,7 +101,7 @@ The first segment of a URL names the organization: `/<slug>` is its dashboard, `
 
 `OrganizationGate` looks the slug up in the user's own organizations and provides `{ userId, organizationId }` to the pages through `useTenantScope()`. If it is not there, the page says "Page not found", whether or not such an organization exists. Requests identify it [by the ID](../adr/0020-organization-urls.md#decision).
 
-`/` opens the organization the user opened last. The browser remembers it in `apps/app/lib/last-organization.ts`, first per tab, then for new tabs. In a new browser it is the first one by name.
+`/` opens the organization the user opened last. The browser remembers it in `apps/app/lib/last-organization.ts`, first per tab, then for tabs that have opened none. In a new browser it is the first one by name.
 
 The app does not use the session's `activeOrganizationId`. Better Auth still sets it on accepting an invitation, and falls back to it when a request names no organization, so always pass `organizationId`.
 
@@ -242,6 +242,7 @@ const fetchOptions = { headers: forUser(userId) };
 await auth.organization.create({
   name: "Acme Inc",
   slug: "acme",
+  keepCurrentActiveOrganization: true, // The app does not use the session's
   fetchOptions,
 });
 

@@ -28,8 +28,8 @@ import {
 import { router } from "./trpc.js";
 
 /**
- * Better Auth's own answer for the loser of two concurrent requests. Both passed its
- * check, and only the constraint stopped the second.
+ * Better Auth's code for a duplicate, for the loser of two concurrent requests. Both
+ * passed its check, and only the constraint stopped the second.
  */
 function getDuplicateAnswer(error: unknown) {
   if (
