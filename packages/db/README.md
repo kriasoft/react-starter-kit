@@ -12,7 +12,7 @@ packages/db/
 ├── relations.ts        # Relations between tables, for db.query
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Test users and an example organization
-├── scripts/            # Seed, dump, database setup, app role SQL
+├── scripts/            # Seed, dump, database setup, migration guard, app role SQL
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps

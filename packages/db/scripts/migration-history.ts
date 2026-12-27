@@ -5,7 +5,7 @@ import type { MigrationMeta } from "drizzle-orm/migrator";
 type MigrationFile = Pick<MigrationMeta, "name" | "folderMillis" | "sql">;
 
 /** A row of Drizzle's table. */
-type AppliedMigration = {
+export type AppliedMigration = {
   /** Folder name. A 0.x table has no such column; null if 0.x wrote to a 1.0 one. */
   name?: string | null;
   /** Milliseconds, although 1.0 records whole seconds. */
@@ -19,9 +19,9 @@ type AppliedMigration = {
  * the old ones that 0.x has no record of and 1.0 would run now.
  *
  * Drizzle runs every folder whose name the database has not recorded, and
- * compares nothing else. It upgrades a 0.x history by filling in the names from
- * the times, to the second, and only falls back to the contents. This refuses
- * what that fallback would accept, because it can give two rows one name.
+ * compares nothing else. It fills in the names of a 0.x history by time, to the
+ * second, and falls back to the contents. This refuses what that fallback would
+ * accept, because it can give two rows one name.
  * See docs/adr/0021-kit-and-project-migrations.md.
  *
  * A migration that ran and has no folder is allowed, or an older commit could not
@@ -43,12 +43,12 @@ export function findHistoryProblems(
         : findByTime(files, row);
 
     if (row.name === null) {
-      const known = file && hashes(file).includes(row.hash);
+      const known = file && acceptedHashes(file).includes(row.hash);
       problems.push(
         `${known ? file.name : row.hash} – Drizzle 0.x ran it after the upgrade to 1.0, which has no name for it and would run it again`,
       );
     } else if (file) {
-      if (!hashes(file).includes(row.hash)) {
+      if (!acceptedHashes(file).includes(row.hash)) {
         problems.push(
           `${file.name} – the database ran another version, ${row.hash}`,
         );
@@ -65,13 +65,12 @@ export function findHistoryProblems(
   }
 
   const newest0x = Math.max(
-    ...applied.filter(({ name }) => name === undefined).map(toSecond),
+    ...applied.filter(({ name }) => name === undefined).map(floorToSecond),
   );
   for (const file of files) {
     if (recorded.has(file.name)) continue;
-    const renamed = withoutFolder.find((row) =>
-      hashes(file).includes(row.hash),
-    );
+    const accepted = acceptedHashes(file);
+    const renamed = withoutFolder.find((row) => accepted.includes(row.hash));
     if (renamed) {
       problems.push(
         `${file.name} – the database ran it as ${renamed.name}, and would run it again`,
@@ -87,9 +86,11 @@ export function findHistoryProblems(
 
 /**
  * Names the migrations that the database recorded more than once. Drizzle takes no
- * lock, so two migrators at once can both run one that only changes data.
+ * lock, so two migrators at once can both run one that only changes data. A name
+ * that Drizzle filled in for a 0.x row can belong to another migration with the
+ * same SQL.
  */
-export function findRepeated(applied: AppliedMigration[]): string[] {
+export function findRepeatedMigrations(applied: AppliedMigration[]): string[] {
   const keys = applied.map(
     ({ name, created_at, hash }) => name ?? `${created_at}, ${hash}`,
   );
@@ -99,23 +100,26 @@ export function findRepeated(applied: AppliedMigration[]): string[] {
 /** The folder whose name Drizzle would fill in for a row of 0.x. */
 function findByTime(files: MigrationFile[], row: AppliedMigration) {
   const candidates = files.filter(
-    ({ folderMillis }) => folderMillis === toSecond(row),
+    ({ folderMillis }) => folderMillis === floorToSecond(row),
   );
   return candidates.length > 1
-    ? candidates.find((file) => hash(join(file)) === row.hash)
+    ? candidates.find((file) => sha256(fileText(file)) === row.hash)
     : candidates[0];
 }
 
-const toSecond = ({ created_at }: AppliedMigration) =>
+const floorToSecond = ({ created_at }: AppliedMigration) =>
   Math.floor(Number(created_at) / 1000) * 1000;
 
 /** Drizzle splits the file at this marker and hashes it whole. */
-const join = ({ sql }: MigrationFile) => sql.join("--> statement-breakpoint");
+const fileText = ({ sql }: MigrationFile) =>
+  sql.join("--> statement-breakpoint");
 
-const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 
 /** Also with LF and CRLF: the database may have run a file from a Windows checkout. */
-function hashes(file: MigrationFile) {
-  const text = join(file).replaceAll("\r\n", "\n");
-  return [join(file), text, text.replaceAll("\n", "\r\n")].map(hash);
+function acceptedHashes(file: MigrationFile) {
+  const text = fileText(file);
+  const lf = text.replaceAll("\r\n", "\n");
+  return [text, lf, lf.replaceAll("\n", "\r\n")].map(sha256);
 }

@@ -38,7 +38,7 @@ const members = await ctx.db.query.member.findMany({
 `where` in `db.query` is an object, and throws if a value is `undefined`. `db.select()`, `db.update()` and `db.delete()` take conditions such as `eq()` instead.
 
 > [!WARNING]
-> Don't pass a function as `where` in `db.query`, as in Drizzle 0.x. The type check refuses it, but at run time Drizzle ignores it and returns the rows of every tenant.
+> Don't pass a function as `where` in `db.query`. The type check refuses it, but at run time Drizzle ignores it and returns the rows of every tenant.
 
 ## Avoiding N+1 Queries
 

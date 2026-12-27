@@ -7,12 +7,12 @@ The `packages/db/` workspace manages the data layer with [Drizzle ORM](https://o
 ```bash
 packages/db/
 ├── schema/             # Table definitions
+├── relations.ts        # Relations between tables, for db.query
 ├── migrations/         # Auto-generated SQL migrations
 ├── seeds/              # Seed data scripts
-├── scripts/            # Seed, dump, database setup
+├── scripts/            # Seed, dump, database setup, migration guard
 ├── drizzle.config.ts   # Drizzle Kit configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
-├── relations.ts        # Relations between tables, for db.query
 └── index.ts            # Re-exports schema, relations and the Database type
 ```
 

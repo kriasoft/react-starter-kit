@@ -68,6 +68,8 @@ bun db:check && bun run test --run && bun db:migrate
 
 If these pass, there is nothing to generate. `db:check` fails if both sides change the same thing. It only warns about a schema change without a migration, but the tests fail on one: if resolving a conflict made such a change, run `bun db:generate --name <change>` and check again.
 
+If `db:check` reports something other than a conflict, step 3 doesn't apply. When a migration sorts before its parent, give your folder a later time and leave its files unchanged. When a parent is missing, restore its folder.
+
 **3. If `db:check` reports a conflict**, finish the merge or rebase first. Then redo your migration that the report names and those you added after it. Earlier ones stay, and so do all of `main`. This lists yours:
 
 ```bash
@@ -79,8 +81,8 @@ git diff --name-only --no-renames --diff-filter=A origin/main -- packages/db/mig
 > Don't run the `drizzle-kit generate --fix-conflicts` that the report suggests. It deletes migrations of both sides, including those that production already ran.
 
 1. Move the ones to redo out of `migrations/`, and run `bun db:check` again until it reports no conflict.
-2. Run `bun db:generate --name <change>`. If `main` already made the same change, there is nothing to generate: add `--custom`.
-3. Replace the SQL in the new file with the SQL of the folders you moved, in their order, with `--> statement-breakpoint` between the files. Change only what conflicts with `main`. The generated SQL shows the final result but not the steps: if you added a column with `DEFAULT 7` and dropped the default later, it leaves existing rows without the 7.
+2. Run `bun db:generate --name <change>`. If it finds nothing because `main` already made the same change, but your SQL also changes data, add `--custom`.
+3. Replace the SQL in the new file with the SQL of the folders you moved, in their order, with `--> statement-breakpoint` between the files. Leave out what `main` already does, and change only what conflicts with it. If nothing remains, you need no migration. The generated SQL shows the final result but not the steps: if you added a column with `DEFAULT 7` and dropped the default later, it leaves existing rows without the 7.
 4. If your local database ran the folders you moved, it can't go on. Drop it if you don't need its data, otherwise start another one. Migrate, best with the migrations and some rows of `main` already in it, and look at the rows that your SQL changes. Then compare its tables with the schema, because `db:check` doesn't read your SQL:
 
    ```bash
@@ -92,18 +94,27 @@ git diff --name-only --no-renames --diff-filter=A origin/main -- packages/db/mig
 React Starter Kit rewrites its only migration for each schema change, so keep your own history and generate its changes on top. Follow these steps whenever a merge changes files in `migrations/`, even if Git reports no conflict.
 
 > [!IMPORTANT]
-> If `git ls-tree -r --name-only main | grep meta/_journal.json` prints a file, your project is still on Drizzle 0.x. Do step 1 of [Upgrade from Drizzle 0.x](#upgrade-from-drizzle-0x) before you go on, even if the merge is already open.
+> If `git ls-tree -r --name-only main | grep meta/_journal.json` prints a file, your project is still on Drizzle 0.x. Do step 1 of the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267) before you go on, even if the merge is already open.
 
 **1. Merge without committing**, with the "Merge" commands in `.agents/skills/merge-seed/SKILL.md`. They set `MB`, the commit that both sides started from, and also cover a project that shares no Git history with the kit. Resolve the conflicts in `packages/db/schema/`.
 
-**2. Read what the kit changed**, and note the renames and the statements that move or change data. The SQL shows neither, but the commit messages name them:
+If the merge is already open, don't abort or restart it. Check that `git log -1 MERGE_HEAD` shows the kit commit you meant to merge, then set `MB`, and stop if it is empty:
 
 ```bash
-git diff "$MB" seed/main -- '*/migrations/*.sql'
-git log "$MB..seed/main" -- '*/migrations/*'
+ROOT=$(git rev-list --max-parents=0 HEAD)
+MB=$(git merge-base HEAD MERGE_HEAD || git log --format='%H %T' MERGE_HEAD |
+  awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }')
+echo "$MB"
 ```
 
-**3. Restore your history, then generate the rest.** The first command also undoes edits that Git merged without a conflict and removes the kit's files. If it brings back `meta/_journal.json`, follow [Upgrade from Drizzle 0.x](#upgrade-from-drizzle-0x) from step 1 to 4 before the second:
+**2. Read what the kit changed**, and note the renames and data changes. The SQL shows neither, but the commit messages name them. `MERGE_HEAD` is the commit you are merging, even if `seed/main` has moved on:
+
+```bash
+git diff "$MB" MERGE_HEAD -- '*/migrations/*.sql'
+git log "$MB..MERGE_HEAD" -- '*/migrations/*'
+```
+
+**3. Restore your history, then generate the rest.** The first command also undoes edits that Git merged without a conflict and removes the kit's files. If it brings back `meta/_journal.json`, follow steps 1 to 4 of the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267) before the second:
 
 ```bash
 git restore --source=HEAD --staged --worktree packages/db/migrations
@@ -120,7 +131,7 @@ Only `bun db:push --explain` compares a database's tables with the schema, and i
 
 Drizzle goes by the names of the folders. It never notices that a migration was edited after it ran, and it runs a renamed one again. `bun db:migrate` therefore first compares the files with what the database ran, and names each migration that differs.
 
-It recognizes a renamed migration by its SQL. If you rename one and also change its SQL, even by a space, it looks like a new one and runs again. So never rename, edit or remove a migration that a shared database ran.
+Never get around a refusal with `drizzle-kit migrate`: it can run a migration again. And never rename, edit or remove a migration that a shared database ran: one that was both renamed and edited looks new, so nothing stops it from running again.
 
 If the database is disposable, drop it and migrate again. Otherwise fix the files, not the database's records:
 
@@ -137,63 +148,15 @@ If the database is disposable, drop it and migrate again. Otherwise fix the file
   `db:generate` finds only schema changes. Add the rest of the edit, such as a backfill, to the new file, or use `--custom` if it finds nothing. Databases that ran different versions can't share one history: keep the one that production ran. Recreate the others if their data is disposable, otherwise stop and plan how to move it.
 
 - **The database ran it under another name** – give the folder its old name back.
-- **Drizzle 0.x** – the database ran its last migrations with a version that recorded no names. See [If It Refuses a History of Drizzle 0.x](#if-it-refuses-a-history-of-drizzle-0x).
+- **Drizzle 0.x** – the database ran its last migrations with a version that recorded no names. See "If `db:migrate` refuses" in the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
 
 A database may have run migrations that you have no folder for, such as those of another branch or a later release. That is allowed, so that you can deploy an older commit.
 
 ### If It Warns About a Repeated Migration
 
-Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. The command warns about it but goes on. Check whether the data changed twice and repair it. Then delete the extra row in `drizzle.__drizzle_migrations`, which has no other use. To prevent it, never migrate a database by hand while CI releases to it.
+Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. The command warns about it but goes on. Check whether the data changed twice and repair it. To prevent it, never migrate a database by hand while CI releases to it.
 
-## Upgrade from Drizzle 0.x
-
-A project whose `migrations/` folder still has `meta/_journal.json` needs this once. It changes no table and runs no migration again. Do it on its own, before anything else changes the schema.
-
-**1. Before you change anything, migrate every shared database** with the old version, so that nothing is pending. If its `db:migrate` refuses one, resolve that first. Then you can still go back to the old version, and no migration that 0.x skipped comes up later.
-
-If a merge is already open, leave it and use a separate checkout of `main`, which still has the old version. It needs its own `.env.<environment>.local`:
-
-```bash
-git worktree add --detach ../before-upgrade main
-cd ../before-upgrade && bun install
-```
-
-Then go back to the checkout with the merge for the next steps.
-
-**2. Upgrade the code.** Update the manifests and the lockfile, and run `bun install`: the old `drizzle-kit` can't do step 3. Drizzle Kit no longer converts names for the whole project, so define every table with `snakeCase.table()` instead of `pgTable()`. Move the relations to `packages/db/relations.ts`, and write each `where` in `db.query` as an object. Then run `bun typecheck` and fix every error: at run time, Drizzle ignores the old `where` functions and returns all rows.
-
-**3. Convert the history.** This copies the SQL unchanged and names each folder after its time in the journal:
-
-```bash
-bun --cwd packages/db --bun drizzle-kit up
-bun db:check
-```
-
-If it asks you to change a time in the journal, stop: databases recorded that time. Such migrations need a decision for each database.
-
-**4. Make `db:check` find no difference**, except the kit's own schema changes if you do this as part of a kit merge. `bun db:generate --explain` lists them. Don't generate a migration to silence it: match the schema to what the databases have.
-
-- 0.x named a unique constraint after the TypeScript key, such as `project_fullName_unique`. Pass that name to `unique()`.
-- 0.x wrote the table name in an index condition. Write the condition as in the migration: ``sql`"invitation"."status" = 'pending'` ``.
-
-**5. Migrate a copy of the production database**, then release. `db:migrate` adds the names to the database's records and runs only what is pending.
-
-From then on, never run `db:migrate` of the old version on that database: it can refuse, or run a migration again. To go back to a release from before the upgrade, [roll back only the workers](../deployment/monitoring.md#rollback).
-
-### If It Refuses a History of Drizzle 0.x
-
-- **It ran a migration that has no folder** – the history lacks that migration, or its time changed, or its line endings if another one has the same second. Restore the original `migrations/` folder and convert it again.
-- **A migration has no record of its own** – 0.x skipped it, unless another one of the same second has the same SQL (see below). Compare the database with its SQL. If the changes are missing, run them and record them in one transaction, otherwise only record them. The time is the one in the folder's name:
-
-  ```sql
-  begin;
-  -- the SQL of the migration, if its changes are missing
-  insert into drizzle.__drizzle_migrations (hash, created_at) values ('<SHA-256 of migration.sql>', <milliseconds>);
-  commit;
-  ```
-
-- **Two migrations of the same second have the same SQL** – Drizzle gives both records the name of the first. If the table has a record for each, both ran: run nothing and insert nothing. Do Drizzle's upgrade by hand instead, on a copy first: add the columns `name text` and `applied_at timestamptz default now()` to the table, and set the `name` of every record to its folder.
-- **0.x ran one after the upgrade** – if the message shows a hash and no name, restore the folder of that migration first. If another record has the folder's name, the migration ran twice: check its data changes, then delete the record without a name. Otherwise set its `name` to the folder's name.
+Keep the records in `drizzle.__drizzle_migrations`, even though the warning then stays: they are the evidence of what ran. In a database that Drizzle 0.x migrated, a record can also carry the name of another migration with the same SQL: see the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
 
 ## Tips
 

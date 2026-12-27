@@ -18,14 +18,19 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { afterAll, beforeEach, expect, test } from "vitest";
 
-import { findHistoryProblems } from "./scripts/migration-history";
+import {
+  findHistoryProblems,
+  type AppliedMigration,
+} from "./scripts/migration-history";
 
 const folder = fileURLToPath(new URL("./migrations", import.meta.url));
 
 // Drizzle runs a folder without a snapshot, and diffs one without SQL, so half
-// of a migration can be committed.
-test("every migration has its SQL and its snapshot", () => {
+// of a migration can be committed. It reads the time from the name, and
+// `db:check` accepts a name without one.
+test("every migration has a time, its SQL and its snapshot", () => {
   for (const name of readdirSync(folder)) {
+    expect(name).toMatch(/^\d{14}_/);
     expect(readdirSync(join(folder, name)).toSorted(), name).toEqual([
       "migration.sql",
       "snapshot.json",
@@ -36,12 +41,14 @@ test("every migration has its SQL and its snapshot", () => {
 // Also fails if parallel migrations conflict. `db:check` only warns about a
 // schema change without a migration.
 test("every schema change has a migration", { timeout: 60_000 }, () => {
-  const { stdout, stderr } = spawnSync(
+  const { error, status, stdout, stderr } = spawnSync(
     "bun",
     ["--bun", "drizzle-kit", "check", "--output", "json"],
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
-  expect(JSON.parse(stdout || stderr)).toEqual({
+  if (error) throw error;
+  expect(status, stderr || stdout).toBe(0);
+  expect(JSON.parse(stdout)).toEqual({
     status: "ok",
     dialect: "postgresql",
   });
@@ -72,15 +79,13 @@ function write(name: string, statements: string) {
 }
 
 async function findProblems(migrationsFolder: string) {
-  const { rows } = await db.execute<{
-    name?: string;
-    created_at: string;
-    hash: string;
-  }>(sql`select * from drizzle.__drizzle_migrations order by id`);
+  const { rows } = await db.execute<AppliedMigration>(
+    sql`select * from drizzle.__drizzle_migrations order by id`,
+  );
   return findHistoryProblems(readMigrationFiles({ migrationsFolder }), rows);
 }
 
-const names = async () =>
+const appliedNames = async () =>
   (
     await db.execute<{ name: string }>(
       sql`select name from drizzle.__drizzle_migrations order by id`,
@@ -89,7 +94,7 @@ const names = async () =>
 
 test("the guard accepts a database that Drizzle migrated", async () => {
   await migrate(db, { migrationsFolder: folder });
-  expect(await names()).toHaveLength(readdirSync(folder).length);
+  expect(await appliedNames()).toHaveLength(readdirSync(folder).length);
   expect(await findProblems(folder)).toEqual([]);
 });
 
@@ -118,7 +123,7 @@ test.each([
   }
   await migrate(db, { migrationsFolder: temp });
 
-  expect(await names()).toEqual([INIT, first, second]);
+  expect(await appliedNames()).toEqual([INIT, first, second]);
   const { rows } = await db.execute(sql`select * from item`);
   expect(rows).toEqual([{ id: 1, a: "x!", b: 7 }]);
 });
@@ -143,7 +148,7 @@ test("upgrades the history of Drizzle 0.x without running it again", async () =>
   expect(await findProblems(temp)).toEqual([]);
   await migrate(db, { migrationsFolder: temp });
 
-  expect(await names()).toEqual([INIT, EARLY, LATE]);
+  expect(await appliedNames()).toEqual([INIT, EARLY, LATE]);
   const { rows } = await db.execute(sql`select * from item`);
   expect(rows).toEqual([{ id: 1, a: "x!", b: 7 }]);
 });

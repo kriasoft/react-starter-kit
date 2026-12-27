@@ -1,7 +1,7 @@
 ## Schema Conventions
 
 - Every new table file must be re-exported from `schema/index.ts`. `drizzle.config.ts` points at that barrel rather than the directory, so an unexported table is invisible to `db:generate`, which reports no changes instead of failing.
-- Define tables with `snakeCase.table()`, never `pgTable()`: it maps camelCase keys to snake_case columns, and there is no project-wide setting. Pass names to `unique()` too: the default differs between Drizzle versions, and the API matches some by name.
+- Define tables with `snakeCase.table()`, never `pgTable()`: it maps camelCase keys to snake_case columns. Pass a name to `unique()`: the API matches some constraints by name, and Drizzle's default can change.
 - Primary keys use application-generated prefixed IDs: `newAuthId(model)` for Better Auth models and `newId("xxx")` for domain tables. See `schema/id.ts` for the prefix map. The exceptions are `email_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category.
 - Timestamps: `timestamp({ withTimezone: true, mode: "date" })`. Every table has `createdAt` (`.defaultNow().notNull()`) and `updatedAt` (`.defaultNow().$onUpdate(() => new Date()).notNull()`).
 - `member.role` ("owner", "admin", "member") and `invitation.status` are free `text`, not pgEnum – avoids fragile coupling with Better Auth's values.

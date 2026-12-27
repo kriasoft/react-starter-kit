@@ -3,7 +3,7 @@
 // sees it. No row means only that nobody turned the category off, not that anyone
 // agreed to marketing.
 
-import { snakeCase, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { primaryKey, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
 
 export const emailSuppression = snakeCase.table(
   "email_suppression",

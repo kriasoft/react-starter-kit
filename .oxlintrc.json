@@ -33,8 +33,8 @@
     // with the module system. Oxlint files this under `restriction`.
     "typescript/no-require-imports": "error",
 
-    // Its camelCase keys would become camelCase columns, and to Drizzle Kit that
-    // looks like a rename. `snakeCase.table()` converts them.
+    // `pgTable()` keeps camelCase keys as column names, and Drizzle Kit takes that
+    // for a rename.
     "no-restricted-imports": [
       "error",
       {

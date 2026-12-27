@@ -50,8 +50,8 @@ export const invitation = snakeCase.table(
     // Auth adds a row for each new invite. Expiry leaves a row pending, so
     // apps/api/lib/invitations.ts cancels it before a re-invite. See
     // docs/adr/0012-organization-invitations.md.
-    // Raw SQL, as in the first migration: Drizzle now leaves out the table name
-    // of `${table.status}`, so it would drop and recreate the index.
+    // The condition is written out as in the migration. `${table.status}` leaves
+    // out the table name, so Drizzle Kit would drop and recreate the index.
     uniqueIndex("invitation_pending_org_email_unique")
       .on(table.organizationId, table.email)
       .where(sql`"invitation"."status" = 'pending'`),

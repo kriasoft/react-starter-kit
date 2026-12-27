@@ -1,7 +1,5 @@
 /**
- * @file Database schema exports.
- *
- * Re-exports Drizzle ORM schemas and relations for users, organizations, and authentication.
+ * @file The database schema, its relations and the `Database` type.
  */
 
 import type { PgAsyncDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";

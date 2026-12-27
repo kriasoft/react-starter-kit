@@ -60,7 +60,7 @@ See [`AGENTS.md`](../AGENTS.md) for the full monorepo layout, tech stack, and av
 
 ### Database schema changes
 
-This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/20250629114941_init/` rather than adding another one. Plain `bun db:generate` would add one, so:
+This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/20250629114941_init/` instead of adding another one, as plain `bun db:generate` would:
 
 1. Note the `id` in the folder's `snapshot.json`, then delete the folder.
 2. Run `bun db:generate --name init`.

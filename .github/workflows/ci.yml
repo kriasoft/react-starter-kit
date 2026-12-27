@@ -88,9 +88,9 @@ jobs:
           terraform_version: ">=1.12.0 <2.0.0"
       - run: bun infra:check
 
-      # Fails if migrations of parallel branches conflict, and only warns about a schema
-      # change without one, on which the tests fail. An edited one passes: only
-      # `db:migrate` can tell, because it depends on what a database has run.
+      # Fails if migrations of parallel branches conflict. It only warns about a schema
+      # change without a migration, but the tests fail on one. An edited migration
+      # passes: only `db:migrate` can compare it with what a database ran.
       - run: bun db:check
 
       - run: bun typecheck

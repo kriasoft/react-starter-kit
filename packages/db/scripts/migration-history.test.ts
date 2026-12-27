@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 
 import { expect, test } from "vitest";
 
-import { findHistoryProblems, findRepeated } from "./migration-history";
+import {
+  findHistoryProblems,
+  findRepeatedMigrations,
+} from "./migration-history";
 
 const file = (name: string, folderMillis: number, sql: string) => ({
   name,
@@ -147,15 +150,15 @@ test.each([
 });
 
 test("names each migration that ran more than once", () => {
-  expect(findRepeated([ran(init), ran(next), ran(next), ran(next)])).toEqual([
-    "2_next",
-  ]);
-  expect(findRepeated([ran0x(init), ran0x(next), ran0x(init)])).toEqual([
-    `1613, ${ran(init).hash}`,
-  ]);
+  expect(
+    findRepeatedMigrations([ran(init), ran(next), ran(next), ran(next)]),
+  ).toEqual(["2_next"]);
+  expect(
+    findRepeatedMigrations([ran0x(init), ran0x(next), ran0x(init)]),
+  ).toEqual([`1613, ${ran(init).hash}`]);
   // Two that only share their time or their SQL
   const other = file("1_other", 1000, "select 4;");
   const same = file("2_same", 2000, init.sql[0]);
-  expect(findRepeated([init, other, same].map(ran))).toEqual([]);
-  expect(findRepeated([init, other, same].map(ran0x))).toEqual([]);
+  expect(findRepeatedMigrations([init, other, same].map(ran))).toEqual([]);
+  expect(findRepeatedMigrations([init, other, same].map(ran0x))).toEqual([]);
 });
