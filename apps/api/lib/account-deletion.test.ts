@@ -561,6 +561,24 @@ describe("the last owner stays", () => {
     expect(await rolesIn(acme)).toEqual(["member", "owner"]);
   });
 
+  it("when an owner removes the other one, and leaves in another tab", async () => {
+    const { alex, sam, acme } = await setUp();
+    race.afterMembersRead = async () => {
+      const left = await alex.post("/organization/leave", {
+        organizationId: acme,
+      });
+      expect(left.status).toBe(200);
+    };
+    await expectRefusal(
+      await alex.post("/organization/remove-member", {
+        organizationId: acme,
+        memberIdOrEmail: sam.email,
+      }),
+      "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER",
+    );
+    expect(await rolesIn(acme)).toEqual(["member", "owner"]);
+  });
+
   it("or a new organization goes, if its creator deletes their account meanwhile", async () => {
     const alex = await signIn("alex");
     race.afterOrganizationCreated = async () => {
@@ -576,6 +594,22 @@ describe("the last owner stays", () => {
     const sam = await signIn("sam");
     const again = await sam.post("/organization/create", data);
     expect(again.status).toBe(200);
+  });
+
+  it("and the first error is the one reported, if removing that organization fails too", async () => {
+    const alex = await signIn("alex");
+    race.afterOrganizationCreated = async () => {
+      expect((await alex.deleteAccount()).status).toBe(200);
+      vi.spyOn(db, "transaction").mockRejectedValue(new Error("No connection"));
+    };
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const data = { name: "Acme", slug: "acme" };
+    const created = await alex.post("/organization/create", data);
+    expect(created.status).toBe(500);
+    const [{ id }] = await db.select().from(organization);
+    const log = error.mock.calls.flat().join("\n");
+    expect(log).toContain(`Failed to remove organization ${id}`);
+    expect(log).toContain('insert into "member"');
   });
 
   it("but another owner can be removed", async () => {

@@ -28,6 +28,7 @@ People delete their account through Better Auth's `/delete-user`. Its `beforeDel
 - **Refuse until the user belongs to no organization** – one rule less, but several steps for almost everyone.
 - **Promote another member** – hands over data and billing without asking.
 - **Cancel the subscription** – rejected for the reasons in ADR-0018.
+- **The plugin's hooks** – leaving an organization calls none, and the others run before the write, without a lock.
 - **A database trigger for the last owner** – also covers writes outside Better Auth. But the schema in TypeScript cannot express it, so `db:push`, a regenerated migration, or a project that merges the kit would lose it without a sign.
 - **Demote an owner under a lock before the plugin removes them** – someone can promote them again before the plugin's write.
 - **Confirm by an emailed link** – proves no more than a recent sign-in, which is by email too.

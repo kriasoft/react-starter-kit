@@ -78,6 +78,7 @@ it("links to where a sole owner can solve it, and offers no deletion", async () 
   const { user, router } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
   expect(await dialog.findByRole("alert")).toHaveTextContent("only owner");
+  expect(screen.getByRole("dialog")).toHaveFocus(); // Not "Close"
   expect(dialog.queryByRole("textbox")).toBeNull();
   expect(dialog.queryByText("Solo Studio")).toBeNull();
   expect(

@@ -8,6 +8,8 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import type { DBAdapter, Where } from "better-auth/types";
 import { and, eq, inArray, notExists } from "drizzle-orm";
 
+import { formatError } from "./format-error";
+
 /** Never `db` itself: a lock lasts as long as its transaction. */
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -34,6 +36,9 @@ export async function lockOrganizations(tx: Transaction, ids: string[]) {
  *
  * It also removes a new organization whose owner cannot be added. The plugin writes
  * the two separately, and the account can be deleted in between.
+ *
+ * Do not turn on the adapter's `transaction` option: in a transaction Better Auth
+ * uses an adapter of its own, which this does not wrap.
  */
 export function keepLastOwner(
   db: Database,
@@ -109,7 +114,14 @@ export function keepLastOwner(
           return await create(data);
         } catch (error) {
           if (data.model === "member") {
-            await removeIfEmpty(String(data.data.organizationId));
+            const id = String(data.data.organizationId);
+            // Must not hide why the member could not be added
+            await removeIfEmpty(id).catch((e: Error) => {
+              console.error(
+                `Failed to remove organization ${id}:`,
+                formatError(e),
+              );
+            });
           }
           throw error;
         }

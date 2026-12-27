@@ -92,13 +92,18 @@ export function DeleteAccountDialog({
       <DialogContent
         ref={contentRef}
         className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+        // While the list loads, "Close" would be the first to focus and keep it
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          contentRef.current?.focus();
+        }}
       >
         <DialogHeader>
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            Your profile, passkeys and memberships are deleted, and so are the
-            invitations you sent. You are signed out everywhere. This cannot be
-            undone.
+            Your profile and passkeys are deleted, and so are the invitations
+            you sent or received. Organizations with other members stay, without
+            you. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         {isSignInTooOldError(deletion.error) ? (
@@ -199,7 +204,7 @@ function BlockingOrganizations({
           return (
             <li key={organization.id} className="grid gap-1 py-3">
               <p className="font-medium wrap-anywhere">{label}</p>
-              <p className="flex flex-wrap gap-x-4 gap-y-1">
+              <p className="flex flex-wrap gap-x-4 gap-y-2">
                 <Link
                   to="/$organizationSlug/settings/members"
                   params={params}
