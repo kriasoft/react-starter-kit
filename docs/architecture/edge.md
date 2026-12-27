@@ -82,17 +82,20 @@ Marketing pages have no trailing slash. Astro builds `about/index.html`, and `ht
 
 ### App Worker
 
-The app worker is a pure static asset worker with SPA fallback – no custom worker script:
+Cloudflare serves the files of the SPA bundle, and a small script answers the paths that match none:
 
 ```jsonc
 // apps/app/wrangler.jsonc
+"main": "./worker.ts",
 "assets": {
   "directory": "./dist",
-  "not_found_handling": "single-page-application"
+  "binding": "ASSETS"
 }
 ```
 
-`not_found_handling: "single-page-application"` returns `index.html` for any path that doesn't match a static file, enabling TanStack Router's client-side routing.
+`apps/app/worker.ts` returns `index.html`, enabling TanStack Router's client-side routing, except under `/_app/`, where the bundles are. A missing one, such as a file of an earlier deploy, gets a 404 with `Cache-Control: no-store`.
+
+Do not replace the script with `not_found_handling: "single-page-application"`. It returns `index.html` with status 200 for a missing bundle too, and `public/_headers` then lets browsers keep that page in place of the bundle for a year.
 
 ## Auth Hint Cookie Routing
 

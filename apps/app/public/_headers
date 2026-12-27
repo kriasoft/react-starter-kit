@@ -10,11 +10,13 @@
 # When adding one, hash the script and allow fonts.googleapis.com for styles and
 # fonts.gstatic.com for fonts; avoid `script-src 'unsafe-inline'`.
 
-# Every SPA route falls back to index.html. It contains no user data, so shared
-# caches may store it, but must revalidate to pick up new hashed bundle URLs.
-/index.html
+# worker.ts answers every SPA route with "/", which is index.html. It contains no user
+# data, so shared caches may store it, but must revalidate to pick up new hashed
+# bundle URLs.
+/
   Cache-Control: public, max-age=0, must-revalidate
 
-# Vite emits content-hashed filenames under /_app/assets.
+# Vite emits content-hashed filenames under /_app/assets. This matches missing files
+# too, so worker.ts replaces it on a 404.
 /_app/*
   Cache-Control: public, max-age=31536000, immutable

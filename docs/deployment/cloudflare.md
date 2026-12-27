@@ -34,7 +34,7 @@ The **api** worker has `nodejs_compat` enabled and connects to Neon through a Hy
 }
 ```
 
-The **app** worker serves the SPA with `not_found_handling: "single-page-application"` so all routes resolve to `index.html`.
+The **app** worker serves the SPA. Its script, `apps/app/worker.ts`, returns `index.html` for every route and a 404 for a missing bundle.
 
 > [!NOTE]
 > Service bindings are non-inheritable in Wrangler – each named environment must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
