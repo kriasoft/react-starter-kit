@@ -124,7 +124,7 @@ A Hyperdrive configuration that Wrangler created keeps its ID when Terraform ado
 
 4. Run `plan`. It must show one import, and nothing to create or destroy. An update of the password is expected, because Cloudflare does not return the current one. If it shows a create, the import block is missing or wrong: applying would make a second configuration.
 
-5. Set the same password in Postgres and apply right away: until then, new Hyperdrive connections fail. The [`psql` command](https://reactstarter.com/deployment/production-database#rotate-the-password) is the one for a rotation, without the `wrangler` command, and with `APP_PASSWORD` set by `read -rs APP_PASSWORD`. Then remove the `import` block.
+5. Set the same password in Postgres and apply right away: until then, new Hyperdrive connections fail. Use steps 1 and 2 of [Rotate the Password](https://reactstarter.com/deployment/production-database#rotate-the-password), but set `APP_PASSWORD` with `read -rs APP_PASSWORD` and paste yours. Then remove the `import` block.
 
 From then on, change the configuration only through Terraform.
 

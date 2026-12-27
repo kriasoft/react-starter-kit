@@ -56,7 +56,7 @@ Once both environments are done, check with `bun wrangler hyperdrive list` that 
 - **`--caching-disabled` is required.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture).
 - **The host must be unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
 - **`--origin-connection-limit`** defaults to more on a paid Workers plan; 20 is the most the Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/). Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
-- **If step 3 fails, repeat only that step, in the same shell.** The script in step 2 never changes the password of an existing role. If the shell is gone, set a new password with only the `psql` command under [Rotate the Password](#rotate-the-password), then run step 3 in that shell.
+- **If step 3 fails, repeat only that step, in the same shell.** The script in step 2 never changes the password of an existing role. If the shell is gone, follow steps 1 and 2 of [Rotate the Password](#rotate-the-password) to set a new one, then run step 3 above in that shell.
 
 You never need the password again, so nothing stores it. It also stays out of your shell history, but `psql` and Wrangler take credentials only as arguments here, so other processes on your machine can see them while a command runs. Do not run these steps on a shared host. Close the shell when you are done.
 
@@ -66,21 +66,27 @@ You never need the password again, so nothing stores it. It also stays out of yo
 
 Set a new password in Postgres, then give it to Hyperdrive at once: until then, its new connections fail. The ID stays the same, so nothing needs a deploy.
 
-Set the environment's role and the ID of its `HYPERDRIVE` binding, then paste the owner's connection string and press Enter:
+**1. Set the environment's role**, then paste the owner's connection string and press Enter:
 
 ```bash
 APP_ROLE=app_staging
-HYPERDRIVE_ID=your-staging-hyperdrive-id
 read -rs OWNER_URL
 ```
 
+**2. Change it in Postgres.** Go on only if this prints `ALTER ROLE`:
+
 ```bash
 APP_PASSWORD=$(openssl rand -hex 24)
-psql "$OWNER_URL" -v ON_ERROR_STOP=1 <<< "ALTER ROLE $APP_ROLE PASSWORD '$APP_PASSWORD'" &&
-  bun wrangler hyperdrive update "$HYPERDRIVE_ID" --origin-password "$APP_PASSWORD"
+psql "$OWNER_URL" <<< "ALTER ROLE $APP_ROLE PASSWORD '$APP_PASSWORD'"
 ```
 
-If only the second command fails, repeat it in the same shell. Afterwards, sign in to the app to check that the API reaches its database. If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes) instead, or its next apply restores the old password.
+**3. Give it to Hyperdrive** in the same shell, with the ID of the environment's `HYPERDRIVE` binding. If this fails, repeat only this step:
+
+```bash
+bun wrangler hyperdrive update your-hyperdrive-id --origin-password "$APP_PASSWORD"
+```
+
+Afterwards, sign in to the app to check that the API reaches its database. If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes) instead, or its next apply restores the old password.
 
 ## API Placement
 
