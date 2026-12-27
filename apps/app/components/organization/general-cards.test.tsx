@@ -339,7 +339,7 @@ it.each([
 );
 
 describe("permissions", () => {
-  it("shows a member the name only", async () => {
+  it("shows a member the name and URL, without fields", async () => {
     await renderApp("/northwind/settings/general");
     expect(
       await screen.findAllByText("Only owners and admins can change it."),

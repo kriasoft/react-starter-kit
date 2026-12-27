@@ -35,7 +35,7 @@ Key behaviors:
 ```ts
 interface SessionData {
   user: User; // id, name, email, emailVerified, image, ...
-  session: Session; // id, token, expiresAt, activeOrganizationId, ...
+  session: Session; // id, token, expiresAt, ...
 }
 ```
 
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/(app)")({
 Both checks live in `apps/app/lib/guards.ts`:
 
 - `requireSession()` redirects to `/login` with `returnTo`, so users land back after login. It is all the `(setup)` group asks for.
-- `hasOrganization()` calls it, then checks the list of organizations. A cached organization is enough, so navigation is instant. If the cached list is empty, it fetches both again before it denies entry, because another tab can have created or joined an organization. A list it has just fetched is not fetched twice.
+- `hasOrganization()` calls it, then checks the list of organizations. A cached organization is enough, so navigation is instant. If the cached list is empty, it fetches both again before it denies entry, because another tab can have created or joined an organization.
 
 The `$organizationSlug` route uses the same `loadOrganizations()`, so that a slug missing from the cached list is looked up in a fresh one before the page says that it does not exist.
 

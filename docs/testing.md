@@ -18,7 +18,7 @@ export default defineConfig({
 });
 ```
 
-`apps/api`, `apps/site` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`; `scripts` uses the defaults:
+`apps/api` and `packages/db` have their own `vitest.config.ts`; `apps/app` uses an inline `test` block in `vite.config.ts`; `apps/site` and `scripts` use the defaults:
 
 | Project       | Environment    | Setup file        |
 | ------------- | -------------- | ----------------- |

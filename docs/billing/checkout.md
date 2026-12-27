@@ -61,7 +61,7 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 
 Next to a subscription there is always the portal button, and never an upgrade button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout shows them.
 
-The card's description says whose subscription it is, because switching organizations changes the card in place. To members it says that only owners and admins can manage billing.
+The card's description says whose subscription it is. To members it says that only owners and admins can manage billing.
 
 ## Data Fetching
 

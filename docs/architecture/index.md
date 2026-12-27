@@ -15,7 +15,7 @@ sequenceDiagram
     Browser->>Site: GET /
     alt auth-hint cookie is 1
         Site->>App: service binding
-        App-->>Site: SPA (dashboard)
+        App-->>Site: SPA
     else otherwise
         Site-->>Browser: marketing page
     end
@@ -115,7 +115,7 @@ The API worker connects to [Neon PostgreSQL](https://neon.tech) through [Cloudfl
 
 ## Auth Hint Cookie
 
-The `/` route serves two different experiences – a marketing page for visitors and the app dashboard for signed-in users. The site worker needs a fast signal to choose without owning auth logic.
+The `/` route serves two different experiences – a marketing page for visitors and the app for signed-in users. The site worker needs a fast signal to choose without owning auth logic.
 
 **How it works:** Better Auth sets a lightweight `__Host-auth=1` cookie on sign-in and clears it on sign-out. The site worker checks only that its value is `1` – it never validates sessions. A match routes the request to the app worker; otherwise the worker serves the marketing page.
 

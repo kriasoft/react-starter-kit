@@ -141,7 +141,7 @@ For session changes, call `revalidateSession(queryClient, router)`. It uses `res
 
 A global Jotai store is set up in `apps/app/lib/store.ts` and wired into the app via `StoreProvider`. Reach for it only when client state genuinely crosses a component or route boundary – TanStack Query owns server state, and `useState` handles the rest. The sidebar stays local in `components/layout/index.tsx` for exactly that reason: nothing outside that subtree reads it.
 
-Theme is the shipped case, in `apps/app/lib/theme.tsx` – an inline script, the account page, the account menu, and every component that renders differently in dark mode all read the same value:
+The shipped cases are the document title, in `apps/app/components/document-title.tsx`, and the theme, in `apps/app/lib/theme.tsx`. An inline script, the account page, the account menu, and every component that renders differently in dark mode all read the same value:
 
 ```tsx
 import { atom, useAtomValue } from "jotai";

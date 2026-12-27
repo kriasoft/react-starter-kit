@@ -42,7 +42,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Route context: `Route.useSearch()` for search params, `Route.useRouteContext()` for data a route's `beforeLoad` actually returns.
 - `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it in the settings. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.
 - A closed sidebar is `inert`, and so is the page under an open drawer. Give a menu in the sidebar `onPick`, which closes the drawer, and return its focus with `focusFirstReachable()`.
-- Keep state local until it crosses a component or route boundary. Jotai is for what genuinely does: `lib/theme.tsx` is the shipped case. The sidebar stays `useState` in `components/layout/index.tsx` because only that subtree reads it.
+- Keep state local until it crosses a component or route boundary. Jotai is for what genuinely does: `lib/theme.tsx` and `components/document-title.tsx` are the shipped cases. The sidebar stays `useState` in `components/layout/index.tsx` because only that subtree reads it.
 
 ## Theming
 
