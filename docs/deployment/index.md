@@ -36,7 +36,7 @@ Staging and production each have their own Wrangler configuration, database, and
 Your coding agent can guide you through this: run the repository's `deploy` skill (`/deploy` in Claude Code or `$deploy` in Codex). It asks before it changes anything outside the repository, and leaves accounts and secrets to you.
 
 1. **Name the workers and set the origins** – replace the `example` names and domains in each `apps/*/wrangler.jsonc`, and the domain in `apps/site/astro.config.mjs`. The name prefix can be up to 44 characters long: lowercase letters, digits and inner hyphens. Set `APP_NAME` to your product's name in `apps/api/wrangler.jsonc` and `.env`. See [Cloudflare Workers](./cloudflare.md#custom-domain)
-2. **Create the databases** – for each environment, a Neon database, an app role for the API, and a Hyperdrive configuration whose ID goes into `apps/api/wrangler.jsonc`. See [Production Database](./production-database.md#neon-setup)
+2. **Create the databases** – for each environment, a Neon project, an app role for the API, and a Hyperdrive configuration whose ID goes into `apps/api/wrangler.jsonc`. See [Production Database](./production-database.md#neon-setup)
 3. **Set secrets** – `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus those of any optional integration you enable. See [Secrets](./cloudflare.md#secrets)
 4. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and account, all before anything changes
 5. **Run migrations** – apply the schema to the environment's database. See [Running Migrations](./production-database.md#running-migrations)

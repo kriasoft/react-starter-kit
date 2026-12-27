@@ -9,7 +9,7 @@ Check what is there, then ask for the rest in one message.
 The user has to:
 
 - Create the Cloudflare, Neon and Resend accounts, and add the domain to Cloudflare. They must not add DNS records for the app: Wrangler creates them, and existing ones conflict.
-- Create the environment's Neon database, and put its owner's **unpooled** connection string into `.env.<environment>.local` as `DATABASE_URL`.
+- Create the environment's own Neon project, and put its owner's **unpooled** connection string into `.env.<environment>.local` as `DATABASE_URL`.
 - Install `psql`, if it is missing, and run `bun wrangler login`.
 
 You need to know:

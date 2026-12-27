@@ -51,7 +51,7 @@ The app role holds no DDL privileges – it cannot create, alter or drop anythin
 
 `CONNECT` is revoked from `PUBLIC` on the database as well. Postgres grants it to everyone by default, so on a Neon project holding both environments a leaked staging credential could otherwise open the production database.
 
-`packages/db/scripts/create-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password. [`bun hyperdrive:*`](../deployment/production-database.md#hyperdrive-configuration) runs it for you. Run it yourself for the [container](../deployment/container.md), or if Terraform manages Hyperdrive:
+`packages/db/scripts/create-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password. [`bun hyperdrive:*`](../deployment/production-database.md#hyperdrive-configuration) runs it for you. Run it yourself for the [container](../deployment/container.md), or if Terraform manages Hyperdrive. While it runs, other processes on your machine can see its arguments, both credentials included:
 
 ```bash
 psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \

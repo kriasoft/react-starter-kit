@@ -6,7 +6,7 @@ import { parseOwnerUrl, setUpHyperdrive } from "./hyperdrive";
 const ID = "0123456789abcdef0123456789abcdef";
 const OTHER_ID = "f".repeat(32);
 const OWNER_URL =
-  "postgresql://owner:own%2Fer@EP-acme.aws.neon.tech/acme?sslmode=require&channel_binding=require";
+  "postgresql://owner:own%2Fer@EP-acme.aws.neon.tech/acme?sslmode=require&options=project%3Dacme";
 const configuration = {
   id: ID,
   name: "acme-staging",
@@ -292,6 +292,7 @@ test("reads the owner's connection string", () => {
     PGDATABASE: "acme",
     PGSSLMODE: "require",
     PGCHANNELBINDING: "require",
+    PGOPTIONS: "project=acme",
   });
 });
 

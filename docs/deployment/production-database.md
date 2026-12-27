@@ -4,13 +4,12 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 
 ## Neon Setup
 
-1. Create a Neon project at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR))
-2. Create one database for staging and one for production. Do not make one a Neon branch of the other: a branch copies the roles with their passwords, so staging's credential would open production
-3. For each database, save the owner's **unpooled** connection string, the one without `-pooler`, as `DATABASE_URL` in `.env.staging.local` or `.env.production.local`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
+1. Create a Neon project for staging at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR)), and later another for production. In a shared project, the owner's credential for staging would also open production, and a Neon branch copies the roles with their passwords
+2. For each project, save the owner's **unpooled** connection string, the one without `-pooler`, as `DATABASE_URL` in `.env.staging.local` or `.env.production.local`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
 
 ## Hyperdrive Configuration
 
-The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both. Roles span databases in Postgres, so each environment has its own: with a shared one, staging's credential would open production.
+The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both.
 
 You need `psql`, the `DATABASE_URL` from the step above, your own [worker name prefix](./index.md#deployment-checklist), and Wrangler signed in with `bun wrangler login`. If Wrangler can use several accounts, the command lists them: run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. An API token instead of the login needs **Account → Hyperdrive → Edit**.
 
@@ -33,7 +32,7 @@ Once staging works, sign-in included, do the same with `bun hyperdrive:productio
 - **Query caching is off.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture). The command refuses a configuration that has it on.
 - **The host is unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
 - **The connection limit is 20**, the most the Workers Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) with `bun wrangler hyperdrive update <id> --origin-connection-limit <n>`. Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
-- **The password is random and never shown or stored.** Neither side returns it, so if a run stops halfway, the way out is a new one: the error says when to add `--reset-password`.
+- **The command makes a random password, and never shows or stores it.** Neither side returns it, so if a run stops halfway, the way out is a new one: the error says when to add `--reset-password`.
 
 [Terraform](./cloudflare.md#infrastructure-with-terraform) can manage the same configuration instead.
 

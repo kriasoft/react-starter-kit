@@ -79,6 +79,9 @@ export function parseOwnerUrl(value: string) {
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: decodeURIComponent(url.pathname.slice(1)),
     PGSSLMODE: "require",
+    // `sslmode=require` accepts any certificate. This proves that the server knows
+    // the password too, before it gets any SQL.
+    PGCHANNELBINDING: "require",
   };
   const parameters: Record<string, string> = {
     sslmode: "PGSSLMODE",
