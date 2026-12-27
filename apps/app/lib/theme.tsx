@@ -11,56 +11,43 @@ const STORAGE_KEY = "theme";
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
-/** Anything can end up in `localStorage`, so both read paths come through here. */
-function parsePreference(json: string | null): ThemePreference {
-  try {
-    const value: unknown = JSON.parse(json ?? "null");
-    return value === "light" || value === "dark" ? value : "system";
-  } catch {
-    return "system";
-  }
-}
-
-/**
- * Runs while this module evaluates, so a browser that denies storage access
- * would otherwise take down the bundle before anything renders.
- */
-function readPreference(): ThemePreference {
-  try {
-    return parsePreference(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return "system";
-  }
-}
-
 /**
  * Held in memory rather than read back from storage on each render, so that a
  * choice still applies when the browser refuses to save it.
  */
-let currentPreference = readPreference();
+let currentPreference: ThemePreference = "system";
 
 const listeners = new Set<() => void>();
 
-function updatePreference(preference: ThemePreference) {
-  currentPreference = preference;
+function loadPreference() {
+  try {
+    const value: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "null",
+    );
+    currentPreference =
+      value === "light" || value === "dark" ? value : "system";
+  } catch {
+    // Storage is denied or malformed. Keep what this tab already shows.
+  }
   listeners.forEach((listener) => listener());
 }
 
 function setPreference(preference: ThemePreference) {
-  updatePreference(preference);
+  currentPreference = preference;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preference));
   } catch {
     // Persistence is best-effort; the choice still applies this session.
   }
+  listeners.forEach((listener) => listener());
 }
 
-// Fires only for changes made in other tabs. Attached here, not on subscribe,
-// so that no change is missed between the read above and the first mount.
-window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY && event.storageArea === localStorage) {
-    updatePreference(parsePreference(event.newValue));
-  }
+loadPreference();
+
+// Fires for changes made in other tabs, with no key when storage is cleared.
+// Reads the value again, because the event can be older than a choice made here.
+window.addEventListener("storage", ({ key }) => {
+  if (key === STORAGE_KEY || key === null) loadPreference();
 });
 
 function subscribeToPreference(listener: () => void) {

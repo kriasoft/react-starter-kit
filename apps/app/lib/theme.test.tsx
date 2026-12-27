@@ -51,19 +51,10 @@ function click(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
-function fireStorageEvent(init: StorageEventInit) {
-  fireEvent(
-    window,
-    new StorageEvent("storage", {
-      key: "theme",
-      storageArea: localStorage,
-      ...init,
-    }),
-  );
-}
-
-function syncFromOtherTab(value: string) {
-  fireStorageEvent({ newValue: JSON.stringify(value) });
+/** The browser changes the storage that tabs share, then tells the other tabs. */
+function changeInOtherTab(change: () => void, key: string | null = "theme") {
+  change();
+  fireEvent(window, new StorageEvent("storage", { key }));
 }
 
 describe("theme", () => {
@@ -194,38 +185,45 @@ describe("theme", () => {
   it("syncs across tabs via storage events", async () => {
     await renderTheme();
 
-    syncFromOtherTab("dark");
+    changeInOtherTab(() =>
+      localStorage.setItem("theme", JSON.stringify("dark")),
+    );
 
     expect(screen.getByTestId("preference")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
 
   it.each([
-    ["unrecognized", JSON.stringify("sepia")],
-    ["malformed", "light"],
-    ["removed", null],
-  ])(
-    "falls back to the OS for an %s value from another tab",
-    async (_, newValue) => {
-      await renderTheme();
-
-      // Sync to dark first, so falling back to "system" can't pass by doing nothing.
-      syncFromOtherTab("dark");
-      fireStorageEvent({ newValue });
-
-      expect(screen.getByTestId("preference")).toHaveTextContent("system");
-      expect(screen.getByTestId("theme")).toHaveTextContent("light");
-    },
-  );
-
-  it("ignores storage events for anything else", async () => {
+    [
+      "sets an unrecognized value",
+      () => localStorage.setItem("theme", JSON.stringify("sepia")),
+      "theme",
+    ],
+    ["removes the value", () => localStorage.removeItem("theme"), "theme"],
+    ["clears storage", () => localStorage.clear(), null],
+  ])("falls back to the OS when another tab %s", async (_, change, key) => {
     await renderTheme();
 
-    const newValue = JSON.stringify("dark");
-    fireStorageEvent({ key: "other", newValue });
-    fireStorageEvent({ storageArea: sessionStorage, newValue });
+    click("dark");
+    changeInOtherTab(change, key);
 
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
+    expect(screen.getByTestId("theme")).toHaveTextContent("light");
+  });
+
+  it("keeps a choice made here when an older change arrives late", async () => {
+    await renderTheme();
+
+    click("dark");
+    fireEvent(
+      window,
+      new StorageEvent("storage", {
+        key: "theme",
+        newValue: JSON.stringify("light"),
+      }),
+    );
+
+    expect(screen.getByTestId("theme")).toHaveTextContent("dark");
   });
 
   it("still applies the theme when persistence fails", async () => {
@@ -235,6 +233,8 @@ describe("theme", () => {
     await renderTheme();
 
     click("dark");
+    // Reading storage again here would lose the choice.
+    changeInOtherTab(() => {}, "other");
 
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
@@ -253,6 +253,7 @@ describe("theme", () => {
     expect(screen.getByTestId("preference")).toHaveTextContent("system");
 
     click("dark");
+    changeInOtherTab(() => {});
     expect(screen.getByTestId("theme")).toHaveTextContent("dark");
     expect(root.classList.contains("dark")).toBe(true);
   });
