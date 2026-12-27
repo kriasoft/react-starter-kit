@@ -148,7 +148,7 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 2. Set each environment's origin and the Astro `site` as described in [Custom Domain](./cloudflare.md#custom-domain).
 3. Set the API worker's [required secrets](./cloudflare.md#secrets) in each environment before its first deploy. The preflight stops the release if one is missing.
 4. Create the GitHub environments below and add their secrets.
-5. Set the `DEPLOY_ENABLED` repository variable to `true`.
+5. Set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, which `bun wrangler whoami` shows, and `DEPLOY_ENABLED`, to `true`.
 
 To keep the staging origin, Hyperdrive IDs and senders out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
 
@@ -168,7 +168,7 @@ Store these as **environment** secrets, not repository secrets, and do not add r
 | Variable | Scope | Description |
 | --- | --- | --- |
 | `DEPLOY_ENABLED` | Repository | Set to `true` to enable both deploy jobs |
-| `CLOUDFLARE_ACCOUNT_ID` | Repository | Target account – a multi-account token cannot infer it |
+| `CLOUDFLARE_ACCOUNT_ID` | Repository | Target account. Always required |
 
 Repository scope is safe for both: an account identifier grants nothing on its own, and `DEPLOY_ENABLED` only decides whether jobs that still need environment credentials get to run.
 

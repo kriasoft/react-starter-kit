@@ -18,7 +18,8 @@ See [Architecture Overview](../architecture/index.md) for how these components c
 - **Cloudflare account** with Workers enabled
 - **Neon account** for PostgreSQL hosting ([sign up](https://get.neon.com/HD157BR))
 - **`psql`**, the PostgreSQL client, to create the API's database role
-- **Domain** added to Cloudflare DNS (optional for initial setup)
+- **Resend account** for sign-in emails, with an [API key](https://resend.com/api-keys)
+- **Domain** added to Cloudflare DNS
 
 ## Environments
 
@@ -41,7 +42,7 @@ Staging and production each have their own Wrangler configuration, database, and
 
 CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
 
-To release by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
+To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. The commands are for production; for staging, which you should release first, replace `production` with `staging` and `--env=""` with `--env staging`, here and in the release command below. `whoami` is there because `--dry-run` never authenticates:
 
 ```bash
 bun --no-env-file scripts/deploy-target.ts production
@@ -56,7 +57,7 @@ bun wrangler whoami
 bun wrangler secret list --config apps/api/wrangler.jsonc --env=""
 ```
 
-Stop unless every command succeeded, `whoami` lists the production account, and `secret list` names every secret in the API's `secrets.required`. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; set it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
+Stop unless every command succeeded, `whoami` lists the account you deploy to, and `secret list` names every secret in the API's `secrets.required`. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; export it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
 
 The next command is the point of no return:
 

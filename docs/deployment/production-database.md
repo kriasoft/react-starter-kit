@@ -19,7 +19,7 @@ bun wrangler login
 bun wrangler whoami
 ```
 
-If `whoami` lists several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one you deploy to. To use an API token instead of `wrangler login`, give it **Account → Hyperdrive → Edit**.
+If `whoami` lists several accounts, run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. To use an API token instead of `wrangler login`, give it **Account → Hyperdrive → Edit**.
 
 **1. Read the owner's connection string** into your shell. Paste it and press Enter; nothing is shown:
 
@@ -49,7 +49,7 @@ bun wrangler hyperdrive create example-staging \
   --caching-disabled
 ```
 
-**4. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level.
+**4. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level. To change a setting later, use `bun wrangler hyperdrive update` with this ID, not a second `create`.
 
 Once both environments are done, check with `bun wrangler hyperdrive list` that each ID is under the right name: the deploy rejects one ID used twice, but cannot tell that two are swapped.
 
