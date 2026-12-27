@@ -60,12 +60,11 @@ See [`AGENTS.md`](../AGENTS.md) for the full monorepo layout, tech stack, and av
 
 ### Database schema changes
 
-This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/0000_init.sql` rather than adding to it. Plain `bun db:generate` would append `0001_*` against the existing snapshot, so:
+This repository keeps a single squashed migration, so a schema change regenerates `packages/db/migrations/20250629114941_init/` instead of adding another one, as plain `bun db:generate` would:
 
-1. In `packages/db/migrations/meta/_journal.json`, note the `when` value of the entry, then set `"entries"` to `[]`. Note the `id` in `packages/db/migrations/meta/0000_snapshot.json` too.
-2. Delete `packages/db/migrations/0000_init.sql` and `packages/db/migrations/meta/0000_snapshot.json`.
-3. Run `bun db:generate --name init`.
-4. Restore the original `when` and snapshot `id`, so the migration keeps its identity. `bun db:migrate` then refuses a database that ran the old version: drop your local one and migrate again.
+1. Note the `id` in the folder's `snapshot.json`, then delete the folder.
+2. Run `bun db:generate --name init`.
+3. Rename the new folder to `20250629114941_init` and restore the `id`, so the migration keeps its identity. `bun db:migrate` then refuses a database that ran the old version: drop your local one and migrate again.
 
 Name every renamed table or column, and any change that existing rows need, in the PR description and in the commit that lands on `main`. Projects that merge the change can't see it in the regenerated SQL, and taking a rename for a new table drops its rows.
 

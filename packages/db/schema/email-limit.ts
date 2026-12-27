@@ -2,9 +2,15 @@
 // docs/adr/0010-auth-email-limit.md. Not a Better Auth model: the adapter never
 // sees it.
 
-import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  snakeCase,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
-export const emailLimit = pgTable(
+export const emailLimit = snakeCase.table(
   "email_limit",
   {
     // What is counted, such as "auth:jane@example.com". A natural key, an

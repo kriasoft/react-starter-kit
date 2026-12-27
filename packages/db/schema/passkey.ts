@@ -5,7 +5,7 @@ import {
   boolean,
   index,
   integer,
-  pgTable,
+  snakeCase,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -21,7 +21,7 @@ import { user } from "./user";
  * - deviceName: User-friendly name (e.g., "MacBook Pro", "iPhone 15")
  * - platform: Authenticator platform ("platform" | "cross-platform")
  */
-export const passkey = pgTable(
+export const passkey = snakeCase.table(
   "passkey",
   {
     id: text()
@@ -32,7 +32,7 @@ export const passkey = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    credentialID: text().notNull().unique(),
+    credentialID: text().notNull().unique("passkey_credentialID_unique"),
     counter: integer().default(0).notNull(),
     deviceType: text().notNull(),
     backedUp: boolean().notNull(),

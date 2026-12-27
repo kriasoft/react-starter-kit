@@ -33,7 +33,7 @@ export async function seedOrganizations(db: Database) {
     // User IDs are random, so look them up by email
     const user = await db.query.user.findFirst({
       columns: { id: true },
-      where: (u, { eq }) => eq(u.email, email),
+      where: { email },
     });
     if (!user) throw new Error(`Seed user ${email} not found`);
 

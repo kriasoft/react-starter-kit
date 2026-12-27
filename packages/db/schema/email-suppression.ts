@@ -3,9 +3,9 @@
 // sees it. No row means only that nobody turned the category off, not that anyone
 // agreed to marketing.
 
-import { pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { primaryKey, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
 
-export const emailSuppression = pgTable(
+export const emailSuppression = snakeCase.table(
   "email_suppression",
   {
     // Lowercased. No reference to `user`: the recipient may have no account.

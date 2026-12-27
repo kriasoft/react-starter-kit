@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import type { Database } from "./index";
+import { relations } from "./relations";
 import * as schema from "./schema";
 
 // `fileURLToPath`, not `.pathname`: a checkout under a path containing a space
@@ -50,7 +51,7 @@ export type TestDatabase = {
  */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const client = new PGlite();
-  const db = drizzle(client, { schema, casing: "snake_case" });
+  const db = drizzle({ client, relations });
 
   try {
     await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });

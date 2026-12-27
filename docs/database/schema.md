@@ -1,6 +1,6 @@
 # Schema
 
-The database schema lives in `packages/db/schema/`, with one file per entity group. Drizzle ORM's `casing: "snake_case"` option maps camelCase TypeScript properties to snake_case database columns automatically.
+The database schema lives in `packages/db/schema/`, with one file per entity group. `snakeCase.table()` maps camelCase TypeScript properties to snake_case database columns.
 
 ## Conventions
 
@@ -171,12 +171,12 @@ An account is keyed on `(providerId, accountId)`, enforced by the `account_provi
 
 ```ts
 // packages/db/schema/user.ts
-export const user = pgTable("user", {
+export const user = snakeCase.table("user", {
   id: text()
     .primaryKey()
     .$defaultFn(() => newAuthId("user")),
   name: text().notNull(),
-  email: text().notNull().unique(),
+  email: text().notNull().unique("user_email_unique"),
   emailVerified: boolean().default(false).notNull(),
   image: text(),
   isAnonymous: boolean().default(false).notNull(),
@@ -233,13 +233,18 @@ Several tables include columns beyond Better Auth's defaults:
 
 ```ts
 // packages/db/schema/product.ts
-import { relations } from "drizzle-orm";
-import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  snakeCase,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { newId } from "./id";
 import { organization } from "./organization";
 import { user } from "./user";
 
-export const product = pgTable(
+export const product = snakeCase.table(
   "product",
   {
     id: text()
@@ -267,17 +272,6 @@ export const product = pgTable(
     index("product_created_by_idx").on(table.createdBy),
   ],
 );
-
-export const productRelations = relations(product, ({ one }) => ({
-  organization: one(organization, {
-    fields: [product.organizationId],
-    references: [organization.id],
-  }),
-  creator: one(user, {
-    fields: [product.createdBy],
-    references: [user.id],
-  }),
-}));
 ```
 
 **2. Export from the barrel file:**
@@ -287,7 +281,28 @@ export const productRelations = relations(product, ({ one }) => ({
 export * from "./product";
 ```
 
-**3. Generate and apply the migration:**
+**3. Add its relations**, if you load related rows with `db.query`:
+
+```ts
+// packages/db/relations.ts
+export const relations = defineRelations(schema, (r) => ({
+  // ... existing relations ...
+  product: {
+    organization: r.one.organization({
+      from: r.product.organizationId,
+      to: r.organization.id,
+      optional: false,
+    }),
+    creator: r.one.user({
+      from: r.product.createdBy,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
+}));
+```
+
+**4. Generate and apply the migration:**
 
 ```bash
 bun db:generate
@@ -302,7 +317,7 @@ To add custom columns to authentication tables, update both the Drizzle schema a
 
 ```ts
 // packages/db/schema/user.ts – add the column
-export const user = pgTable("user", {
+export const user = snakeCase.table("user", {
   // ... existing fields ...
   phoneNumber: text(),
 });

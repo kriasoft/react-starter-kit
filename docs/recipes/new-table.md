@@ -8,12 +8,11 @@ Create a file in `packages/db/schema/` with your table definition:
 
 ```ts
 // packages/db/schema/project.ts
-import { relations } from "drizzle-orm";
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
 import { newId } from "./id";
 import { organization } from "./organization";
 
-export const project = pgTable(
+export const project = snakeCase.table(
   "project",
   {
     id: text()
@@ -35,13 +34,6 @@ export const project = pgTable(
   (table) => [index("project_organization_id_idx").on(table.organizationId)],
 );
 
-export const projectRelations = relations(project, ({ one }) => ({
-  organization: one(organization, {
-    fields: [project.organizationId],
-    references: [organization.id],
-  }),
-}));
-
 export type Project = typeof project.$inferSelect;
 export type NewProject = typeof project.$inferInsert;
 ```
@@ -52,7 +44,8 @@ Key conventions:
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
 - **Foreign keys** – use `onDelete: "cascade"` for owned resources
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses
-- **Casing** – write TypeScript in camelCase; Drizzle converts to snake_case automatically
+- **Casing** – write TypeScript in camelCase; `snakeCase.table()` converts the columns to snake_case
+- **Relations** – to load related rows with `db.query`, add them to `packages/db/relations.ts` (see [Schema](../database/schema.md#adding-a-new-table))
 
 ## 2. Export from the barrel file
 

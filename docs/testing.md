@@ -86,7 +86,7 @@ beforeEach(reset);
 
 Each call returns its own in-memory instance, so test files never see one another's rows. Create it once per file and call `reset()` – a `truncate` across every table in the schema – between tests.
 
-Because it applies migrations rather than pushing the schema, a migration that will not apply fails here instead of on deploy. `packages/db/migrations.test.ts` fails when the schema has a change without a migration. It compares the schema with the latest snapshot, not with the migrated tables, so a mistake in SQL you wrote yourself passes unless a test exercises it.
+Because it applies migrations rather than pushing the schema, a migration that will not apply fails here instead of on deploy. `packages/db/migrations.test.ts` fails when the schema has a change without a migration. It compares the schema with the snapshots, not with the migrated tables, so a mistake in SQL you wrote yourself passes unless a test exercises it.
 
 > [!TIP]
 > **Why not mock `db.query`?**

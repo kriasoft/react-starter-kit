@@ -1,3 +1,4 @@
+import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { passkey } from "@better-auth/passkey";
 import {
   EMAIL_OTP_ALLOWED_ATTEMPTS,
@@ -15,7 +16,6 @@ import {
   type BetterAuthOptions,
   type GenericEndpointContext,
 } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
@@ -268,7 +268,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
               ? inviter.user
               : await db.query.user.findFirst({
                   columns: { email: true },
-                  where: (u, { eq }) => eq(u.id, invitation.inviterId),
+                  where: { id: invitation.inviterId },
                 });
           // Deleted just now, and the invitation with them
           if (!original) return;

@@ -48,10 +48,12 @@ export async function findOrganizationPlan(
   subscription: (Subscription & { status: LiveStatus }) | undefined;
 }> {
   const rows = await db.query.subscription.findMany({
-    where: (s, { and, eq, inArray }) =>
-      and(eq(s.referenceId, organizationId), inArray(s.status, LIVE_STATUSES)),
+    where: {
+      referenceId: organizationId,
+      status: { in: [...LIVE_STATUSES] },
+    },
     // The newest wins among equals; `id` breaks ties
-    orderBy: (s, { desc }) => [desc(s.createdAt), desc(s.id)],
+    orderBy: { createdAt: "desc", id: "desc" },
   });
 
   for (const status of LIVE_STATUSES) {
@@ -80,15 +82,14 @@ export async function hasUsedTrial(
 ): Promise<boolean> {
   const row = await db.query.subscription.findFirst({
     columns: { id: true },
-    where: (s, { and, eq, isNotNull, or }) =>
-      and(
-        eq(s.referenceId, organizationId),
-        or(
-          isNotNull(s.trialStart),
-          isNotNull(s.trialEnd),
-          eq(s.status, "trialing"),
-        ),
-      ),
+    where: {
+      referenceId: organizationId,
+      OR: [
+        { trialStart: { isNotNull: true } },
+        { trialEnd: { isNotNull: true } },
+        { status: "trialing" },
+      ],
+    },
   });
   return row !== undefined;
 }

@@ -124,10 +124,10 @@ describe("organizationProcedure", () => {
     ).resolves.toEqual({ inputOrganizationId: "org_victim" });
 
     const acme = await db.query.organization.findFirst({
-      where: eq(organization.id, orgId),
+      where: { id: orgId },
     });
     const victim = await db.query.organization.findFirst({
-      where: eq(organization.id, "org_victim"),
+      where: { id: "org_victim" },
     });
     expect(acme?.name).toBe("Renamed");
     expect(victim?.name).toBe("globex");

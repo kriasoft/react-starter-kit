@@ -52,6 +52,9 @@ Repeat for each affected worker (`apps/app/`, `apps/site/`).
 > [!WARNING]
 > Wrangler rollback reverts worker code but not database migrations. If a deploy included schema changes that the previous code depends on differently, you may need to deploy a fix-forward migration instead. See [Database: Migrations](../database/migrations.md).
 
+> [!WARNING]
+> Don't roll back by re-running an older Deploy workflow. It also runs `db:migrate` with that release's version of Drizzle, which can refuse the database or run a migration again.
+
 ## Troubleshooting
 
 **Worker size limit** – Cloudflare Workers have a 10 MB compressed size limit (3 MB on the free plan). If you hit it:

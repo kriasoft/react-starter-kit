@@ -38,12 +38,12 @@ steps:
   - uses: hashicorp/setup-terraform@...
   - run: bun infra:check
 
-  # Two migrations generated from the same parent
+  # Conflicting migrations of parallel branches
   - run: bun db:check
 
   # Build and test
   - run: bun typecheck # tsc --build, .astro included
-  - run: bun run test -- --run # Vitest
+  - run: bun run test -- --run # Vitest; also fails on a schema change without a migration
   - run: bun --filter @repo/site build
   - run: bun --filter @repo/app build
 
@@ -71,7 +71,7 @@ Keying on the event keeps a manual production run and ordinary CI on `main` in s
 
 Not cancelling is not the same as queueing everything. GitHub keeps one pending run per group and replaces it with each newer one, which is the behaviour you want: if A is deploying when B and C merge, A finishes and C follows. The suffix matters here too: without it, a build-only dispatch would evict a production release still waiting its turn.
 
-Re-running an old run can roll back a newer release: it keeps its original commit, so it deploys the older workers without reverting the schema.
+Re-running an old run can roll back a newer release: it keeps its original commit, so it runs that commit's `db:migrate` and deploys the older workers, without reverting the schema. To go back on purpose, follow [Rollback](./monitoring.md#rollback).
 
 ## Release Workflow
 

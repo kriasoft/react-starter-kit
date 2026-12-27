@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@better-auth/core": "^1.7.31",
+    "@better-auth/drizzle-adapter": "^1.7.31",
     "@better-auth/passkey": "^1.7.31",
     "@better-auth/stripe": "^1.7.31",
     "@repo/core": "workspace:*",
@@ -21,7 +22,7 @@
     "@repo/email": "workspace:*",
     "@trpc/server": "^11.37.2",
     "better-auth": "^1.7.31",
-    "drizzle-orm": "^0.45.4",
+    "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
     "pg": "^8.23.1",
     "resend": "^6.50.0",

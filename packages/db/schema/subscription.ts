@@ -7,14 +7,14 @@ import {
   boolean,
   index,
   integer,
-  pgTable,
+  snakeCase,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
 
 import { newAuthId } from "./id";
 
-export const subscription = pgTable(
+export const subscription = snakeCase.table(
   "subscription",
   {
     id: text()
@@ -23,7 +23,9 @@ export const subscription = pgTable(
     plan: text().notNull(),
     referenceId: text().notNull(),
     stripeCustomerId: text(),
-    stripeSubscriptionId: text().unique(),
+    stripeSubscriptionId: text().unique(
+      "subscription_stripeSubscriptionId_unique",
+    ),
     status: text().default("incomplete").notNull(),
     periodStart: timestamp({ withTimezone: true, mode: "date" }),
     periodEnd: timestamp({ withTimezone: true, mode: "date" }),

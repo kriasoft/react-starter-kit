@@ -17,11 +17,10 @@ const AUTH_PREFIX = {
 Create `packages/db/schema/team.ts`:
 
 ```typescript
-import { relations } from "drizzle-orm";
 import {
   index,
   integer,
-  pgTable,
+  snakeCase,
   text,
   timestamp,
   unique,
@@ -30,7 +29,7 @@ import { newAuthId } from "./id";
 import { organization } from "./organization";
 import { user } from "./user";
 
-export const team = pgTable(
+export const team = snakeCase.table(
   "team",
   {
     id: text()
@@ -52,7 +51,7 @@ export const team = pgTable(
   (table) => [index("team_organization_id_idx").on(table.organizationId)],
 );
 
-export const teamMember = pgTable(
+export const teamMember = snakeCase.table(
   "team_member",
   {
     id: text()
@@ -64,7 +63,7 @@ export const teamMember = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    membershipKey: text().unique(), // Maintained by Better Auth
+    membershipKey: text().unique("team_member_membership_key_unique"), // Maintained by Better Auth
     createdAt: timestamp({ withTimezone: true, mode: "date" })
       .defaultNow()
       .notNull(),
@@ -79,36 +78,38 @@ export const teamMember = pgTable(
     index("team_member_user_id_idx").on(table.userId),
   ],
 );
-
-export const teamRelations = relations(team, ({ one, many }) => ({
-  organization: one(organization, {
-    fields: [team.organizationId],
-    references: [organization.id],
-  }),
-  teamMembers: many(teamMember),
-}));
-
-export const teamMemberRelations = relations(teamMember, ({ one }) => ({
-  team: one(team, {
-    fields: [teamMember.teamId],
-    references: [team.id],
-  }),
-  user: one(user, {
-    fields: [teamMember.userId],
-    references: [user.id],
-  }),
-}));
 ```
 
-Better Auth looks up `teamMembers`, and `teams` below, by [these exact names](../auth/index.md#database-joins). Add the other side in `packages/db/schema/organization.ts`:
+Add the relations in `packages/db/relations.ts`. Better Auth looks up `teams` and `teamMembers` by [these exact names](../auth/index.md#database-joins):
 
 ```typescript
-import { team } from "./team";
-
-export const organizationRelations = relations(organization, ({ many }) => ({
-  members: many(member),
-  invitations: many(invitation),
-  teams: many(team),
+export const relations = defineRelations(schema, (r) => ({
+  // ...existing relations
+  organization: {
+    members: r.many.member(),
+    invitations: r.many.invitation(),
+    teams: r.many.team(),
+  },
+  team: {
+    organization: r.one.organization({
+      from: r.team.organizationId,
+      to: r.organization.id,
+      optional: false,
+    }),
+    teamMembers: r.many.teamMember(),
+  },
+  teamMember: {
+    team: r.one.team({
+      from: r.teamMember.teamId,
+      to: r.team.id,
+      optional: false,
+    }),
+    user: r.one.user({
+      from: r.teamMember.userId,
+      to: r.user.id,
+      optional: false,
+    }),
+  },
 }));
 ```
 
@@ -123,7 +124,7 @@ export * from "./team";
 Add `activeTeamId` to the session table in `packages/db/schema/user.ts`:
 
 ```typescript
-export const session = pgTable(
+export const session = snakeCase.table(
   "session",
   {
     // ...existing columns
@@ -137,7 +138,7 @@ export const session = pgTable(
 Add `teamId` to the invitation table in `packages/db/schema/invitation.ts` for team-scoped invitations:
 
 ```typescript
-export const invitation = pgTable(
+export const invitation = snakeCase.table(
   "invitation",
   {
     // ...existing columns

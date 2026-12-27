@@ -10,7 +10,7 @@ Every query that returns tenant data must be scoped to one organization. Take it
 export const productRouter = router({
   list: organizationProcedure.query(({ ctx }) =>
     ctx.db.query.product.findMany({
-      where: eq(product.organizationId, ctx.organizationId),
+      where: { organizationId: ctx.organizationId },
     }),
   ),
 });
@@ -27,13 +27,18 @@ Drizzle's `with` clause loads related rows in the same query. Select the columns
 
 ```ts
 const members = await ctx.db.query.member.findMany({
-  where: eq(member.organizationId, ctx.organizationId),
+  where: { organizationId: ctx.organizationId },
   columns: { role: true },
   with: {
     user: { columns: { id: true, name: true } },
   },
 });
 ```
+
+`where` in `db.query` is an object, and throws if a value is `undefined`. `db.select()`, `db.update()` and `db.delete()` take conditions such as `eq()` instead.
+
+> [!WARNING]
+> Don't pass a function as `where` in `db.query`. The type check refuses it, but at run time Drizzle ignores it and returns the rows of every tenant.
 
 ## Avoiding N+1 Queries
 
@@ -64,7 +69,7 @@ Call `findMemberRole()` from `apps/api/lib/membership.ts` directly only where th
 Every domain table should reference an organization with cascade delete:
 
 ```ts
-export const yourTable = pgTable("your_table", {
+export const yourTable = snakeCase.table("your_table", {
   id: text()
     .primaryKey()
     .$defaultFn(() => newId("xxx")),
@@ -85,10 +90,10 @@ deletedAt: timestamp({ withTimezone: true, mode: "date" }),
 
 // Query – exclude soft-deleted records
 const active = await ctx.db.query.product.findMany({
-  where: and(
-    eq(product.organizationId, ctx.organizationId),
-    isNull(product.deletedAt),
-  ),
+  where: {
+    organizationId: ctx.organizationId,
+    deletedAt: { isNull: true },
+  },
 });
 
 // Soft delete – the ID comes from the client, so the organization filter is
@@ -118,8 +123,9 @@ updatedBy: text().references(() => user.id),
 Use array values for bulk operations:
 
 ```ts
+const { organizationId } = ctx;
 await ctx.db.insert(product).values([
-  { name: "Product A", price: 1000, organizationId: ctx.organizationId },
-  { name: "Product B", price: 2000, organizationId: ctx.organizationId },
+  { name: "Product A", price: 1000, organizationId, createdBy: ctx.user.id },
+  { name: "Product B", price: 2000, organizationId, createdBy: ctx.user.id },
 ]);
 ```

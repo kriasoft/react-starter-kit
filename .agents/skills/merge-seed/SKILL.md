@@ -29,27 +29,39 @@ git fetch seed
 MB=$(git merge-base main seed/main); echo "$MB"
 ```
 
-If that prints nothing, first rule out a shallow clone: if `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` and try again. Otherwise the project was probably generated with GitHub's "Use this template", which copies the files but not the history. Its first commit has the same tree as the upstream commit it was copied from, so graft one onto the other:
+If that prints nothing, first rule out a shallow clone: if `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` and try again. Otherwise the project was probably generated with GitHub's "Use this template", which copies the files but not the history. Its first commit has the same tree as the upstream commit it was copied from, so find that one:
 
 ```bash
 ROOT=$(git rev-list --max-parents=0 main); echo "$ROOT"
-MB=$(git log --format='%H %T' seed/main | awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }')
-git replace --graft "$ROOT" "$MB"
+MB=$(git log --format='%H %T' seed/main | awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }'); echo "$MB"
 ```
 
-If the graft fails, stop and ask. Either `main` has several roots, or no upstream commit matched.
+If this prints several roots, or no upstream commit, stop and ask.
+
+Check whether the merge upgrades Drizzle from 0.x:
+
+```bash
+git ls-tree -r --name-only main | grep migrations/meta/_journal.json       # this project
+git ls-tree -r --name-only seed/main | grep migrations/meta/_journal.json  # upstream
+```
+
+If only the first prints a file, read "Upgrade a project" in the description of https://github.com/kriasoft/react-starter-kit/pull/2267 now (`gh pr view https://github.com/kriasoft/react-starter-kit/pull/2267 --json body --jq .body`). Its step 1 needs the old version, so before you merge, ask the user to confirm that every shared database has run all migrations of `main`. Don't connect to one yourself.
+
+Read `git log --oneline "$MB..seed/main"` before you resolve anything. If you had to find `MB` by its tree, connect the two histories now, right before the merge, so that no graft stays behind while you wait for an answer:
+
+```bash
+git replace --graft "$ROOT" "$MB"
+```
 
 Then merge:
 
 ```bash
-git log --oneline "$MB..seed/main"   # read before resolving anything
-
 git switch -c "chore/merge-seed-$(git rev-parse --short seed/main)" main &&
   git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit --no-rerere-autoupdate seed/main
 git diff --name-only --diff-filter=U   # unresolved conflicts
 ```
 
-If you added a graft, remove it as soon as that command returns, even if it failed, or if you stop before it: `git replace -d "$ROOT"`, with the root printed above if the shell is a new one. Only the first sync needs it: the merge commit makes `seed/main` a real ancestor, unless it is squashed or rebased.
+If you added a graft, remove it as soon as the merge command returns, even if it failed: `git replace -d "$ROOT"`, with the root printed above if the shell is a new one. Only the first sync needs it: the merge commit makes `seed/main` a real ancestor, unless it is squashed or rebased.
 
 `--no-commit` stops git auto-committing a clean merge, so the commit and its subject are always ours to write. `--no-rerere-autoupdate` keeps every conflict in that list even when `rerere` has a recorded resolution to replay. If the branch already exists, an earlier sync was left unfinished — inspect it and resume or delete it deliberately, never force-reset over it.
 
@@ -67,7 +79,8 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 - **Lockfile** — never hand-merge: resolve every manifest first, take upstream's lockfile, then `bun install` and stage the regenerated result.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
 - **App and API code** — prefer upstream's refactor, then reapply local behavior on the new structure; a rewritten config or key list must still carry project-only keys.
-- **Migrations** — keep this project's `packages/db/migrations/`, never upstream's. Whenever `git diff --name-only "$MB" seed/main -- '*/migrations/*'` lists a file, even without a conflict, resolve `packages/db/schema/`, the manifests and the lockfile, then follow steps 2 to 4 of "Merging Schema Changes" in `docs/database/migrations.md` with `KEEP=HEAD OTHER=seed/main BASE="$MB"`, and stage the result. If `db:generate` asks about a rename and you have no terminal, ask the user to run it, and say which answer the commit messages from step 2 support.
+- **Migrations** — keep this project's `packages/db/migrations/`, never upstream's. Whenever `git diff --name-only "$MB" MERGE_HEAD -- '*/migrations/*'` lists a file, even without a conflict, resolve `packages/db/schema/`, the manifests and the lockfile, then follow steps 2 to 4 of "From React Starter Kit" in `docs/database/migrations.md`, and stage the result. If `db:generate` asks about a rename, pass the `--hints` it prints with the answer that the commit messages from step 2 support, and ask the user if they support none.
+- **Upgrade from Drizzle 0.x** — if the check before the merge found one, convert the history after you restore it in step 3 and before `db:generate`, with steps 2 to 4 of "Upgrade a project". If nobody confirmed its step 1, stop and ask: it explains how to do it with the merge open. Convert this project's own tables, relations and `db.query` filters as upstream did its own. `bun db:generate --explain` must then list only the kit's schema changes: never let a migration rename constraints or columns, or recreate indexes, because of the upgrade. Never edit a time in the journal. Tell the user to migrate a copy of production before release.
 - **ADRs** — match inherited records by subject, not number. Follow upstream's renames, rewrites, merges and deletions, carrying local reasoning that still applies into the surviving record, or into an ADR of this project's own if none survives. Local ADRs keep their numbers, in upstream's `NNNN-` format. An incoming ADR collides when this project ever used its number for another decision, deleted ADRs included; give it the next number per `docs/adr/template.md`, keep that number in later merges, and update its heading and every reference except links to upstream's site.
 - **Local deletion vs upstream edit, and upstream renames** — deliberate deletions stay deleted; follow renames, carrying local content to the new path. Git moves only tracked files, so when a directory moves, list what stayed behind (`git status --short --ignored`) and tell the user which local env and config files to move.
 
@@ -79,7 +92,7 @@ Don't bring in upstream features that conflict with documented product scope.
 bun install --frozen-lockfile && bun run format:check && bun lint && bun typecheck && bun run test -- --run && bun run build
 ```
 
-Also run `bun docs:check` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed. If you generated a migration, run `bun db:check`, and ask the user before running `bun db:migrate`: only it can tell whether a database would skip a migration.
+Also run `bun docs:check` on every merge — it rejects two ADRs with one number, which git merges cleanly — and `bun infra:check` when `infra/` changed. If you generated a migration, run `bun db:check`, and ask the user before running `bun db:migrate`: only it compares the files with what a database ran.
 
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 

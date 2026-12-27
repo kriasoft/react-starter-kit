@@ -8,10 +8,11 @@ Database layer using [Drizzle ORM](https://orm.drizzle.team/) and PostgreSQL ([N
 
 ```bash
 packages/db/
-├── schema/             # Table definitions and relations
+├── schema/             # Table definitions
+├── relations.ts        # Relations between tables, for db.query
 ├── migrations/         # Auto-generated migration files
 ├── seeds/              # Test users and an example organization
-├── scripts/            # Seed, dump, database setup, app role SQL
+├── scripts/            # Seed, dump, database setup, migration guard, app role SQL
 ├── drizzle.config.ts   # Drizzle configuration
 ├── testing.ts          # createTestDatabase() – PGlite for tests
 └── package.json        # DB-only scripts and deps
@@ -34,7 +35,7 @@ From the repo root:
 | `bun db:studio` | Open Drizzle Studio |
 | `bun db:seed` | Add [test users and an organization](https://reactstarter.com/database/seeding) |
 | `bun db:drop` | Drop a linked worktree's own database, [before the worktree is removed](https://reactstarter.com/getting-started/worktrees#remove-a-worktree) |
-| `bun db:check` | Check generated migration history for conflicts |
+| `bun db:check` | Check migrations of parallel branches for conflicts |
 | `bun db:dump` | Dump the schema with `pg_dump` to `packages/db/backups/` |
 
 `migrate`, `studio` and `dump` also take `:staging` or `:production`; `seed` takes `:staging`. These read only `.env.<environment>.local`, override anything already exported, and fail if that file is missing. For example, `bun db:migrate:production`.
