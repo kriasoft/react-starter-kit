@@ -20,7 +20,7 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set(
     "invite login onboarding settings signup unsubscribe",
 
     // Marketing pages
-    "about features pricing",
+    "404 about features pricing",
 
     // Routes and pages a product is likely to add
     "account accounts activity admin affiliates apps auth billing blog brand",

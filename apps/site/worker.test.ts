@@ -1,6 +1,6 @@
-/** @file Which worker answers a request that no marketing page or static file has. */
+/** @file How the site worker answers the requests that static files leave to it. */
 
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import worker from "./worker";
 
@@ -51,7 +51,7 @@ it.each([
   expect(await (await request(path)).text()).toBe(answer);
 });
 
-it("keeps organization URLs, and only those, out of search engines", async () => {
+it("adds noindex to organization URLs, and only those", async () => {
   const robots = async (path: string) =>
     (await request(path)).headers.get("X-Robots-Tag");
   expect(await robots("/acme/settings")).toBe("noindex");
@@ -63,5 +63,45 @@ it("routes / by the auth hint, uncached", async () => {
   expect(await visitor.text()).toBe("marketing");
   const user = await request("/", { Cookie: "auth=1" });
   expect(await user.text()).toBe("app");
-  expect(user.headers.get("Cache-Control")).toBe("private, no-store");
+  for (const { headers } of [visitor, user]) {
+    expect(headers.get("Cache-Control")).toBe("private, no-store");
+    expect(headers.get("Vary")).toBe("Cookie");
+  }
+});
+
+it("answers a missing page with the 404 page, its headers and status 404", async () => {
+  const fetch = vi.fn(
+    async (_url: URL) =>
+      new Response("Page not found", {
+        headers: { "X-Robots-Tag": "noindex" },
+      }),
+  );
+  const response = await worker.request(
+    "/pricing/typo",
+    {},
+    { ASSETS: { fetch } },
+  );
+  expect(response.status).toBe(404);
+  expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+  expect(await response.text()).toBe("Page not found");
+  // The worker runs only when no file matches, so it need not look again
+  expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(["/404"]);
+});
+
+it("passes POST / on to the static files", async () => {
+  const fetch = vi.fn(
+    async (_request: Request) => new Response(null, { status: 405 }),
+  );
+  const response = await worker.request(
+    "/",
+    { method: "POST" },
+    { ASSETS: { fetch } },
+  );
+  expect(response.status).toBe(405);
+  expect(
+    fetch.mock.calls.map(([{ method, url }]) => [
+      method,
+      new URL(url).pathname,
+    ]),
+  ).toEqual([["POST", "/"]]);
 });

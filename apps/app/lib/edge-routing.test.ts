@@ -133,6 +133,10 @@ function topLevelRoutes(): string[] {
 
 type Environment = {
   name?: string;
+  assets?: {
+    not_found_handling?: string;
+    run_worker_first?: boolean | string[];
+  };
   routes?: (string | { pattern: string; custom_domain?: boolean })[];
   services?: { binding: string; service: string }[];
 };
@@ -198,6 +202,20 @@ describe("edge routing", () => {
   it("does not forward paths the marketing site owns", () => {
     const forwarded = forwardedPaths();
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
+  });
+
+  it("runs the site worker after the static files", () => {
+    // `not_found_handling` would answer /login before the worker runs. Another path in
+    // `run_worker_first` would get a 404 even if it has a file, because the worker
+    // does not look for one. An environment can replace `assets`.
+    const config = readConfig("site");
+    for (const environment of [config, ...Object.values(config.env ?? {})]) {
+      const assets = environment.assets ?? config.assets;
+      expect(assets?.not_found_handling).toBeUndefined();
+      expect(assets?.run_worker_first).toEqual(["/", "/api", "/api/*"]);
+    }
+    // Without this page, the worker's 404 is empty.
+    expect(existsSync(join(repoRoot, "apps/site/pages/404.astro"))).toBe(true);
   });
 
   it("reserves /api for the API worker", () => {

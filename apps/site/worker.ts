@@ -78,6 +78,9 @@ app.on(["GET", "HEAD"], "/", async (c) => {
   });
 });
 
+// The static files answer other methods with a 405
+app.all("/", (c) => c.env.ASSETS.fetch(c.req.raw));
+
 // What can be an organization's URL, such as `/acme/settings`, goes to the app, which
 // alone can tell whether it is one. Only the first segment counts, so a missing
 // `/acme/report.pdf` gets the app too. The rest gets the marketing site's 404: a
@@ -85,7 +88,10 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 // `/pricing/typo`. See docs/adr/0020-organization-urls.md.
 app.all("*", async (c) => {
   if (getOrganizationSlugError(c.req.path.split("/")[1])) {
-    return c.env.ASSETS.fetch(c.req.raw);
+    // `pages/404.astro`, which comes with a 200. `/404.html` would redirect.
+    // Not `not_found_handling`: see `wrangler.jsonc`.
+    const page = await c.env.ASSETS.fetch(new URL("/404", c.req.url));
+    return new Response(page.body, { status: 404, headers: page.headers });
   }
 
   const upstream = await c.env.APP_SERVICE.fetch(c.req.raw);

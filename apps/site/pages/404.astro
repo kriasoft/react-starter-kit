@@ -1,0 +1,32 @@
+---
+import { buttonVariants } from "@repo/ui";
+
+import { brand } from "#brand.ts";
+import BaseLayout from "#layouts/BaseLayout.astro";
+
+const title = `Page not found - ${brand.name}`;
+const description = "The address may be mistyped, or the page may have moved.";
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="container m-auto flex flex-col items-center px-4 py-16 text-center sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
+    {/* The size is in px, not rem, so that a larger browser font size does not push the
+        number off a phone. The height limits it too, to leave room for the button in a
+        short window. The padding makes up for the tracking after the last digit. */}
+    <p
+      aria-hidden="true"
+      class="pr-[0.025em] text-[clamp(144px,min(32vw,40svh),336px)] leading-[0.8] font-bold tracking-tight text-border select-none"
+    >
+      404
+    </p>
+    <h1 class="mt-12 text-3xl font-bold tracking-tight sm:text-4xl">
+      Page not found
+    </h1>
+    <p class="mt-3 max-w-lg text-balance text-muted-foreground">
+      {description}
+    </p>
+    <a href="/" class={buttonVariants({ size: "lg", className: "mt-8" })}>
+      Go home
+    </a>
+  </div>
+</BaseLayout>
