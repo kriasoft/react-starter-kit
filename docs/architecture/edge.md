@@ -74,11 +74,11 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 
 On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
 
-Marketing pages have no trailing slash. Astro builds `about/index.html`, and `html_handling` serves it at `/about` and redirects `/about/` there. `trailingSlash: "never"` in `astro.config.mjs` makes the page's canonical link agree, and the dev server answer `/about/` with a 404.
-
-Do not set `not_found_handling` for the 404 page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
+Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 
 The worker cannot know which organizations exist. A mistyped `/pricng` therefore opens the app, which asks a visitor to log in and tells a user that there is no such page. See [ADR-0020](../adr/0020-organization-urls.md).
+
+Marketing pages have no trailing slash. Astro builds `about/index.html`, and `html_handling` serves it at `/about` and redirects `/about/` there. `trailingSlash: "never"` in `astro.config.mjs` gives the page's canonical link the same address. It also makes the dev server answer `/about/` with a 404, so a wrong link is noticed.
 
 ### App Worker
 

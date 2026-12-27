@@ -227,7 +227,7 @@ Commit your deployment targets to `wrangler.jsonc`, so that they are the same lo
 
 Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
 
-Commit the production origin even so, as described in [Custom Domain](./cloudflare.md#custom-domain). The marketing pages are built before the overrides apply, and their canonical links would name the placeholder domain to search engines.
+Still commit the production origin, as described in [Custom Domain](./cloudflare.md#custom-domain). The marketing pages are built before the overrides apply, so their canonical links send search engines to the committed domain.
 
 > [!WARNING]
 > Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.

@@ -27,11 +27,11 @@ const devAppRedirects = {
 export default defineConfig({
   // Canonical links and social tags name production on every build, staging
   // included, so a shared link never points at staging; `APP_ORIGIN` would give
-  // the dev server's. `edge-routing.test.ts` holds it to a custom domain in
+  // the dev server's. `edge-routing.test.ts` holds `site` to a custom domain in
   // `wrangler.jsonc`.
   site: "https://example.com",
-  // Also makes the dev server answer `/about/` with a 404, so a link with the slash
-  // is noticed. Deployed, `html_handling` in `wrangler.jsonc` redirects it.
+  // Pages name `/about` as their address, and `html_handling` in `wrangler.jsonc`
+  // serves them there. In development `/about/` is a 404, so a wrong link is noticed.
   trailingSlash: "never",
   srcDir: ".",
   integrations: [react()],
