@@ -89,7 +89,11 @@ function Invitation({
   const shown = invitation ?? reject.variables;
   const organizationLabel = shown
     ? getOrganizationLabel(
-        { id: shown.organizationId, name: shown.organizationName },
+        {
+          id: shown.organizationId,
+          name: shown.organizationName,
+          slug: shown.organizationSlug,
+        },
         organizations,
       )
     : "the organization";

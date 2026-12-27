@@ -137,7 +137,7 @@ When a hidden browser tab becomes visible again, the session, the list, and any 
 
 ### Naming
 
-Names are not unique. `apps/app/lib/organization-names.ts` adds the last 6 characters of the ID to equal names, as in "Acme Inc (tz7a1c)". Use `getOrganizationLabel()`, or `useOrganizationLabel(scope)` for the one on the page, wherever you name an organization.
+Names are not unique. `apps/app/lib/organization-names.ts` adds the slug to equal names, as in "Acme Inc (acme-2)". Use `getOrganizationLabel()`, or `useOrganizationLabel(scope)` for the one on the page, wherever you name an organization.
 
 ### Creating
 

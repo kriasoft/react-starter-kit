@@ -175,7 +175,7 @@ it("tells apart organizations with ambiguous names", async () => {
     {
       id: "org_aaaaaaaaaa8e8rv0",
       name: "acme  inc ",
-      slug: "a",
+      slug: "acme-2",
       role: "owner",
     },
     northwind,
@@ -183,16 +183,16 @@ it("tells apart organizations with ambiguous names", async () => {
   const { user } = await renderApp();
 
   expect(
-    await screen.findByText("People with access to Acme Inc (tz7a1c)."),
+    await screen.findByText("People with access to Acme Inc (acme)."),
   ).toBeVisible();
   // Next to the field too: the heading can be scrolled away
   expect(
     await screen.findByRole("textbox", { name: "Email address" }),
   ).toHaveAccessibleDescription(
-    /^Invite people to Acme Inc \(tz7a1c\) as members\./,
+    /^Invite people to Acme Inc \(acme\) as members\./,
   );
-  await user.click(await findSwitcher("Acme Inc (tz7a1c)"));
-  for (const name of ["Acme Inc tz7a1c", "acme inc 8e8rv0", "Northwind Labs"]) {
+  await user.click(await findSwitcher("Acme Inc (acme)"));
+  for (const name of ["Acme Inc acme", "acme inc acme-2", "Northwind Labs"]) {
     expect(screen.getByRole("menuitemradio", { name })).toBeVisible();
   }
 });

@@ -52,6 +52,7 @@ export const invitationRouter = router({
         id: invitation.id,
         organizationId: invitation.organizationId,
         organizationName: organization.name,
+        organizationSlug: organization.slug,
       })
       .from(invitation)
       .innerJoin(organization, eq(organization.id, invitation.organizationId))

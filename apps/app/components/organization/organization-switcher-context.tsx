@@ -12,7 +12,7 @@ import { focusFirstReachable } from "#lib/focus";
 import { findLastOrganization } from "#lib/last-organization";
 import {
   getOrganizationLabel,
-  type OrganizationSummary,
+  type Organization,
 } from "#lib/organization-names";
 import {
   type CreateOrganizationInput,
@@ -103,7 +103,7 @@ function useSwitcherState(
     organizations.find(({ slug }) => slug === organizationSlug) ??
     (userId ? findLastOrganization(userId, organizations) : undefined);
 
-  const labelOf = (organization: OrganizationSummary) =>
+  const labelOf = (organization: Organization) =>
     getOrganizationLabel(organization, organizations);
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);

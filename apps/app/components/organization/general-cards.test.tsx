@@ -75,9 +75,7 @@ describe("rename", () => {
   it("tells apart names that become equal", async () => {
     const { user } = await renderPage();
     await rename(user, "northwind labs");
-    await screen.findByText(
-      `Settings of northwind labs (${acme.id.slice(-6)}).`,
-    );
+    await screen.findByText(`Settings of northwind labs (${acme.slug}).`);
   });
 
   it("keeps the new name when the refetch fails", async () => {
@@ -462,15 +460,15 @@ describe("delete", () => {
   it("opens the first of the others in the switcher", async () => {
     const birch = {
       ...northwind,
-      id: "org_birch_2",
+      id: "org_birch_1",
       name: "Birch",
-      slug: "birch",
+      slug: "birch-2",
     };
-    const twin = { ...birch, id: "org_birch_1", slug: "birch-twin" };
+    const twin = { ...birch, id: "org_birch_2", slug: "birch-1" };
     server.organizations = [...server.organizations, birch, twin];
     const { user } = await renderPage();
     await user.click(await prepareDeletion(user));
-    await findSwitcher("Birch (irch_1)");
+    await findSwitcher("Birch (birch-1)");
   });
 
   it("leads to onboarding from the last organization", async () => {
@@ -544,14 +542,14 @@ describe("delete", () => {
       plan: undefined,
     };
     server.organizations = [twin, { ...acme, plan: undefined }];
-    const labelOf = ({ id }: { id: string }) => `Acme Inc (${id.slice(-6)})`;
+    const labelOf = ({ slug }: { slug: string }) => `Acme Inc (${slug})`;
     // Loads the other role too, or its loading would close the dialog
     const { user, router } = await renderApp("/northwind/settings/general");
     await findDeleteButton();
     await user.click(await findSwitcher(labelOf(twin)));
     await user.click(
       await screen.findByRole("menuitemradio", {
-        name: new RegExp(acme.id.slice(-6)),
+        name: `Acme Inc ${acme.slug}`,
       }),
     );
     await findSwitcher(labelOf(acme));

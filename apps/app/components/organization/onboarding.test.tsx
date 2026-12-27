@@ -503,6 +503,7 @@ describe("an invited user", () => {
       id: "inv_harbor",
       organizationId: harbor.id,
       organizationName: harbor.name,
+      organizationSlug: harbor.slug,
     },
   ];
   const invited = () =>

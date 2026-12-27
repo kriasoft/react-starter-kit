@@ -81,14 +81,16 @@ function Onboarding() {
 function OnboardingOptions({ user }: { user: User }) {
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
   const organizationsQuery = useOrganizationsQuery(user.id);
+  const invitations = (invitationsQuery.data ?? []).map((invitation) => ({
+    id: invitation.id,
+    organization: {
+      id: invitation.organizationId,
+      name: invitation.organizationName,
+      slug: invitation.organizationSlug,
+    },
+  }));
   // All that are named here, to tell apart equal names
-  const invitedOrganizations = (invitationsQuery.data ?? []).map(
-    ({ organizationId, organizationName }) => ({
-      id: organizationId,
-      name: organizationName,
-    }),
-  );
-  const invitations = invitationsQuery.data ?? [];
+  const invitedOrganizations = invitations.map((i) => i.organization);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Not while retrying, which would drop a draft.
@@ -135,13 +137,10 @@ function OnboardingOptions({ user }: { user: User }) {
           description="Open an invitation to join its organization."
         >
           <ul className="space-y-2">
-            {invitations.map(({ id, organizationId, organizationName }) => (
+            {invitations.map(({ id, organization }) => (
               <li key={id}>
                 <InvitationLink id={id}>
-                  {getOrganizationLabel(
-                    { id: organizationId, name: organizationName },
-                    invitedOrganizations,
-                  )}
+                  {getOrganizationLabel(organization, invitedOrganizations)}
                 </InvitationLink>
               </li>
             ))}

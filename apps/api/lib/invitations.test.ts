@@ -1258,11 +1258,13 @@ describe("received invitations", () => {
         id: second.body.id,
         organizationId: otherOrgId,
         organizationName: "globex",
+        organizationSlug: "globex",
       },
       {
         id: first.body.id,
         organizationId: orgId,
         organizationName: "acme",
+        organizationSlug: "acme",
       },
     ]);
 

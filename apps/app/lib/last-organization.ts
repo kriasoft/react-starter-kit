@@ -7,10 +7,7 @@
  * writes would race, and a refused one clears it.
  */
 
-import {
-  type OrganizationSummary,
-  sortOrganizations,
-} from "./organization-names";
+import { type Organization, sortOrganizations } from "./organization-names";
 
 const getKey = (userId: string) => `last-organization:${userId}`;
 
@@ -29,7 +26,7 @@ export function rememberOrganization(userId: string, organizationId: string) {
 }
 
 /** Another one if the user no longer belongs to it, or has not opened any here. */
-export function findLastOrganization<T extends OrganizationSummary>(
+export function findLastOrganization<T extends Organization>(
   userId: string,
   organizations: readonly T[],
 ): T | undefined {

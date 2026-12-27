@@ -3,10 +3,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
 
-import {
-  type Organization,
-  organizationsQueryOptions,
-} from "./queries/organization";
+import type { Organization } from "./organization-names";
+import { organizationsQueryOptions } from "./queries/organization";
 import {
   isValidSession,
   type SessionData,

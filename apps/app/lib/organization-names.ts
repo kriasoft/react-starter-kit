@@ -1,8 +1,11 @@
 /** @file How organizations are named in the UI. */
 
-export interface OrganizationSummary {
+/** An organization the user belongs to, or is invited to. */
+export interface Organization {
   id: string;
   name: string;
+  /** Identifies it in URLs. */
+  slug: string;
 }
 
 /**
@@ -28,43 +31,40 @@ const normalize = (name: string) => asShown(name).toLowerCase();
 export const matchesName = (typed: string, name: string) =>
   asShown(typed) !== "" && asShown(typed) === asShown(name);
 
-/**
- * The last 6 characters of the ID when the name alone is ambiguous, because names
- * are not unique.
- */
-export function getOrganizationIdSuffix(
-  organization: OrganizationSummary,
-  organizations: readonly OrganizationSummary[],
+/** The slug when the name alone is ambiguous, because names are not unique. */
+export function getDistinguishingSlug(
+  organization: Organization,
+  organizations: readonly Organization[],
 ): string | undefined {
   const name = normalize(organization.name);
   const ambiguous = organizations.some(
     (other) => other.id !== organization.id && normalize(other.name) === name,
   );
-  return ambiguous ? organization.id.slice(-6) : undefined;
+  return ambiguous ? organization.slug : undefined;
 }
 
 /** Name for running text. Use it wherever an organization is named. */
 export function getOrganizationLabel(
-  organization: OrganizationSummary,
-  organizations: readonly OrganizationSummary[],
+  organization: Organization,
+  organizations: readonly Organization[],
 ): string {
-  const idSuffix = getOrganizationIdSuffix(organization, organizations);
-  return idSuffix ? `${organization.name} (${idSuffix})` : organization.name;
+  const slug = getDistinguishingSlug(organization, organizations);
+  return slug ? `${organization.name} (${slug})` : organization.name;
 }
 
 export function hasOrganizationNamed(
   name: string,
-  organizations: readonly OrganizationSummary[],
+  organizations: readonly Organization[],
 ): boolean {
   return organizations.some(
     (organization) => normalize(organization.name) === normalize(name),
   );
 }
 
-export function sortOrganizations<T extends OrganizationSummary>(
+export function sortOrganizations<T extends Organization>(
   organizations: readonly T[],
 ): T[] {
   return organizations.toSorted(
-    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+    (a, b) => a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug),
   );
 }

@@ -130,6 +130,7 @@ export const server = {
     id: string;
     organizationId: string;
     organizationName: string;
+    organizationSlug: string;
   }[],
   /** Where a creation breaks off, after the writes that come before it */
   createFailsAt: undefined as "membership" | "hook" | "response" | undefined,

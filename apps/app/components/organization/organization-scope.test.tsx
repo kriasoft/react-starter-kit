@@ -212,7 +212,7 @@ it("names the organization in the title, through a switch, a rename and equal na
   await title("Members – Globex");
   server.organizations = [acme, { ...northwind, name: "acme inc", slug: "gx" }];
   returnToTab();
-  await title(`Members – acme inc (${northwind.id.slice(-6)})`);
+  await title(`Members – acme inc (gx)`);
   // The switch alone was announced, once
   await expectAnnouncement("Switched to Northwind Labs");
 });

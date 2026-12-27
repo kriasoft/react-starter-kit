@@ -18,7 +18,7 @@ import { type FocusEvent, useState } from "react";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
-  getOrganizationIdSuffix,
+  getDistinguishingSlug,
   sortOrganizations,
 } from "#lib/organization-names";
 import { usePathChange } from "#lib/use-path-change";
@@ -112,10 +112,7 @@ export function OrganizationSwitcher({
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
             {sortOrganizations(organizations).map((organization) => {
-              const idSuffix = getOrganizationIdSuffix(
-                organization,
-                organizations,
-              );
+              const slug = getDistinguishingSlug(organization, organizations);
               const isCurrent = organization.id === current.id;
               return (
                 <DropdownMenuItem
@@ -149,10 +146,12 @@ export function OrganizationSwitcher({
                       name={organization.name}
                       isCurrent={isCurrent}
                     />
-                    <bdi dir="auto" className="min-w-0 wrap-anywhere">
-                      {organization.name}
-                    </bdi>
-                    {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
+                    <span className="grid min-w-0 leading-tight wrap-anywhere">
+                      <bdi dir="auto">{organization.name}</bdi>
+                      {slug && (
+                        <span className="text-xs opacity-70">{slug}</span>
+                      )}
+                    </span>
                     {isCurrent && <Check className="ml-auto" />}
                   </Link>
                 </DropdownMenuItem>
@@ -210,15 +209,24 @@ export function CurrentOrganization() {
 function OrganizationName() {
   const { current, organizations } = useOrganizationSwitcher();
   if (!current) return null;
-  const idSuffix = getOrganizationIdSuffix(current, organizations);
+  const slug = getDistinguishingSlug(current, organizations);
 
   return (
     <>
       <OrganizationAvatar name={current.name} isCurrent />
-      <bdi dir="auto" className="truncate" title={current.name}>
-        {current.name}
-      </bdi>
-      {idSuffix && <IdSuffix>{idSuffix}</IdSuffix>}
+      <span className="grid min-w-0 text-left leading-tight">
+        <bdi dir="auto" className="truncate" title={current.name}>
+          {current.name}
+        </bdi>
+        {slug && (
+          <span
+            className="truncate text-xs font-normal opacity-70"
+            title={slug}
+          >
+            {slug}
+          </span>
+        )}
+      </span>
     </>
   );
 }
@@ -232,10 +240,4 @@ function focusCheckedItem(event: FocusEvent<HTMLElement>) {
 
   event.preventDefault();
   menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-}
-
-function IdSuffix({ children }: { children: string }) {
-  return (
-    <span className="shrink-0 text-xs font-normal opacity-70">{children}</span>
-  );
 }

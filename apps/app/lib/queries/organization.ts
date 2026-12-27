@@ -22,17 +22,11 @@ import { useRef } from "react";
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
-import {
-  getOrganizationLabel,
-  type OrganizationSummary,
-} from "../organization-names";
+import { getOrganizationLabel, type Organization } from "../organization-names";
 import { getCachedSession, sessionQueryKey, type TenantScope } from "./session";
 
 export const organizationsQueryKey = ["organization", "list"] as const;
 export const membersQueryKey = ["organization", "members"] as const;
-
-/** An organization the user belongs to, which `slug` identifies in URLs. */
-export type Organization = OrganizationSummary & { slug: string };
 
 async function listOrganizations(
   userId: string | undefined,
