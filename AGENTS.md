@@ -28,7 +28,7 @@
 ## Commands
 
 ```bash
-bun run setup                  # Install, then create and migrate the development database
+bun run setup                  # Install, start Postgres in Docker if needed, create and migrate the database
 bun dev                        # Start site + api + app concurrently
 bun run build                  # Build the site, api, and app workspaces
 bun run test --run             # Vitest, single run (omit --run to watch)
@@ -66,7 +66,7 @@ bun deploy:{staging,production} # Build and deploy api → app → site; no migr
 ## Worktrees
 
 - Before any other command in a new worktree, wait for the tool's automatic setup, or run `bun run setup` if there is none. If it fails, report why; work that needs no running Postgres, such as Vitest tests, can go on.
-- In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission.
+- In a linked worktree, you may run `bun db:migrate`: its check allows only that worktree's local database. If the check refuses, stop and report it. Any other database needs explicit permission. If the default Postgres server isn't running, the command starts one in Docker, shared by all worktrees.
 - Before you remove a worktree, run `bun db:drop` in it.
 - Open the `APP_ORIGIN` in `.env.local`. Never assume `localhost:5173`.
 - If a port is taken, never stop another checkout's processes: stop this worktree's `bun dev`, change the port in its `.env.local` block and restart.
