@@ -70,28 +70,22 @@ async function run(command: string[]): Promise<void> {
 }
 
 /** Runs Wrangler on the API worker, with the env files and login of a deploy. */
-async function readWrangler(...args: string[]) {
-  const child = Bun.spawn(["bun", "wrangler", ...args, ...apiWorker], {
-    cwd: repoRoot,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { stdout, stderr, exitCode };
+function readWrangler(...args: string[]) {
+  const { stdout, stderr, exitCode } = Bun.spawnSync(
+    ["bun", "wrangler", ...args, ...apiWorker],
+    { cwd: repoRoot, stdout: "pipe", stderr: "pipe" },
+  );
+  return { stdout: stdout.toString(), stderr: stderr.toString(), exitCode };
 }
 
 /** A dry run never authenticates, so a missing login would surface too late. */
-async function checkLogin() {
-  const { stdout, stderr, exitCode } = await readWrangler("whoami", "--json");
+function checkLogin() {
+  const { stdout, stderr, exitCode } = readWrangler("whoami", "--json");
   if (exitCode !== 0) {
     console.error(
       `${stderr}\nCannot verify the Cloudflare login. Sign in with \`bun wrangler login\`.`,
     );
-    process.exit(exitCode);
+    process.exit(1);
   }
   const { accounts }: { accounts: { id: string; name: string }[] } =
     JSON.parse(stdout);
@@ -100,10 +94,10 @@ async function checkLogin() {
 }
 
 /** Wrangler enforces `secrets.required` only at upload, after the migration. */
-async function checkSecrets(required: string[]) {
+function checkSecrets(required: string[]) {
   if (required.length === 0) return;
 
-  const { stdout, stderr, exitCode } = await readWrangler("secret", "list");
+  const { stdout, stderr, exitCode } = readWrangler("secret", "list");
 
   // Only a missing worker has no secrets. After any other failure, setting them
   // again could replace a live BETTER_AUTH_SECRET and sign everyone out.
@@ -111,7 +105,7 @@ async function checkSecrets(required: string[]) {
     exitCode !== 0 && /^.*Worker ".+".* not found/m.test(stderr);
   if (exitCode !== 0 && !newWorker) {
     console.error(`\n${stderr}\nCannot list the API worker's secrets.`);
-    process.exit(exitCode);
+    process.exit(1);
   }
 
   const existing: string[] = newWorker
@@ -137,9 +131,9 @@ reportProblems(checkTarget(environment, configs));
 
 if (preflight) {
   // First, because these take seconds and a build does not.
-  await checkLogin();
+  checkLogin();
   // `checkTarget` has proved that this is a list.
-  await checkSecrets(
+  checkSecrets(
     selectBlock(configs.api, environment)?.secrets?.required as string[],
   );
 }

@@ -35,7 +35,7 @@ async function start({
   failSql = 0,
   options = {},
 } = {}) {
-  const requests: { method: string; url: string; body: Body }[] = [];
+  const writes: { method: string; url: string; body: Body }[] = [];
   const sql: string[] = [];
   const commands: string[][] = [];
   const output: string[] = [];
@@ -67,7 +67,6 @@ async function start({
           : ok("");
       },
       fetch: async (url, { method = "GET", body }) => {
-        requests.push({ method, url, body: JSON.parse(String(body ?? null)) });
         if (method === "GET") {
           // One entry per page, to prove that all pages are read.
           const page = Number(new URL(url).searchParams.get("page"));
@@ -77,6 +76,7 @@ async function start({
             result_info: { page, per_page: 1, total_count: existing.length },
           });
         }
+        writes.push({ method, url, body: JSON.parse(String(body)) });
         // Hyperdrive may connect at once, so Postgres has to know the password.
         expect(sql).toHaveLength(1);
         return failWrite
@@ -99,7 +99,7 @@ async function start({
     commands,
     sql,
     output: output.join("\n"),
-    writes: requests.filter(({ method }) => method !== "GET"),
+    writes,
   };
 }
 
@@ -280,6 +280,7 @@ test("a failure says what changed, without the password", async () => {
   });
   expect(error).toContain("--apply --reset-password");
   expect(error).toContain("connections can fail");
+  expect(error).toContain('403: no {"origin":{"password":"***"}}');
   expect(error).not.toContain(writes[0].body.origin.password);
 });
 
@@ -299,7 +300,7 @@ test("reads the owner's connection string", () => {
 test.each([
   ["not a url", "not a PostgreSQL"],
   ["postgres://u:secret@localhost/acme", "local"],
-  ["postgres://u:secret@ep-acme-pooler.aws.neon.tech/acme", "-pooler"],
+  ["postgres://u:secret@EP-ACME-POOLER.aws.neon.tech/acme", "-pooler"],
   ["postgres://u:secret@ep-acme.aws.neon.tech/acme?foo=1", '"foo"'],
   ["postgres://u:secret@ep-acme.aws.neon.tech", "a database"],
 ])("refuses %s without repeating it", (url, message) => {

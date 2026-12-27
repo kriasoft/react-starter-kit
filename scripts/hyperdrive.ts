@@ -40,14 +40,14 @@ const USAGE =
 const API = "https://api.cloudflare.com/client/v4";
 const repoRoot = resolve(import.meta.dirname, "..");
 
-export type Origin = {
+type Origin = {
   scheme: string;
   host: string;
   port: number;
   database: string;
   user: string;
 };
-export type Hyperdrive = {
+type Hyperdrive = {
   id: string;
   name: string;
   origin: Partial<Origin>;
@@ -65,15 +65,16 @@ export function parseOwnerUrl(value: string) {
   if (isLocalDatabase(`postgres://${url.host}`)) {
     throw new Error("DATABASE_URL is a local database.");
   }
-  if (url.hostname.includes("-pooler.")) {
+  // The URL parser keeps the case.
+  const host = url.hostname.toLowerCase();
+  if (host.includes("-pooler.")) {
     throw new Error(
       'DATABASE_URL has Neon\'s pooled host. Remove "-pooler" from it: Hyperdrive is itself the pool.',
     );
   }
 
   const connection: Record<string, string> = {
-    // The URL parser keeps the case, and hosts are compared below.
-    PGHOST: url.hostname.toLowerCase(),
+    PGHOST: host,
     PGPORT: url.port || "5432",
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
@@ -102,7 +103,7 @@ export function parseOwnerUrl(value: string) {
 }
 
 /** The existing configuration to use, if any. Throws if the choice is unsafe. */
-export function findConfiguration(
+function findConfiguration(
   environment: Environment,
   configs: Configs,
   existing: Hyperdrive[],
@@ -110,10 +111,11 @@ export function findConfiguration(
 ) {
   const block = selectBlock(configs.api, environment);
   const id = block && hyperdriveBindings(block)[0]?.id;
+  const configured = isHyperdriveId(id);
   let current: Hyperdrive | undefined;
   let name: string;
 
-  if (isHyperdriveId(id)) {
+  if (configured) {
     // The deployed worker uses this one, whatever its name.
     current = existing.find((entry) => entry.id === id.toLowerCase());
     if (!current) {
@@ -179,27 +181,7 @@ export function findConfiguration(
     );
   }
 
-  return { name, current };
-}
-
-/** SQL for psql, which `password` reaches only through stdin. */
-export function passwordSql(
-  role: string,
-  password: string,
-  exists: { role: boolean; configuration: boolean },
-) {
-  return [
-    `\\set role ${role}`,
-    `\\set password ${password}`,
-    // Also repairs the grants of a role left without a configuration. A plain
-    // rotation has no reason to touch them.
-    ...(exists.role && exists.configuration
-      ? []
-      : ["\\i packages/db/scripts/create-app-role.sql"]),
-    // The file never changes the password of an existing role.
-    ...(exists.role ? [`ALTER ROLE :"role" PASSWORD :'password';`] : []),
-    "",
-  ].join("\n");
+  return { name, current, configured };
 }
 
 type Run = (
@@ -313,7 +295,7 @@ export async function setUpHyperdrive(
     existing.push(...result);
     more = !!info && info.page * info.per_page < info.total_count;
   }
-  const { name, current } = findConfiguration(
+  const { name, current, configured } = findConfiguration(
     environment,
     configs,
     existing,
@@ -358,11 +340,9 @@ export async function setUpHyperdrive(
   log(`Hyperdrive          ${name} (${current?.id ?? "missing"})`);
 
   const place = `the HYPERDRIVE binding in apps/api/wrangler.jsonc, ${environment === "production" ? "at the top level" : `under env.${environment}`}`;
-  const block = selectBlock(configs.api, environment);
-  const configured = block && hyperdriveBindings(block)[0]?.id;
   const reportId = (id: string) =>
     log(
-      id === String(configured).toLowerCase()
+      configured
         ? "The ID is already in apps/api/wrangler.jsonc."
         : `Next: put the ID ${id} into ${place}.`,
     );
@@ -390,13 +370,15 @@ export async function setUpHyperdrive(
   }
 
   const password = randomBytes(24).toString("hex");
-  psql(
-    passwordSql(role, password, {
-      role: roleExists,
-      configuration: current !== undefined,
-    }),
-    password,
-  );
+  const sql = [`\\set role ${role}`, `\\set password ${password}`];
+  // Repairs the grants of a role left without a configuration, too. A plain
+  // rotation has no reason to touch them.
+  if (!roleExists || !current) {
+    sql.push("\\i packages/db/scripts/create-app-role.sql");
+  }
+  // The file never changes the password of an existing role.
+  if (roleExists) sql.push(`ALTER ROLE :"role" PASSWORD :'password';`);
+  psql(`${sql.join("\n")}\n`, password);
 
   let id = current?.id;
   try {
@@ -421,8 +403,9 @@ export async function setUpHyperdrive(
 
   log(`\nDone: ${actions}.`);
   reportId(id);
-  if (current)
+  if (current) {
     log("Sign in to the app to check that the API reaches its database.");
+  }
 }
 
 if (import.meta.main) {
