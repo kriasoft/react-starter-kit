@@ -562,3 +562,20 @@ it("keeps the roster when a refresh fails, and says so", async () => {
   expect(await screen.findByText(/^Could not load members/)).toBeVisible();
   expect(screen.getByText("Priya Shah")).toBeInTheDocument();
 });
+
+it("falls back to a generic message when a failure has no message", async () => {
+  await renderApp();
+  await screen.findByText("Priya Shah");
+
+  server.override = (path) =>
+    path === "/organization/list-members"
+      ? failure(500, undefined, "")
+      : undefined;
+  returnToTab();
+
+  expect(
+    await screen.findByText(
+      "Could not load members: Something went wrong. Please try again.",
+    ),
+  ).toBeVisible();
+});

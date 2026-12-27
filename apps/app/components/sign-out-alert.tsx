@@ -1,5 +1,7 @@
 import { cn } from "@repo/ui";
 
+import { authConfig } from "#lib/auth-config";
+
 /** Show it wherever a sign-out can fail: the user is still signed in then. */
 export function SignOutAlert({
   error,
@@ -13,7 +15,7 @@ export function SignOutAlert({
       role="alert"
       className={cn("text-sm wrap-anywhere text-destructive", className)}
     >
-      Could not sign out: {error.message}
+      Could not sign out: {error.message || authConfig.errors.genericError}
     </p>
   );
 }
