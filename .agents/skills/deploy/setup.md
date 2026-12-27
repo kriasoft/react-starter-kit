@@ -29,9 +29,11 @@ Run `bun hyperdrive:<environment>`, which only reads. Show the user the account,
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed. It does not know the targets that GitHub holds: with those, take the commands from "Secrets" in `docs/deployment/cloudflare.md`.
+Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
 
-An optional integration can wait. It needs its whole group in one `secret bulk`, as the same section explains: a partial group makes every API request fail.
+The preflight does not know targets that GitHub holds. With those, run `bun wrangler secret list` with the flags from "Secrets" in `docs/deployment/cloudflare.md`, and have the user set only what is missing: a new `BETTER_AUTH_SECRET` signs everyone out. Only "not found" means that there are none yet; stop on any other error.
+
+An optional integration can wait. It needs its whole group in one `secret bulk`, as that section explains: a partial group makes every API request fail.
 
 ## 5. Release
 
