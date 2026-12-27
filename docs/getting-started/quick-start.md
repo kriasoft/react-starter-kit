@@ -72,7 +72,7 @@ To use a different server or a hosted database, first set `DATABASE_URL` in `.en
 > [!WARNING]
 > By default, all projects made from the kit use the same server. Two that both keep the database name `example` also share their data and migrations. Before you set up a second one, change the name at the end of `DATABASE_URL` in its `.env`.
 
-Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
+Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
@@ -82,7 +82,7 @@ Optionally, add sample data with `bun db:seed`: an organization with [users to s
 
 If setup starts the server:
 
-- The first time, it downloads the `postgres:18` image and creates a container and a volume for the data, both named `rsk-postgres`. It never deletes them.
+- The first time, it downloads the official Postgres image and creates a container and a volume for the data, both named `rsk-postgres`.
 - The server starts again with Docker, also after a reboot, unless you stop it with `docker stop rsk-postgres`. After that, `docker start rsk-postgres` or the next `bun db:migrate` starts it.
 - To remove the server with every project's databases, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
 

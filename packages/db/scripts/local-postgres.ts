@@ -67,7 +67,7 @@ Unset DOCKER_HOST or select a local Docker context, or start Postgres yourself. 
     docker("start", id); // Does nothing if it is running.
   } else {
     console.log(`No Postgres at localhost:5432. Creating Docker container ${NAME}, with its data in volume ${NAME}.
-The first time, this downloads the postgres:18 image, which can take a few minutes.`);
+The first time, this downloads the Postgres image, which can take a few minutes.`);
     try {
       docker(
         "run",
@@ -91,8 +91,9 @@ The first time, this downloads the postgres:18 image, which can take a few minut
       );
     } catch (error) {
       if (!/name\b.* is already in use/.test(String(error))) throw error;
-      // Most likely another worktree's setup, which starts the server. Looking
-      // it up can't tell: Docker reserves a name before it lists the container.
+      // Most likely by another worktree's setup, which starts the server. A
+      // lookup can't confirm it: Docker reserves a name before it lists the
+      // container.
       console.log(`Container name ${NAME} is already in use.`);
       return;
     }

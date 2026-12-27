@@ -9,7 +9,7 @@ bun dev
 
 Worktrees run side by side, each with its own ports, sign-in sessions and database. The main checkout keeps its ports and database. Open the `APP_ORIGIN` from the worktree's `.env.local`, not `localhost:5173`.
 
-`bun install` and Vitest need no Postgres server. `bun dev`, the browser tests and the database commands that connect need a local one, also when the main checkout uses a hosted one, which worktrees never share. All worktrees use the same server; if the default one isn't running, setup [starts it in Docker](./quick-start.md#set-up-the-database). Its role needs `CREATEDB` only for `bun db:migrate` to create the worktree's database.
+`bun install` and Vitest need no Postgres server. `bun dev`, the browser tests and the database commands that connect need a local one, also when the main checkout uses a hosted one, which worktrees never share. If the default server isn't running, setup [starts it in Docker](./quick-start.md#set-up-the-database). With your own server, the role needs `CREATEDB` only for `bun db:migrate` to create the worktree's database.
 
 ## How It Works
 
@@ -49,7 +49,7 @@ bun db:drop
 git worktree remove <path>
 ```
 
-`bun db:drop` deletes the data without asking and disconnects a running `bun dev`. It drops only this worktree's database, never the server, and refuses in the main checkout. Running it again does no harm, and `bun db:migrate` creates an empty database again.
+`bun db:drop` deletes the data without asking and disconnects a running `bun dev`. It drops only this worktree's database and refuses in the main checkout. Running it again does no harm, and `bun db:migrate` creates an empty database again.
 
 Paradev runs it for local workspaces when you archive or delete one.
 

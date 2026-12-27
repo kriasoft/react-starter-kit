@@ -83,7 +83,7 @@ To use a different database, first set `DATABASE_URL` in `.env.local`, which is 
 
 For a second project made from the kit, first change the database name in `.env`, or both share one database.
 
-Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
+Then install the dependencies, create the database and apply the migrations:
 
 ```bash
 bun run setup
