@@ -240,7 +240,7 @@ export function replaceStripeError(
   throw new APIError("BAD_REQUEST", {
     code: "STRIPE_REFUSED",
     message:
-      "Stripe could not open this plan. Nothing has changed. Try again later, or contact support.",
+      "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support.",
   });
 }
 

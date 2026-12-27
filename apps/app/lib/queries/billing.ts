@@ -121,8 +121,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
- * A refusal means that this tab does not know of the subscription, so the billing
- * is loaded again. The mutation waits for that, and both show up together.
+ * A refusal means that this tab does not know of the subscription, or of its current
+ * price, so the billing is loaded again. The mutation waits for that, and both show up together.
  */
 export function useUpgradeSubscription({
   userId,

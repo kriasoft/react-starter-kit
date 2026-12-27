@@ -2,7 +2,7 @@
 
 ## Context
 
-A switch between plans, or between monthly and annual billing, changes what an organization pays, at once and with prorations. The page has no prices, and people have to see the amount before they agree. The Stripe plugin's upgrade endpoint can open the customer portal on a page that confirms one change, but always with the default portal configuration of the Stripe account. Stripe refuses if that configuration does not allow the change.
+A switch between plans, or between monthly and annual billing, changes what an organization pays, often at once. The page has no prices, and people have to see the amount before they agree. The Stripe plugin's upgrade endpoint can open the customer portal on a page that confirms one change, but always with the default portal configuration of the Stripe account. Stripe refuses if that configuration does not allow the change.
 
 ## Decision
 
@@ -10,9 +10,9 @@ A switch between plans, or between monthly and annual billing, changes what an o
 
 **Only an active or trialing subscription can switch.** If it has ended meanwhile, the same request opens a checkout, which asks for confirmation as well. In any other status it is [refused](../billing/checkout.md#one-subscription-per-organization).
 
-**A switch during a trial is allowed.** By Stripe's default it ends the trial and charges at once, so the page warns that it can. It starts no trial, because only checkout does, so there is still one per organization.
+**A switch during a trial is allowed.** By Stripe's default it ends the trial and invoices at once, so the page warns that it can. It starts no trial, because only checkout does, so there is still one per organization.
 
-**The page offers no switch while a cancellation is scheduled.** Stripe does not document whether the cancellation survives the switch, so someone could pay for a year of a subscription that still ends. The owner keeps the subscription in the portal first. Nor does it while another change is scheduled, because Stripe refuses that.
+**The page offers no switch while a cancellation is scheduled.** Stripe does not document whether the cancellation survives the switch, so someone could pay for a year of a subscription that still ends. The owner keeps the subscription in the portal first. Nor does it while another change is scheduled, because the portal does not allow that.
 
 These last two are rules of the page, not of the API: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
 

@@ -188,8 +188,8 @@ it.each([
 });
 
 it.each([
-  ["owner", "You can check or cancel it", ["Manage billing"]],
-  ["member", "An owner or admin can check or cancel it", []],
+  ["owner", "You can check it", ["Manage billing"]],
+  ["member", "An owner or admin can check it", []],
 ])(
   "offers no switch to an %s while a change is scheduled",
   async (role, text, actions) => {
@@ -199,7 +199,7 @@ it.each([
       subscription: { isChangeScheduled: true },
     });
     expect(screen.getByRole("main")).toHaveTextContent(
-      `A plan change is scheduled. ${text} in the billing portal.`,
+      `A change to the subscription is scheduled. ${text} in the billing portal.`,
     );
     expect(buttons()).toEqual(actions);
   },
@@ -502,6 +502,13 @@ it("opens the portal once, however often it is clicked", async () => {
   answer.resolve(failure(500, undefined, "No Stripe"));
   await screen.findByText("No Stripe");
   expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
+});
+
+it("shows a switch whose webhook arrives after the page has loaded", async () => {
+  await openBilling({ plan: "starter" });
+  server.organizations = [{ ...acme, plan: "pro" }];
+  await screen.findByText("Pro plan", undefined, { timeout: 4000 });
+  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {

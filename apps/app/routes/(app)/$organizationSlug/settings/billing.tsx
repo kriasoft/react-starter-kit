@@ -7,6 +7,7 @@ import {
   CardTitle,
   cn,
 } from "@repo/ui";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
   type ReactNode,
@@ -22,13 +23,13 @@ import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import {
   type BillingInterval,
+  billingQueryOptions,
   formatPlan,
   isSubscriptionExistsError,
   type PaidPlan,
   type Subscription,
   subscriptionStatusLabels,
   useBillingPortal,
-  useBillingQuery,
   useUpgradeSubscription,
 } from "#lib/queries/billing";
 import { useOrganizationLabel } from "#lib/queries/organization";
@@ -91,7 +92,17 @@ function BillingNotSetUp() {
 }
 
 function BillingCard({ scope }: { scope: TenantScope }) {
-  const { data: billing, isPending, error } = useBillingQuery(scope);
+  const {
+    data: billing,
+    isPending,
+    error,
+  } = useQuery({
+    ...billingQueryOptions(scope),
+    // Back from Stripe, the page can load before the webhook has arrived, and would
+    // go on offering the switch just made. So ask a few more times.
+    refetchInterval: ({ state }) =>
+      state.dataUpdateCount < 6 && !state.error ? 3000 : false,
+  });
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
   const organizationLabel = useOrganizationLabel(scope);
@@ -294,7 +305,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                 ? "Stripe shows the price before you confirm the switch."
                 : "Checkout shows the price and any trial before you pay."}
               {subscription?.status === "trialing" &&
-                " Switching can end the trial, and the new plan is then charged right away."}
+                " Switching can end the trial, and payment is then due right away."}
             </p>
           </section>
         )}
@@ -403,13 +414,13 @@ function SubscriptionState({
     </>
   );
 
-  // Also rules out another switch, until it is canceled in the portal
+  // Also rules out a switch
   const scheduledChange = isChangeScheduled && (
     <p className="text-sm">
-      A plan change is scheduled.{" "}
+      A change to the subscription is scheduled.{" "}
       {canManage
-        ? "You can check or cancel it in the billing portal."
-        : "An owner or admin can check or cancel it in the billing portal."}
+        ? "You can check it in the billing portal."
+        : "An owner or admin can check it in the billing portal."}
     </p>
   );
 
