@@ -27,7 +27,7 @@ If `whoami` lists several accounts, set `CLOUDFLARE_ACCOUNT_ID` to the one you d
 read -rs OWNER_URL
 ```
 
-**2. Create the app role** with a random password:
+**2. Create the app role** with a random password. Go on only if the output includes `CREATE ROLE`; without it, the role already exists and keeps its old password:
 
 ```bash
 APP_PASSWORD=$(openssl rand -hex 24) &&
@@ -56,7 +56,7 @@ Once both environments are done, check with `bun wrangler hyperdrive list` that 
 - **`--caching-disabled` is required.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture).
 - **The host must be unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
 - **`--origin-connection-limit`** defaults to more on a paid Workers plan; 20 is the most the Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/). Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
-- **If step 3 fails, repeat only that step, in the same shell.** The script in step 2 never changes the password of an existing role. If the shell is gone, follow steps 1 and 2 of [Rotate the Password](#rotate-the-password) to set a new one, then run step 3 above in that shell.
+- **If step 3 fails, repeat only that step, in the same shell.** Repeating step 2 would generate a password that the existing role does not get. If the shell is gone, or the role existed before, follow steps 1 and 2 of [Rotate the Password](#rotate-the-password) to set a new one, then run step 3 above in that shell.
 
 You never need the password again, so nothing stores it. It also stays out of your shell history, but `psql` and Wrangler take credentials only as arguments here, so other processes on your machine can see them while a command runs. Do not run these steps on a shared host. Close the shell when you are done.
 

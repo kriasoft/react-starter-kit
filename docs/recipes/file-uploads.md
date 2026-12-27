@@ -12,7 +12,7 @@ bun wrangler r2 bucket create example-staging-uploads
 
 R2 places the bucket near you. To choose, add `--location` with a [hint](https://developers.cloudflare.com/r2/reference/data-location/#location-hints) such as `weur`; it cannot be changed later.
 
-The browser uploads straight to R2, which rejects a cross-origin `PUT` when the bucket has no CORS policy – however valid the presigned URL is. Save this one as `cors.json`, with the environment's own origin:
+The browser uploads straight to R2, which rejects a cross-origin `PUT` when the bucket has no CORS policy – however valid the presigned URL is. Save this one as `cors.json`, with the environment's own origin, and confirm when Wrangler asks to overwrite the existing policy:
 
 ```json
 {
