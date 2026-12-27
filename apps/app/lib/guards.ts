@@ -1,9 +1,10 @@
 /** @file Route guards, for `beforeLoad`. */
 
-import type { QueryClient } from "@tanstack/react-query";
-import { redirect } from "@tanstack/react-router";
+import { noop, type QueryClient } from "@tanstack/react-query";
+import { isRedirect, redirect } from "@tanstack/react-router";
 
 import type { Organization } from "./organization-names";
+import { socialProvidersQueryOptions } from "./queries/config";
 import { organizationsQueryOptions } from "./queries/organization";
 import {
   isValidSession,
@@ -33,6 +34,35 @@ export async function requireSession(
     throw redirect({ to: "/login", search: { returnTo: location.href } });
   }
   return session;
+}
+
+/**
+ * For the login and signup pages: sends a signed-in user to `returnTo`. A failed
+ * session check still shows the form.
+ */
+export async function redirectSignedInUser({
+  context: { queryClient },
+  search,
+}: Pick<GuardArgs, "context"> & {
+  search: { returnTo?: string };
+}): Promise<void> {
+  // Overlap this request with the session check, then render the form once.
+  const socialProviders = queryClient
+    .query(socialProvidersQueryOptions())
+    .catch(noop);
+
+  try {
+    const session = await queryClient.query(sessionQueryOptions());
+    if (isValidSession(session)) {
+      throw redirect({ href: search.returnTo ?? "/" });
+    }
+  } catch (error) {
+    // Anything else shows the form, even a `returnTo` that `redirect()` cannot
+    // put in a header, such as "/acme#✓".
+    if (isRedirect(error)) throw error;
+  }
+
+  await socialProviders;
 }
 
 /**

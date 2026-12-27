@@ -21,7 +21,14 @@ import { routeTree } from "#lib/routeTree.gen";
 vi.mock("#components/devtools", () => ({ Devtools: () => null }));
 
 vi.mock("#lib/auth", () => ({
-  auth: { signIn: { social: vi.fn(() => new Promise(() => {})) } },
+  auth: {
+    signIn: { social: vi.fn(() => new Promise(() => {})) },
+    emailOtp: {
+      sendVerificationOtp: vi.fn(async () => ({
+        error: { message: "Too many requests.", status: 429 },
+      })),
+    },
+  },
 }));
 
 function renderAuthPage(url: string, providers: string[] = []) {
@@ -92,6 +99,32 @@ it.each(["/login", "/signup"])(
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
   },
 );
+
+it("describes the email field with the error and the hint", async () => {
+  renderAuthPage("/login?returnTo=%2Finvite%2Fabc");
+  const continueWithEmail = { name: "Continue with email" };
+  fireEvent.click(await screen.findByRole("button", continueWithEmail));
+  const field = screen.getByRole("textbox", { name: "Email address" });
+  fireEvent.change(field, { target: { value: "alex@example.com" } });
+  fireEvent.click(screen.getByRole("button", continueWithEmail));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Too many requests.",
+  );
+  expect(field).toHaveAccessibleDescription(
+    "Too many requests. Use the email address that received the invitation.",
+  );
+});
+
+it("moves the focus to the email method on the way back to it", async () => {
+  renderAuthPage("/login");
+  const continueWithEmail = { name: "Continue with email" };
+  const method = await screen.findByRole("button", continueWithEmail);
+  expect(method).not.toHaveFocus();
+  fireEvent.click(method);
+  fireEvent.click(screen.getByRole("button", { name: "Back to login" }));
+  expect(screen.getByRole("button", continueWithEmail)).toHaveFocus();
+});
 
 it.each([
   ["/login", "Sign up"],

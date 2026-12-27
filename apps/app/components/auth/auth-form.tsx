@@ -6,8 +6,10 @@ import {
   useId,
   useRef,
   type ComponentProps,
+  type RefObject,
   type SubmitEvent,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { useSocialProviders } from "#lib/queries/config";
 
@@ -58,6 +60,13 @@ export function AuthForm({
     setChildBusy,
   } = useAuthForm({ onSuccess, mode, returnTo });
 
+  const emailMethodRef = useRef<HTMLButtonElement>(null);
+  const backToMethodStep = () => {
+    // The back button is about to go. Without this, the focus drops to the body.
+    flushSync(goToMethodStep);
+    emailMethodRef.current?.focus();
+  };
+
   // Clear error when user changes email
   const handleEmailChange = (value: string) => {
     if (error) setError(null);
@@ -91,8 +100,8 @@ export function AuthForm({
         </a>
       </div>
 
-      {/* Error message - role="alert" ensures screen readers announce it */}
-      {error && (
+      {/* The email step shows its error at the field */}
+      {error && step !== "email" && (
         <div
           role="alert"
           className="text-center text-sm text-balance text-destructive"
@@ -107,6 +116,7 @@ export function AuthForm({
           isSignup={isSignup}
           hint={hint}
           isDisabled={isDisabled}
+          emailMethodRef={emailMethodRef}
           onEmailClick={goToEmailStep}
           onSuccess={onAuthSuccess}
           onError={setError}
@@ -121,10 +131,11 @@ export function AuthForm({
           email={email}
           isSignup={isSignup}
           hint={hint}
+          error={error}
           isDisabled={isDisabled}
           onEmailChange={handleEmailChange}
           onSubmit={sendOtp}
-          onBack={goToMethodStep}
+          onBack={backToMethodStep}
         />
       )}
 
@@ -148,6 +159,7 @@ interface MethodSelectionProps {
   isSignup: boolean;
   hint?: string;
   isDisabled: boolean;
+  emailMethodRef: RefObject<HTMLButtonElement | null>;
   onEmailClick: () => void;
   onSuccess: () => void;
   onError: (error: string | null) => void;
@@ -159,6 +171,7 @@ function MethodSelection({
   isSignup,
   hint,
   isDisabled,
+  emailMethodRef,
   onEmailClick,
   onSuccess,
   onError,
@@ -189,6 +202,7 @@ function MethodSelection({
         )}
 
         <Button
+          ref={emailMethodRef}
           type="button"
           className="w-full max-sm:h-11"
           onClick={onEmailClick}
@@ -211,7 +225,7 @@ function MethodSelection({
 
       {/* Account switch link */}
       <p className="text-sm text-muted-foreground text-center">
-        {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
+        {isSignup ? "Already have an account?" : "Don’t have an account?"}{" "}
         <Link
           to={isSignup ? "/login" : "/signup"}
           search={{ returnTo }}
@@ -233,6 +247,7 @@ interface EmailInputProps {
   email: string;
   isSignup: boolean;
   hint?: string;
+  error: string | null;
   isDisabled: boolean;
   onEmailChange: (email: string) => void;
   onSubmit: (e?: SubmitEvent) => void;
@@ -243,6 +258,7 @@ function EmailInput({
   email,
   isSignup,
   hint,
+  error,
   isDisabled,
   onEmailChange,
   onSubmit,
@@ -261,7 +277,7 @@ function EmailInput({
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold">What's your email address?</h1>
+        <h1 className="text-2xl font-bold">What’s your email address?</h1>
         {hint && (
           <p
             id={`${emailId}-hint`}
@@ -285,13 +301,26 @@ function EmailInput({
           onChange={(e) => onEmailChange(e.target.value)}
           disabled={isDisabled}
           autoComplete="email"
-          aria-describedby={hint && `${emailId}-hint`}
+          aria-describedby={
+            [error && `${emailId}-error`, hint && `${emailId}-hint`]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           // Sole field of the email step; see otp-verification.tsx.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           required
           className="max-sm:h-11"
         />
+        {error && (
+          <p
+            id={`${emailId}-error`}
+            role="alert"
+            className="text-center text-sm text-balance text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <Button
           type="submit"
           variant="default"
