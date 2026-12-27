@@ -5,9 +5,9 @@
 ## Organizations
 
 - ✓ Belong to several organizations and switch between them without leaving the section
-- ✓ Every page of an organization has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another organization — the tab names both the page and the organization
+- ✓ Every page of an organization has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another organization
 - ✓ Signing in opens the page asked for, or else the organization used last in this browser
-- ✓ Onboarding, for users without an organization: open an invitation or create one, with a hint on how to join an existing one
+- ✓ Onboarding, for users without an organization: open an invitation or create an organization
 - ✓ Create an organization with a URL of your choice, and become its owner — not for guests, or once you belong to five
 - ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
 - ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
@@ -36,7 +36,7 @@
 
 ## Billing
 
-**Settings → Billing** (`/<slug>/settings/billing`) is about the organization, and needs [Stripe](../billing/index.md).
+**Settings → Billing** (`/<slug>/settings/billing`) is per organization, and needs [Stripe](../billing/index.md).
 
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
