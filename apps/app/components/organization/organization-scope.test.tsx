@@ -141,9 +141,8 @@ it("tells a member whom to ask about a reserved URL", async () => {
   expect(router.state.location.pathname).toBe("/login/settings/general");
   await user.click(screen.getByRole("link", { name: "Members" }));
   await screen.findByRole("heading", { name: "Members" });
-  // Leads through the login page
-  await user.click(screen.getByRole("link", { name: "Back to app" }));
-  await screen.findByText(/^This URL is not allowed/);
+  // It would open the login page
+  expect(screen.queryByRole("link", { name: "Back to app" })).toBeNull();
 });
 
 it("works without browser storage", async () => {

@@ -1,3 +1,4 @@
+import { getOrganizationSlugError } from "@repo/core";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -45,7 +46,7 @@ export function ProductNav({
         className="flex min-h-0 flex-1 flex-col short:overflow-y-auto"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 short:min-h-fit">
-          {current && (
+          {current && hasDashboard(current) && (
             <NavLink
               to="/$organizationSlug"
               params={{ organizationSlug: current.slug }}
@@ -83,7 +84,7 @@ export function SettingsNav({
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       <TopRow closeButton={closeButton}>
-        {current && (
+        {current && hasDashboard(current) && (
           <NavLink
             to="/$organizationSlug"
             params={{ organizationSlug: current.slug }}
@@ -139,6 +140,11 @@ export function SettingsNav({
       </nav>
     </div>
   );
+}
+
+/** With a slug that breaks the rule, its URL can be another page, such as `/unsubscribe`. */
+function hasDashboard({ slug }: { slug: string }): boolean {
+  return !getOrganizationSlugError(slug);
 }
 
 function BillingLink({
