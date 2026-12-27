@@ -4,24 +4,28 @@ import { expect, it } from "vitest";
 
 import worker from "./worker";
 
-// Like Cloudflare's: `_headers` applies to a missing file too, and a page that has not
-// changed is a 304
+const revalidate = "public, max-age=0, must-revalidate";
+
+// Like Cloudflare's, which looks for the file before it looks at the method, and applies
+// `_headers` to a missing file too
 const ASSETS = {
-  async fetch(request: Request) {
-    const headers = { "X-Frame-Options": "DENY" };
-    if (new URL(request.url).pathname !== "/") {
-      const cache = "public, max-age=31536000, immutable";
+  async fetch({ url, method, headers }: Request) {
+    if (new URL(url).pathname !== "/") {
       return new Response(null, {
         status: 404,
-        headers: { ...headers, "Cache-Control": cache },
+        headers: {
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "X-Frame-Options": "DENY",
+        },
       });
     }
-    if (!["GET", "HEAD"].includes(request.method)) {
-      return new Response(null, { status: 405, headers });
+    if (method !== "GET" && method !== "HEAD") {
+      return new Response(null, { status: 405 });
     }
-    return request.headers.get("If-None-Match") === '"page"'
-      ? new Response(null, { status: 304, headers })
-      : new Response("page", { headers });
+    if (headers.get("If-None-Match") === '"page"') {
+      return new Response(null, { status: 304 });
+    }
+    return new Response("page", { headers: { "Cache-Control": revalidate } });
   },
 };
 
@@ -38,14 +42,20 @@ it.each(["GET", "HEAD"])(
   },
 );
 
-it.each(["/login", "/acme/settings?tab=1", "/_apple"])(
-  "answers %s with the page",
+it.each(["/acme/settings", "/_app"])(
+  "answers %s with the page, which browsers revalidate",
   async (path) => {
-    expect(await (await request(path)).text()).toBe("page");
-    const headers = { "If-None-Match": '"page"' };
-    expect((await request(path, { headers })).status).toBe(304);
+    const response = await request(path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(revalidate);
+    expect(await response.text()).toBe("page");
   },
 );
+
+it("answers a page that has not changed with a 304", async () => {
+  const headers = { "If-None-Match": '"page"' };
+  expect((await request("/login", { headers })).status).toBe(304);
+});
 
 it.each(["/login", "/_app/assets/old.js"])(
   "refuses to POST to %s",

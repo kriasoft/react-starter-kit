@@ -1,11 +1,11 @@
 /**
- * Answers the requests that no file in `dist/` matches; Cloudflare serves the files
- * before this worker runs.
+ * Answers the requests that no file in `dist/` matches. Cloudflare serves the files
+ * itself, before this worker runs.
  *
- * It replaces `not_found_handling: "single-page-application"`, which also answers for
- * a missing bundle: with `index.html`, status 200 and the year-long cache that
- * `public/_headers` gives `/_app/*`. A browser that asks for a bundle during a deploy
- * would then keep the page in its place.
+ * `not_found_handling: "single-page-application"` would need no worker, but it also
+ * answers for a missing bundle: with `index.html`, status 200 and the year-long cache
+ * that `public/_headers` gives `/_app/*`. A browser that asks for a bundle during a
+ * deploy would then keep the page in its place.
  */
 
 interface Env {
@@ -21,6 +21,7 @@ export default {
       // A 404 with the headers of `public/_headers`, whose rules cannot depend on the
       // status, so it also has the year-long cache
       const missing = await env.ASSETS.fetch(request);
+      // Copied because the headers of `missing` are read-only
       const response = new Response(missing.body, missing);
       response.headers.set("Cache-Control", "no-store");
       return response;
