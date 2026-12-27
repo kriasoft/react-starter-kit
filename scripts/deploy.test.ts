@@ -105,19 +105,20 @@ test("the preflight checks everything and deploys nothing", () => {
   expect(status).toBe(0);
   expect(stdout).toContain("Ready to release staging");
   expect(commands).toEqual([
+    "wrangler whoami --config apps/api/wrangler.jsonc --env staging",
+    "wrangler secret list --config apps/api/wrangler.jsonc --env=staging",
     "run build",
     "wrangler deploy --config apps/api/wrangler.jsonc --env staging --dry-run",
     "wrangler deploy --config apps/app/wrangler.jsonc --env staging --dry-run",
     "wrangler deploy --config apps/site/wrangler.jsonc --env staging --dry-run",
-    "wrangler whoami --config apps/api/wrangler.jsonc --env staging",
-    "wrangler secret list --config apps/api/wrangler.jsonc --env=staging",
     "",
   ]);
 });
 
 test("the preflight names the missing secrets", () => {
-  const { status, stderr } = preflight(["RESEND_API_KEY"]);
+  const { status, stderr, commands } = preflight(["RESEND_API_KEY"]);
   expect(status).toBe(1);
+  expect(commands).not.toContain("run build");
   expect(stderr).toContain(
     "secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=staging",
   );

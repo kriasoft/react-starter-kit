@@ -66,17 +66,17 @@ See [Environment Variables](../getting-started/environment-variables.md) for the
 
 ## Secrets
 
-Secrets are set per worker via the Wrangler CLI. `--env=""` selects production; for staging, use `--env staging` instead. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
+Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
 
 ```bash
-bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
+bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env staging
+bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env staging
 ```
 
 Google sign-in and billing are optional. Each needs its whole group, set in one request:
 
 ```bash
-bun wrangler secret bulk --config apps/api/wrangler.jsonc --env=""
+bun wrangler secret bulk --config apps/api/wrangler.jsonc --env staging
 ```
 
 Paste the lines of the group, press Enter, then Ctrl+D:
@@ -87,7 +87,7 @@ GOOGLE_CLIENT_SECRET=...
 ```
 
 ```ini
-STRIPE_SECRET_KEY=sk_live_...
+STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_STARTER_PRICE_ID=price_...
 STRIPE_PRO_PRICE_ID=price_...

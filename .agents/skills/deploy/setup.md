@@ -29,7 +29,7 @@ Run `bun hyperdrive:<environment>`, which only reads. Show the user the account,
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. The first time, it stops and prints a command for each missing secret. The user runs them in their own terminal; then run it again.
+Run `bun deploy:<environment> --preflight`. It stops before the build and prints a command for each missing secret, which the user runs in their own terminal. The release below repeats it.
 
 An optional integration can wait. It needs its whole group in one `secret bulk`, as "Secrets" in `docs/deployment/cloudflare.md` explains: a partial group makes every API request fail.
 

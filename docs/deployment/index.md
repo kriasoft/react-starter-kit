@@ -44,18 +44,18 @@ Your coding agent can guide you through this: run the repository's `deploy` skil
 
 CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
 
-To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. The commands are for production; release staging first, with `staging` in place of `production`:
+To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. Release staging first; for production, replace `staging` in both commands:
 
 ```bash
-bun deploy:production --preflight
+bun deploy:staging --preflight
 ```
 
-It checks the deployment target, builds the apps, bundles each worker, and checks that the API has its required secrets. It also prints your Cloudflare accounts: make sure the one you deploy to is there, and if there are several, export its ID as `CLOUDFLARE_ACCOUNT_ID`.
+It checks the deployment target and the API's required secrets, then builds the apps and bundles each worker. It also prints your Cloudflare accounts: make sure the one you deploy to is there, and if there are several, export its ID as `CLOUDFLARE_ACCOUNT_ID`.
 
 The next command is the point of no return:
 
 ```bash
-bun db:migrate:production && bun deploy:production --skip-build
+bun db:migrate:staging && bun deploy:staging --skip-build
 ```
 
 `bun deploy:{staging,production}` is the same command CI runs, so both deploy in the same order. CI first applies any [deployment overrides](./ci-cd.md#deployment-overrides); a local deploy uses the Wrangler configs on disk. `--skip-build` reuses the build the preflight above already verified; without the flag it builds first.

@@ -5,7 +5,7 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 ## Neon Setup
 
 1. Create a Neon project at [console.neon.tech](https://console.neon.tech/) (or via [referral](https://get.neon.com/HD157BR))
-2. Create separate databases for staging and production (or use Neon branching)
+2. Create one database for staging and one for production. Do not make one a Neon branch of the other: a branch copies the roles with their passwords, so staging's credential would open production
 3. For each database, save the owner's **unpooled** connection string, the one without `-pooler`, as `DATABASE_URL` in `.env.staging.local` or `.env.production.local`, for [migrations](#running-migrations): `postgresql://user:pass@host/dbname?sslmode=require`
 
 ## Hyperdrive Configuration
@@ -28,7 +28,7 @@ bun hyperdrive:staging --apply
 
 **3. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level.
 
-Then do the same with `bun hyperdrive:production`. To see an ID again, run the command without `--apply`.
+Once staging works, sign-in included, do the same with `bun hyperdrive:production`. To see an ID again, run the command without `--apply`.
 
 - **Query caching is off.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture). The command refuses a configuration that has it on.
 - **The host is unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.

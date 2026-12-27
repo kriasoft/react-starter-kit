@@ -44,7 +44,11 @@ if (
   process.exit(1);
 }
 
+const preflight = options.includes("--preflight");
 const skipBuild = options.includes("--skip-build");
+
+// An empty `--env` selects Wrangler's top-level environment, production.
+const wranglerEnvironment = environment === "production" ? "" : environment;
 
 async function run(command: string[]): Promise<void> {
   console.log(`\n$ ${command.map((part) => JSON.stringify(part)).join(" ")}`);
@@ -59,32 +63,6 @@ async function run(command: string[]): Promise<void> {
   const exitCode = await child.exited;
   if (exitCode !== 0) process.exit(exitCode);
 }
-
-const configs = await readConfigs();
-reportProblems(checkTarget(environment, configs));
-
-if (!skipBuild) {
-  await run(["bun", "run", "build"]);
-}
-
-// Wrangler resolves `./dist` relative to each `wrangler.jsonc` and uploads an
-// empty asset directory without complaint, so a missing build surfaces as a
-// blank site rather than a failed deploy.
-for (const artifact of [
-  "apps/app/dist/index.html",
-  "apps/site/dist/index.html",
-]) {
-  // Bun reports a missing file as size 0.
-  if (Bun.file(resolve(repoRoot, artifact)).size === 0) {
-    console.error(
-      `Missing or empty ${artifact}; build first, or omit --skip-build to build automatically.`,
-    );
-    process.exit(1);
-  }
-}
-
-// An empty `--env` selects Wrangler's top-level environment, production.
-const wranglerEnvironment = environment === "production" ? "" : environment;
 
 /** Wrangler enforces `secrets.required` only at upload, after the migration. */
 async function checkSecrets(required: string[]) {
@@ -133,21 +111,13 @@ async function checkSecrets(required: string[]) {
   process.exit(1);
 }
 
-if (options.includes("--preflight")) {
-  for (const app of ["api", "app", "site"]) {
-    await run([
-      "bun",
-      "wrangler",
-      "deploy",
-      "--config",
-      `apps/${app}/wrangler.jsonc`,
-      "--env",
-      wranglerEnvironment,
-      "--dry-run",
-    ]);
-  }
-  // A dry run never authenticates. The same flags as the deploy, so that Wrangler
-  // reads the same env files and shows the same login.
+const configs = await readConfigs();
+reportProblems(checkTarget(environment, configs));
+
+if (preflight) {
+  // First, because they take seconds and a build does not, and a dry run never
+  // authenticates. The same flags as the deploy, so that Wrangler reads the same
+  // env files and shows the same login.
   await run([
     "bun",
     "wrangler",
@@ -161,16 +131,34 @@ if (options.includes("--preflight")) {
   await checkSecrets(
     selectBlock(configs.api, environment)?.secrets?.required as string[],
   );
-  console.log(
-    `\nReady to release ${environment}, if that is the right Cloudflare account. Nothing was changed there or in the database.`,
-  );
-  process.exit(0);
 }
 
-console.log(
-  `\nDeploying to ${environment}. Sequential and not atomic: a failure partway ` +
-    `leaves some workers on the new version.`,
-);
+if (!skipBuild) {
+  await run(["bun", "run", "build"]);
+}
+
+// Wrangler resolves `./dist` relative to each `wrangler.jsonc` and uploads an
+// empty asset directory without complaint, so a missing build surfaces as a
+// blank site rather than a failed deploy.
+for (const artifact of [
+  "apps/app/dist/index.html",
+  "apps/site/dist/index.html",
+]) {
+  // Bun reports a missing file as size 0.
+  if (Bun.file(resolve(repoRoot, artifact)).size === 0) {
+    console.error(
+      `Missing or empty ${artifact}; build first, or omit --skip-build to build automatically.`,
+    );
+    process.exit(1);
+  }
+}
+
+if (!preflight) {
+  console.log(
+    `\nDeploying to ${environment}. Sequential and not atomic: a failure partway ` +
+      `leaves some workers on the new version.`,
+  );
+}
 
 // Order matters. A service binding resolves its target by name at deploy time,
 // so api and app must exist before site binds to them. It is not a traffic
@@ -189,5 +177,12 @@ for (const config of [
     config,
     "--env",
     wranglerEnvironment,
+    ...(preflight ? ["--dry-run"] : []),
   ]);
+}
+
+if (preflight) {
+  console.log(
+    `\nReady to release ${environment}, if that is the right Cloudflare account. Nothing was changed there or in the database.`,
+  );
 }
