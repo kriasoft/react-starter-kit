@@ -6,7 +6,7 @@ import { parseOwnerUrl, setUpHyperdrive } from "./hyperdrive";
 const ID = "0123456789abcdef0123456789abcdef";
 const OTHER_ID = "f".repeat(32);
 const OWNER_URL =
-  "postgresql://owner:own%2Fer@ep-acme.aws.neon.tech/acme?sslmode=require&channel_binding=require";
+  "postgresql://owner:own%2Fer@EP-acme.aws.neon.tech/acme?sslmode=require&channel_binding=require";
 const configuration = {
   id: ID,
   name: "acme-staging",
@@ -32,7 +32,7 @@ async function start({
   auth = { type: "oauth", token: "token" } as object,
   accounts = [{ id: "account", name: "Acme" }],
   failWrite = false,
-  failSql = false,
+  failSql = 0,
   options = {},
 } = {}) {
   const requests: { method: string; url: string; body: Body }[] = [];
@@ -63,7 +63,7 @@ async function start({
         if (input?.startsWith("SELECT")) return ok(role ? "1\n" : "0\n");
         sql.push(input ?? "");
         return failSql
-          ? { status: 3, stdout: "", stderr: `ERROR near ${input}` }
+          ? { status: failSql, stdout: "", stderr: `ERROR near ${input}` }
           : ok("");
       },
       fetch: async (url, { method = "GET", body }) => {
@@ -77,6 +77,8 @@ async function start({
             result_info: { page, per_page: 1, total_count: existing.length },
           });
         }
+        // Hyperdrive may connect at once, so Postgres has to know the password.
+        expect(sql).toHaveLength(1);
         return failWrite
           ? Response.json(
               {
@@ -152,6 +154,7 @@ test("rotates only the password, in the configuration the worker uses", async ()
   });
   const { password } = writes[0].body.origin;
 
+  expect(sql[0]).toContain(`\\set password ${password}\n`);
   expect(sql[0]).toContain("ALTER ROLE");
   expect(sql[0]).not.toContain("create-app-role.sql");
   expect(writes).toEqual([
@@ -260,10 +263,14 @@ test.each([
 });
 
 test("a failure says what changed, without the password", async () => {
-  const sqlFailure = await start({ options: apply, failSql: true });
+  const sqlFailure = await start({ options: apply, failSql: 3 });
   expect(sqlFailure.error).toContain("nothing was changed");
   expect(sqlFailure.error).toContain("password ***");
   expect(sqlFailure.writes).toEqual([]);
+
+  const lostConnection = await start({ options: apply, failSql: 2 });
+  expect(lostConnection.error).toContain("may have changed");
+  expect(lostConnection.writes).toEqual([]);
 
   const { error, writes } = await start({
     role: true,

@@ -72,7 +72,8 @@ export function parseOwnerUrl(value: string) {
   }
 
   const connection: Record<string, string> = {
-    PGHOST: url.hostname,
+    // The URL parser keeps the case, and hosts are compared below.
+    PGHOST: url.hostname.toLowerCase(),
     PGPORT: url.port || "5432",
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
@@ -332,9 +333,15 @@ export async function setUpHyperdrive(
       { env: connection, input },
     );
     if (status !== 0) {
+      // psql exits with 3 when a statement failed, which rolls back. A connection
+      // lost during the commit leaves the outcome unknown.
+      const outcome =
+        password && status !== 3
+          ? `the password of ${role} may have changed. Solve the problem below, then run this again. If ${role} exists by then, add --reset-password`
+          : "nothing was changed";
       // Postgres quotes the failed statement, which can hold the password.
       throw new Error(
-        `psql failed, and nothing was changed.\n${password ? stderr.replaceAll(password, "***") : stderr}`,
+        `psql failed, and ${outcome}.\n${password ? stderr.replaceAll(password, "***") : stderr}`,
       );
     }
     return stdout.trim();
