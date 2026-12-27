@@ -90,6 +90,9 @@ export function ThemeSync() {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
+    // Buttons and links would fade to their new colors after the rest of the
+    // page. `globals.css` stops that until the class is gone.
+    root.classList.add("theme-switching");
     root.classList.toggle("dark", resolvedTheme === "dark");
     root.style.colorScheme = resolvedTheme;
 
@@ -105,6 +108,9 @@ export function ThemeSync() {
         .querySelector('meta[name="theme-color"]')
         ?.setAttribute("content", color);
     }
+
+    // Reading a style above has applied the new colors, so none can fade now.
+    root.classList.remove("theme-switching");
   }, [resolvedTheme]);
 
   return null;

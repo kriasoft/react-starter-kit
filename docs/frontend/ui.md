@@ -179,6 +179,7 @@ function ThemeButton() {
 
   return (
     <button
+      type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       {theme === "system" ? `System (${resolvedTheme})` : theme}
