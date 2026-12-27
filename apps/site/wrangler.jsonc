@@ -37,7 +37,7 @@
   // Command: bun wrangler deploy --env=""
   //
   // Custom domain: this worker is the origin for the whole hostname, so Wrangler
-  // creates the DNS record and certificate and Terraform owns no DNS at all.
+  // creates the DNS record and certificate.
   // The pattern must be a bare hostname – no "/*", no zone_name.
   // oxfmt-ignore
   "routes": [

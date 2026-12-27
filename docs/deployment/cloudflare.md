@@ -40,7 +40,7 @@ The **app** worker serves the SPA with `not_found_handling: "single-page-applica
 > Service bindings are non-inheritable in Wrangler – each named environment must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
 
 > [!WARNING]
-> Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for a named environment that doesn't set its own. A deploy replaces any worker in the account with the same name, so never repeat one. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
+> Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for a named environment that doesn't set its own. A deploy replaces any worker in the account with the same name, so never repeat one. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Use the same prefix for the Hyperdrive configurations. All defaults use `example`; rename them together.
 
 See [Architecture: Edge](../architecture/edge.md) for details on the service binding model.
 
@@ -66,17 +66,17 @@ See [Environment Variables](../getting-started/environment-variables.md) for the
 
 ## Secrets
 
-Secrets are set per worker via the Wrangler CLI. `--env=""` selects production; for staging, use `--env staging` instead. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
+Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
 
 ```bash
-bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env=""
-bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env=""
+bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env staging
+bun wrangler secret put RESEND_API_KEY --config apps/api/wrangler.jsonc --env staging
 ```
 
 Google sign-in and billing are optional. Each needs its whole group, set in one request:
 
 ```bash
-bun wrangler secret bulk --config apps/api/wrangler.jsonc --env=""
+bun wrangler secret bulk --config apps/api/wrangler.jsonc --env staging
 ```
 
 Paste the lines of the group, press Enter, then Ctrl+D:
@@ -87,7 +87,7 @@ GOOGLE_CLIENT_SECRET=...
 ```
 
 ```ini
-STRIPE_SECRET_KEY=sk_live_...
+STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_STARTER_PRICE_ID=price_...
 STRIPE_PRO_PRICE_ID=price_...
@@ -100,13 +100,13 @@ STRIPE_PRO_PRICE_ID=price_...
 
 Every command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
 
-Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required` for staging and production, and both CI's preflight and Wrangler enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
+Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required` for staging and production, and CI's preflight, `--preflight` and Wrangler all enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
 
 ## Build and Deploy
 
-`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
+`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks the target, the Cloudflare login, the API's required secrets and the builds, then stops before changing anything. It does not connect to the database. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
 
-CI runs the same command, but a local deploy skips CI's tests, migrations and the rest of its preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
+CI runs the same command, but a local deploy does not run tests, migrations or, without `--preflight`, the rest of the preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
 
 ```bash
 bun run build && bun wrangler deploy --config apps/site/wrangler.jsonc --env staging
@@ -126,7 +126,7 @@ The `site` worker is the origin for the whole hostname, so it uses a [Custom Dom
 "routes": [{ "pattern": "example.com", "custom_domain": true }]
 ```
 
-Wrangler creates the DNS record and certificate on deploy, so Terraform owns no DNS and its API token needs no zone permissions. The pattern must be a bare hostname – no `/*` and no `zone_name`.
+Wrangler creates the DNS record and certificate on deploy. The pattern must be a bare hostname – no `/*` and no `zone_name`.
 
 > [!WARNING]
 > If the hostname has a conflicting DNS record or belongs to another worker, Wrangler asks before taking it over in a terminal, but does so without asking in CI. Check the existing records before the first deploy.
@@ -135,8 +135,6 @@ To serve a second worker from a path on the same hostname, give that worker a ro
 
 ## Infrastructure with Terraform
 
-Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)).
+Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). A few commands create both, and they rarely change.
 
-Each environment is its own Terraform root and HCP Terraform workspace, in `infra/envs/{staging,production}/`. There is no `dev` root – local development provisions nothing. Runs execute in HCP Terraform, so Terraform's Cloudflare token and the database password stay in the workspace, off your machine and out of GitHub.
-
-Follow [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) to create the workspaces, apply, and copy each Hyperdrive ID into `apps/api/wrangler.jsonc`.
+Terraform can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what those commands created.

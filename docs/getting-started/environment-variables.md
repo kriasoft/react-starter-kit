@@ -11,8 +11,6 @@ Different tools read different files; staging and production application Workers
 | `.env.staging.local` | No | Staging `db:*` commands, which require `DATABASE_URL`, and Wrangler with `--env staging` |
 | `.env.production.local` | No | Production `db:*` commands; must contain `DATABASE_URL` |
 
-Terraform needs no env file: each root in `infra/envs/` names its HCP organization and workspace inline. See [Infrastructure](https://github.com/kriasoft/react-starter-kit/tree/main/infra#setup).
-
 In local development, `.env.local` overrides `.env`. The file is optional and needs only the values you change:
 
 ```bash

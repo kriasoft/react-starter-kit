@@ -51,16 +51,16 @@ The app role holds no DDL privileges – it cannot create, alter or drop anythin
 
 `CONNECT` is revoked from `PUBLIC` on the database as well. Postgres grants it to everyone by default, so on a Neon project holding both environments a leaked staging credential could otherwise open the production database.
 
-`packages/db/scripts/create-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password:
+`packages/db/scripts/create-app-role.sql` creates the role and its grants, including the default privileges that cover tables future migrations add. It is idempotent, covers schema `public` only, and never rotates an existing password. [`bun hyperdrive:*`](../deployment/production-database.md#hyperdrive-configuration) runs it for you. Run it yourself for the [container](../deployment/container.md), or if Terraform manages Hyperdrive, with the owner's unpooled connection string and a password you generate. While it runs, other processes on your machine can see its arguments, both credentials included:
 
 ```bash
-psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
-  -v role=app_staging -v password='...'
+psql "${OWNER_URL:?is empty}" -f packages/db/scripts/create-app-role.sql \
+  -v role=app_staging -v password="${APP_PASSWORD:?is empty}"
 ```
 
 Run it as the owner: `ALTER DEFAULT PRIVILEGES` binds to whoever runs it, so any other runner leaves the next migration's tables unreachable by the app. The script checks that rather than trusting it, because Postgres answers a `REVOKE` the caller is not entitled to make with a warning and a successful exit – the wrong runner would otherwise report a role that looks provisioned with none of the boundary around it. It also refuses a role name that already exists with privileges of its own, since it only ever grants.
 
-The app role's name and password go to Hyperdrive as Terraform variables – see [Production Database](../deployment/production-database.md) – or to the container inside its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
+The app role's name and password go to Hyperdrive, or to the container inside its `DATABASE_URL`. The `DATABASE_URL` the migration commands read keeps the owner credential.
 
 ## Commands
 

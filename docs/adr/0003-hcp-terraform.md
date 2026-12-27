@@ -2,6 +2,8 @@
 
 ## Context
 
+Terraform is optional ([ADR-0002](./0002-terraform-wrangler-boundary.md)). This record covers projects that use it.
+
 Hyperdrive stores the database password as a discrete field, so the password is written to Terraform state. Shared state therefore needs encryption, locking and a history to recover from. Infrastructure here is a few resources that rarely change.
 
 ## Decision
@@ -19,6 +21,6 @@ Each root commits a complete `cloud` block: hostname, organization and workspace
 
 ## Consequences
 
-- Infrastructure needs an HCP Terraform account; the Free tier is enough. A `cloud` block cannot declare the execution mode, working directory or variables, so they live outside the repository. [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) lists them.
+- Using `infra/` needs an HCP Terraform account; the Free tier is enough. A `cloud` block cannot declare the execution mode, working directory or variables, so they live outside the repository. [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) lists them.
 - Nothing enforces that an apply uses reviewed code: a run uploads the working copy. Applying production from a clean `main` is a convention.
 - Remote runs do not isolate inputs: a local `TF_VAR_*` overrides the workspace variable, so an exported `TF_VAR_project_slug` can propose renaming every resource. The plan is where to catch it.

@@ -39,8 +39,8 @@ resource "cloudflare_hyperdrive_config" "database" {
   }
 }
 
-# Object storage for user uploads. Off by default – turn it on when you follow
-# the file uploads recipe (docs/recipes/file-uploads.md).
+# Object storage for user uploads. Off by default; infra/README.md#uploads-bucket
+# shows how to turn it on.
 #
 # Protected because it holds user data: once created, turning uploads off or
 # changing the name or location fails the plan instead of deleting the bucket.

@@ -62,7 +62,7 @@ Repeat for each affected worker (`apps/app/`, `apps/site/`).
 
 **Database connection issues** – If queries fail or time out:
 
-- Verify the Hyperdrive ID in `wrangler.jsonc` matches the Terraform output
+- Compare the Hyperdrive ID in `wrangler.jsonc`, or in `DEPLOY_HYPERDRIVE_ID` if CI sets it, with what `bun wrangler hyperdrive list` shows for that environment
 - Check Neon dashboard for connection limit exhaustion
 - Confirm the database isn't in auto-suspended state (first request after suspend is slower)
 

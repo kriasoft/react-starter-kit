@@ -37,7 +37,7 @@ type Block = {
   route?: unknown;
   routes?: unknown;
 };
-type Config = Block & { env?: Record<string, Block> };
+type Config = Block & { name?: unknown; env?: Record<string, Block> };
 export type Configs = { api: Config; site: Config };
 
 const OVERRIDES = [
@@ -61,7 +61,7 @@ export function isEnvironment(value?: string): value is Environment {
 }
 
 /** Production is the top level of a Wrangler config; staging is named. */
-function selectBlock(config: Config, environment: Environment) {
+export function selectBlock(config: Config, environment: Environment) {
   return environment === "production" ? config : config.env?.[environment];
 }
 
@@ -83,8 +83,12 @@ function enabledDomains(block: Block) {
   return customDomains(block).filter((entry) => entry.enabled !== false);
 }
 
-function hyperdriveBindings(api: Block) {
+export function hyperdriveBindings(api: Block) {
   return objects(api.hyperdrive).filter((h) => h.binding === "HYPERDRIVE");
+}
+
+export function isHyperdriveId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{32}$/i.test(value);
 }
 
 function lowercase(values: unknown[]) {
@@ -260,9 +264,9 @@ export function checkTarget(
       const otherIds = lowercase(
         objects(otherApi.hyperdrive).map((entry) => entry.id),
       );
-      if (typeof id !== "string" || !/^[0-9a-f]{32}$/i.test(id)) {
+      if (!isHyperdriveId(id)) {
         errors.push(
-          `${idSource} is ${quote(id)}. Set it to the 32 hexadecimal characters from \`bun infra:${environment} output -raw hyperdrive_id\`.`,
+          `${idSource} is ${quote(id)}. Set it to the ID that \`bun hyperdrive:${environment}\` shows.`,
         );
       } else if (otherIds.includes(id.toLowerCase())) {
         errors.push(

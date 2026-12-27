@@ -4,29 +4,37 @@ This recipe adds file uploads using [Cloudflare R2](https://developers.cloudflar
 
 ## 1. Create the R2 bucket
 
-The edge module already has the bucket – it is just switched off. First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account, and give the HCP workspace's `CLOUDFLARE_API_TOKEN` the **Account → Workers R2 Storage → Edit** permission. Then turn the bucket on for the environment you are working in, and list the origins allowed to upload:
+First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account. If Terraform manages your infrastructure, [create the bucket with it](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) and go on with the next section. Otherwise create one for the environment you are working in, with your worker name prefix instead of `example`:
 
-```hcl
-// infra/envs/staging/main.tf
-module "edge" {
-  source = "../../modules/cloudflare"
+```bash
+bun wrangler r2 bucket create example-staging-uploads
+```
 
-  // …existing arguments
-  uploads_enabled      = true
-  uploads_cors_origins = ["https://staging.example.com"]
+R2 places the bucket near you. To choose, add `--location` with a [hint](https://developers.cloudflare.com/r2/reference/data-location/#location-hints) such as `weur`; it cannot be changed later.
+
+The browser uploads straight to R2, which rejects a cross-origin `PUT` when the bucket has no CORS policy – however valid the presigned URL is. Save this one as `cors.json`, with the environment's own origin, and confirm when Wrangler asks to overwrite the existing policy:
+
+```json
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["https://staging.example.com"],
+        "methods": ["PUT"],
+        "headers": ["content-type"]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
 }
 ```
 
-`uploads_cors_origins` is not optional decoration. The browser uploads straight to R2, and R2 rejects a cross-origin `PUT` when the bucket has no CORS policy – however valid the presigned URL is. Terraform provisions the policy alongside the bucket, allowing `PUT` with `Content-Type` from those origins only. Reads go back through the API worker, so the browser never needs `GET` here.
-
-Apply it, and note the bucket name it prints:
-
 ```bash
-bun infra:staging apply
-bun infra:staging output uploads_bucket_name
+bun wrangler r2 bucket cors set example-staging-uploads --file cors.json
+bun wrangler r2 bucket cors list example-staging-uploads
 ```
 
-Once the bucket exists, Terraform refuses to delete it, and setting `uploads_enabled` back to `false` fails the plan. See [Retire the bucket](#retire-the-bucket).
+R2 compares origins as exact strings, so leave out any path or trailing slash. Do not use a wildcard: it would let any site upload with a presigned URL. Reads go back through the API worker, so the browser never needs `GET` here.
 
 ## 2. Configure bindings and secrets
 
@@ -450,9 +458,7 @@ Files are served at `/api/uploads/<key>`.
 1. Hide the upload UI in that environment, remove its bucket binding and the R2 names in its `vars` and `secrets.required`, and deploy. If this is the last bucket, remove the upload code from the app and the API instead of hiding it.
 2. Revoke the bucket's R2 API token. Wait for upload URLs already issued to expire and uploads in progress to finish.
 3. Copy out any files you need and verify the copy, then empty the bucket. Cloudflare does not delete one that has objects in it.
-4. Set `uploads_enabled = false` in the root, and remove the bucket's `prevent_destroy` in `infra/modules/cloudflare/main.tf`.
-5. Apply once the plan destroys only that bucket and its CORS policy.
-6. Restore `prevent_destroy` before any other apply: both environments share the module.
+4. Delete it with `bun wrangler r2 bucket delete example-staging-uploads`. If Terraform manages it, [retire it there](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) instead.
 
 ## Reference
 
