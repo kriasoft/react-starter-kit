@@ -3,6 +3,7 @@ import { Fragment } from "react";
 
 import {
   AppearanceCard,
+  DeleteAccountCard,
   PasskeysCard,
   ProfileCard,
   SessionsCard,
@@ -38,6 +39,12 @@ function Account() {
         </Fragment>
       )}
       <AppearanceCard />
+      {session && (
+        <DeleteAccountCard
+          key={`delete-${session.user.id}`}
+          user={session.user}
+        />
+      )}
     </div>
   );
 }

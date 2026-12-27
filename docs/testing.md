@@ -344,7 +344,7 @@ vi.mock(import("./some-module.js"), async (importOriginal) => {
 
 ## Browser Tests
 
-[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, two tabs in different organizations, the sidebar by keyboard, and renaming and deleting an organization.
+[Playwright](https://playwright.dev/) covers the main path through the real app, API and database: signup, creating an organization, accepting an invitation, two tabs in different organizations, the sidebar by keyboard, renaming and deleting an organization, and deleting the account.
 
 ```bash
 bun --cwd apps/app run playwright install chromium # Once, and after a Playwright update

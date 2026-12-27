@@ -21,6 +21,7 @@ import { anonymous, organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
 
+import { deleteAccount } from "./account-deletion";
 import { sendInvitationEmail, sendOTPEmail } from "./email";
 import {
   admitEmail,
@@ -41,6 +42,7 @@ import {
   LEAVE_ORGANIZATION_PATH,
   requirePlaceForInvite,
 } from "./invitations";
+import { keepLastOwner } from "./last-owner";
 import { organizationHooks } from "./organization-hooks";
 import { MAX_MEMBERS } from "./plans";
 import {
@@ -204,21 +206,30 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       "/forget-password/email-otp",
     ],
     secret: env.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(db, {
-      provider: "pg",
+    database: keepLastOwner(db, (connection) =>
+      drizzleAdapter(connection, {
+        provider: "pg",
 
-      schema: {
-        account: Db.account,
-        invitation: Db.invitation,
-        member: Db.member,
-        organization: Db.organization,
-        passkey: Db.passkey,
-        session: Db.session,
-        subscription: Db.subscription,
-        user: Db.user,
-        verification: Db.verification,
+        schema: {
+          account: Db.account,
+          invitation: Db.invitation,
+          member: Db.member,
+          organization: Db.organization,
+          passkey: Db.passkey,
+          session: Db.session,
+          subscription: Db.subscription,
+          user: Db.user,
+          verification: Db.verification,
+        },
+      }),
+    ),
+
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: (user, request) => deleteAccount(db, user, request),
       },
-    }),
+    },
 
     // OAuth providers
     socialProviders: googleProvider(env),

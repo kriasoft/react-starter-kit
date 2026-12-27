@@ -26,6 +26,7 @@ import {
   useState,
 } from "react";
 
+import { DeleteAccountDialog } from "#components/account";
 import { SignInAgain } from "#components/auth";
 import { OrganizationSlugField } from "#components/organization";
 import type { User } from "#lib/auth";
@@ -182,6 +183,17 @@ function OnboardingOptions({ user }: { user: User }) {
           focusOnMount={form === "requested"}
         />
       )}
+
+      {/* Settings need an organization, so after deleting the last one, the account
+          could not be deleted there */}
+      <DeleteAccountDialog user={user}>
+        <Button
+          variant="ghost"
+          className="w-full text-muted-foreground max-sm:h-11"
+        >
+          Delete account
+        </Button>
+      </DeleteAccountDialog>
     </div>
   );
 }

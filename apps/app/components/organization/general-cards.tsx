@@ -10,10 +10,8 @@ import {
   CardHeader,
   CardTitle,
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -21,10 +19,10 @@ import {
   Label,
 } from "@repo/ui";
 import { Link, useParams } from "@tanstack/react-router";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
+import { DeleteForm } from "#components/delete-form";
 import { authConfig } from "#lib/auth-config";
-import { matchesName } from "#lib/organization-names";
 import { useBillingQuery } from "#lib/queries/billing";
 import {
   getSlugErrorMessage,
@@ -286,10 +284,23 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
             </DialogHeader>
             <DeleteForm
               name={organization.name}
+              submitLabel="Delete organization"
               contentRef={contentRef}
               isLocked={deletion.isPending || deletion.isSuccess}
               isPending={deletion.isPending}
-              error={deletion.error}
+              error={
+                deletion.error &&
+                (isLiveSubscriptionError(deletion.error) ? (
+                  <>
+                    Not deleted: Stripe still has a subscription for this
+                    organization, which has to end first. In <BillingLink />,
+                    you can cancel it or see when it ends. A new one can take a
+                    few minutes to appear there.
+                  </>
+                ) : (
+                  deletion.error.message || authConfig.errors.genericError
+                ))
+              }
               onSubmit={() => {
                 if (!isOpen) return; // Enter, while animating out
                 deletion.mutate();
@@ -299,103 +310,6 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
         </Dialog>
       </CardContent>
     </Card>
-  );
-}
-
-// Mounted with the dialog content, so every opening starts empty.
-function DeleteForm({
-  name,
-  contentRef,
-  isLocked,
-  isPending,
-  error,
-  onSubmit,
-}: {
-  name: string;
-  contentRef: RefObject<HTMLDivElement | null>;
-  isLocked: boolean;
-  isPending: boolean;
-  error: Error | null;
-  onSubmit: () => void;
-}) {
-  const id = useId();
-  const [typed, setTyped] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const canSubmit = !isLocked && matchesName(typed, name);
-
-  // Disabling every control drops the focus to <body>, from where Tab reaches the
-  // page behind.
-  useEffect(() => {
-    if (isPending) contentRef.current?.focus();
-    else if (error) inputRef.current?.focus();
-  }, [isPending, error, contentRef]);
-
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // Enter submits past the disabled button in some browsers
-        if (canSubmit) onSubmit();
-      }}
-    >
-      <div className="grid gap-1.5">
-        {/* Not a <label>, whose click would undo selecting the name to copy it */}
-        <p id={`${id}-label`} className="text-sm leading-snug font-medium">
-          Type <strong className="wrap-anywhere">{name}</strong> to confirm
-        </p>
-        <Input
-          ref={inputRef}
-          aria-labelledby={`${id}-label`}
-          className="h-11 sm:h-10"
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          disabled={isLocked}
-          aria-describedby={error ? `${id}-error` : undefined}
-        />
-      </div>
-
-      {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-          {isLiveSubscriptionError(error) ? (
-            <>
-              Not deleted: Stripe still has a subscription for this
-              organization, which has to end first. In <BillingLink />, you can
-              cancel it or see when it ends. A new one can take a few minutes to
-              appear there.
-            </>
-          ) : (
-            error.message || authConfig.errors.genericError
-          )}
-        </p>
-      )}
-
-      <DialogFooter className="min-[30rem]:flex-row min-[30rem]:justify-end">
-        <DialogClose asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="max-sm:h-11"
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button
-          type="submit"
-          variant="destructive"
-          size="lg"
-          className="max-sm:h-11"
-          disabled={!canSubmit}
-        >
-          {isPending ? "Deleting..." : "Delete organization"}
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }
 

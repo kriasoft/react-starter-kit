@@ -1,0 +1,110 @@
+import { Button, DialogClose, DialogFooter, Input } from "@repo/ui";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import { matchesName } from "#lib/organization-names";
+
+/**
+ * Asks to type a name before something is deleted for good. Mount it with the dialog
+ * content, so that every opening starts empty.
+ */
+export function DeleteForm({
+  name,
+  submitLabel,
+  contentRef,
+  isLocked,
+  isPending,
+  error,
+  onSubmit,
+}: {
+  name: string;
+  submitLabel: string;
+  /** The dialog, which takes the focus while the deletion runs */
+  contentRef: RefObject<HTMLDivElement | null>;
+  isLocked: boolean;
+  isPending: boolean;
+  error: ReactNode;
+  onSubmit: () => void;
+}) {
+  const id = useId();
+  const [typed, setTyped] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const canSubmit = !isLocked && matchesName(typed, name);
+  const hasError = Boolean(error);
+
+  // Disabling every control drops the focus to <body>, from where Tab reaches the
+  // page behind.
+  useEffect(() => {
+    if (isPending) contentRef.current?.focus();
+    else if (hasError) inputRef.current?.focus();
+  }, [isPending, hasError, contentRef]);
+
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Enter submits past the disabled button in some browsers
+        if (canSubmit) onSubmit();
+      }}
+    >
+      <div className="grid gap-1.5">
+        {/* Not a <label>, whose click would undo selecting the name to copy it */}
+        <p id={`${id}-label`} className="text-sm leading-snug font-medium">
+          Type <strong className="wrap-anywhere">{name}</strong> to confirm
+        </p>
+        <Input
+          ref={inputRef}
+          aria-labelledby={`${id}-label`}
+          className="h-11 sm:h-10"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          disabled={isLocked}
+          aria-describedby={hasError ? `${id}-error` : undefined}
+        />
+      </div>
+
+      {hasError && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-sm wrap-anywhere text-destructive"
+        >
+          {error}
+        </p>
+      )}
+
+      <DialogFooter className="min-[30rem]:flex-row min-[30rem]:justify-end">
+        <DialogClose asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="max-sm:h-11"
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button
+          type="submit"
+          variant="destructive"
+          size="lg"
+          className="max-sm:h-11"
+          disabled={!canSubmit}
+        >
+          {isPending ? "Deleting..." : submitLabel}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}

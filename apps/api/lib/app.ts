@@ -11,6 +11,7 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { timing } from "hono/timing";
 
+import { accountRouter } from "../routers/account.js";
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
 import { emailSuppressionRouter } from "../routers/email-suppression.js";
@@ -49,6 +50,7 @@ function getDuplicateAnswer(error: unknown) {
 
 // tRPC API router
 const appRouter = router({
+  account: accountRouter,
   billing: billingRouter,
   config: configRouter,
   emailSuppression: emailSuppressionRouter,

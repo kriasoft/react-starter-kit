@@ -36,7 +36,7 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 A live subscription blocks the [deletion of its organization](../auth/organizations.md#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. Unlike for a new checkout, `incomplete` does not count.
 
-The API first expires open checkouts, so that nobody can pay for an organization that is gone. Then the plugin asks Stripe, so a stale row in the database does not block the deletion. While billing is off, the API goes by the database, because Stripe goes on charging. [ADR-0018](../adr/0018-organization-deletion.md) lists the rare cases that can still charge.
+The API first expires open checkouts, so that nobody can pay for an organization that is gone. Then the plugin asks Stripe, so a stale row in the database does not block the deletion. While billing is off, the API goes by the database, because Stripe goes on charging. The same applies to organizations that go with a [deleted account](../auth/index.md#deleting-an-account). [ADR-0018](../adr/0018-organization-deletion.md) lists the rare cases that can still charge.
 
 ## Authorization
 

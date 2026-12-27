@@ -19,7 +19,7 @@
 
 ## Indexes and Constraints
 
-- Every foreign key column gets an index: `{table}_{column}_idx`. All foreign keys use `onDelete: "cascade"`.
+- Every foreign key column gets an index: `{table}_{column}_idx`. All foreign keys use `onDelete: "cascade"`. In a table of an organization, a reference to the user who created a row uses `"set null"`, or deleting their account deletes the row (`docs/adr/0025-account-deletion.md`).
 - Composite uniques: `member(userId, organizationId)`, `invitation(organizationId, email)` where `status = 'pending'`, `account(providerId, accountId)`.
 - Better Auth keys an account on `(providerId, accountId)` and throws when a lookup matches two rows. Never add an `issuer` column – see the note on `account` in `schema/user.ts`.
 - Expiry leaves an invitation `pending`, so it holds the unique slot until `apps/api/lib/invitations.ts` cancels it before a re-invite.

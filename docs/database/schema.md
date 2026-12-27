@@ -22,7 +22,7 @@ IDs are generated in the application via `$defaultFn()`, so inserts that bypass 
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
-**Foreign keys** – All FKs use `onDelete: "cascade"`. Every FK column gets a btree index named `{table}_{column}_idx`.
+**Foreign keys** – All FKs use `onDelete: "cascade"`. In your own tables, use `"set null"` for a reference to the `user` who created something that belongs to an organization, or [deleting their account](../auth/index.md#deleting-an-account) deletes it too. Every FK column gets a btree index named `{table}_{column}_idx`.
 
 **No enums** – `member.role` and `invitation.status` are plain `text` columns, not `pgEnum`. This avoids fragile coupling with Better Auth's role values.
 
@@ -256,9 +256,8 @@ export const product = snakeCase.table(
     organizationId: text()
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    createdBy: text()
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    // Null once that user has deleted their account
+    createdBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true, mode: "date" })
       .defaultNow()
       .notNull(),

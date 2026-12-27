@@ -123,7 +123,7 @@ The pages in `(app)` require that the user belongs to an organization. `canEnter
 2. How to join an existing organization: ask to be invited, at the address they are signed in with. Someone who belongs to no organization and follows a colleague's link, or signs in with the wrong account, ends up here
 3. A form for their name and a new organization's name and URL
 
-A guest session is asked to sign in instead.
+It also offers to [delete the account](./index.md#deleting-an-account), because the settings need an organization. A guest session is asked to sign in instead.
 
 ## Organization Switcher
 
@@ -165,13 +165,13 @@ The owner types the organization's name to confirm. `useDeleteOrganization()` th
 
 A [live subscription](../billing/checkout.md#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
-Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`. Without the key their rows stay behind, and without the cascade they stop the deletion after the members are gone. Clean up files and data in other services in `afterDeleteOrganization`.
+Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`. Without the key their rows stay behind, and without the cascade they stop the deletion after the members are gone. Clean up files and data in other services in `afterDeleteOrganization`, which also runs for organizations that go with a [deleted account](./index.md#deleting-an-account).
 
 ## Members Page
 
 `apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
-Owners and admins change roles and remove members, and anyone except the sole owner can leave. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure of that when two owners leave or step down at the same moment. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
 
 ## Billing Integration
 
