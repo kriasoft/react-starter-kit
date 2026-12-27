@@ -1,4 +1,4 @@
-/** @file Which worker answers a request that no marketing page or static file has. */
+/** @file How the site worker answers the requests that static files leave to it. */
 
 import { expect, it, vi } from "vitest";
 

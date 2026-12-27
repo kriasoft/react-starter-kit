@@ -205,11 +205,9 @@ describe("edge routing", () => {
   });
 
   it("runs the site worker after the static files", () => {
-    // Next to a list in `run_worker_first`, `not_found_handling` answers every path
-    // without a file before the worker runs: /login would get the marketing 404.
-    // On a path added to that list, such as /pricing, the worker would answer 404
-    // for an existing page, because it does not look for a file itself.
-    // An environment can replace `assets`.
+    // `not_found_handling` would answer /login before the worker runs. Another path in
+    // `run_worker_first` would get a 404 even if it has a file, because the worker
+    // does not look for one. An environment can replace `assets`.
     const config = readConfig("site");
     for (const environment of [config, ...Object.values(config.env ?? {})]) {
       const assets = environment.assets ?? config.assets;

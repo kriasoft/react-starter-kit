@@ -78,7 +78,7 @@ app.on(["GET", "HEAD"], "/", async (c) => {
   });
 });
 
-// Other methods get the 405 that static files answer with
+// The static files answer other methods with a 405
 app.all("/", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 // What can be an organization's URL, such as `/acme/settings`, goes to the app, which
@@ -88,7 +88,7 @@ app.all("/", (c) => c.env.ASSETS.fetch(c.req.raw));
 // `/pricing/typo`. See docs/adr/0020-organization-urls.md.
 app.all("*", async (c) => {
   if (getOrganizationSlugError(c.req.path.split("/")[1])) {
-    // `pages/404.astro`, without `.html`, which would redirect. It comes with a 200.
+    // `pages/404.astro`, which comes with a 200. `/404.html` would redirect.
     // Not `not_found_handling`: see `wrangler.jsonc`.
     const page = await c.env.ASSETS.fetch(new URL("/404", c.req.url));
     return new Response(page.body, { status: 404, headers: page.headers });

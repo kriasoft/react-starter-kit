@@ -10,9 +10,9 @@ const description = "The address may be mistyped, or the page may have moved.";
 
 <BaseLayout title={title} description={description}>
   <div class="container m-auto flex flex-col items-center px-4 py-16 text-center sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
-    {/* Sized in px, so that a larger browser font size does not push it off a phone,
-        and by height, so that it does not push the button off a short window.
-        The padding balances the tight tracking after the last digit. */}
+    {/* The size is in px, not rem, so that a larger browser font size does not push the
+        number off a phone. The height limits it too, to leave room for the button in a
+        short window. The padding makes up for the tracking after the last digit. */}
     <p
       aria-hidden="true"
       class="pr-[0.025em] text-[clamp(144px,min(32vw,40svh),336px)] leading-[0.8] font-bold tracking-tight text-border select-none"
