@@ -8,6 +8,10 @@
  * It deploys what the `wrangler.jsonc` files say, after the same target check
  * CI runs. CI applies its `DEPLOY_*` overrides to those files beforehand.
  *
+ * `--preflight` builds and checks everything a release needs, then stops before
+ * changing anything. CI has its own, whose steps get only the credentials they
+ * need (`deploy.yml`).
+ *
  * Migrations are a separate step that runs first: `bun db:migrate:staging`.
  *
  * Those commands pass `--no-env-file`, because Wrangler loads the env files
@@ -22,16 +26,19 @@ import {
   isEnvironment,
   readConfigs,
   reportProblems,
+  selectBlock,
 } from "./deploy-target";
 
-const USAGE = "Usage: bun deploy:<staging|production> [--skip-build]";
+const USAGE =
+  "Usage: bun deploy:<staging|production> [--preflight | --skip-build]";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const [environment, ...options] = Bun.argv.slice(2);
 
 if (
   !isEnvironment(environment) ||
-  options.some((option) => option !== "--skip-build")
+  options.length > 1 ||
+  options.some((option) => !["--preflight", "--skip-build"].includes(option))
 ) {
   console.error(USAGE);
   process.exit(1);
@@ -53,7 +60,8 @@ async function run(command: string[]): Promise<void> {
   if (exitCode !== 0) process.exit(exitCode);
 }
 
-reportProblems(checkTarget(environment, await readConfigs()));
+const configs = await readConfigs();
+reportProblems(checkTarget(environment, configs));
 
 if (!skipBuild) {
   await run(["bun", "run", "build"]);
@@ -77,6 +85,87 @@ for (const artifact of [
 
 // An empty `--env` selects Wrangler's top-level environment, production.
 const wranglerEnvironment = environment === "production" ? "" : environment;
+
+/** Wrangler enforces `secrets.required` only at upload, after the migration. */
+async function checkSecrets(required: string[]) {
+  if (required.length === 0) return;
+
+  const worker = [
+    "--config",
+    "apps/api/wrangler.jsonc",
+    `--env=${wranglerEnvironment}`,
+  ];
+  const child = Bun.spawn(["bun", "wrangler", "secret", "list", ...worker], {
+    cwd: repoRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+
+  // Only a missing worker has no secrets. After any other failure, setting them
+  // again could replace a live BETTER_AUTH_SECRET and sign everyone out.
+  const newWorker =
+    exitCode !== 0 && /^.*Worker ".+".* not found/m.test(stderr);
+  if (exitCode !== 0 && !newWorker) {
+    console.error(`\n${stderr}\nCannot list the API worker's secrets.`);
+    process.exit(exitCode);
+  }
+
+  const existing: string[] = newWorker
+    ? []
+    : JSON.parse(stdout).map(({ name }: { name: string }) => name);
+  const missing = required.filter((name) => !existing.includes(name));
+  if (missing.length === 0) return;
+
+  // Wrangler's own advice for a new worker is to deploy it, which is too early.
+  console.error(
+    newWorker
+      ? "\nThe API worker does not exist in this account. If this is its first release, set its secrets; the first command creates it:"
+      : "\nThe API worker is missing secrets. Set each one:",
+  );
+  for (const name of missing) {
+    console.error(`  bun wrangler secret put ${name} ${worker.join(" ")}`);
+  }
+  process.exit(1);
+}
+
+if (options.includes("--preflight")) {
+  for (const app of ["api", "app", "site"]) {
+    await run([
+      "bun",
+      "wrangler",
+      "deploy",
+      "--config",
+      `apps/${app}/wrangler.jsonc`,
+      "--env",
+      wranglerEnvironment,
+      "--dry-run",
+    ]);
+  }
+  // A dry run never authenticates. The same flags as the deploy, so that Wrangler
+  // reads the same env files and shows the same login.
+  await run([
+    "bun",
+    "wrangler",
+    "whoami",
+    "--config",
+    "apps/api/wrangler.jsonc",
+    "--env",
+    wranglerEnvironment,
+  ]);
+  // `checkTarget` has proved that this is a list.
+  await checkSecrets(
+    selectBlock(configs.api, environment)?.secrets?.required as string[],
+  );
+  console.log(
+    `\nReady to release ${environment}, if that is the right Cloudflare account. Nothing was changed there or in the database.`,
+  );
+  process.exit(0);
+}
 
 console.log(
   `\nDeploying to ${environment}. Sequential and not atomic: a failure partway ` +

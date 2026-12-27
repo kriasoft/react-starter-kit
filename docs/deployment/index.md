@@ -33,6 +33,8 @@ Staging and production each have their own Wrangler configuration, database, and
 
 ## Deployment Checklist
 
+Your coding agent can guide you through this: run the repository's `deploy` skill (`/deploy` in Claude Code or `$deploy` in Codex). It asks before it changes anything outside the repository, and leaves accounts and secrets to you.
+
 1. **Name the workers and set the origins** – replace the `example` names and domains in each `apps/*/wrangler.jsonc`, and the domain in `apps/site/astro.config.mjs`. The name prefix can be up to 44 characters long: lowercase letters, digits and inner hyphens. Set `APP_NAME` to your product's name in `apps/api/wrangler.jsonc` and `.env`. See [Cloudflare Workers](./cloudflare.md#custom-domain)
 2. **Create the databases** – for each environment, a Neon database, an app role for the API, and a Hyperdrive configuration whose ID goes into `apps/api/wrangler.jsonc`. See [Production Database](./production-database.md#neon-setup)
 3. **Set secrets** – `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus those of any optional integration you enable. See [Secrets](./cloudflare.md#secrets)
@@ -42,22 +44,13 @@ Staging and production each have their own Wrangler configuration, database, and
 
 CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
 
-To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. The commands are for production; for staging, which you should release first, replace `production` with `staging` and `--env=""` with `--env staging`, here and in the release command below. `whoami` is there because `--dry-run` never authenticates:
+To release by hand, start with the preflight, which changes nothing in Cloudflare or the database. The commands are for production; release staging first, with `staging` in place of `production`:
 
 ```bash
-bun --no-env-file scripts/deploy-target.ts production
-
-bun run build
-
-bun wrangler deploy --config apps/api/wrangler.jsonc --env="" --dry-run
-bun wrangler deploy --config apps/app/wrangler.jsonc --env="" --dry-run
-bun wrangler deploy --config apps/site/wrangler.jsonc --env="" --dry-run
-
-bun wrangler whoami
-bun wrangler secret list --config apps/api/wrangler.jsonc --env=""
+bun deploy:production --preflight
 ```
 
-Stop unless every command succeeded, `whoami` lists the account you deploy to, and `secret list` names every secret in the API's `secrets.required`. If `CLOUDFLARE_ACCOUNT_ID` is set, it must be that account; export it if `whoami` lists several. These are two blocks rather than one because an interactive shell does not stop on error – pasted together, a failed dry-run would scroll past and the migration would still run.
+It checks the deployment target, builds the apps, bundles each worker, and checks that the API has its required secrets. It also prints your Cloudflare accounts: make sure the one you deploy to is there, and if there are several, export its ID as `CLOUDFLARE_ACCOUNT_ID`.
 
 The next command is the point of no return:
 

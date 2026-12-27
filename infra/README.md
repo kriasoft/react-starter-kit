@@ -1,6 +1,6 @@
 # Infrastructure
 
-**Optional.** Terraform for the durable Cloudflare resources the Workers depend on. By default you create them with a few Wrangler commands: [Hyperdrive](https://reactstarter.com/deployment/production-database#hyperdrive-configuration), and [an R2 bucket](https://reactstarter.com/recipes/file-uploads) for uploads. Until you choose Terraform, nothing here needs an edit or an account.
+**Optional.** Terraform for the durable Cloudflare resources the Workers depend on. By default you create them without it: [Hyperdrive](https://reactstarter.com/deployment/production-database#hyperdrive-configuration) with `bun hyperdrive:*`, and [an R2 bucket](https://reactstarter.com/recipes/file-uploads) for uploads. Until you choose Terraform, nothing here needs an edit or an account.
 
 It is worth the setup when several people change infrastructure, or an audit asks who changed what:
 
@@ -35,7 +35,7 @@ There is no `dev` root: local development needs only a Postgres database at `DAT
 
 ## Setup
 
-Runs and state live in [HCP Terraform](https://app.terraform.io); the Free tier is enough. [ADR-0003](https://reactstarter.com/adr/0003-hcp-terraform) explains why. Set up both environments together. If Wrangler already created a Hyperdrive configuration or a bucket, [adopt it](#adopting-existing-resources) in the first apply.
+Runs and state live in [HCP Terraform](https://app.terraform.io); the Free tier is enough. [ADR-0003](https://reactstarter.com/adr/0003-hcp-terraform) explains why. Set up both environments together. If you already created a Hyperdrive configuration or a bucket, [adopt it](#adopting-existing-resources) in the first apply. Otherwise, [create the app role](https://reactstarter.com/database/#database-roles) for each first.
 
 **1. Name the workspaces.** Create an HCP Terraform organization. In both `infra/envs/*/main.tf` files, set `organization` to its name and replace the `example` prefix of the workspace name, keeping `-staging` and `-production`. Commit both files.
 
@@ -107,7 +107,7 @@ mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
 ## Adopting existing resources
 
-A Hyperdrive configuration that Wrangler created keeps its ID when Terraform adopts it, so nothing needs a deploy. Do this for each environment, instead of step 5 of the setup:
+A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Terraform adopts it, so nothing needs a deploy. Do this for each environment, instead of step 5 of the setup:
 
 1. Check with `bun wrangler hyperdrive get <hyperdrive-id>` that the name is `<project_slug>-<environment>`, and that the workspace variables match the rest.
 
@@ -140,7 +140,7 @@ A Hyperdrive configuration that Wrangler created keeps its ID when Terraform ado
 
    Use `app_production` for production, and apply only if this prints `ALTER ROLE`. Once applied, remove the `import` block.
 
-From then on, change the configuration only through Terraform.
+From then on, change the configuration only through Terraform, and do not run `bun hyperdrive:*`.
 
 For an uploads bucket, turn it on as [below](#uploads-bucket) and import `module.edge.cloudflare_r2_bucket.uploads[0]` with the ID `<account-id>/<bucket-name>/default`. Its CORS policy has no import: the plan shows it as created, which is expected, and the apply replaces the existing one.
 

@@ -45,5 +45,5 @@
 - `drop` runs `scripts/drop-database.ts`, which repeats the check with `--linked`, so it refuses outside a linked worktree, also when called directly.
 - Every `migrate` variant runs `scripts/guard-migrate.ts` before Drizzle Kit. It refuses a database on which Drizzle would skip a migration.
 - **`push` refuses a non-local `DATABASE_URL`** (`scripts/guard-push.ts`), because reshaping in place is an unreviewed migration that can drop a column and its data. `ALLOW_REMOTE_DB_PUSH=1` overrides it for a disposable database.
-- `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. Run it by hand; nothing in the repo does.
+- `scripts/create-app-role.sql` creates the least-privilege role Hyperdrive should use in staging and production. `scripts/hyperdrive.ts` at the root runs it; run it by hand for the container or Terraform.
 - Development loads `.env.local` → `.env`, first value wins, and an exported value beats both, except that a non-local `DATABASE_URL` is refused unless it matches the files. The local API uses the same order without that check. Staging and production load only `.env.{DATABASE_ENV}.local`, override exported values, and throw if it is absent.

@@ -1,9 +1,9 @@
-Optional Terraform for the durable Cloudflare resources the Workers consume; by default Wrangler commands create them. [`README.md`](./README.md) covers setup and usage, [ADR-0002](../docs/adr/0002-terraform-wrangler-boundary.md) the ownership decision, [ADR-0003](../docs/adr/0003-hcp-terraform.md) where runs and state live, and [`docs/specs/infra-terraform.md`](../docs/specs/infra-terraform.md) the full specification. This file lists only the constraints that matter while editing `infra/`.
+Optional Terraform for the durable Cloudflare resources the Workers consume; by default a script and Wrangler commands create them. [`README.md`](./README.md) covers setup and usage, [ADR-0002](../docs/adr/0002-terraform-wrangler-boundary.md) the ownership decision, [ADR-0003](../docs/adr/0003-hcp-terraform.md) where runs and state live, and [`docs/specs/infra-terraform.md`](../docs/specs/infra-terraform.md) the full specification. This file lists only the constraints that matter while editing `infra/`.
 
 ## Ownership Boundary
 
 - Terraform manages only what the Workers consume: one Hyperdrive configuration per environment and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – a `cloudflare_workers_*` or DNS resource here breaks the design, and nothing reports the conflict until a deploy overwrites something.
-- The module and the Wrangler commands in [Production Database](../docs/deployment/production-database.md#hyperdrive-configuration) and the [file uploads recipe](../docs/recipes/file-uploads.md) create the same resources. A changed name or setting belongs in both.
+- The module creates the same resources as `scripts/hyperdrive.ts` and the Wrangler commands in the [file uploads recipe](../docs/recipes/file-uploads.md). A changed name or setting belongs in both.
 - The handoff is manual and non-secret: the Hyperdrive ID and the R2 bucket name are pasted into `wrangler.jsonc` once per environment. A change to a handoff output is incomplete without the corresponding `wrangler.jsonc` update.
 
 ## Layout and Naming

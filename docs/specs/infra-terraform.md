@@ -2,7 +2,7 @@
 
 ## Scope
 
-Terraform is optional. A project that uses it manages the durable Cloudflare resources the workers consume in `infra/`, instead of creating them with [Wrangler commands](../deployment/production-database.md#hyperdrive-configuration). It never manages workers. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md) for the decision.
+Terraform is optional. A project that uses it manages the durable Cloudflare resources the workers consume in `infra/`, instead of creating them with [`bun hyperdrive:*`](../deployment/production-database.md#hyperdrive-configuration) and Wrangler. It never manages workers. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md) for the decision.
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |

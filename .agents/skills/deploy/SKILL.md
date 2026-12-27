@@ -1,0 +1,38 @@
+---
+name: deploy
+description: Release the app to staging or production on Cloudflare, or set up what a first deploy needs. Use when asked to deploy, release, ship or go live, to set up hosting or a staging environment, or to find out why a deploy fails. Not for opening or merging a pull request.
+---
+
+# Deploy
+
+The steps and commands are in `docs/deployment/index.md` and the sections it links to. Read it first. This file adds only what an agent needs to know.
+
+## Boundaries
+
+- Being asked to deploy is permission to check, not to change. Ask before each command that migrates a database, deploys, or runs `bun hyperdrive:*` with `--apply`. Name the environment, the Cloudflare account, and what changes.
+- A yes for staging is not a yes for production. Release staging first, and let the user look at it.
+- Never read, print or ask for a secret. That covers `.env.*.local`, `wrangler auth token`, connection strings and API keys. To learn whether a value is set, run the command that needs it: each one says what is missing.
+- Do not run `scripts/deploy-target.ts --apply-overrides`: it deletes the comments in `wrangler.jsonc`.
+
+## Choose the path
+
+1. Run `bun --no-env-file scripts/deploy-target.ts <environment>`. It reads only files.
+2. Run `gh variable list` if `gh` works. With `DEPLOY_ENABLED` set to `true`, CI releases: a push to `main` goes to staging, a manual dispatch to production. CI can also take the domain, Hyperdrive ID and sender from GitHub's `DEPLOY_*` variables, so placeholders in the files are then no error.
+3. If CI releases, use it. Do not also deploy by hand, unless the user asks because CI is broken.
+4. If something is missing, or nothing was ever deployed, follow [setup.md](setup.md).
+5. Otherwise release by hand, below.
+
+## Release by hand
+
+1. Check that the working tree is clean and on the commit the user means. A deploy ships whatever is on disk. If there are changes, ask whether to commit them or release them as they are.
+2. Run `bun deploy:<environment> --preflight`. Stop on any error.
+3. Read the migrations this release adds, and say if one drops, renames or rewrites something: the old workers run against the new schema until the deploy ends.
+4. Ask, then run `bun db:migrate:<environment> && bun deploy:<environment> --skip-build`.
+
+If the migration fails, do not deploy. If the deploy fails partway, some workers are new and some old: fix the cause and run the deploy again. Neither rolls back the other. See "Rollback" in `docs/deployment/monitoring.md` before you suggest one.
+
+## Verify
+
+Request `/api/health` and the home page on the environment's origin. The health check makes no queries, so also ask the user to sign in: only that proves the database, the secrets and email work together. With the sender `onboarding@resend.dev`, codes reach only the owner of the Resend account.
+
+Report what was released, from which commit, where, and what you did not check.

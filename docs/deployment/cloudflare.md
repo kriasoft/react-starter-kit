@@ -104,9 +104,9 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default ema
 
 ## Build and Deploy
 
-`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
+`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks everything a release needs and stops before changing anything. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
 
-CI runs the same command, but a local deploy skips CI's tests, migrations and the rest of its preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
+CI runs the same command, but a local deploy does not run tests, migrations or, without `--preflight`, the rest of the preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
 
 ```bash
 bun run build && bun wrangler deploy --config apps/site/wrangler.jsonc --env staging
@@ -135,6 +135,6 @@ To serve a second worker from a path on the same hostname, give that worker a ro
 
 ## Infrastructure with Terraform
 
-Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). Wrangler creates both with a few commands, and they rarely change.
+Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). A few commands create both, and they rarely change.
 
-Terraform can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what Wrangler created.
+Terraform can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what those commands created.

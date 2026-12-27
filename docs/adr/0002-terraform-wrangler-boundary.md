@@ -1,4 +1,4 @@
-# ADR-0002 Wrangler creates dependencies, Terraform is optional
+# ADR-0002 A script creates Hyperdrive, Terraform is optional
 
 ## Context
 
@@ -8,7 +8,7 @@ Terraform and Wrangler can also both configure a Worker. When both do, each undo
 
 ## Decision
 
-The documented default creates the resources with Wrangler commands, so a first deploy needs no account or state for infrastructure. `infra/` holds the same resources in Terraform, for teams that want drift detection and reviewable changes. Its module and the commands use the same names and settings, so a team can adopt what Wrangler created without a new Hyperdrive ID.
+By default, `scripts/hyperdrive.ts` creates the Hyperdrive configuration with its database role, and Wrangler commands create the bucket, so a first deploy needs no account or state for infrastructure. Hyperdrive gets a script because Postgres and Cloudflare must receive the same password, and neither returns it. By hand, that means a secret held in a shell between commands, which coding agents cannot do, and passed as an argument that other processes can see. `infra/` holds the same resources in Terraform, for teams that want drift detection and reviewable changes. Its module, the script and the commands use the same names and settings, so a team can adopt what Wrangler created without a new Hyperdrive ID.
 
 Wrangler always owns everything about the Workers, including routes and the public hostname. No field is managed by both tools: once Terraform manages a resource, change it only there. The [infrastructure spec](../specs/infra-terraform.md#scope) lists what falls on each side.
 
@@ -20,7 +20,8 @@ Only stable, non-secret identifiers go into `wrangler.jsonc`: the Hyperdrive ID 
 
 - **Terraform required** – reproducible and drift-checked from the start, but most of the first deploy becomes Terraform setup, for one resource per environment.
 - **No Terraform at all** – less to maintain, but teams that need reviewable infrastructure would each have to write the module themselves.
-- **A setup script around the Wrangler commands** – hides a handful of commands, and has to handle credentials and partial failures itself.
+- **Documented `psql` and Wrangler commands instead of the script** – no code to maintain, but a mistake between two of them leaves the API without database access.
+- **A script that also writes the ID, migrates and deploys** – fewer steps, but it would hide the points where a person should look at the target.
 - **Terraform deploys Workers too** – every application deploy becomes an infrastructure apply, and the Wrangler config has to be repeated in Terraform.
 - **Plain routes on a placeholder DNS record** – something would have to create the record before Wrangler could attach a route.
 
@@ -28,5 +29,5 @@ Only stable, non-secret identifiers go into `wrangler.jsonc`: the Hyperdrive ID 
 
 - Application deploys never run Terraform. The identifiers are copied into `wrangler.jsonc` by hand, once per environment.
 - Without Terraform, nothing reports a setting changed in the dashboard. The one that matters most is query caching, which must stay off.
-- Wrangler takes the database password only as an argument, so other processes on the machine can see it while the command runs.
-- The settings exist twice, in the docs and in the module, and must change together.
+- The script calls the Cloudflare API with Wrangler's login, because Wrangler takes the password only as an argument.
+- The settings exist twice, in the script or the docs and in the module, and must change together.

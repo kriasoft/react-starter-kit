@@ -62,7 +62,7 @@ Repeat for each affected worker (`apps/app/`, `apps/site/`).
 
 **Database connection issues** – If queries fail or time out:
 
-- Verify the Hyperdrive ID in `wrangler.jsonc` is the one `bun wrangler hyperdrive list` shows for that environment
+- Verify the Hyperdrive ID in `wrangler.jsonc` is the one `bun hyperdrive:staging` or `bun hyperdrive:production` shows
 - Check Neon dashboard for connection limit exhaustion
 - Confirm the database isn't in auto-suspended state (first request after suspend is slower)
 

@@ -125,7 +125,7 @@ The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN an
 
 ## Infrastructure
 
-Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, you create once with Wrangler commands, then paste its ID or name into `wrangler.jsonc`: a [Hyperdrive configuration](../deployment/production-database.md#hyperdrive-configuration) per environment and, for [file uploads](../recipes/file-uploads.md), an R2 bucket.
+Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, you create once from your terminal, then paste its ID or name into `wrangler.jsonc`: a [Hyperdrive configuration](../deployment/production-database.md#hyperdrive-configuration) per environment and, for [file uploads](../recipes/file-uploads.md), an R2 bucket.
 
 [Optional Terraform](../deployment/cloudflare.md#infrastructure-with-terraform) can manage those resources instead, but never the workers, so the two tools cannot disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
 

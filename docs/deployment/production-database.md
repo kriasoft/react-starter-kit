@@ -10,83 +10,42 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 
 ## Hyperdrive Configuration
 
-The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). Create the role and the configuration together, once per environment. The commands below are for staging; for production, change **every** `staging` in them, and use its own connection string. Roles span databases in Postgres, so one shared role would let staging's credential open production.
+The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both. Roles span databases in Postgres, so each environment has its own: with a shared one, staging's credential would open production.
 
-You need `psql`, and Wrangler signed in to the right account:
+You need `psql`, the `DATABASE_URL` from the step above, your own [worker name prefix](./index.md#deployment-checklist), and Wrangler signed in with `bun wrangler login`. If Wrangler can use several accounts, the command lists them: run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. An API token instead of the login needs **Account → Hyperdrive → Edit**.
 
-```bash
-bun wrangler login
-bun wrangler whoami
-```
-
-If `whoami` lists several accounts, run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. To use an API token instead of `wrangler login`, give it **Account → Hyperdrive → Edit**.
-
-**1. Read the owner's connection string** into your shell. Paste it and press Enter; nothing is shown:
+**1. Look first.** This changes nothing, and prints the account, the database and what it would create:
 
 ```bash
-read -rs OWNER_URL
+bun hyperdrive:staging
 ```
 
-**2. Create the app role** with a random password. Go on only if the output includes `CREATE ROLE`; without it, the role already exists and keeps its old password:
+**2. Create them:**
 
 ```bash
-APP_PASSWORD=$(openssl rand -hex 24) &&
-  psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \
-    -v role=app_staging -v password="$APP_PASSWORD"
+bun hyperdrive:staging --apply
 ```
 
-**3. Create the configuration** in the same shell. Replace `example` with your worker name prefix, and set the host and database name from the connection string:
+**3. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level.
 
-```bash
-bun wrangler hyperdrive create example-staging \
-  --origin-scheme postgres \
-  --origin-host ep-example.us-east-2.aws.neon.tech \
-  --origin-port 5432 \
-  --database staging \
-  --origin-user app_staging \
-  --origin-password "$APP_PASSWORD" \
-  --origin-connection-limit 20 \
-  --caching-disabled
-```
+Then do the same with `bun hyperdrive:production`. To see an ID again, run the command without `--apply`.
 
-**4. Paste the ID it prints** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`: staging's is under `env.staging`, production's at the top level. To change a setting later, use `bun wrangler hyperdrive update` with this ID, not a second `create`.
-
-Once both environments are done, check with `bun wrangler hyperdrive list` that each ID is under the right name: the deploy rejects one ID used twice, but cannot tell that two are swapped.
-
-- **`--caching-disabled` is required.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture).
-- **The host must be unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
-- **`--origin-connection-limit`** is 20 because that is the most the Workers Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/). Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
-- **If step 3 fails, repeat only that step, in the same shell.** Repeating step 2 would generate a password that the existing role does not get. If the shell is gone, or the role existed before, follow steps 1 and 2 of [Rotate the Password](#rotate-the-password) to set a new one, then run step 3 above in that shell.
-
-You never need the password again, so nothing stores it. It also stays out of your shell history, but `psql` and Wrangler take credentials only as arguments here, so other processes on your machine can see them while a command runs. Do not run these steps on a shared host. Close the shell when you are done.
+- **Query caching is off.** Cloudflare caches query results by default, and a write does not invalidate them, so a session or role check could [read a stale row](../database/index.md#connection-architecture). The command refuses a configuration that has it on.
+- **The host is unpooled.** Hyperdrive is itself the pool, and a second one would compete for the same connections.
+- **The connection limit is 20**, the most the Workers Free plan allows. Raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) with `bun wrangler hyperdrive update <id> --origin-connection-limit <n>`. Hyperdrive may briefly exceed it, so leave headroom in the database's `max_connections`.
+- **The password is random and never shown or stored.** Neither side returns it, so if a run stops halfway, the way out is a new one: the error says when to add `--reset-password`.
 
 [Terraform](./cloudflare.md#infrastructure-with-terraform) can manage the same configuration instead.
 
 ### Rotate the Password
 
-Set a new password in Postgres, then give it to Hyperdrive at once: until then, its new connections fail. The ID stays the same, so nothing needs a deploy.
-
-**1. Set the environment's role**, then paste the owner's connection string and press Enter:
-
 ```bash
-APP_ROLE=app_staging
-read -rs OWNER_URL
+bun hyperdrive:staging --apply --reset-password
 ```
 
-**2. Change it in Postgres.** Go on only if this prints `ALTER ROLE`:
+This changes the password in Postgres, then in Hyperdrive. New database connections fail in between, usually for a moment. If the second part fails, they keep failing until you solve the problem it prints and run the command again. The ID stays the same, so nothing needs a deploy. Afterwards, sign in to the app to check that the API reaches its database.
 
-```bash
-APP_PASSWORD=$(openssl rand -hex 24) &&
-  psql "$OWNER_URL" <<< "ALTER ROLE $APP_ROLE PASSWORD '$APP_PASSWORD'"
-```
-
-**3. Give it to Hyperdrive** in the same shell, with the ID of the environment's `HYPERDRIVE` binding. If this fails, repeat only this step:
-
-```bash
-bun wrangler hyperdrive update your-hyperdrive-id --origin-password "$APP_PASSWORD"
-```
-
-Afterwards, sign in to the app to check that the API reaches its database. If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes) instead, or its next apply restores the old password.
+If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes) instead, or its next apply restores the old password.
 
 ## API Placement
 
