@@ -133,12 +133,12 @@ function topLevelRoutes(): string[] {
 
 type Environment = {
   name?: string;
+  assets?: { not_found_handling?: string };
   routes?: (string | { pattern: string; custom_domain?: boolean })[];
   services?: { binding: string; service: string }[];
 };
 type Config = Environment & {
   name: string;
-  assets?: { not_found_handling?: string };
   env?: Record<string, Environment>;
 };
 
@@ -204,7 +204,13 @@ describe("edge routing", () => {
   it("leaves missing files to the site worker", () => {
     // With `run_worker_first` a list, this setting answers every path without a
     // file before the worker runs, so /login would get the marketing site's 404.
-    expect(readConfig("site").assets).not.toHaveProperty("not_found_handling");
+    // An environment can replace `assets`.
+    const config = readConfig("site");
+    for (const environment of [config, ...Object.values(config.env ?? {})]) {
+      expect(environment.assets?.not_found_handling).toBeUndefined();
+    }
+    // Without this page, the worker's 404 is empty.
+    expect([...MARKETING_OWNED]).toContain("404");
   });
 
   it("reserves /api for the API worker", () => {

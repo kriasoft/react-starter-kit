@@ -45,9 +45,7 @@ const APP_PATHS = [
 /**
  * Answers from the marketing site, with `pages/404.astro` for a missing page.
  *
- * Not `not_found_handling` in `wrangler.jsonc`: together with a list in
- * `run_worker_first` it answers every path without a file before this worker
- * runs, `/login` and the other app paths included.
+ * Not `not_found_handling`: see `wrangler.jsonc`.
  */
 async function serveMarketing(request: Request, assets: Fetcher) {
   const response = await assets.fetch(request);
