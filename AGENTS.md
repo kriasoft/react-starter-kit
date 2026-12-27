@@ -10,7 +10,7 @@
 - `packages/ws-protocol/` – WebSocket message template, not used by the apps
 - `packages/typescript-config/` – Shared `tsconfig.json` presets
 - `scripts/` – Repository scripts, such as the deploy
-- `infra/` – Terraform (Hyperdrive and optional R2 storage; Wrangler owns Workers and DNS)
+- `infra/` – Optional Terraform for Hyperdrive and R2, which Wrangler commands create by default; Wrangler always owns Workers and DNS
 - `docs/` – Documentation in GitHub Markdown, also published at reactstarter.com; `docs/adr/` for architecture decision records
 - `docs/features/` – What users of the app can already do; check before adding a feature, and update in the same change
 
@@ -23,7 +23,7 @@
 - **Database:** Neon PostgreSQL, Drizzle ORM (`snake_case` casing), Cloudflare Hyperdrive
 - **Email:** React Email, Resend
 - **Testing:** Vitest, Happy DOM, PGlite (in-process Postgres, no service to start); Playwright for the browser flows in `apps/app/e2e/`
-- **Deployment:** Cloudflare Workers (Wrangler), Terraform
+- **Deployment:** Cloudflare Workers (Wrangler), Terraform optional
 
 ## Commands
 

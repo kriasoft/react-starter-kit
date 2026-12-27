@@ -1,7 +1,9 @@
 -- Creates the least-privilege role the API worker uses through Hyperdrive.
 --
---   psql "$DATABASE_URL" -f packages/db/scripts/create-app-role.sql \
---     -v role=app_staging -v password='...'
+--   psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \
+--     -v role=app_staging -v password="$APP_PASSWORD"
+--
+-- docs/deployment/production-database.md shows how to set the two variables.
 --
 -- Run as the role that applies migrations, which must own the database and
 -- schema `public`. The closing ALTER DEFAULT PRIVILEGES bind to `current_user`,

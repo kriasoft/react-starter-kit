@@ -262,7 +262,7 @@ export function checkTarget(
       );
       if (typeof id !== "string" || !/^[0-9a-f]{32}$/i.test(id)) {
         errors.push(
-          `${idSource} is ${quote(id)}. Set it to the 32 hexadecimal characters from \`bun infra:${environment} output -raw hyperdrive_id\`.`,
+          `${idSource} is ${quote(id)}. Set it to the 32 hexadecimal characters that \`bun wrangler hyperdrive list\` shows for ${environment}.`,
         );
       } else if (otherIds.includes(id.toLowerCase())) {
         errors.push(

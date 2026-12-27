@@ -2,7 +2,7 @@
 
 ## Scope
 
-Terraform provisions the durable Cloudflare resources the workers consume. It does not manage workers. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md) for the decision.
+Terraform is optional. A project that uses it manages the durable Cloudflare resources the workers consume in `infra/`, instead of creating them with [Wrangler commands](../deployment/production-database.md#hyperdrive-configuration). It never manages workers. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md) for the decision.
 
 | Owned by Terraform | Owned by Wrangler |
 | --- | --- |
@@ -42,7 +42,7 @@ Version constraints live in env roots; the module declares `source` only. Lock f
 
 One configuration per environment, named `<slug>-<env>` and bound as `HYPERDRIVE` in `apps/api/`. `caching.disabled` is set explicitly because Cloudflare caches by default and does not invalidate on write.
 
-`origin_connection_limit` is a soft maximum – Cloudflare may briefly exceed it. It defaults to 20, the Workers Free maximum, so the starter works on any plan. The module does not validate it: the provider enforces the minimum, and the maximum depends on the Cloudflare plan.
+`origin_connection_limit` is a soft maximum – Cloudflare may briefly exceed it. It defaults to 20, the Workers Free maximum, so it works on any plan. The module does not validate it: the provider enforces the minimum, and the maximum depends on the Cloudflare plan.
 
 The origin is four variables – `database_host`, `database_name`, `database_user` and `database_password` – matching the fields Hyperdrive stores. They are not one connection URL because Terraform cannot decode percent-encoded credentials, and not one object because the HCP UI takes a plain string as is, while an object has to be written and escaped as HCL. The port is fixed at `5432`.
 

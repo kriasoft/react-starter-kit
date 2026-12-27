@@ -40,7 +40,7 @@ The **app** worker serves the SPA with `not_found_handling: "single-page-applica
 > Service bindings are non-inheritable in Wrangler – each named environment must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
 
 > [!WARNING]
-> Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for a named environment that doesn't set its own. A deploy replaces any worker in the account with the same name, so never repeat one. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Terraform's `project_slug` names the Hyperdrive configurations, so it should match the same prefix. All defaults use `example`; rename them together.
+> Wrangler is the only source of worker names – each app's `name`, plus `-{environment}` for a named environment that doesn't set its own. A deploy replaces any worker in the account with the same name, so never repeat one. Keep all three names and the site worker's service targets aligned, or a service binding will resolve to the wrong worker. Use the same prefix for the Hyperdrive configurations. All defaults use `example`; rename them together.
 
 See [Architecture: Edge](../architecture/edge.md) for details on the service binding model.
 
@@ -126,7 +126,7 @@ The `site` worker is the origin for the whole hostname, so it uses a [Custom Dom
 "routes": [{ "pattern": "example.com", "custom_domain": true }]
 ```
 
-Wrangler creates the DNS record and certificate on deploy, so Terraform owns no DNS and its API token needs no zone permissions. The pattern must be a bare hostname – no `/*` and no `zone_name`.
+Wrangler creates the DNS record and certificate on deploy. The pattern must be a bare hostname – no `/*` and no `zone_name`.
 
 > [!WARNING]
 > If the hostname has a conflicting DNS record or belongs to another worker, Wrangler asks before taking it over in a terminal, but does so without asking in CI. Check the existing records before the first deploy.
@@ -135,8 +135,8 @@ To serve a second worker from a path on the same hostname, give that worker a ro
 
 ## Infrastructure with Terraform
 
-Terraform creates one Hyperdrive configuration per environment. Everything about the workers themselves – names, code, routes, custom domains – belongs to Wrangler ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)).
+Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). Wrangler creates both with a few commands, and they rarely change.
 
-Each environment is its own Terraform root and HCP Terraform workspace, in `infra/envs/{staging,production}/`. There is no `dev` root – local development provisions nothing. Runs execute in HCP Terraform, so Terraform's Cloudflare token and the database password stay in the workspace, off your machine and out of GitHub.
+Terraform is worth its setup when several people change infrastructure: it shows changes made outside the code, and makes yours reviewable in a pull request. It needs an [HCP Terraform](https://app.terraform.io) account with one workspace per environment, which hold the Cloudflare token and database password. It never manages the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)).
 
-Follow [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) to create the workspaces, apply, and copy each Hyperdrive ID into `apps/api/wrangler.jsonc`.
+[`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) covers the setup, and how to adopt a configuration that Wrangler created.

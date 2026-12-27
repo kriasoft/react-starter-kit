@@ -1,6 +1,6 @@
 # Deployment
 
-React Starter Kit deploys as three Cloudflare Workers backed by a Neon PostgreSQL database. Infrastructure is managed with Terraform. For an example of the result, see the [live demo](https://demo.reactstarter.com).
+React Starter Kit deploys as three Cloudflare Workers backed by a Neon PostgreSQL database. For an example of the result, see the [live demo](https://demo.reactstarter.com).
 
 ## What Gets Deployed
 
@@ -10,7 +10,6 @@ React Starter Kit deploys as three Cloudflare Workers backed by a Neon PostgreSQ
 | **App Worker** | Cloudflare Workers | Serves the React SPA and static assets |
 | **API Worker** | Cloudflare Workers | Hono + tRPC server, authentication, database access |
 | **Database** | Neon PostgreSQL | Managed Postgres with Hyperdrive connection pooling |
-| **Infrastructure** | Terraform | Hyperdrive configurations, optional R2 storage |
 
 See [Architecture Overview](../architecture/index.md) for how these components connect.
 
@@ -18,7 +17,7 @@ See [Architecture Overview](../architecture/index.md) for how these components c
 
 - **Cloudflare account** with Workers enabled
 - **Neon account** for PostgreSQL hosting ([sign up](https://get.neon.com/HD157BR))
-- **Terraform** 1.12 or later (`brew install hashicorp/tap/terraform` or [download](https://developer.hashicorp.com/terraform/install)), and a free [HCP Terraform](https://app.terraform.io) account
+- **`psql`**, the PostgreSQL client, to create the API's database role
 - **Domain** added to Cloudflare DNS (optional for initial setup)
 
 ## Environments
@@ -29,19 +28,18 @@ See [Architecture Overview](../architecture/index.md) for how these components c
 | Staging | Push to `main` | `staging.example.com` | Pre-production validation |
 | Production | Manual dispatch | `example.com` | Live environment |
 
-Staging and production each have their own Wrangler configuration, Hyperdrive binding, and Terraform workspace. Development is local and provisions no cloud resources. See [CI/CD](./ci-cd.md) for deployment triggers. Automated deploys stay off until you set the `DEPLOY_ENABLED` repository variable, so a fresh clone runs CI only.
+Staging and production each have their own Wrangler configuration, database, and Hyperdrive binding. Development is local and provisions no cloud resources. See [CI/CD](./ci-cd.md) for deployment triggers. Automated deploys stay off until you set the `DEPLOY_ENABLED` repository variable, so a fresh clone runs CI only.
 
 ## Deployment Checklist
 
-1. **Create the databases** – one per environment, each with an app role for the API to connect as. See [Production Database](./production-database.md#neon-setup)
-2. **Name the workers and set the origins** – replace the `example` names and domains in each `apps/*/wrangler.jsonc`, and the domain in `apps/site/astro.config.mjs`. The name prefix can be up to 44 characters long: lowercase letters, digits and inner hyphens. Set `APP_NAME` to your product's name in `apps/api/wrangler.jsonc` and `.env`. See [Cloudflare Workers](./cloudflare.md#custom-domain)
-3. **Provision infrastructure** – in both `infra/envs/*/main.tf` files, set your HCP Terraform organization and replace the `example` prefix of the workspace name. Then run Terraform to create the Hyperdrive configurations, with the worker name prefix as `project_slug`, and copy their IDs into `apps/api/wrangler.jsonc`. See [Infrastructure](./cloudflare.md#infrastructure-with-terraform). Workers, routes and the custom domain's DNS come from Wrangler at deploy time ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). Optionally, [run the API near the database](./production-database.md#api-placement)
-4. **Set secrets** – configure `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus secrets for any optional integrations you enable, via Wrangler. See [Cloudflare Workers](./cloudflare.md) for the full list
-5. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and account, all before anything changes
-6. **Run migrations** – apply the schema to the environment's database. See [Production Database](./production-database.md)
-7. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first
+1. **Name the workers and set the origins** – replace the `example` names and domains in each `apps/*/wrangler.jsonc`, and the domain in `apps/site/astro.config.mjs`. The name prefix can be up to 44 characters long: lowercase letters, digits and inner hyphens. Set `APP_NAME` to your product's name in `apps/api/wrangler.jsonc` and `.env`. See [Cloudflare Workers](./cloudflare.md#custom-domain)
+2. **Create the databases** – for each environment, a Neon database, an app role for the API, and a Hyperdrive configuration whose ID goes into `apps/api/wrangler.jsonc`. See [Production Database](./production-database.md#neon-setup)
+3. **Set secrets** – `BETTER_AUTH_SECRET` and `RESEND_API_KEY`, plus those of any optional integration you enable. See [Secrets](./cloudflare.md#secrets)
+4. **Build and verify** – check the deployment target, build the apps, prove each worker bundles, and confirm the Cloudflare identity and account, all before anything changes
+5. **Run migrations** – apply the schema to the environment's database. See [Running Migrations](./production-database.md#running-migrations)
+6. **Deploy the workers** – `api`, then `app`, then `site`. Service bindings resolve by name at deploy time, so their targets go first. Wrangler creates the routes and the custom domain's DNS
 
-CI can run steps 5 to 7 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
+CI can run steps 4 to 6 for you: once you [enable deployments](./ci-cd.md#enabling-deployments), a push to `main` releases staging and a manual dispatch releases production. After the first deploy to each environment, sign in to the app: that proves the API can reach its database, which `/api/health` does not check.
 
 To release by hand, start with the preflight, which changes nothing in production. `whoami` is there because `--dry-run` never authenticates:
 

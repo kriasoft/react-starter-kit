@@ -125,18 +125,11 @@ The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN an
 
 ## Infrastructure
 
-Terraform provisions what the workers consume. Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. Nothing is configured by both tools, so the two can never disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
+Wrangler owns the workers themselves – names, code, routes, custom domains and bindings. What they consume, a Hyperdrive configuration per environment and an optional R2 bucket, you create once with [Wrangler commands](../deployment/production-database.md#hyperdrive-configuration), then paste its ID or name into `wrangler.jsonc`.
 
-```
-infra/
-├── modules/
-│   └── cloudflare/    # Hyperdrive, optional R2 bucket
-└── envs/              # One root = one HCP Terraform workspace = one state
-    ├── staging/
-    └── production/
-```
+Teams that want drift detection and reviewable changes can manage those resources with Terraform instead, in [`infra/`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md). It never touches the workers, so the two tools cannot disagree. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
 
-Applying a root outputs `hyperdrive_id`, which you paste into that environment's `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`. Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
+Worker names come from `wrangler.jsonc` alone: the top-level config deploys production, and `--env <name>` appends `-<name>`, which is what service bindings resolve against.
 
 ## Local Development
 
