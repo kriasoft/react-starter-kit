@@ -18,7 +18,6 @@ export function DeleteForm({
   name,
   submitLabel,
   contentRef,
-  isLocked,
   isPending,
   error,
   onSubmit,
@@ -27,7 +26,7 @@ export function DeleteForm({
   submitLabel: string;
   /** The dialog, which takes the focus while the deletion runs */
   contentRef: RefObject<HTMLDivElement | null>;
-  isLocked: boolean;
+  /** Until the page is gone, so also after a success */
   isPending: boolean;
   error: ReactNode;
   onSubmit: () => void;
@@ -35,14 +34,20 @@ export function DeleteForm({
   const id = useId();
   const [typed, setTyped] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const canSubmit = !isLocked && matchesName(typed, name);
+  // A double press is faster than the render that disables the button
+  const isSubmitted = useRef(false);
+  const canSubmit = !isPending && matchesName(typed, name);
   const hasError = Boolean(error);
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
-  // page behind. A form that loads after its dialog finds the focus on "Close".
+  // page behind. A form that loads after its dialog has to take the focus itself.
   useEffect(() => {
-    if (isPending) contentRef.current?.focus();
-    else inputRef.current?.focus();
+    if (isPending) {
+      contentRef.current?.focus();
+    } else {
+      isSubmitted.current = false;
+      inputRef.current?.focus();
+    }
   }, [isPending, hasError, contentRef]);
 
   return (
@@ -51,7 +56,9 @@ export function DeleteForm({
       onSubmit={(event) => {
         event.preventDefault();
         // Enter submits past the disabled button in some browsers
-        if (canSubmit) onSubmit();
+        if (!canSubmit || isSubmitted.current) return;
+        isSubmitted.current = true;
+        onSubmit();
       }}
     >
       <div className="grid gap-1.5">
@@ -68,7 +75,7 @@ export function DeleteForm({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          disabled={isLocked}
+          disabled={isPending}
           aria-describedby={hasError ? `${id}-error` : undefined}
         />
       </div>

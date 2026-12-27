@@ -232,6 +232,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
   const label = useOrganizationLabel(scope);
   const billing = useBillingQuery(scope);
   const deletion = useDeleteOrganization(scope);
+  const isDeleting = deletion.isPending || deletion.isSuccess;
   const [isOpen, setIsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -258,7 +259,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
         <Dialog
           open={isOpen}
           onOpenChange={(open) => {
-            if (deletion.isPending) return;
+            if (isDeleting) return;
             if (open) deletion.reset();
             setIsOpen(open);
           }}
@@ -286,8 +287,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
               name={organization.name}
               submitLabel="Delete organization"
               contentRef={contentRef}
-              isLocked={deletion.isPending || deletion.isSuccess}
-              isPending={deletion.isPending}
+              isPending={isDeleting}
               error={
                 deletion.error &&
                 (isLiveSubscriptionError(deletion.error) ? (

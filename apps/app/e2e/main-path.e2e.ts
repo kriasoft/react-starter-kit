@@ -342,7 +342,10 @@ test.describe.serial("main path", () => {
     await expect(dialog.getByRole("listitem")).toHaveText([soloName]);
     await dialog.getByRole("textbox").fill(ownerEmail);
     await dialog.getByRole("button", { name: "Delete account" }).click();
-    await expect(page).toHaveURL("/login");
+    await expect(page).toHaveURL("/login?deleted=true");
+    await expect(
+      page.getByText("Your account has been deleted."),
+    ).toBeVisible();
 
     await page.goto(`/${slugOf(soloName)}`);
     await expect(page).toHaveURL(/\/login\?returnTo=/);

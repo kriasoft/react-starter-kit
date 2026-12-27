@@ -295,7 +295,6 @@ export const relations = defineRelations(schema, (r) => ({
     creator: r.one.user({
       from: r.product.createdBy,
       to: r.user.id,
-      optional: false,
     }),
   },
 }));

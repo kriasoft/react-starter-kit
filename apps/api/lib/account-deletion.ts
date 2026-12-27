@@ -27,6 +27,7 @@ const CONFIRMED_ORGANIZATIONS_HEADER = "X-Delete-Organizations";
  * The organizations that decide whether and how a user can be deleted:
  * - `blocking`: others belong to them, and the user is the only owner
  * - `deletable`: the user is the only member, so they go with the account
+ * - `hasShared`: whether there are any that others belong to
  */
 export async function findOrganizationsForDeletion(
   db: Pick<Database, "select">,
@@ -54,6 +55,7 @@ export async function findOrganizationsForDeletion(
       .filter((r) => r.members > 1 && r.role === "owner" && r.owners === 1)
       .map((r) => r.organization),
     deletable: rows.filter((r) => r.members === 1).map((r) => r.organization),
+    hasShared: rows.some((r) => r.members > 1),
   };
 }
 

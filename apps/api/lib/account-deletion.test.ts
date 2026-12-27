@@ -186,11 +186,16 @@ async function signIn(name: string) {
       const {
         result: { data },
       } = (await result.json()) as {
-        result: { data: Record<"blocking" | "deletable", { name: string }[]> };
+        result: {
+          data: Record<"blocking" | "deletable", { name: string }[]> & {
+            hasShared: boolean;
+          };
+        };
       };
       return {
         blocking: data.blocking.map((o) => o.name),
         deletable: data.deletable.map((o) => o.name),
+        hasShared: data.hasShared,
       };
     },
   };
@@ -289,7 +294,11 @@ describe("a deletion", () => {
     await db
       .insert(emailSuppression)
       .values({ email: alex.email, category: "invitation" });
-    expect(await alex.preview()).toEqual({ blocking: [], deletable: ["Solo"] });
+    expect(await alex.preview()).toEqual({
+      blocking: [],
+      deletable: ["Solo"],
+      hasShared: true,
+    });
 
     const response = await alex.deleteAccount([solo]);
     expect(response.status).toBe(200);
@@ -316,6 +325,11 @@ describe("a deletion", () => {
 
   it("works without an organization, and the address can sign up again", async () => {
     const alex = await signIn("alex");
+    expect(await alex.preview()).toEqual({
+      blocking: [],
+      deletable: [],
+      hasShared: false,
+    });
     expect((await alex.deleteAccount()).status).toBe(200);
     expect((await signIn("alex")).id).not.toBe(alex.id);
   });
@@ -365,6 +379,7 @@ describe("a deletion", () => {
     expect(await alex.preview()).toEqual({
       blocking: ["Acme"],
       deletable: ["Solo"],
+      hasShared: true,
     });
 
     const { message } = await expectRefusal(
@@ -430,6 +445,16 @@ describe("billing", () => {
     expect(body.message).toContain("“Solo”");
     expect(await hasUser(alex.id)).toBe(true);
     expect(await organizationNames()).toEqual(["Solo"]);
+  });
+
+  it("goes by Stripe, not by a row that missed the end of its subscription", async () => {
+    stripe.subscriptions = [{ id: "sub_1", status: "canceled" }];
+    const { alex, solo } = await setUp();
+    await db.update(subscription).set({ status: "active" });
+    expect((await alex.deleteAccount([solo])).status).toBe(200);
+    expect(await hasUser(alex.id)).toBe(false);
+    expect(await organizationNames()).toEqual([]);
+    expect(await db.select().from(subscription)).toEqual([]);
   });
 
   it("refuses if the first checkout starts meanwhile", async () => {
@@ -508,12 +533,10 @@ describe("the last owner stays", () => {
       [sam.id]: "owner",
       [kim.id]: "member",
     });
+    // Its owner must not count for Acme
+    await createOrganization("Globex", { [kim.id]: "owner" });
     const findMemberId = async (userId: string) =>
-      (
-        await db.query.member.findFirst({
-          where: (m, { eq: equals }) => equals(m.userId, userId),
-        })
-      )?.id;
+      (await db.query.member.findFirst({ where: { userId } }))?.id;
     return { alex, sam, acme, samId: await findMemberId(sam.id) };
   }
 
@@ -581,6 +604,8 @@ describe("the last owner stays", () => {
 
   it("or a new organization goes, if its creator deletes their account meanwhile", async () => {
     const alex = await signIn("alex");
+    const sam = await signIn("sam");
+    await createOrganization("Globex", { [sam.id]: "owner" });
     race.afterOrganizationCreated = async () => {
       expect((await alex.deleteAccount()).status).toBe(200);
     };
@@ -588,12 +613,26 @@ describe("the last owner stays", () => {
     const created = await alex.post("/organization/create", data);
     expect(created.ok).toBe(false);
     expect(await hasUser(alex.id)).toBe(false);
-    expect(await db.select().from(organization)).toEqual([]);
+    expect(await organizationNames()).toEqual(["Globex"]);
 
     // Its URL is free again
-    const sam = await signIn("sam");
     const again = await sam.post("/organization/create", data);
     expect(again.status).toBe(200);
+  });
+
+  it("but not one that somebody else belongs to by then", async () => {
+    const alex = await signIn("alex");
+    const sam = await signIn("sam");
+    race.afterOrganizationCreated = async () => {
+      const [{ id }] = await db.select().from(organization);
+      await db
+        .insert(member)
+        .values({ organizationId: id, userId: sam.id, role: "owner" });
+      expect((await alex.deleteAccount()).status).toBe(200);
+    };
+    const data = { name: "Acme", slug: "acme" };
+    expect((await alex.post("/organization/create", data)).ok).toBe(false);
+    expect(await organizationNames()).toEqual(["Acme"]);
   });
 
   it("and the first error is the one reported, if removing that organization fails too", async () => {

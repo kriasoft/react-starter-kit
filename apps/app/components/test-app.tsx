@@ -179,6 +179,7 @@ function organizationsForDeletion() {
     deletable: server.organizations.filter(
       (org) => membersOf(org).length === 1,
     ),
+    hasShared: server.organizations.some((org) => membersOf(org).length > 1),
   };
 }
 
@@ -529,10 +530,8 @@ async function respond(
     case "/sign-in/email-otp":
       server.user = alex;
       return Response.json({ token: "token", user: alex });
-    case "/api/trpc/account.deletionPreview": {
-      const { blocking, deletable } = organizationsForDeletion();
-      return Response.json([{ result: { data: { blocking, deletable } } }]);
-    }
+    case "/api/trpc/account.deletionPreview":
+      return Response.json([{ result: { data: organizationsForDeletion() } }]);
     case "/delete-user": {
       const confirmed = headers.get("X-Delete-Organizations")?.split(",");
       const { blocking, deletable } = organizationsForDeletion();

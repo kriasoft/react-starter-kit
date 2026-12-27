@@ -1,8 +1,17 @@
 /** @file Deleting the account, from Settings and from onboarding. */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { beforeEach, expect, it, type MockInstance, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import {
   acme,
@@ -35,7 +44,7 @@ function belongTo(...organizations: Organization[]) {
 let leave: MockInstance;
 beforeEach(() => {
   belongTo(solo, northwind);
-  leave = vi.spyOn(window.location, "href", "set").mockImplementation(() => {});
+  leave = vi.spyOn(window.location, "replace").mockImplementation(() => {});
   return () => leave.mockRestore();
 });
 
@@ -55,11 +64,14 @@ async function confirm(
 }
 
 it("names what goes too, and deletes only after the address is typed", async () => {
-  const { user } = await renderApp("/settings/account");
+  const { user, router } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
   const input = await dialog.findByRole("textbox");
   await waitFor(() => expect(input).toHaveFocus());
   expect(dialog.getByRole("list")).toHaveTextContent(/^Solo Studio$/);
+  expect(
+    dialog.getByText(/Organizations with other members stay/),
+  ).toBeVisible();
   const button = dialog.getByRole("button", { name: "Delete account" });
 
   await user.type(input, "alex{Enter}");
@@ -67,10 +79,15 @@ it("names what goes too, and deletes only after the address is typed", async () 
   expect(requestsTo("/delete-user")).toEqual([]);
 
   await user.clear(input);
-  await user.type(input, `${alex.email}{Enter}`);
-  await waitFor(() => expect(leave).toHaveBeenCalledWith("/login"));
+  await user.type(input, `${alex.email.toUpperCase()}{Enter}`);
+  await waitFor(() =>
+    expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
+  );
   expect(userIdHeadersTo("/delete-user")).toEqual([alex.id]);
   expect(server.user).toBeNull();
+  // Nothing moves until the browser has left
+  expect(dialog.getByRole("button", { name: "Deleting..." })).toBeDisabled();
+  expect(router.state.location.pathname).toBe("/settings/account");
 });
 
 it("links to where a sole owner can solve it, and offers no deletion", async () => {
@@ -108,13 +125,111 @@ it("shows what changed since the dialog was opened", async () => {
   expect(dialog.getByRole("textbox")).toHaveValue("");
   await confirm(user, dialog);
   // Northwind has a plan
-  expect(await dialog.findByText(/Stripe still has/)).toHaveTextContent(
+  expect(await dialog.findByText(/has to end first/)).toHaveTextContent(
     "Northwind Labs",
   );
   expect(dialog.getByRole("link", { name: "Billing" })).toHaveAttribute(
     "href",
     "/northwind/settings/billing",
   );
+});
+
+describe("with a live subscription", () => {
+  const cancelAt = "2099-03-04T12:00:00.000Z";
+
+  /** Nobody else belongs to the organization */
+  function subscribe(subscription: Organization["subscription"]) {
+    belongTo({ ...northwind, subscription });
+    server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
+  }
+
+  async function refuse(subscription: Organization["subscription"]) {
+    subscribe(subscription);
+    const { user } = await renderApp("/settings/account");
+    return refuseIn(user);
+  }
+
+  async function refuseIn(user: UserEvent) {
+    const dialog = await openDialog(user);
+    await confirm(user, dialog);
+    const alert = await dialog.findByRole("alert");
+    expect(alert).toHaveTextContent(/^Not deleted: .*Northwind Labs/);
+    return alert;
+  }
+
+  function expectLinks(alert: HTMLElement) {
+    for (const [name, page] of [
+      ["Billing", "billing"],
+      ["Members", "members"],
+    ]) {
+      expect(within(alert).getByRole("link", { name })).toHaveAttribute(
+        "href",
+        `/northwind/settings/${page}`,
+      );
+    }
+  }
+
+  /** The last answer is in, so the text is final */
+  async function expectNeutral(alert: HTMLElement) {
+    await waitFor(() =>
+      expect(requestsTo("/api/trpc/billing.subscription")).not.toEqual([]),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(alert).toHaveTextContent("You can cancel it or see its end date");
+    expect(alert).not.toHaveTextContent("already set to end");
+    expectLinks(alert);
+  }
+
+  it.each(["active", "trialing"] as const)(
+    "says when it ends, and not to cancel it again, while %s",
+    async (status) => {
+      const alert = await refuse({ status, cancelAt });
+      const date = new Date(cancelAt).toLocaleDateString(undefined, {
+        dateStyle: "medium",
+      });
+      await waitFor(() =>
+        expect(alert).toHaveTextContent(`already set to end on ${date}`),
+      );
+      expect(alert).toHaveTextContent("Come back after that");
+      expect(alert).not.toHaveTextContent("cancel");
+      expectLinks(alert);
+      expect(server.user).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ["it renews", { cancelAt: null }],
+    ["the date has passed", { cancelAt: "2020-03-04T12:00:00.000Z" }],
+    ["the plan is already lost", { status: "unpaid", cancelAt }],
+  ] as const)("gives no date if %s", async (_, subscription) => {
+    await expectNeutral(await refuse(subscription));
+  });
+
+  it("gives no date if billing does not load", async () => {
+    const data = { code: "FORBIDDEN", httpStatus: 403 };
+    server.override = (path) =>
+      path === "/api/trpc/billing.subscription"
+        ? Response.json([{ error: { code: -32003, message: "No", data } }], {
+            status: 403,
+          })
+        : undefined;
+    await expectNeutral(await refuse({ cancelAt }));
+  });
+
+  it("gives no date from an earlier visit to Billing", async () => {
+    subscribe({ cancelAt });
+    const { user, router } = await renderApp("/northwind/settings/billing");
+    await screen.findByText(/^Ends on/);
+    await act(() => router.navigate({ to: "/settings/account" }));
+    // Renewal was resumed in another tab
+    subscribe({ cancelAt: null });
+    const release = hold("/api/trpc/billing.subscription");
+    const alert = await refuseIn(user);
+    expect(alert).not.toHaveTextContent("already set to end");
+    expect(alert).not.toHaveTextContent("cancel");
+    release();
+    await expectNeutral(alert);
+  });
 });
 
 it("tells apart organizations with the same name", async () => {
@@ -125,6 +240,10 @@ it("tells apart organizations with the same name", async () => {
 });
 
 it("asks to log in again when the sign-in is too old", async () => {
+  const signOut = vi
+    .spyOn(window.location, "href", "set")
+    .mockImplementation(() => {});
+  onTestFinished(() => signOut.mockRestore());
   const { user } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
   server.override = (path) =>
@@ -135,7 +254,7 @@ it("asks to log in again when the sign-in is too old", async () => {
   );
   await user.click(dialog.getByRole("button", { name: "Log in again" }));
   await waitFor(() =>
-    expect(leave).toHaveBeenCalledWith(
+    expect(signOut).toHaveBeenCalledWith(
       `/login?returnTo=${encodeURIComponent("/settings/account")}`,
     ),
   );
@@ -145,14 +264,23 @@ it("cannot be closed or sent twice while it runs", async () => {
   const { user } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
   const release = hold("/delete-user");
-  await confirm(user, dialog);
+  await user.type(await dialog.findByRole("textbox"), alex.email);
+  const button = dialog.getByRole("button", { name: "Delete account" });
+  act(() => {
+    // Both before the next render
+    button.click();
+    button.click();
+  });
   await user.keyboard("{Enter}{Escape}");
   expect(
     await dialog.findByRole("button", { name: "Deleting..." }),
   ).toBeDisabled();
   expect(requestsTo("/delete-user")).toHaveLength(1);
   release();
-  await waitFor(() => expect(leave).toHaveBeenCalledWith("/login"));
+  await waitFor(() => expect(server.user).toBeNull());
+  await waitFor(() =>
+    expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
+  );
 });
 
 it("goes to the login page when only the answer was lost", async () => {
@@ -177,7 +305,11 @@ it("retries when the organizations do not load", async () => {
   );
   expect(dialog.queryByRole("textbox")).toBeNull();
   server.override = undefined;
+  const release = hold("/api/trpc/account.deletionPreview");
   await user.click(dialog.getByRole("button", { name: "Retry" }));
+  await dialog.findByText("Loading...");
+  expect(dialog.queryByRole("alert")).toBeNull();
+  release();
   await dialog.findByText("Solo Studio");
 
   // Nor does it go by the list from last time
@@ -189,10 +321,25 @@ it("retries when the organizations do not load", async () => {
   expect(reopened.queryByRole("textbox")).toBeNull();
 });
 
+it("offers to retry when offline, instead of loading forever", async () => {
+  const { user } = await renderApp("/settings/account");
+  onlineManager.setOnline(false);
+  onTestFinished(() => onlineManager.setOnline(true));
+  server.override = (path) => {
+    if (path !== "/api/trpc/account.deletionPreview") return undefined;
+    throw new TypeError("Failed to fetch");
+  };
+  const dialog = await openDialog(user);
+  await dialog.findByRole("button", { name: "Retry" });
+});
+
 it("works from onboarding, after the last organization is gone", async () => {
   belongTo();
   const { user } = await renderApp("/onboarding");
   const dialog = await openDialog(user);
   await confirm(user, dialog);
-  await waitFor(() => expect(leave).toHaveBeenCalledWith("/login"));
+  expect(dialog.queryByText(/Organizations with other members/)).toBeNull();
+  await waitFor(() =>
+    expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
+  );
 });

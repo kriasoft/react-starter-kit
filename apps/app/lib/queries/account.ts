@@ -3,11 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { auth } from "../auth";
-import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
 import { trpcClient } from "../trpc";
 import { useInvalidateOrganizationAccess } from "./organization";
-import { sessionQueryKey } from "./session";
 
 const deletionPreviewQueryKey = ["account", "deletionPreview"] as const;
 
@@ -24,12 +22,14 @@ export function useDeletionPreviewQuery(
       }),
     enabled,
     staleTime: 0, // Others can join or leave at any time
-    retry: retryUnlessDenied,
+    // Fail at once, also when offline: the dialog has its own "Retry"
+    networkMode: "always",
+    retry: false,
   });
 }
 
 /**
- * Deletes the account, then drops all state like `useSignOut()`. The variable is the
+ * Deletes the account, then leaves for the login page. The variable is the
  * IDs of the organizations that the user was told would be deleted too: the API
  * refuses to delete any other.
  *
@@ -52,9 +52,10 @@ export function useDeleteAccount(userId: string) {
       });
       if (error) throw error;
     },
+    // Drops all state. The cached session stays until then, or the guards would open
+    // the login page first. Back must not lead to a page of the account.
     onSuccess: () => {
-      queryClient.setQueryData(sessionQueryKey, null);
-      window.location.href = "/login";
+      window.location.replace("/login?deleted=true");
     },
     onError: () => {
       invalidateAccess();
