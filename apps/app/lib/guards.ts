@@ -53,13 +53,12 @@ export async function redirectSignedInUser({
 
   try {
     const session = await queryClient.query(sessionQueryOptions());
-
-    // Redirect authenticated users to their destination
     if (isValidSession(session)) {
       throw redirect({ href: search.returnTo ?? "/" });
     }
   } catch (error) {
-    // Re-throw redirects, show the form for fetch errors
+    // Anything else shows the form, even a `returnTo` that `redirect()` cannot
+    // put in a header, such as "/acme#✓".
     if (isRedirect(error)) throw error;
   }
 

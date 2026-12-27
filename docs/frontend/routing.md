@@ -44,7 +44,7 @@ The route groups differ in what they require:
 | --- | --- | --- |
 | `(app)` | Pages in the app shell. Those of an organization go in `$organizationSlug/` | Redirects to `/login` without a session, and to `/onboarding` without an [organization](../auth/organizations.md#onboarding) |
 | `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
-| `(auth)` | Login/signup pages | None shared. Login and signup each redirect to `returnTo`, or `/`, if already authenticated |
+| `(auth)` | Login/signup pages | None for the group. Login and signup share a guard that redirects to `returnTo`, or `/`, if already authenticated |
 
 ## Root Route
 

@@ -5,15 +5,17 @@ import { failure, findSwitcher, renderApp, server } from "#components/test-app";
 
 describe.each(["/login", "/signup"])("the guard of %s", (path) => {
   it.each([
-    ["the page to return to", "?returnTo=%2Facme%2Fsettings%2Fmembers"],
-    // `/` leads on to the organization
-    ["the app without one", ""],
-  ])("sends a signed-in user to %s", async (_, search) => {
+    [
+      "`returnTo`",
+      "?returnTo=%2Facme%2Fsettings%2Fmembers",
+      "/acme/settings/members",
+    ],
+    // Which leads on to the organization
+    ["`/` without one", "", "/acme"],
+  ])("sends a signed-in user to %s", async (_, search, destination) => {
     const { router } = await renderApp(path + search);
     await findSwitcher("Acme Inc");
-    expect(router.state.location.href).toBe(
-      search ? "/acme/settings/members" : "/acme",
-    );
+    expect(router.state.location.href).toBe(destination);
   });
 
   it("shows the form when the session check fails", async () => {
