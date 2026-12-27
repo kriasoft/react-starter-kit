@@ -112,25 +112,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
 }
 
 /**
- * Whether this tab shows an outdated subscription: the upgrade was refused for the
- * above reason, or the subscription to switch is no longer active.
- */
-export function isStaleBillingError(error: unknown): boolean {
-  return (
-    isSubscriptionExistsError(error) ||
-    (error !== null &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "SUBSCRIPTION_NOT_ACTIVE")
-  );
-}
-
-/**
- * Creates a Stripe Checkout or, with `subscriptionId`, a page of the customer portal
- * that confirms the switch, and resolves with its URL. The ID keeps a subscription
- * that has ended meanwhile from turning a switch into a new checkout.
- *
- * The page opens it, because
+ * Creates a Stripe Checkout or, for an active or trialing subscription, a page of the
+ * customer portal that confirms the switch. Resolves with its URL. The page opens it, because
  * the user can have moved on: Better Auth's own redirect does not look, hence
  * `disableRedirect`.
  *
@@ -138,7 +121,8 @@ export function isStaleBillingError(error: unknown): boolean {
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
- * If the tab turns out to be outdated, the billing is loaded again. The mutation waits for that, and both show up together.
+ * A refusal means that this tab does not know of the subscription, so the billing
+ * is loaded again. The mutation waits for that, and both show up together.
  */
 export function useUpgradeSubscription({
   userId,
@@ -148,17 +132,15 @@ export function useUpgradeSubscription({
   return useMutation({
     // Not `onError`, which would replace the default one that logs the failure
     onSettled: (_, error) =>
-      isStaleBillingError(error)
+      isSubscriptionExistsError(error)
         ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
         : undefined,
     mutationFn: async ({
       plan,
       interval,
-      subscriptionId,
     }: {
       plan: PaidPlan;
       interval: BillingInterval;
-      subscriptionId?: string;
     }) => {
       const returnUrl = window.location.href;
       const { data, error } = await auth.subscription.upgrade({
@@ -166,7 +148,6 @@ export function useUpgradeSubscription({
         customerType: "organization", // The API refuses any other
         plan,
         annual: interval === "year",
-        subscriptionId,
         successUrl: returnUrl,
         cancelUrl: returnUrl,
         // Used when the plugin opens the portal: for a switch, or because the

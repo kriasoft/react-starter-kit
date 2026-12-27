@@ -128,7 +128,7 @@ it.each([
     );
     expect(buttons()).toEqual([...offers, "Manage billing"]);
     expect(requestsTo("/subscription/upgrade")).toMatchObject([
-      { ...body, subscriptionId: "sub_1", referenceId: acme.id },
+      { ...body, referenceId: acme.id },
     ]);
   },
 );
@@ -147,9 +147,9 @@ it("offers annual billing at checkout if it has a price", async () => {
       : undefined;
   await user.click(screen.getByRole("button", { name: /annual/ }));
   await screen.findByText("No Stripe");
-  const [body] = requestsTo("/subscription/upgrade");
-  expect(body).toMatchObject({ plan: "pro", annual: true });
-  expect(body).not.toHaveProperty("subscriptionId");
+  expect(requestsTo("/subscription/upgrade")).toMatchObject([
+    { plan: "pro", annual: true },
+  ]);
 });
 
 it.each([true, false])(
@@ -188,19 +188,19 @@ it.each([
   },
 );
 
-it("shows the current state when the subscription to switch is no longer active", async () => {
+it("shows the current state when the payment failed before a switch", async () => {
   const { user } = await openBilling({ plan: "starter" });
   server.organizations = [
     { ...acme, plan: "starter", subscription: { status: "past_due" } },
   ];
   server.override = (path) =>
     path === "/subscription/upgrade"
-      ? failure(400, "SUBSCRIPTION_NOT_ACTIVE", "Only an active one")
+      ? failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed")
       : undefined;
   screen.getByRole("button", { name: "Switch to Pro" }).focus();
   await user.keyboard("{Enter}");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Only an active one",
+    "Already subscribed",
   );
   await screen.findByText("Payment failed");
   expect(buttons()).toEqual(["Manage billing"]);

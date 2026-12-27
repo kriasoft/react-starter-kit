@@ -13,7 +13,7 @@ The marketing site's pricing page is static and lists the plans either way. If y
 | Three-tier plans (Free / Starter / Pro) | Limits in `packages/core/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card, switch plan) | `auth.subscription.billingPortal()` |
-| Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` with a `subscriptionId` |
+| Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |

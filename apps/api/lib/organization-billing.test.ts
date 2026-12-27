@@ -557,7 +557,7 @@ describe("starting a checkout", () => {
     const upgrade = await setup([
       { stripeSubscriptionId: "sub_1", status: "active" },
     ]);
-    const response = await upgrade({ ...body, subscriptionId: "sub_1" });
+    const response = await upgrade(body);
     expect(await response.json()).toMatchObject({
       url: "https://stripe/portal",
     });
@@ -570,22 +570,6 @@ describe("starting a checkout", () => {
     expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
       "POST /billing_portal/sessions",
     ]);
-  });
-
-  it("opens no checkout for a switch once the subscription has ended", async () => {
-    const requests = stubStripe({
-      subscriptions: [{ id: "sub_1", status: "canceled" }],
-    });
-    // Its webhook has not arrived
-    const upgrade = await setup([
-      { stripeSubscriptionId: "sub_1", status: "active" },
-    ]);
-    const response = await upgrade({ subscriptionId: "sub_1" });
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      code: "SUBSCRIPTION_NOT_ACTIVE",
-    });
-    expect(requests).not.toContain("POST /checkout/sessions");
   });
 
   it.each([
@@ -609,7 +593,7 @@ describe("starting a checkout", () => {
       const upgrade = await setup([
         { stripeSubscriptionId: "sub_1", status: "active" },
       ]);
-      const response = await upgrade({ subscriptionId: "sub_1" });
+      const response = await upgrade();
       expect(response.status).toBe(400);
       const body = await response.text();
       expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_REFUSED" });

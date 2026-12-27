@@ -43,9 +43,8 @@ export const billingRouter = router({
       (subscription?.status === "active" ||
         subscription?.status === "trialing") &&
       !cancelAt &&
-      !subscription.stripeScheduleId &&
-      // Names the subscription in the request
-      subscription.stripeSubscriptionId !== null;
+      !subscription.cancelAtPeriodEnd &&
+      !subscription.stripeScheduleId;
     const isTrialUsed =
       canCheckOut && (await hasUsedTrial(ctx.db, ctx.organizationId));
     const plans = canCheckOut || canSwitch ? config.plans : [];
@@ -96,9 +95,6 @@ export const billingRouter = router({
             cancelAt,
             interval,
             isChangeScheduled: subscription.stripeScheduleId !== null,
-            stripeSubscriptionId: canSwitch
-              ? subscription.stripeSubscriptionId
-              : null,
           }
         : null,
       offers,

@@ -132,7 +132,6 @@ describe("billing.subscription", () => {
       status: "active",
       periodEnd,
       billingInterval: "month",
-      stripeSubscriptionId: "sub_1",
     });
 
     await expect(
@@ -150,7 +149,6 @@ describe("billing.subscription", () => {
         cancelAt: null,
         interval: "month",
         isChangeScheduled: false,
-        stripeSubscriptionId: "sub_1",
       },
       offers: [
         {
@@ -198,7 +196,6 @@ describe("billing.subscription", () => {
         plan: "pro",
         status,
         trialEnd,
-        stripeSubscriptionId: "sub_1",
       });
 
       await expect(
@@ -306,7 +303,6 @@ describe("billing.subscription offers", () => {
       plan: "pro",
       status: "active",
       billingInterval: "month",
-      stripeSubscriptionId: "sub_1",
       ...stored,
     });
     const billing = await createCaller(
@@ -364,10 +360,7 @@ describe("billing.subscription offers", () => {
     ["is past due", { status: "past_due" }],
     ["is unpaid", { status: "unpaid" }],
     ["is paused", { status: "paused" }],
-    [
-      "ends with the period",
-      { cancelAtPeriodEnd: true, periodEnd: new Date() },
-    ],
+    ["ends with the period", { cancelAtPeriodEnd: true }],
     ["ends on a date", { cancelAt: new Date() }],
     ["ends after its trial", { status: "trialing", cancelAt: new Date() }],
     ["has a change scheduled", { stripeScheduleId: "sub_sched_1" }],
@@ -375,7 +368,6 @@ describe("billing.subscription offers", () => {
     const { offers, subscription } = await findOffers(stored);
     expect(offers).toEqual({});
     expect(subscription).toMatchObject({
-      stripeSubscriptionId: null,
       isChangeScheduled: "stripeScheduleId" in stored,
     });
   });
@@ -383,7 +375,6 @@ describe("billing.subscription offers", () => {
   it("has no switch for a member", async () => {
     await expect(findOffers({}, { role: "member" })).resolves.toMatchObject({
       offers: {},
-      subscription: { stripeSubscriptionId: null },
     });
   });
 
@@ -399,7 +390,6 @@ describe("billing.subscription offers", () => {
         referenceId: organizationId,
         plan: "pro",
         status: "active",
-        stripeSubscriptionId: "sub_1",
       });
       for (let i = 1; i < count; i++) {
         await db.insert(member).values({

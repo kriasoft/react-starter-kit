@@ -223,7 +223,6 @@ function billingOf(organization: Organization): Billing {
         cancelAt: null,
         interval: "month",
         isChangeScheduled: false,
-        stripeSubscriptionId: canManage ? "sub_1" : null,
         ...organization.subscription,
       }
     : null;

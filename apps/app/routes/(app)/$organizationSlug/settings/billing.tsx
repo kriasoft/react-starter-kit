@@ -23,7 +23,6 @@ import { formatCount } from "#lib/format-count";
 import {
   type BillingInterval,
   formatPlan,
-  isStaleBillingError,
   isSubscriptionExistsError,
   type PaidPlan,
   type Subscription,
@@ -105,14 +104,13 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   // Until it has, the plan is unknown, and another upgrade would be refused too.
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 
-  // The billing has been loaded again, which can remove the offers. If one of them had the focus, it is on
+  // A refusal can remove the offers. If one of them had the focus, it is on
   // the body by now, so move it to the heading. Leave a focus that is elsewhere.
-  const wasStale = isStaleBillingError(upgrade.error);
   useLayoutEffect(() => {
-    if (wasStale && document.activeElement === document.body) {
+    if (wasRefused && document.activeElement === document.body) {
       headingRef.current?.focus();
     }
-  }, [wasStale]);
+  }, [wasRefused]);
 
   // Called from `mutate()`, which skips it once this page is gone. While the next page
   // loads, this one is still here, but the location is already where the user is going.
@@ -130,7 +128,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const handlePageShow = useEffectEvent(
     ({ persisted }: PageTransitionEvent) => {
       if (!persisted) return;
-      if (!wasStale) upgrade.reset();
+      if (!wasRefused) upgrade.reset();
       portal.reset();
     },
   );
@@ -269,8 +267,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                             {
                               plan: offer.plan,
                               interval,
-                              subscriptionId:
-                                subscription?.stripeSubscriptionId ?? undefined,
                             },
                             {
                               onSuccess: (url) =>

@@ -12,7 +12,7 @@ Each checkout is for one price. With `STRIPE_PRO_ANNUAL_PRICE_ID` set, the page 
 
 ## Switching Plans
 
-Next to an active or trialing subscription, the page offers the other plan and, for Pro with an annual price, the other interval. The same hook gets the `subscriptionId` as well, and the plugin then opens the customer portal on a page that shows the new price and what is due, and changes nothing until the customer confirms. See [ADR-0025](../adr/0025-portal-confirms-plan-switches.md) for the reasons.
+Next to an active or trialing subscription, the page offers the other plan and, for Pro with an annual price, the other interval. For these, the same hook has the plugin open the customer portal on a page that shows the new price and what is due, and changes nothing until the customer confirms. See [ADR-0025](../adr/0025-portal-confirms-plan-switches.md) for the reasons.
 
 This needs the portal to allow the change. In the [Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
 
@@ -78,7 +78,6 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
 | Upgrade refused, as there is a subscription | The reason, after loading the billing again. Until that shows the subscription, the portal button replaces the offers |
-| Switch refused, as the subscription is no longer active | The reason, after loading the billing again |
 | Stripe refused, for example because the portal does not allow the switch | That Stripe could not open the plan, and that nothing has changed |
 
 Next to a subscription there is always the portal button. The page shows whether billing is monthly or annual, which the plugin stores from the subscription's price in Stripe. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout and the portal show them.
