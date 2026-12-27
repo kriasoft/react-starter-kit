@@ -207,6 +207,23 @@ it("says so when signing out fails, and stays signed in", async () => {
   expect(await findAccountMenu()).toHaveFocus();
 });
 
+it("shows a late sign-out failure on the next page, until the user leaves it", async () => {
+  const { user } = await renderApp("/");
+  const answer = Promise.withResolvers<Response>();
+  server.override = (path) =>
+    path === "/sign-out" ? answer.promise : undefined;
+  await user.click(await findAccountMenu());
+  await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+  await user.click(link("Settings"));
+  await screen.findByRole("heading", { level: 1, name: "Account" });
+  answer.resolve(failure(500));
+  expect(await screen.findByText(/^Could not sign out/)).toBeVisible();
+
+  await user.click(link("Back to app"));
+  await screen.findByRole("heading", { level: 1, name: /^Welcome/ });
+  expect(screen.queryByText(/^Could not sign out/)).toBeNull();
+});
+
 it("shows a late sign-out failure on the page once the drawer is closed", async () => {
   const { user } = await renderWithOpenDrawer("/");
   const answer = Promise.withResolvers<Response>();
