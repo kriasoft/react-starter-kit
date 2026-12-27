@@ -95,7 +95,8 @@ app.all("*", async (c) => {
   }
 
   const upstream = await c.env.APP_SERVICE.fetch(c.req.raw);
-  // The app answers 200 for any path, and nothing here is for search engines
+  // The app answers 200 even if there is no such organization, and none of its pages
+  // are for search engines
   const response = new Response(upstream.body, upstream);
   response.headers.set("X-Robots-Tag", "noindex");
   return response;
