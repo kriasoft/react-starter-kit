@@ -94,7 +94,7 @@ bun infra:staging apply     # Shows the plan and asks before changing anything
 - **Run only code you trust, `plan` included.** Both upload your working copy, uncommitted edits included, and execute it with the workspace's credentials. Never plan an unreviewed pull request; apply production from an up-to-date, clean `main`.
 - **Read the plan.** A local `TF_VAR_*` overrides the workspace variable of the same name, so an unexpected rename usually means one is exported in your shell.
 
-To rotate the database password, change it in Postgres, then update `database_password` in the workspace and apply right away: until then, new Hyperdrive connections fail. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that the two differ.
+To rotate the database password, update `database_password` in the workspace and start `apply`. When it asks for approval, change the password in Postgres from another terminal, then approve at once: in between, new Hyperdrive connections fail. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that Postgres and Hyperdrive differ.
 
 `prevent_destroy` makes Terraform refuse any plan that would delete the Hyperdrive configuration, whose ID deployed Workers use, or the uploads bucket. Deleting the whole resource block removes the protection with it, so read the plan when you refactor. To retire a bucket on purpose, see [Uploads bucket](#uploads-bucket).
 
@@ -122,9 +122,9 @@ A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Ter
 
 3. Put the app role's password in `database_password`. The default setup stores it nowhere, so generate a new one with `openssl rand -hex 24`, but leave Postgres unchanged for now.
 
-4. Run `plan`. It must show one import, and nothing to create or destroy. An update of the password is expected, because Cloudflare does not return the current one. If it shows a create, the import block is missing or wrong: applying would make a second configuration.
+4. Run `apply`, and stop at its prompt. The plan must show one import, and nothing to create or destroy. An update of the password is expected, because Cloudflare does not return the current one. If it shows a create, the import block is missing or wrong: approving would make a second configuration.
 
-5. Set the same password in Postgres and apply right away: until then, new Hyperdrive connections fail. Paste the owner's connection string at the first prompt and the new password at the second; neither shows:
+5. Leave the prompt open, and set the same password in Postgres from another terminal. From then until the apply is done, new Hyperdrive connections fail. Paste the owner's connection string at the first prompt and the new password at the second; neither shows:
 
    ```bash
    read -rs OWNER_URL
@@ -138,7 +138,7 @@ A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Ter
    psql "$OWNER_URL" <<< "ALTER ROLE app_staging PASSWORD '${APP_PASSWORD:?is empty}'"
    ```
 
-   Use `app_production` for production, and apply only if this prints `ALTER ROLE`. Once applied, remove the `import` block.
+   Use `app_production` for production, and approve the apply only if this prints `ALTER ROLE`. Once applied, remove the `import` block.
 
 From then on, change the configuration only through Terraform, and do not run `bun hyperdrive:*`.
 

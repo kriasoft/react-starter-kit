@@ -55,6 +55,7 @@ bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --a
 - To sign in locally, enter any `@example.com` address, then the code the API prints as `OTP code for <email>: <code>`. No email is sent unless `RESEND_API_KEY` is set.
 - The API also prints `Invitation link for <email>: <path>`. Open the path on your `APP_ORIGIN`, in a separate browser context for the recipient. `Unsubscribe link for <email>: <path>` works the same way. With `STRIPE_*` set, a new organization is on the Free plan, which has room for one more person.
 - Do not run migrations, deployments, `bun hyperdrive:*` with `--apply`, or Terraform `plan`/`apply` unless explicitly asked – they change databases and shared environments. The one exception is a worktree's own database, below.
+- Before any deploy, release or hosting setup, read `.agents/skills/deploy/SKILL.md`, also if your tool did not load it: it says what to ask first and which secrets not to touch.
 
 ### Browser tests
 
