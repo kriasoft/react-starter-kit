@@ -103,7 +103,7 @@ The first segment of a URL names the organization: `/<slug>` is its dashboard, `
 
 `/` opens the organization the user opened last. The browser remembers it in `apps/app/lib/last-organization.ts`, first per tab, then for new tabs. In a new browser it is the first one by name.
 
-The app does not use the session's `activeOrganizationId`. Better Auth still sets it on creating an organization or accepting an invitation, and falls back to it when a request names no organization, so always pass `organizationId`.
+The app does not use the session's `activeOrganizationId`. Better Auth still sets it on accepting an invitation, and falls back to it when a request names no organization, so always pass `organizationId`.
 
 ### Slugs
 

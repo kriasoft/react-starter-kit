@@ -188,7 +188,7 @@ describe("a new user", () => {
     expect(router.state.location.href).toBe("/alex-kims-organization");
   });
 
-  it.each(["activation", "response"] as const)(
+  it.each(["hook", "response"] as const)(
     "gets one organization when the first attempt fails at the %s",
     async (createFailsAt) => {
       startWithoutOrganization({ createFailsAt });
@@ -202,11 +202,11 @@ describe("a new user", () => {
       expect(server.organizations).toHaveLength(1);
 
       // The URL sent first finds it, so it must not follow the name any more
-      if (createFailsAt === "activation") {
+      if (createFailsAt === "hook") {
         await user.type(await organizationField(), " 2");
       }
       Object.assign(server, { override: undefined, createFailsAt: undefined });
-      if (createFailsAt === "activation") await user.click(submitButton());
+      if (createFailsAt === "hook") await user.click(submitButton());
       else returnToTab(); // A refetch finds it
       await findSwitcher("Alex’s organization");
       expect(server.organizations).toHaveLength(1);
@@ -257,7 +257,7 @@ describe("a new user", () => {
   });
 
   it("does not take a taken slug for someone else's while the lookup fails", async () => {
-    startWithoutOrganization({ user: alex, createFailsAt: "activation" });
+    startWithoutOrganization({ user: alex, createFailsAt: "hook" });
     const { user } = await renderApp("/");
     await nameField();
     server.override = (path) =>

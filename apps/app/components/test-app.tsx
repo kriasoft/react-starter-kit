@@ -132,11 +132,7 @@ export const server = {
     organizationName: string;
   }[],
   /** Where a creation breaks off, after the writes that come before it */
-  createFailsAt: undefined as
-    | "membership"
-    | "activation"
-    | "response"
-    | undefined,
+  createFailsAt: undefined as "membership" | "hook" | "response" | undefined,
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
   isBillingEnabled: true,
@@ -308,7 +304,7 @@ async function respond(
       const created = { id, name, slug, role: "owner" };
       server.organizations = [...server.organizations, created];
       server.members[id] = rosterOf(created);
-      if (server.createFailsAt === "activation") return failure(500);
+      if (server.createFailsAt === "hook") return failure(500);
       if (server.createFailsAt === "response") {
         throw new TypeError("Failed to fetch");
       }

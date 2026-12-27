@@ -402,6 +402,8 @@ async function createOrganization(
     const { data, error } = await auth.organization.create({
       name,
       slug,
+      // Or it becomes the session's, which would hide a request without an ID
+      keepCurrentActiveOrganization: true,
       fetchOptions: { headers: forUser(userId) },
     });
     if (error) throw error;

@@ -180,7 +180,7 @@ async function submitCreateDialog(
 const countNamed = (name: string) =>
   server.organizations.filter((o) => o.name === name).length;
 
-it.each(["activation", "response"] as const)(
+it.each(["hook", "response"] as const)(
   "completes a creation that reports a failure but worked: %s",
   async (step) => {
     const { user } = await renderApp();
@@ -431,7 +431,7 @@ it("asks for a URL when the name suggests none", async () => {
 
 it("does not duplicate an organization when the user tries another name in between", async () => {
   const { user } = await renderApp();
-  server.createFailsAt = "activation";
+  server.createFailsAt = "hook";
   server.override = (path) =>
     path === "/organization/list" ? failure(500) : undefined;
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
