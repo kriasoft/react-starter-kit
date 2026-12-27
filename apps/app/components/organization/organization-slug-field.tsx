@@ -64,7 +64,7 @@ export function OrganizationSlugField({
             target.setSelectionRange(caret, caret);
             onChange(target.value);
           }}
-          placeholder="acme"
+          placeholder="acme-inc"
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
