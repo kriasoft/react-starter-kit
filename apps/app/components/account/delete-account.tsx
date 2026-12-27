@@ -69,8 +69,13 @@ export function DeleteAccountDialog({
   const contentRef = useRef<HTMLDivElement>(null);
   const preview = useDeletionPreviewQuery(user.id, { enabled: isOpen });
   const deletion = useDeleteAccount(user.id);
-  // All of them, to tell apart equal names
-  const { data: all = [] } = useOrganizationsQuery(user.id);
+  const { data: organizations = [] } = useOrganizationsQuery(user.id);
+  // To tell apart equal names. The preview can be newer than the list
+  const all = [
+    ...organizations,
+    ...(preview.data?.blocking ?? []),
+    ...(preview.data?.deletable ?? []),
+  ];
 
   return (
     <Dialog
@@ -177,7 +182,7 @@ function BlockingOrganizations({
   all,
 }: {
   organizations: OrganizationSummary[];
-  all: Organization[];
+  all: OrganizationSummary[];
 }) {
   return (
     <div className="grid gap-3 text-sm">
@@ -227,7 +232,7 @@ function DeletionError({
 }: {
   error: Error;
   organizations: OrganizationSummary[];
-  all: Organization[];
+  all: OrganizationSummary[];
 }) {
   // The API adds the organization that Stripe has a subscription for
   const organization =
