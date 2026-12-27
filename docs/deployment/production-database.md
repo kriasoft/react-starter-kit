@@ -30,9 +30,9 @@ read -rs OWNER_URL
 **2. Create the app role** with a random password:
 
 ```bash
-APP_PASSWORD=$(openssl rand -hex 24)
-psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \
-  -v role=app_staging -v password="$APP_PASSWORD"
+APP_PASSWORD=$(openssl rand -hex 24) &&
+  psql "$OWNER_URL" -f packages/db/scripts/create-app-role.sql \
+    -v role=app_staging -v password="$APP_PASSWORD"
 ```
 
 **3. Create the configuration** in the same shell. Replace `example` with your worker name prefix, and set the host and database name from the connection string:
@@ -76,8 +76,8 @@ read -rs OWNER_URL
 **2. Change it in Postgres.** Go on only if this prints `ALTER ROLE`:
 
 ```bash
-APP_PASSWORD=$(openssl rand -hex 24)
-psql "$OWNER_URL" <<< "ALTER ROLE $APP_ROLE PASSWORD '$APP_PASSWORD'"
+APP_PASSWORD=$(openssl rand -hex 24) &&
+  psql "$OWNER_URL" <<< "ALTER ROLE $APP_ROLE PASSWORD '$APP_PASSWORD'"
 ```
 
 **3. Give it to Hyperdrive** in the same shell, with the ID of the environment's `HYPERDRIVE` binding. If this fails, repeat only this step:
