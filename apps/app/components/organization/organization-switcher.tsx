@@ -126,7 +126,11 @@ export function OrganizationSwitcher({
                   // Typing a name moves the focus to its item. The text content would
                   // not match, since it starts with the avatar's initial.
                   textValue={labelOf(organization)}
-                  className={cn("min-h-11 md:min-h-10", MENU_ITEM_FOCUS_RING)}
+                  // `group` for the avatar, which changes with the highlight
+                  className={cn(
+                    "group min-h-11 md:min-h-10",
+                    MENU_ITEM_FOCUS_RING,
+                  )}
                 >
                   {/* A link, so that it can also open in a new tab */}
                   <Link
