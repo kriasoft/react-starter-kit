@@ -27,7 +27,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 | Layer | Technologies |
 | --- | --- |
 | **Runtime** | [Cloudflare Workers](https://workers.cloudflare.com/) |
-| **Frontend** | [React 19](https://react.dev/), [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), [Tailwind CSS v4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [Jotai](https://jotai.org/) |
+| **Frontend** | [React 19](https://react.dev/), [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), [Tailwind CSS v4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) |
 | **Marketing** | [Astro](https://astro.build/) |
 | **Backend** | [Hono](https://hono.dev/), [tRPC](https://trpc.io/), [Better Auth](https://www.better-auth.com/), [Stripe](https://stripe.com/) |
 | **Database** | [Drizzle ORM](https://orm.drizzle.team/), [Neon PostgreSQL](https://get.neon.com/HD157BR) |
@@ -38,7 +38,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 ```
 ├── apps/
 │   ├── site/               Astro marketing site (edge router, serves static + proxies to app/api)
-│   ├── app/                React 19 SPA (TanStack Router, Jotai, Tailwind CSS v4)
+│   ├── app/                React 19 SPA (TanStack Router, Tailwind CSS v4)
 │   └── api/                Hono + tRPC API server (Better Auth, Cloudflare Workers)
 ├── packages/
 │   ├── ui/                 shadcn/ui components (new-york style)

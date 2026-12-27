@@ -1,9 +1,9 @@
 import { type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 
-import type { ThemePreference } from "#lib/theme";
+import type { Theme } from "#lib/theme";
 
 export const THEME_OPTIONS: ReadonlyArray<{
-  value: ThemePreference;
+  value: Theme;
   label: string;
   icon: LucideIcon;
 }> = [

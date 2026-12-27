@@ -23,7 +23,6 @@
     "@tanstack/react-router": "^1.171.0",
     "@trpc/client": "^11.37.2",
     "better-auth": "^1.7.31",
-    "jotai": "^3.1.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

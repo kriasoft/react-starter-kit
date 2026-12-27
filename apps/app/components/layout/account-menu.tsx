@@ -46,7 +46,7 @@ export function AccountMenu({
   onPick,
 }: AccountMenuProps) {
   const { data: session } = useSessionQuery();
-  const { preference, setPreference } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   // A session that reloads replaces the menu, which would open again after it
   if (isOpen && !(isReachable && session?.user)) setIsOpen(false);
@@ -119,10 +119,7 @@ export function AccountMenu({
         >
           Theme
         </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          aria-labelledby={themeLabelId}
-          value={preference}
-        >
+        <DropdownMenuRadioGroup aria-labelledby={themeLabelId} value={theme}>
           {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
             <DropdownMenuRadioItem
               key={value}
@@ -131,7 +128,7 @@ export function AccountMenu({
               onSelect={(event) => {
                 // Stays open, to compare the themes
                 event.preventDefault();
-                setPreference(value);
+                setTheme(value);
               }}
             >
               {label}

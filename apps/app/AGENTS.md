@@ -42,15 +42,15 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Route context: `Route.useSearch()` for search params, `Route.useRouteContext()` for data a route's `beforeLoad` actually returns.
 - `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it in the settings. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.
 - A closed sidebar is `inert`, and so is the page under an open drawer. Give a menu in the sidebar `onPick`, which closes the drawer, and return its focus with `focusFirstReachable()`.
-- Keep state local until it crosses a component or route boundary. Jotai is for what genuinely does: `lib/theme.tsx` is the shipped case. The sidebar stays `useState` in `components/layout/index.tsx` because only that subtree reads it.
+- Keep state local until it crosses a component or route boundary. The "Client State" section of `docs/frontend/state.md` says where it goes then.
 
 ## Theming
 
 - `<html>` is written by exactly two things: the inline script in `index.html` (pre-paint) and `<ThemeSync />` in `lib/theme.tsx` (everything after). Read via `useTheme()`; never toggle the class from a component.
-- `preference` is what the user chose (`light` | `dark` | `system`); `theme` is the resolved value (`light` | `dark`) and is derived, never stored.
+- `theme` is what the user chose (`light` | `dark` | `system`); `resolvedTheme` is what is showing (`light` | `dark`) and is derived, never stored. To style by theme in JavaScript, read `resolvedTheme`.
 - Mounting never writes to storage – the default stays absent until the user picks. An absent key and a stored `"system"` behave identically, so don't build logic on the difference.
-- That script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
-- `systemThemeAtom` is lazy so its first read happens during render. Seeding it with a value would repaint a frame after the inline script already got it right – `theme.test.tsx` guards this.
+- The inline script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
+- The OS setting is read during render. Starting from a guess would repaint a frame after the inline script already got it right – `theme.test.tsx` guards this.
 - `--theme-color` in `styles/globals.css` is the source for `<meta name="theme-color">`. `index.html` (both values) and `public/site.manifest` (light) must repeat it, since they load before any stylesheet. Change them together – no test catches this drift.
 - `site` serves the domain, so in production every file in `public/` except `_headers` comes from the copy in `apps/site/public/`. `edge-routing.test.ts` keeps the two in step; import anything only the app needs, and Vite bundles it under `/_app`.
 

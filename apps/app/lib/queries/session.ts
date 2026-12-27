@@ -113,7 +113,7 @@ export async function revokeOtherSessions(userId: string) {
  *
  * `setQueryData(null)` rather than `invalidateQueries` – a session is binary,
  * so there is nothing worth refetching. The redirect then drops all in-memory
- * state, atoms and component state alike, so nothing reaches the next user.
+ * state, so nothing reaches the next user.
  *
  * `returnTo` is the page to open after the next sign-in, for a user who has to
  * change accounts to use it.

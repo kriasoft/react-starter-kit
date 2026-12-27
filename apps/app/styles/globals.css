@@ -96,6 +96,14 @@
   --theme-color: #0f0f0f;
 }
 
+/* Set by `ThemeSync` in `lib/theme.tsx` while it changes the theme. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

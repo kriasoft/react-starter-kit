@@ -29,7 +29,7 @@ Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` 
 
 ### `apps/app` – Frontend SPA
 
-React 19 single-page application built with Vite. Uses TanStack Router for file-based routing (`apps/app/routes/`), TanStack Query for server state, Jotai for client state, and shadcn/ui components. Deployed as a Cloudflare Worker with static assets.
+React 19 single-page application built with Vite. Uses TanStack Router for file-based routing (`apps/app/routes/`), TanStack Query for server state, and shadcn/ui components. Deployed as a Cloudflare Worker with static assets.
 
 ### `apps/api` – API Server
 
