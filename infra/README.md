@@ -138,7 +138,7 @@ A Hyperdrive configuration that Wrangler created keeps its ID when Terraform ado
    psql "$OWNER_URL" <<< "ALTER ROLE app_staging PASSWORD '${APP_PASSWORD:?is empty}'"
    ```
 
-   Use `app_production` for production. Once applied, remove the `import` block.
+   Use `app_production` for production, and apply only if this prints `ALTER ROLE`. Once applied, remove the `import` block.
 
 From then on, change the configuration only through Terraform.
 
