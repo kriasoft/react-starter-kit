@@ -12,7 +12,7 @@ Each checkout is for one price. With `STRIPE_PRO_ANNUAL_PRICE_ID` set, the page 
 
 ## Switching Plans
 
-Next to an active or trialing subscription, the page offers the other plan and, for Pro with an annual price, the other interval. For these, the same hook has the plugin open the customer portal on a page that shows the new price and what is due, and changes nothing until the customer confirms. See [ADR-0025](../adr/0025-portal-confirms-plan-switches.md) for the reasons.
+Next to an active or trialing subscription, the page offers the other plan and, for Pro with an annual price, the other interval. For these, the same hook has the plugin open the customer portal on a page that shows the new price and what is due, and changes nothing until the customer confirms. See [ADR-0026](../adr/0026-portal-confirms-plan-switches.md) for the reasons.
 
 This needs the portal to allow the change. In the [Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
 

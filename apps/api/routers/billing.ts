@@ -37,7 +37,7 @@ export const billingRouter = router({
     const interval = toInterval(subscription?.billingInterval);
 
     const canCheckOut = canManage && !subscription;
-    // Stripe's portal confirms the switch. See ADR-0025 for what rules it out.
+    // Stripe's portal confirms the switch. See ADR-0026 for what rules it out.
     const canSwitch =
       canManage &&
       (subscription?.status === "active" ||

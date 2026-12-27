@@ -49,4 +49,4 @@
 - ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
 
-[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0020](../adr/0020-organization-urls.md) · [ADR-0024](../adr/0024-email-suppression.md) · [ADR-0025](../adr/0025-portal-confirms-plan-switches.md)
+[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0020](../adr/0020-organization-urls.md) · [ADR-0024](../adr/0024-email-suppression.md) · [ADR-0026](../adr/0026-portal-confirms-plan-switches.md)

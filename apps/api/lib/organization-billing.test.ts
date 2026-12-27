@@ -1,6 +1,6 @@
 /**
  * @file Only organizations are billed, each has a real owner (ADR-0013), a checkout
- * for a second subscription is refused, and the portal confirms a switch (ADR-0025).
+ * for a second subscription is refused, and the portal confirms a switch (ADR-0026).
  */
 
 import {

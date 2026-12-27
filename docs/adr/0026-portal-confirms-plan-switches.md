@@ -1,4 +1,4 @@
-# ADR-0025 Stripe's portal confirms a plan switch
+# ADR-0026 Stripe's portal confirms a plan switch
 
 ## Context
 
