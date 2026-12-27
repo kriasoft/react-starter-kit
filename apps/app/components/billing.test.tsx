@@ -111,7 +111,10 @@ it.each([
   async (plan, interval, label, offers, body) => {
     server.hasAnnualPrice = true;
     const { user } = await openBilling({ plan, subscription: { interval } });
-    expect(screen.getByText(label)).toBeVisible();
+    // The first is the current one, the other names the row to switch to
+    expect(
+      screen.getAllByText(/^(Monthly|Annual) billing$/)[0],
+    ).toHaveTextContent(label);
     expect(buttons()).toEqual([...offers, "Manage billing"]);
     const answer = Promise.withResolvers<Response>();
     server.override = (path) =>
@@ -188,7 +191,7 @@ it.each([
 });
 
 it.each([
-  ["owner", "You can check it", ["Manage billing"]],
+  ["owner", "Check it", ["Manage billing"]],
   ["member", "An owner or admin can check it", []],
 ])(
   "offers no switch to an %s while a change is scheduled",
