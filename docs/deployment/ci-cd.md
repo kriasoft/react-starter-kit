@@ -150,7 +150,7 @@ Both rules exist because nothing in the release is atomic. Ordering narrows each
 4. Create the GitHub environments below and add their secrets.
 5. Set the `DEPLOY_ENABLED` repository variable to `true`.
 
-To keep the origin, Hyperdrive ID and sender out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
+To keep the staging origin, Hyperdrive IDs and senders out of the repository, set [deployment overrides](#deployment-overrides) on each GitHub environment instead of committing them.
 
 ### Environments
 
@@ -226,6 +226,8 @@ Commit your deployment targets to `wrangler.jsonc`, so that they are the same lo
 | `DEPLOY_RESEND_EMAIL_FROM` | `RESEND_EMAIL_FROM` of the API |
 
 Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
+
+Commit the production origin even so, as described in [Custom Domain](./cloudflare.md#custom-domain). The marketing pages are built before the overrides apply, and their canonical links would name the placeholder domain to search engines.
 
 > [!WARNING]
 > Set them on the **environment**, never on the repository or organization. The `vars` context resolves those too, so a value meant for staging would also reach production. The target check catches this only when the other environment's value is committed.
