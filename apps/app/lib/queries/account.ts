@@ -24,7 +24,6 @@ export function useDeletionPreviewQuery(
       }),
     enabled,
     staleTime: 0, // Others can join or leave at any time
-    gcTime: 0, // Never show an outdated list while the new one loads
     retry: retryUnlessDenied,
   });
 }

@@ -39,10 +39,10 @@ export function DeleteForm({
   const hasError = Boolean(error);
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
-  // page behind.
+  // page behind. A form that loads after its dialog finds the focus on "Close".
   useEffect(() => {
     if (isPending) contentRef.current?.focus();
-    else if (hasError) inputRef.current?.focus();
+    else inputRef.current?.focus();
   }, [isPending, hasError, contentRef]);
 
   return (

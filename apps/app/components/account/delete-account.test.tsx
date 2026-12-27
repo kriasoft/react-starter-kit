@@ -58,6 +58,7 @@ it("names what goes too, and deletes only after the address is typed", async () 
   const { user } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
   const input = await dialog.findByRole("textbox");
+  await waitFor(() => expect(input).toHaveFocus());
   expect(dialog.getByRole("list")).toHaveTextContent(/^Solo Studio$/);
   const button = dialog.getByRole("button", { name: "Delete account" });
 
@@ -102,7 +103,9 @@ it("shows what changed since the dialog was opened", async () => {
   expect(dialog.getByRole("alert")).toHaveTextContent("Check the list");
   expect(server.user).not.toBeNull();
 
-  await user.click(dialog.getByRole("button", { name: "Delete account" }));
+  // The longer list needs a new confirmation
+  expect(dialog.getByRole("textbox")).toHaveValue("");
+  await confirm(user, dialog);
   // Northwind has a plan
   expect(await dialog.findByText(/Stripe still has/)).toHaveTextContent(
     "Northwind Labs",
@@ -111,6 +114,13 @@ it("shows what changed since the dialog was opened", async () => {
     "href",
     "/northwind/settings/billing",
   );
+});
+
+it("tells apart organizations with the same name", async () => {
+  belongTo(solo, { ...northwind, name: solo.name });
+  const { user } = await renderApp("/settings/account");
+  const dialog = await openDialog(user);
+  await dialog.findByText(`Solo Studio (${solo.id.slice(-6)})`);
 });
 
 it("asks to log in again when the sign-in is too old", async () => {

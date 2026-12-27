@@ -39,4 +39,6 @@ An owner whose subscription runs until the end of its period has to wait until t
 
 A foreign key to `user.id` must have an `onDelete`, or it stops the deletion. With `cascade`, the user's rows go in every organization, also in those that stay.
 
+Someone who creates an organization at the very moment they delete their account can leave it behind without members, as [ADR-0013](./0013-every-user-has-an-organization.md#consequences) describes.
+
 SQL that changes `member` directly gets around the last owner's guard.

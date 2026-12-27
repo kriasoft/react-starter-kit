@@ -28,6 +28,7 @@ import {
 import {
   isLiveSubscriptionError,
   type Organization,
+  useOrganizationsQuery,
 } from "#lib/queries/organization";
 
 const linkStyles =
@@ -68,6 +69,8 @@ export function DeleteAccountDialog({
   const contentRef = useRef<HTMLDivElement>(null);
   const preview = useDeletionPreviewQuery(user.id, { enabled: isOpen });
   const deletion = useDeleteAccount(user.id);
+  // All of them, to tell apart equal names
+  const { data: all = [] } = useOrganizationsQuery(user.id);
 
   return (
     <Dialog
@@ -86,8 +89,9 @@ export function DeleteAccountDialog({
         <DialogHeader>
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            You are signed out everywhere, leave your organizations, and lose
-            your passkeys and the invitations you sent. This cannot be undone.
+            Your profile, passkeys and memberships are deleted, and so are the
+            invitations you sent. You are signed out everywhere. This cannot be
+            undone.
           </DialogDescription>
         </DialogHeader>
         {isSignInTooOldError(deletion.error) ? (
@@ -116,28 +120,31 @@ export function DeleteAccountDialog({
             <p className="text-sm text-muted-foreground">Loading...</p>
           )
         ) : preview.data.blocking.length > 0 ? (
-          <BlockingOrganizations organizations={preview.data.blocking} />
+          <BlockingOrganizations
+            organizations={preview.data.blocking}
+            all={all}
+          />
         ) : (
           <>
             {preview.data.deletable.length > 0 && (
               <div className="grid gap-1.5 text-sm">
                 <p>
-                  Nobody else belongs to these organizations, so they are
-                  deleted too, with all their data:
+                  {preview.data.deletable.length === 1
+                    ? "Nobody else belongs to this organization, so it is deleted too, with all its data:"
+                    : "Nobody else belongs to these organizations, so they are deleted too, with all their data:"}
                 </p>
                 <ul className="list-disc pl-5 font-medium wrap-anywhere">
                   {preview.data.deletable.map((organization) => (
                     <li key={organization.id}>
-                      {getOrganizationLabel(
-                        organization,
-                        preview.data.deletable,
-                      )}
+                      {getOrganizationLabel(organization, all)}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
             <DeleteForm
+              // Asks again when a refetch changes what is about to be deleted
+              key={preview.data.deletable.map(({ id }) => id).join()}
               name={user.email}
               submitLabel="Delete account"
               contentRef={contentRef}
@@ -148,6 +155,7 @@ export function DeleteAccountDialog({
                   <DeletionError
                     error={deletion.error}
                     organizations={preview.data.deletable}
+                    all={all}
                   />
                 )
               }
@@ -167,18 +175,22 @@ type OrganizationSummary = Pick<Organization, "id" | "name" | "slug">;
 
 function BlockingOrganizations({
   organizations,
+  all,
 }: {
   organizations: OrganizationSummary[];
+  all: Organization[];
 }) {
   return (
     <div className="grid gap-3 text-sm">
       <p role="alert">
-        Not possible yet: others belong to these organizations, and you are the
-        only owner. Make someone else an owner, or delete the organization.
+        Not possible yet: you are the only owner of{" "}
+        {organizations.length === 1 ? "an organization" : "organizations"} that
+        others belong to. Make someone else an owner, or delete the
+        organization.
       </p>
       <ul className="divide-y border-y">
         {organizations.map((organization) => {
-          const label = getOrganizationLabel(organization, organizations);
+          const label = getOrganizationLabel(organization, all);
           const params = { organizationSlug: organization.slug };
           return (
             <li key={organization.id} className="grid gap-1 py-3">
@@ -212,9 +224,11 @@ function BlockingOrganizations({
 function DeletionError({
   error,
   organizations,
+  all,
 }: {
   error: Error;
   organizations: OrganizationSummary[];
+  all: Organization[];
 }) {
   // The API adds the organization that Stripe has a subscription for
   const organization =
@@ -226,8 +240,8 @@ function DeletionError({
   return (
     <>
       Not deleted: Stripe still has a subscription for{" "}
-      {getOrganizationLabel(organization, organizations)}, which has to end
-      first. You can cancel it in{" "}
+      {getOrganizationLabel(organization, all)}, which has to end first. You can
+      cancel it in{" "}
       <Link
         to="/$organizationSlug/settings/billing"
         params={{ organizationSlug: organization.slug }}
