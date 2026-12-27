@@ -178,6 +178,14 @@ it("retries when the organizations do not load", async () => {
   server.override = undefined;
   await user.click(dialog.getByRole("button", { name: "Retry" }));
   await dialog.findByText("Solo Studio");
+
+  // Nor does it go by the list from last time
+  await user.keyboard("{Escape}");
+  server.override = (path) =>
+    path === "/api/trpc/account.deletionPreview" ? failure(503) : undefined;
+  const reopened = await openDialog(user);
+  await reopened.findByRole("button", { name: "Retry" });
+  expect(reopened.queryByRole("textbox")).toBeNull();
 });
 
 it("works from onboarding, after the last organization is gone", async () => {

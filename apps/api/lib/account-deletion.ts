@@ -129,11 +129,13 @@ export async function deleteAccount(
 
   const deleted = await db.transaction(async (tx) => {
     // Stops the user from joining an organization, so the list below is final
-    await tx
+    const [locked] = await tx
       .select({ id: user.id })
       .from(user)
       .where(eq(user.id, id))
       .for("update");
+    // Another request was faster. The address may belong to a new account by now
+    if (!locked) return [];
     const memberships = await tx
       .select({ id: member.organizationId })
       .from(member)

@@ -436,6 +436,24 @@ describe("billing", () => {
     expect(await organizationNames()).toEqual(["Other", "Solo"]);
   });
 
+  it("leaves a new account with the address alone if another request was faster", async () => {
+    const { alex, solo } = await setUp();
+    const sam = await signIn("sam");
+    const acme = await createOrganization("Acme", { [sam.id]: "owner" });
+    stripe.meanwhile = async () => {
+      expect((await alex.deleteAccount([solo])).status).toBe(200);
+      await db.insert(invitation).values({
+        organizationId: acme,
+        inviterId: sam.id,
+        email: alex.email,
+        role: "member",
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+    };
+    expect((await alex.deleteAccount([solo])).status).toBe(200);
+    expect(await db.select().from(invitation)).toHaveLength(1);
+  });
+
   it("refuses if somebody joins meanwhile", async () => {
     const { alex, solo } = await setUp();
     const sam = await signIn("sam");

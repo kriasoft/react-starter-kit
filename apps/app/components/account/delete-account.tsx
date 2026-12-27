@@ -102,23 +102,22 @@ export function DeleteAccountDialog({
             </p>
             <SignInAgain label="Log in again" />
           </>
+        ) : preview.isError ? (
+          // Also with an earlier list, which can be outdated
+          <div className="flex items-center gap-3 text-sm">
+            <p role="alert" className="flex-1 text-destructive">
+              Couldn’t check your organizations.
+            </p>
+            <Button
+              variant="outline"
+              className="max-sm:h-11"
+              onClick={() => void preview.refetch()}
+            >
+              Retry
+            </Button>
+          </div>
         ) : !preview.data ? (
-          preview.error ? (
-            <div className="flex items-center gap-3 text-sm">
-              <p role="alert" className="flex-1 text-destructive">
-                Couldn’t check your organizations.
-              </p>
-              <Button
-                variant="outline"
-                className="max-sm:h-11"
-                onClick={() => void preview.refetch()}
-              >
-                Retry
-              </Button>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Loading...</p>
-          )
+          <p className="text-sm text-muted-foreground">Loading...</p>
         ) : preview.data.blocking.length > 0 ? (
           <BlockingOrganizations
             organizations={preview.data.blocking}
