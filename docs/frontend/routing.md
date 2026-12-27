@@ -48,7 +48,7 @@ The route groups differ in what they require:
 
 ## Root Route
 
-The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Around both, `DocumentTitle` names the tab after the `staticData.title` of the open page and, under `$organizationSlug`, the organization: "Members – Acme Inc – App". Tabs of two organizations are then easy to tell apart.
+The root route (`apps/app/routes/__root.tsx`) creates the router context and wraps the outlet in an error boundary. Around both, `DocumentTitle` names the tab after the `staticData.title` of the open page and, under `$organizationSlug`, the organization: "Members – Acme Inc – App".
 
 The `queryClient` in context is what makes `beforeLoad` guards possible – route guards can prefetch or read cached data before rendering.
 
@@ -182,7 +182,7 @@ function Projects() {
 
 2. The route tree regenerates automatically during `bun app:dev`. The new page is available at `/acme/projects` and protected by the `(app)` layout guard.
 
-3. A page of an organization needs nothing at the edge. A new top-level path, such as `/reset-password`, goes in `APP_PATHS` in `apps/site/worker.ts` and in `RESERVED_SLUGS` in `packages/core/organization-slug.ts`, and must not collide with a marketing page in `apps/site/pages/`. `apps/app/lib/edge-routing.test.ts` fails if any of it is missing.
+3. A page of an organization needs nothing at the edge. A new top-level path, such as `/reset-password`, goes in `APP_PATHS` in `apps/site/worker.ts` and, unless it is there already, in `RESERVED_SLUGS` in `packages/core/organization-slug.ts`. It must not collide with a marketing page in `apps/site/pages/`. `apps/app/lib/edge-routing.test.ts` fails if any of it is missing.
 
 4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](../adr/0016-settings-in-the-app-shell.md)). See [State & Data Fetching](./state.md) for loading data in your new route.
 

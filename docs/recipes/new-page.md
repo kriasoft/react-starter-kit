@@ -85,7 +85,7 @@ See [State & Data Fetching](../frontend/state.md) for more patterns.
 
 ### State of an organization
 
-Switching the organization remounts the page, so a draft, an open dialog or a pending mutation does not end up under another one. That needs no code in your page: `OrganizationGate` does it for everything under `$organizationSlug/`. Data of queries is kept, because the scope is part of their key.
+Switching the organization remounts every page under `$organizationSlug/`, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
 
 ## 4. Add search params (optional)
 
@@ -119,14 +119,14 @@ A public page goes in the `(auth)` layout group, and a page for signed-in users 
 apps/app/routes/(auth)/welcome.tsx
 ```
 
-Neither renders the app shell layout. A new top-level path also needs two entries:
+Neither renders the app shell layout. A new top-level path also needs two entries, though likely names are already reserved:
 
 - `APP_PATHS` in `apps/site/worker.ts`, or it works when you click a link but 404s on direct load or refresh, because client-side navigation never reaches the edge
 - `RESERVED_SLUGS` in `packages/core/organization-slug.ts`, so that no organization gets a URL that the page takes over. [Look for one that has it](../auth/organizations.md#slugs) first
 
 The path must not collide with a marketing page in `apps/site/pages/`, which the site worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on each of these mistakes.
 
-For a marketing page, add an Astro page to `apps/site/pages/` instead, and its name to `RESERVED_SLUGS`.
+For a marketing page, add an Astro page to `apps/site/pages/` instead, and its name to `RESERVED_SLUGS` if it is missing there.
 
 ## Reference
 

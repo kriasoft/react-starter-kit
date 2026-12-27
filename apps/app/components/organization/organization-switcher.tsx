@@ -65,7 +65,7 @@ export function OrganizationSwitcher({
     // The type has a trailing slash for index routes, which `to` removes itself
   }) as LinkProps["to"];
 
-  // While the pages are held back too, see `MembershipGate`
+  // The list is loading, or empty until `MembershipGate` has led to onboarding
   if (!current) {
     return (
       <div className="flex h-10 items-center gap-2 px-2">

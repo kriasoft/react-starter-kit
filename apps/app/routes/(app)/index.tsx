@@ -5,12 +5,9 @@ import { canEnterApp, loadOrganizations } from "#lib/guards";
 import { findLastOrganization } from "#lib/last-organization";
 
 /**
- * Opens the organization the user opened last.
- *
- * A stored slug can break the rule, for example when its word was reserved later. The
- * dashboard of `login` or `onboarding` would be another page, which leads back here,
- * forever. The settings below such a slug do open, so this leads to the one where the
- * URL can be changed.
+ * Opens the organization the user opened last. If its slug breaks the rule, opens the
+ * settings where it can be changed: the dashboard of `login` would be the login page,
+ * which leads back here, forever. See docs/adr/0020-organization-urls.md.
  */
 export const Route = createFileRoute("/(app)/")({
   beforeLoad: async (args) => {

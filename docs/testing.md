@@ -1,6 +1,6 @@
 # Testing
 
-The project uses [Vitest](https://vitest.dev/) for API, database, frontend, edge router and repository script tests. Five test projects run from a single root config – frontend tests in [Happy DOM](https://github.com/capricorn86/happy-dom), the others in Node.
+The project uses [Vitest](https://vitest.dev/) for API, database, frontend, edge router and repository script tests. The test projects run from a single root config – frontend tests in [Happy DOM](https://github.com/capricorn86/happy-dom), the others in Node.
 
 Vitest's database-backed tests run against PGlite in-process, with no server to start. `bun install && bun run test` works on a fresh clone. The browser tests below need Postgres.
 

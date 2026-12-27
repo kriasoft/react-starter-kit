@@ -25,7 +25,7 @@ export function rememberOrganization(userId: string, organizationId: string) {
   }
 }
 
-/** Another one if the user no longer belongs to it, or has not opened any here. */
+/** The first by name if the user no longer belongs to it, or has not opened any here. */
 export function findLastOrganization<T extends Organization>(
   userId: string,
   organizations: readonly T[],

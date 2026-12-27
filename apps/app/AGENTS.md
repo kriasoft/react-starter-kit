@@ -22,7 +22,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - The URL names the organization, see `docs/adr/0020-organization-urls.md`. Never read or set the session's active organization, and identify the organization in requests by its ID, not its slug.
 - Entering `(app)` and leaving `/onboarding` follow one rule, `canEnterApp()` in `lib/guards.ts`, which `MembershipGate` applies to mounted pages. Do not add an "onboarding completed" flag.
-- Pages in `$organizationSlug` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`. It remounts them on a switch, so their local state needs no key. A component outside it that holds state of an organization does.
+- Pages in `$organizationSlug` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`. It remounts them on a switch, so their local state needs no key. A component outside it that holds state of an organization needs one.
 - Name an organization through `lib/organization-names.ts`, or `useOrganizationLabel(scope)` from `lib/queries/organization.ts` for the one on the page, which tells apart equal names. Never render `organization.name` alone.
 - `useOrganizationSwitcher()` is for the shell: outside organization pages, its `current` is the one used last. After an organization is gone, leave its pages with `exitOrganization()`.
 

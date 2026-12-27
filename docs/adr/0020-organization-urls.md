@@ -2,13 +2,13 @@
 
 ## Context
 
-A user can belong to several organizations and have them open in several tabs. The session has an active organization, but all tabs share it: a switch in one changes the others, a link does not say whose page it opens, and concurrent switches race. The API does not need it, because each request names its organization and is checked ([ADR-0014](./0014-organization-procedure.md)).
+A user can belong to several organizations and have them open in several tabs. The session has an active organization, but all tabs share it. If the pages followed it, a switch in one tab would change the others, a link would not say whose page it opens, and concurrent switches would race. The API does not need it either, because each request names its organization and is checked ([ADR-0014](./0014-organization-procedure.md)).
 
 ## Decision
 
 Pages of an organization live under `/<slug>`: `/acme`, `/acme/settings/members`. Personal pages, such as `/settings/account`, do not.
 
-- **The slug is an address, never proof of access.** `OrganizationGate` looks it up in the user's own list and gives the pages the ID, which they send. An unknown slug and one without access therefore get the same answer, without a request that could tell them apart. Better Auth's API does tell a signed-in user whether a slug exists, but nothing beyond that. Requests identify an organization by its ID, and carry a slug only to create an organization or change its URL.
+- **The slug is an address, never proof of access.** `OrganizationGate` looks it up in the user's own list and gives the pages the ID, which they send. An unknown slug and one without access therefore get the same answer, without a request that could tell them apart. Requests identify an organization by its ID, and carry a slug only to create an organization or change its URL.
 - **`session.activeOrganizationId` has no role in the app: no page reads or sets it.** Creating an organization passes `keepCurrentActiveOrganization`, but Better Auth still sets it on accepting an invitation, and clears it on leaving and deleting. Do not send a request without an organization ID, because the plugins would then fall back to it, and so does `authorizeInvite()`, to check the organization that the plugin would use.
 - **`/` opens the organization used last**, and the personal settings show it in the sidebar. The browser remembers its ID (`apps/app/lib/last-organization.ts`): per tab first, so that two tabs stay apart, then for new tabs. A wrong or missing value only costs a click.
 - **Switching is a link** to the same section of the other organization, without the search params, which can refer to the previous one's data.
@@ -31,6 +31,6 @@ Pages of an organization live under `/<slug>`: `/acme`, `/acme/settings/members`
 
 - A new top-level route or marketing page needs its name in `RESERVED_SLUGS`. `edge-routing.test.ts` fails without it. An organization may already have that slug, and then has to change it, so check the database first. Likely names are reserved from the start.
 - A mistyped one-word URL such as `/pricng` answers 200: the login page for a visitor, "Page not found" for a user. Search engines do not index it.
-- The create form reveals that a slug is taken, as with any name that is unique. So do Better Auth's slug check and lookups by slug, which stay on for that reason.
+- The create form reveals that a slug is taken, as with any name that is unique. So do Better Auth's slug check and lookups by slug, which tell a signed-in user nothing beyond that and therefore stay on.
 - A slug can move to another organization. Whoever belongs to both would follow an old link to the wrong one, which the page names. So would an open tab, once it refetches the list.
 - An organization that is missing from the list, which stops at 100, cannot be opened ([ADR-0013](./0013-every-user-has-an-organization.md)).

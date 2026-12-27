@@ -112,7 +112,7 @@ A slug has 3 to 50 lowercase letters, digits and hyphens, with no hyphen at eith
 Reserved are the top-level routes of the app, the marketing pages, and names either is likely to get. `apps/app/lib/edge-routing.test.ts` fails when a new page is missing. Before you reserve another word, look for an organization that has it, because the page takes over its URL:
 
 ```sql
-SELECT id, name FROM organization WHERE slug = 'projects';
+SELECT id, name FROM organization WHERE slug = 'reports';
 ```
 
 ## Onboarding
@@ -143,9 +143,7 @@ Names are not unique. `apps/app/lib/organization-names.ts` adds the slug to equa
 
 **Create organization** opens a dialog mounted in the layout, and then the new organization. The URL is suggested from the name until the user edits it or submits the form. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
-A creation that reports a failure can have worked, because a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list. An organization with it that was not in this tab's list before the first attempt with that slug is taken for the one just created. Any other means that the slug is taken, and the form asks for another. A slug that was sent no longer follows the name, so a retry with a corrected name still finds what the first attempt created. Both this dialog and the [onboarding](#onboarding) form work this way.
-
-If Better Auth creates an organization but fails to add its owner, nobody can open it, and its slug stays taken.
+A creation that reports a failure can have worked, because a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list, and [recognizes the new organization](../adr/0020-organization-urls.md#decision) by it. A slug that was sent therefore no longer follows the name, so that a retry with a corrected name still finds what the first attempt created. The [onboarding](#onboarding) form works the same way.
 
 ## General Page
 
