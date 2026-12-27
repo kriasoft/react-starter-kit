@@ -13,7 +13,7 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 
 import "../drizzle.config";
 import { isLocalDatabase } from "./local-database";
-import { connectWhenReady, startPostgres } from "./local-postgres";
+import { ensurePostgres, startPostgres } from "./local-postgres";
 import { explainSetupError, SetupError } from "./setup-error";
 
 const url = process.env.DATABASE_URL!;
@@ -31,7 +31,7 @@ async function ensureDatabase() {
   try {
     // The target comes first, so a role that can't create databases still works
     // with an existing one.
-    await connectWhenReady(url, connect, () => startPostgres(docker));
+    await ensurePostgres(url, checkConnection, () => startPostgres(docker));
   } catch (error) {
     const isMissing = error instanceof DatabaseError && error.code === "3D000";
     if (!isMissing || !isLocalDatabase(url)) throw error;
@@ -39,7 +39,7 @@ async function ensureDatabase() {
   }
 }
 
-async function connect() {
+async function checkConnection() {
   const client = new Client({
     connectionString: url,
     // The port proxy of a starting container can hold a connection forever.

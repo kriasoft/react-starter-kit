@@ -4,7 +4,7 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 export class SetupError extends Error {}
 
 /** Whether nothing listens at the server's address. */
-export function isRefused(error: unknown): boolean {
+export function isConnectionRefusedError(error: unknown): boolean {
   // Match the code: the message is empty if `localhost` has several addresses.
   return (
     error instanceof Error && "code" in error && error.code === "ECONNREFUSED"
@@ -26,7 +26,7 @@ export function explainSetupError(
   const { host, port, user, database } = new Client(databaseUrl);
   const server = `${host}:${port}`;
 
-  if (isRefused(error))
+  if (isConnectionRefusedError(error))
     return `Can't connect to Postgres at ${server}. Is it running?
 
 Start it, or set DATABASE_URL in .env.local to another server. Then run \`bun db:migrate\`.`;

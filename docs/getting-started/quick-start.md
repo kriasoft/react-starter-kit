@@ -84,7 +84,7 @@ If setup starts the server:
 
 - The first time, it downloads the `postgres:18` image and creates a container and a volume for the data, both named `rsk-postgres`. It never deletes them.
 - The server starts again with Docker, also after a reboot, unless you stop it with `docker stop rsk-postgres`. After that, `docker start rsk-postgres` or the next `bun db:migrate` starts it.
-- To remove it with every database on it, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
+- To remove the server with every project's databases, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
 
 ## Start the Dev Server
 

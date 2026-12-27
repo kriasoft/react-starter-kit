@@ -39,7 +39,7 @@ describe("explainSetupError", () => {
     expect(message).not.toContain("s3cret");
   });
 
-  it("passes on an error that explains itself", () => {
+  it("returns the message of a SetupError", () => {
     expect(explainSetupError(new SetupError("Do this."), LOCAL)).toBe(
       "Do this.",
     );

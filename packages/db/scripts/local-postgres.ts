@@ -7,7 +7,7 @@
 import { Client, DatabaseError } from "pg";
 
 import { isLocalDatabase } from "./local-database";
-import { isRefused, SetupError } from "./setup-error";
+import { isConnectionRefusedError, SetupError } from "./setup-error";
 
 // The name of the container, its label and its volume.
 const NAME = "rsk-postgres";
@@ -38,13 +38,13 @@ export function isDefaultServer(databaseUrl: string): boolean {
 export function startPostgres(docker: Docker): void {
   // Docker applies `DOCKER_HOST` and the context here. Only a socket or a local
   // pipe counts as this machine. Don't print it: a URL can hold a password.
-  const host = docker(
+  const endpoint = docker(
     "context",
     "inspect",
     "--format",
     "{{.Endpoints.docker.Host}}",
   );
-  if (!/^(unix:|npipe:\/{4}\.\/)/.test(host))
+  if (!/^(unix:|npipe:\/{4}\.\/)/.test(endpoint))
     throw new SetupError(
       `No Postgres at localhost:5432, and none was started, because Docker may be on another machine.
 
@@ -93,7 +93,7 @@ The first time, this downloads the postgres:18 image, which can take a few minut
       if (!/name\b.* is already in use/.test(String(error))) throw error;
       // Most likely another worktree's setup, which starts the server. Looking
       // it up can't tell: Docker reserves a name before it lists the container.
-      console.log(`Container ${NAME} already exists.`);
+      console.log(`Container name ${NAME} is already in use.`);
       return;
     }
   }
@@ -102,25 +102,27 @@ The first time, this downloads the postgres:18 image, which can take a few minut
   );
 }
 
-const LIMIT = 60_000;
+const READY_TIMEOUT_MS = 60_000;
 
 /**
- * Connects, and waits if a local server is still starting. If nothing listens
- * where the default server should be, calls `start` first.
+ * Checks that the server accepts connections, and waits if a local one is still
+ * starting. If nothing listens where the default server should be, calls `start`
+ * first.
  */
-export async function connectWhenReady(
+export async function ensurePostgres(
   databaseUrl: string,
-  connect: () => Promise<void>,
+  checkConnection: () => Promise<void>,
   start: () => void,
 ): Promise<void> {
-  if (!isLocalDatabase(databaseUrl)) return connect();
+  if (!isLocalDatabase(databaseUrl)) return checkConnection();
 
   // The first failure decides: start the server, wait for it, or give up.
   try {
-    return await connect();
+    return await checkConnection();
   } catch (error) {
-    if (isRefused(error) && isDefaultServer(databaseUrl)) start();
-    else if (!isStarting(error)) throw error;
+    if (isConnectionRefusedError(error) && isDefaultServer(databaseUrl))
+      start();
+    else if (!isStartupError(error)) throw error;
   }
 
   const { host, port } = new Client(databaseUrl);
@@ -128,19 +130,20 @@ export async function connectWhenReady(
 
   // From here on, a refusal is part of the start. The limit leaves out `start`,
   // and so the image download.
-  const deadline = Date.now() + LIMIT;
+  const deadline = Date.now() + READY_TIMEOUT_MS;
   for (;;) {
     await new Promise((done) => setTimeout(done, 500));
     try {
-      return await connect();
+      return await checkConnection();
     } catch (error) {
-      if (!isRefused(error) && !isStarting(error)) throw error;
+      if (!isConnectionRefusedError(error) && !isStartupError(error))
+        throw error;
       if (Date.now() < deadline) continue;
       // The message is empty if `localhost` has several addresses.
       const reason =
         (error instanceof Error && error.message) || "connection refused";
       throw new SetupError(
-        `Postgres at ${host}:${port} didn't accept connections within ${LIMIT / 1000} seconds (${reason}).
+        `Postgres at ${host}:${port} didn't accept connections within ${READY_TIMEOUT_MS / 1000} seconds (${reason}).
 
 Check its log, with \`docker logs ${NAME}\` if it runs in that container. Then run \`bun db:migrate\`.`,
       );
@@ -149,8 +152,8 @@ Check its log, with \`docker logs ${NAME}\` if it runs in that container. Then r
 }
 
 // Docker's port proxy accepts connections before Postgres does, and then resets,
-// closes or holds them until `connect` times out.
-function isStarting(error: unknown): boolean {
+// closes or holds them until the check times out.
+function isStartupError(error: unknown): boolean {
   if (error instanceof DatabaseError) return error.code === "57P03";
   if (!(error instanceof Error)) return false;
   return (
