@@ -139,13 +139,11 @@ For session changes, call `revalidateSession(queryClient, router)`. It uses `res
 
 ## Client State
 
-Put client state in the first of these that fits:
+Data from the server is not client state: it stays in TanStack Query. For the rest, start with component state, and move on only for the reason given:
 
-1. **Component state** – `useState` in the closest component that needs it. The sidebar stays in `components/layout/index.tsx` because nothing outside that subtree reads it.
-2. **The URL** – a path or [search param](https://tanstack.com/router/latest/docs/framework/react/guide/search-params) for what a reload, the Back button, or a shared link must keep, such as a tab or a filter.
-3. **Context** – for a value that one subtree shares, such as the tenant scope in `apps/app/components/organization/`.
-4. **A store** – only for state that lives outside React, or that distant parts of the app read and change. Start with a module variable and [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), as the theme does in `apps/app/lib/theme.tsx`. Add a library when you have several such stores, not before.
-
-Data from the server is not client state. Keep it in TanStack Query, and do not copy it into any of these.
+1. **Component state** – `useState` in the component that needs it, or in the closest parent of those that do, passed down as props. The sidebar's state is in `components/layout/index.tsx`, because only that subtree reads it.
+2. **The URL** – when a reload, the Back button, or a shared link must keep it, such as a tab or a filter. Use a path or a [search param](https://tanstack.com/router/latest/docs/framework/react/guide/search-params).
+3. **Context** – when it would have to pass through components that do not use it, such as the state of the organization switcher in `components/organization/organization-switcher-context.tsx`.
+4. **A store** – when it can change outside React, such as a saved setting that another tab can edit, or the status of a connection. A module variable and [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore) are enough, as in `lib/theme.tsx`. Add a library only when stores derive from each other, or when components need to follow parts of a large one.
 
 See [Forms & Validation](./forms.md) for mutation patterns in form submissions. For library reference, see the [TanStack Query docs](https://tanstack.com/query/latest/docs/framework/react/overview) and [tRPC docs](https://trpc.io/docs/client/react).

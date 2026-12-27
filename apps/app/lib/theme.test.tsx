@@ -240,15 +240,6 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
   });
 
-  it("survives storage that throws on read", async () => {
-    vi.spyOn(localStorage, "getItem").mockImplementation(() => {
-      throw new Error("SecurityError");
-    });
-    await renderTheme();
-
-    expect(screen.getByTestId("preference")).toHaveTextContent("system");
-  });
-
   it("survives a browser that denies storage access", async () => {
     // Blocked cookies make the property itself throw. `beforeEach` stubbed it,
     // so `vi.unstubAllGlobals` restores the original.

@@ -185,7 +185,7 @@ function ThemeButton() {
 }
 ```
 
-The module keeps the preference and reads the OS setting through React's [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), so `theme` stays a derived value instead of state somebody has to keep in step, and no provider is needed. `useTheme()` is the only way app code reads or sets the theme.
+`useTheme()` follows the preference and the OS setting through React's [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), so it needs no provider, and derives `theme` from the two on each render. It is the only way app code reads or sets the theme.
 
 The preference is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto `<html>`: the `dark` class, the `color-scheme` property (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
