@@ -19,8 +19,12 @@ const navLinks = [
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
 ];
-// The build adds a trailing slash, the dev server does not.
-const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const { pathname } = Astro.url;
+// The 404 page answers for any missing address, so it has none of its own.
+const canonicalUrl =
+  Astro.routePattern === "/404"
+    ? undefined
+    : new URL(pathname, Astro.site ?? Astro.url);
 ---
 
 <!doctype html>
@@ -35,13 +39,11 @@ const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
     <title>{title}</title>
     <meta name="title" content={title} />
     <meta name="description" content={description} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content={new URL(Astro.url.pathname, Astro.site ?? Astro.url)}
-    />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta
@@ -80,7 +82,7 @@ const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
               {navLinks.map(({ href, label }) => (
                 <a
                   href={href}
-                  aria-current={href === currentPath ? "page" : undefined}
+                  aria-current={href === pathname ? "page" : undefined}
                   class="py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
                 >
                   {label}

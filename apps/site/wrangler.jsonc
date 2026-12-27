@@ -14,6 +14,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
+    // `/about`, not `/about/`. The default would redirect to the slash, because
+    // Astro builds `about/index.html`. Goes with `trailingSlash` in
+    // `astro.config.mjs`, which sets the address a page gives as its own.
+    "html_handling": "drop-trailing-slash",
     // Assets are served before the worker runs, except on these paths: "/" is
     // routed by the auth hint (docs/adr/0001-auth-hint-cookie.md), and "/api"
     // belongs to the API. Do not add "not_found_handling": it would answer the

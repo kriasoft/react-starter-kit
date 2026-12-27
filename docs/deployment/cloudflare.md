@@ -17,6 +17,7 @@ The **site** worker is the edge router. It receives all traffic on the public ho
   ],
   "assets": {
     "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
     "run_worker_first": ["/", "/api", "/api/*"],
   },
 }
@@ -114,7 +115,7 @@ bun run build && bun wrangler deploy --config apps/site/wrangler.jsonc --env sta
 ## Custom Domain
 
 1. Add your domain to Cloudflare and update nameservers at your registrar
-2. Update `routes` in `apps/site/wrangler.jsonc` with your domain, and set `site` in `apps/site/astro.config.mjs` to its HTTPS origin, without a trailing slash; staging pages use it in social tags too
+2. Update `routes` in `apps/site/wrangler.jsonc` with your domain, and set `site` in `apps/site/astro.config.mjs` to its HTTPS origin, without a trailing slash; staging pages use it in canonical links and social tags too
 3. Set `APP_ORIGIN` in `apps/api/wrangler.jsonc` to the HTTPS origin of the same hostname, in each environment. CI and `bun deploy:*` check that they match; direct Wrangler commands do not.
 4. Set SSL/TLS encryption mode to **Full (strict)** in the Cloudflare dashboard
 5. Enable **Always Use HTTPS**

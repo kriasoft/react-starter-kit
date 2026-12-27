@@ -1,8 +1,8 @@
 /**
  * @file Checks what the three workers assume about each other: the paths the
  * site worker forwards, the pages and files that win over them, the names,
- * domains and bindings in each `wrangler.jsonc`, and the origin in the
- * marketing pages' social tags.
+ * domains and bindings in each `wrangler.jsonc`, and the origin and trailing
+ * slash of the marketing pages.
  *
  * No build or dry run fails when these disagree. A path missing from
  * `APP_PATHS`, for example, 404s only on direct load or refresh, since
@@ -19,6 +19,10 @@ import { describe, expect, it } from "vitest";
 const repoRoot = resolve(import.meta.dirname, "../../..");
 const workerSource = readFileSync(
   join(repoRoot, "apps/site/worker.ts"),
+  "utf8",
+);
+const astroConfigSource = readFileSync(
+  join(repoRoot, "apps/site/astro.config.mjs"),
   "utf8",
 );
 
@@ -134,6 +138,7 @@ function topLevelRoutes(): string[] {
 type Environment = {
   name?: string;
   assets?: {
+    html_handling?: string;
     not_found_handling?: string;
     run_worker_first?: boolean | string[];
   };
@@ -282,15 +287,22 @@ describe("edge routing", () => {
     expect(shared, "names and domains used more than once").toEqual([]);
   });
 
+  it("serves marketing pages without a trailing slash", () => {
+    // Without the first, `/about` redirects to `/about/`. Without the second, the page
+    // still names `/about/` as its address. An environment can replace `assets`.
+    const config = readConfig("site");
+    for (const environment of [config, ...Object.values(config.env ?? {})]) {
+      const assets = environment.assets ?? config.assets;
+      expect(assets?.html_handling).toBe("drop-trailing-slash");
+    }
+    expect(astroConfigSource).toMatch(/^[ \t]*trailingSlash:\s*["']never["']/m);
+  });
+
   it("sets Astro's site to a production custom domain", () => {
     const origins = (readConfig("site").routes ?? []).flatMap((route) =>
       typeof route !== "string" && route.custom_domain
         ? [`https://${route.pattern}`]
         : [],
-    );
-    const astroConfigSource = readFileSync(
-      join(repoRoot, "apps/site/astro.config.mjs"),
-      "utf8",
     );
     const origin = astroConfigSource.match(
       /^[ \t]*site:\s*["']([^"']+)["']/m,
