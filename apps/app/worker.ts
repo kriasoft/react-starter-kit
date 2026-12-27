@@ -18,14 +18,16 @@ export default {
     const isRead = request.method === "GET" || request.method === "HEAD";
 
     if (isRead && url.pathname.startsWith("/_app/")) {
-      // A 404 with the headers of `public/_headers`, which has no rule by status
+      // A 404 with the headers of `public/_headers`, whose rules cannot depend on the
+      // status, so it also has the year-long cache
       const missing = await env.ASSETS.fetch(request);
       const response = new Response(missing.body, missing);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
 
-    // Any other path can be a route of the app. For other methods, this is a 405.
+    // Any other path can be a route of the app. Other methods come here even for a
+    // bundle, because "/" exists and so refuses them with a 405.
     url.pathname = "/";
     return env.ASSETS.fetch(new Request(url, request));
   },

@@ -223,6 +223,17 @@ describe("edge routing", () => {
     expect(existsSync(join(repoRoot, "apps/site/pages/404.astro"))).toBe(true);
   });
 
+  it("runs the app worker only for paths without a file", () => {
+    // With `not_found_handling`, a navigation to a missing bundle gets the page before
+    // the worker runs. With `run_worker_first`, a bundle that exists loses its cache.
+    const config = readConfig("app");
+    for (const environment of [config, ...Object.values(config.env ?? {})]) {
+      const assets = environment.assets ?? config.assets;
+      expect(assets?.not_found_handling).toBeUndefined();
+      expect(assets?.run_worker_first).toBeUndefined();
+    }
+  });
+
   it("reserves /api for the API worker", () => {
     // The site worker forwards all of it, so an app route or a marketing page
     // there would never load.
