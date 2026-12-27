@@ -292,12 +292,12 @@ describe("edge routing", () => {
     // which one a page gives as its own. An environment can replace `assets`.
     const config = readConfig("site");
     const environments = { "top level": config, ...config.env };
-    for (const [name, { assets = config.assets }] of Object.entries(
+    for (const [key, { assets = config.assets }] of Object.entries(
       environments,
     )) {
       expect(
         assets?.html_handling,
-        `"html_handling" (${name}) in apps/site/wrangler.jsonc`,
+        `"html_handling" (${key}) in apps/site/wrangler.jsonc`,
       ).toBe("drop-trailing-slash");
     }
     const trailingSlash = astroConfigSource.match(
