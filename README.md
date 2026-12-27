@@ -81,6 +81,8 @@ The defaults in [`.env`](./.env) expect PostgreSQL on `localhost:5432` with user
 
 To use a different database, first set `DATABASE_URL` in `.env.local`, which is git-ignored and overrides `.env`. The local API and the development `db:*` commands both use that URL. The API won't start unless the URL includes a username and password. For Neon, use the unpooled connection string of an existing database: setup creates only local ones.
 
+For a second project made from the kit, first change the database name in `.env`, or both share one database.
+
 Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
 
 ```bash

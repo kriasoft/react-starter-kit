@@ -4,7 +4,7 @@ import { Client, DatabaseError, escapeIdentifier } from "pg";
 export class SetupError extends Error {}
 
 /** Whether nothing listens at the server's address. */
-export function isRefused(error: unknown): error is Error {
+export function isRefused(error: unknown): boolean {
   // Match the code: the message is empty if `localhost` has several addresses.
   return (
     error instanceof Error && "code" in error && error.code === "ECONNREFUSED"

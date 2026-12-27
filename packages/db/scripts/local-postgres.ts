@@ -98,7 +98,7 @@ The first time, this downloads the postgres:18 image, which can take a few minut
     }
   }
   console.log(
-    `It starts with Docker, also after a reboot. To stop it, run \`docker stop ${NAME}\`, and to start it again, \`bun db:migrate\`.`,
+    `It starts with Docker, also after a reboot. To stop it, run \`docker stop ${NAME}\`, and to start it again, \`docker start ${NAME}\`.`,
   );
 }
 
@@ -137,7 +137,8 @@ export async function connectWhenReady(
       if (!isRefused(error) && !isStarting(error)) throw error;
       if (Date.now() < deadline) continue;
       // The message is empty if `localhost` has several addresses.
-      const reason = error.message || "connection refused";
+      const reason =
+        (error instanceof Error && error.message) || "connection refused";
       throw new SetupError(
         `Postgres at ${host}:${port} didn't accept connections within ${LIMIT / 1000} seconds (${reason}).
 
@@ -149,7 +150,7 @@ Check its log, with \`docker logs ${NAME}\` if it runs in that container. Then r
 
 // Docker's port proxy accepts connections before Postgres does, and then resets,
 // closes or holds them until `connect` times out.
-function isStarting(error: unknown): error is Error {
+function isStarting(error: unknown): boolean {
   if (error instanceof DatabaseError) return error.code === "57P03";
   if (!(error instanceof Error)) return false;
   return (
