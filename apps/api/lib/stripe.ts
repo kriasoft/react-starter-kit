@@ -209,6 +209,19 @@ export async function expireSubscriptionCheckouts(
 }
 
 /**
+ * Refuses the plugin's option to schedule a switch for the end of the period, which
+ * takes effect without Stripe's page that shows the price. See ADR-0026.
+ */
+export function refuseScheduledSwitch(ctx: GenericEndpointContext) {
+  if (ctx.path === "/subscription/upgrade" && ctx.body?.scheduleAtPeriodEnd) {
+    throw new APIError("BAD_REQUEST", {
+      code: "SCHEDULED_SWITCH_NOT_ALLOWED",
+      message: "A plan switch needs confirmation on Stripe's page",
+    });
+  }
+}
+
+/**
  * Replaces an error of Stripe that the plugin passes on when someone upgrades or
  * switches plans, such as that the customer portal does not offer the price. Its
  * text is for the operator, so it goes to the log.

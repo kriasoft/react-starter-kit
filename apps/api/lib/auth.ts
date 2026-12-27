@@ -47,6 +47,7 @@ import { organizationHooks } from "./organization-hooks";
 import { MAX_MEMBERS } from "./plans";
 import {
   createStripeSettings,
+  refuseScheduledSwitch,
   replaceStripeError,
   requireOrganizationCustomer,
   type StripeEnv,
@@ -356,6 +357,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         requireOrganizationCustomer(ctx);
+        refuseScheduledSwitch(ctx);
 
         if (ctx.path === INVITE_MEMBER_PATH) {
           const invite = await authorizeInvite(db, ctx);

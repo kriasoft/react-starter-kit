@@ -572,6 +572,21 @@ describe("starting a checkout", () => {
     ]);
   });
 
+  it("refuses a switch that Stripe would not ask to confirm", async () => {
+    const requests = stubStripe({
+      subscriptions: [{ id: "sub_1", status: "active" }],
+    });
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "active" },
+    ]);
+    const response = await upgrade({ scheduleAtPeriodEnd: true });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "SCHEDULED_SWITCH_NOT_ALLOWED",
+    });
+    expect(requests).toEqual([]);
+  });
+
   it.each([
     [undefined, "The subscription update feature is disabled"],
     ["resource_missing", "No such price: 'price_pro'"],
