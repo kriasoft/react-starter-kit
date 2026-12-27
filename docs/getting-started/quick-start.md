@@ -69,6 +69,9 @@ The defaults in `.env` expect PostgreSQL on `localhost:5432` with user and passw
 
 To use a different server or a hosted database, first set `DATABASE_URL` in `.env.local`, which is gitignored and overrides `.env`. For Neon, use the unpooled connection string. See [URL requirements](./environment-variables.md#database). A hosted database must already exist: setup migrates it but never creates it.
 
+> [!WARNING]
+> All projects made from the kit use the same server. Two that both keep the database name `example` also share their data and migrations. Before you set up a second one, change the name at the end of `DATABASE_URL` in its `.env`.
+
 Install the dependencies, start PostgreSQL if needed, create the database and apply the migrations:
 
 ```bash
@@ -82,9 +85,6 @@ If setup starts the server:
 - It downloads the `postgres:18` image and creates a container and a volume for the data, both named `rsk-postgres`. It never deletes them.
 - The server starts again with Docker, also after a reboot, unless you stop it with `docker stop rsk-postgres`. After that, `bun run setup` or `bun db:migrate` starts it.
 - To remove it with every database on it, run `docker rm -f rsk-postgres && docker volume rm rsk-postgres`.
-
-> [!WARNING]
-> All projects made from the kit use the same server. Two that both keep the database name `example` also share their data and migrations. Before you set up a second one, change the name at the end of `DATABASE_URL` in its `.env`.
 
 ## Start the Dev Server
 

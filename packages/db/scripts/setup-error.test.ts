@@ -81,7 +81,13 @@ it("ends setup with the explanation instead of a stack trace", async () => {
     [resolve(__dirname, "ensure-database.ts")],
     {
       encoding: "utf8",
-      env: { ...process.env, DATABASE_ENV: "development", DATABASE_URL: url },
+      env: {
+        ...process.env,
+        DATABASE_ENV: "development",
+        DATABASE_URL: url,
+        // Keeps the real Docker out of reach, whatever the script does.
+        DOCKER_HOST: "tcp://127.0.0.1:1",
+      },
     },
   );
   expect(stderr).toContain("Is it running?");

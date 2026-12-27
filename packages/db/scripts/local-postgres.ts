@@ -36,9 +36,8 @@ export function isDefaultServer(databaseUrl: string): boolean {
  * that no test can reach the real one by omission.
  */
 export function startPostgres(docker: Docker): void {
-  // Docker applies `DOCKER_HOST` and the context here. Only a socket or a
-  // local pipe is surely on this machine. Don't print it: a URL can hold a
-  // password.
+  // Docker applies `DOCKER_HOST` and the context here. Only a socket or a local
+  // pipe counts as this machine. Don't print it: a URL can hold a password.
   const host = docker(
     "context",
     "inspect",
@@ -47,7 +46,7 @@ export function startPostgres(docker: Docker): void {
   );
   if (!/^(unix:|npipe:\/{4}\.\/)/.test(host))
     throw new SetupError(
-      "Docker's context or DOCKER_HOST may be another machine, so setup won't start Postgres there. Unset DOCKER_HOST or select a local Docker context, start Postgres yourself, or set DATABASE_URL in .env.local to another server. Then run `bun db:migrate`.",
+      "Docker's context or DOCKER_HOST may be another machine, so setup won't start Postgres there. Unset DOCKER_HOST or select a local Docker context, or start Postgres yourself. Then run `bun db:migrate`.",
     );
 
   // The label too, so that a container someone else made is never started.
@@ -89,9 +88,11 @@ The first time, this downloads the postgres:18 image, which can take a few minut
         "postgres:18",
       );
     } catch (error) {
-      // Another worktree's setup took the name first, and starts the server.
-      if (/name\b.* is already in use/.test(String(error))) return;
-      throw error;
+      if (!/name\b.* is already in use/.test(String(error))) throw error;
+      // Most likely another worktree's setup, which starts the server. Looking
+      // it up can't tell: Docker reserves a name before it lists the container.
+      console.log(`Container ${NAME} already exists. Waiting for its server.`);
+      return;
     }
   }
   console.log(

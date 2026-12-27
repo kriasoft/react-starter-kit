@@ -59,7 +59,7 @@ function docker(...args: string[]) {
   if (status === 0) return stdout;
   const isMissing = error && "code" in error && error.code === "ENOENT";
   const reason = isMissing
-    ? "Docker isn't installed."
+    ? "The `docker` command was not found."
     : `Docker failed:\n\n${stderr?.trim() || error?.message || `exit code ${status}`}`;
   throw new SetupError(
     `No Postgres at localhost:5432, and setup can't start one. ${reason}

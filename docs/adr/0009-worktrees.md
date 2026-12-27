@@ -19,7 +19,7 @@ Agents and orchestrators run several checkouts of the repository at once as link
 - **A wrapper command or per-tool scripts** – every orchestrator would need its own adapter, and a plain worktree none.
 - **PGlite per worktree** – its socket server failed with two parallel clients.
 - **A lock or port registry** – would coordinate worktrees set up at the same moment, whose slots can still collide. Each server refuses a taken port, so a collision fails `bun dev` instead of sharing, and is cheaper than a registry to maintain.
-- **Docker Compose for the server** – names its project after the directory, so each worktree would start its own server unless the name is pinned, and it adds a file for one container.
+- **Docker Compose for the server** – `up` fails with the same name conflict when two setups race, so little code would go away, and it needs a plugin that not every Docker has.
 
 ## Consequences
 

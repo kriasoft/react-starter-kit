@@ -59,12 +59,22 @@ describe("startPostgres", () => {
     const docker = fakeDocker({ context: local });
     startPostgres(docker);
     expect(commands(docker)).toEqual(["context", "ps", "run"]);
+    // Out of the network's reach, and with the data outside the container.
+    expect(docker.mock.lastCall).toEqual(
+      expect.arrayContaining([
+        "127.0.0.1:5432:5432",
+        "rsk-postgres:/var/lib/postgresql",
+      ]),
+    );
   });
 
   it("starts the existing container", () => {
-    const docker = fakeDocker({ context: local, ps: "abc\n" });
+    const pipe = "npipe:////./pipe/docker_engine\n";
+    const docker = fakeDocker({ context: pipe, ps: "abc\n" });
     startPostgres(docker);
     expect(commands(docker)).toEqual(["context", "ps", "start"]);
+    // Not someone else's container of that name.
+    expect(docker.mock.calls[1]).toContain("label=rsk-postgres");
     expect(docker).toHaveBeenLastCalledWith("start", "abc");
   });
 
@@ -74,9 +84,12 @@ describe("startPostgres", () => {
     "npipe:////example/pipe/docker_engine",
   ])("refuses Docker at %s", (host) => {
     const docker = fakeDocker({ context: host });
-    expect(() => startPostgres(docker)).toThrow(/another machine/);
-    expect(() => startPostgres(docker)).not.toThrow(host);
-    expect(commands(docker)).not.toContain("run");
+    expect(() => startPostgres(docker)).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining(host),
+      }),
+    );
+    expect(commands(docker)).toEqual(["context"]);
   });
 
   it("leaves the start to a setup that took the name first", () => {
@@ -89,7 +102,7 @@ describe("startPostgres", () => {
   });
 
   it("passes on Docker's error", () => {
-    const run = new SetupError("port is already allocated");
+    const run = new SetupError("address already in use");
     const docker = fakeDocker({ context: local, run });
     expect(() => startPostgres(docker)).toThrow(run);
   });
@@ -106,6 +119,10 @@ describe("connectWhenReady", () => {
   const wrongPassword = withCode(
     new DatabaseError("password authentication failed", 0, "error"),
     "28P01",
+  );
+  const missingDatabase = withCode(
+    new DatabaseError('database "example" does not exist', 0, "error"),
+    "3D000",
   );
   const closed = new Error("Connection terminated unexpectedly");
 
@@ -126,23 +143,32 @@ describe("connectWhenReady", () => {
   it("starts the default server once and waits for it", async () => {
     const start = vi.fn();
     const reset = withCode(new Error("read ECONNRESET"), "ECONNRESET");
-    const connect = connectAfter(refused, refused, reset, closed, starting);
+    const held = new Error("timeout expired");
+    const errors = [refused, refused, reset, closed, held, starting];
+    const connect = connectAfter(...errors);
     const done = connectWhenReady(DEFAULT, connect, start);
     await vi.runAllTimersAsync();
     await done;
     expect(start).toHaveBeenCalledOnce();
-    expect(connect).toHaveBeenCalledTimes(6);
+    expect(connect).toHaveBeenCalledTimes(7);
+  });
+
+  it("reports a missing database once the server is up", async () => {
+    const connect = connectAfter(refused, missingDatabase);
+    const done = expect(
+      connectWhenReady(DEFAULT, connect, vi.fn()),
+    ).rejects.toBe(missingDatabase);
+    await vi.runAllTimersAsync();
+    await done;
   });
 
   it("does not replace a server that is restarting", async () => {
     const start = vi.fn();
-    const done = connectWhenReady(
-      DEFAULT,
-      connectAfter(starting, refused),
-      start,
-    );
+    const connect = connectAfter(starting, refused);
+    const done = connectWhenReady(DEFAULT, connect, start);
     await vi.runAllTimersAsync();
     await done;
+    expect(connect).toHaveBeenCalledTimes(3);
     expect(start).not.toHaveBeenCalled();
   });
 

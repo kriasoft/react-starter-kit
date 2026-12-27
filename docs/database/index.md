@@ -92,7 +92,7 @@ printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env.local
 bun db:migrate
 ```
 
-`bun db:migrate` creates the database if it is missing and local; a hosted one must already exist.
+`bun db:migrate` creates the database if it is missing and local; a hosted one must already exist. If the default server isn't running, it [starts one in Docker](../getting-started/quick-start.md#set-up-the-database).
 
 In a linked worktree, every development database command that connects checks that the block names a local database with the worktree's suffix and refuses an exported `DATABASE_URL` that differs from the block. See [Worktrees](../getting-started/worktrees.md).
 
