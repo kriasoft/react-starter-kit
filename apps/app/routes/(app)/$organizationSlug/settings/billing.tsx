@@ -262,7 +262,8 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                       <StripeButton
                         key={interval}
                         isBusy={isBusy}
-                        onClick={() =>
+                        onClick={() => {
+                          portal.reset(); // Its error is outdated
                           upgrade.mutate(
                             {
                               plan: offer.plan,
@@ -272,8 +273,8 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                               onSuccess: (url) =>
                                 openStripe(url, upgrade.reset),
                             },
-                          )
-                        }
+                          );
+                        }}
                       >
                         {isOpeningOffer &&
                         upgrade.variables.plan === offer.plan &&
@@ -305,11 +306,12 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {billing.canManage && (subscription || wasRefused) && (
           <StripeButton
             isBusy={isBusy}
-            onClick={() =>
+            onClick={() => {
+              if (!wasRefused) upgrade.reset(); // A refusal still holds
               portal.mutate(undefined, {
                 onSuccess: (url) => openStripe(url, portal.reset),
-              })
-            }
+              });
+            }}
           >
             {isOpeningPortal ? "Opening portal..." : "Manage billing"}
           </StripeButton>

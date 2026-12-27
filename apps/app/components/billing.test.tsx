@@ -133,6 +133,23 @@ it.each([
   },
 );
 
+it("shows only the error of the last button", async () => {
+  const { user } = await openBilling({ plan: "starter" });
+  server.override = (path) =>
+    path.startsWith("/subscription/")
+      ? failure(500, undefined, `Failed: ${path}`)
+      : undefined;
+  for (const [name, path] of [
+    ["Switch to Pro", "/subscription/upgrade"],
+    ["Manage billing", "/subscription/billing-portal"],
+    ["Switch to Pro", "/subscription/upgrade"],
+  ]) {
+    await user.click(screen.getByRole("button", { name }));
+    await screen.findByText(`Failed: ${path}`);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  }
+});
+
 it("offers annual billing at checkout if it has a price", async () => {
   server.hasAnnualPrice = true;
   const { user } = await openBilling({ plan: undefined });
