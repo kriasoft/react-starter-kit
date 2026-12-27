@@ -1,5 +1,6 @@
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
+/** By grapheme, because an emoji such as 👩‍🚀 or 🇫🇷 is several code points. */
 export function getAvatarInitial(name: string): string | undefined {
-  return graphemes.segment(name.trim()).containing(0)?.segment.toUpperCase();
+  return segmenter.segment(name.trim()).containing(0)?.segment.toUpperCase();
 }

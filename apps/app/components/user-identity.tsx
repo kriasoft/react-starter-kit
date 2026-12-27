@@ -12,7 +12,7 @@ export function UserIdentity({ user }: { user: User }) {
     <>
       <Avatar aria-hidden>
         <AvatarFallback>
-          {(name && getAvatarInitial(name)) || <UserIcon className="size-4" />}
+          {name ? getAvatarInitial(name) : <UserIcon className="size-4" />}
         </AvatarFallback>
       </Avatar>
       <span className="min-w-0 flex-1 text-left">
