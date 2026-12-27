@@ -119,7 +119,7 @@ describe("theme", () => {
     expect(applied).toEqual([true]);
   });
 
-  it("restores a persisted preference over the OS setting", async () => {
+  it("restores a saved theme over the OS setting", async () => {
     localStorage.setItem("theme", JSON.stringify("dark"));
     await renderTheme();
 
@@ -138,7 +138,7 @@ describe("theme", () => {
     expect(screen.getByTestId("theme")).toHaveTextContent("system");
   });
 
-  it("persists the preference and updates the document", async () => {
+  it("saves the choice and updates the document", async () => {
     await renderTheme();
 
     click("dark");
@@ -162,7 +162,7 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
   });
 
-  it("ignores OS changes once a preference is set", async () => {
+  it("ignores OS changes once light or dark is picked", async () => {
     await renderTheme();
 
     click("dark");

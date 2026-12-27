@@ -96,9 +96,8 @@ export function ThemeSync() {
     root.classList.toggle("dark", resolvedTheme === "dark");
     root.style.colorScheme = resolvedTheme;
 
-    // Derived from CSS rather than repeated here. `index.html` and
-    // `site.manifest` do have to repeat it – they load before any stylesheet –
-    // so `--theme-color` in `globals.css` is the value they must track.
+    // `globals.css` is the source of this color. `index.html` and
+    // `site.manifest` repeat it, because they load before any stylesheet.
     const color = getComputedStyle(root)
       .getPropertyValue("--theme-color")
       .trim();

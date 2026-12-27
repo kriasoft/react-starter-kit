@@ -18,15 +18,15 @@
     -->
     <script>
       (() => {
-        let preference;
+        let theme;
         try {
-          preference = JSON.parse(localStorage.getItem("theme"));
+          theme = JSON.parse(localStorage.getItem("theme"));
         } catch {
           // Storage unavailable or corrupt – fall back to the OS setting.
         }
         const dark =
-          preference === "dark" ||
-          (preference !== "light" &&
+          theme === "dark" ||
+          (theme !== "light" &&
             matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
         document.documentElement.style.colorScheme = dark ? "dark" : "light";

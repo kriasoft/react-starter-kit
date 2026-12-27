@@ -188,11 +188,11 @@ function ThemeButton() {
 }
 ```
 
-`useTheme()` follows the user's choice and the OS setting through React's [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore), so it needs no provider, and derives `resolvedTheme` from the two on each render. It is the only way app code reads or sets the theme.
+`useTheme()` needs no provider, and is the only way app code reads or sets the theme.
 
-The choice is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto `<html>`: the `dark` class, the `color-scheme` property (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
+The choice is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto the document: the `dark` class and the `color-scheme` property of `<html>` (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
-An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` in `public/site.manifest` of both `apps/app` and `apps/site`. The marketing site shares the app's origin in production, and so its storage: a theme script there must use the same key, encoding and three values.
+An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` and `background_color` in `public/site.manifest` of both `apps/app` and `apps/site`. The marketing site shares the app's origin in production, and so its storage: a theme script there must use the same key, encoding and three values.
 
 The theme control is a single-select `ToggleGroup` on the account page and a `DropdownMenuRadioGroup` in the account menu. Both already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
 
