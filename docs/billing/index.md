@@ -12,11 +12,12 @@ The marketing site's pricing page is static and lists the plans either way. If y
 | --- | --- |
 | Three-tier plans (Free / Starter / Pro) | Limits in `packages/core/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
-| Customer portal (cancel, change card, switch plan once [turned on](./checkout.md#customer-portal)) | `auth.subscription.billingPortal()` |
+| Customer portal (cancel, change card, switch plan) | `auth.subscription.billingPortal()` |
+| Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` with a `subscriptionId` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |
-| Annual discount pricing | `annualDiscountPriceId` on Pro plan |
+| Annual price for Pro, optional | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
 
@@ -55,7 +56,7 @@ Authorization is enforced in two places:
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It is an `organizationProcedure`, which checks membership before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
-The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
+The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade, switch and portal buttons, because those are the callers `authorizeReference` accepts.
 
 The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](../frontend/state.md#query-modules) explains why.
 

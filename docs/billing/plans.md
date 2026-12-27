@@ -19,9 +19,9 @@ To add a limit, add it to the type and to every plan. It is then part of the `bi
 
 `getStripeConfig()` in `apps/api/lib/stripe.ts` returns the paid plans, or nothing while [billing is off](./index.md). Checkout and the billing page both use its list. Free is not in it: an organization is on Free when no subscription [entitles it to more](#which-plan-applies).
 
-In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a recurring price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second price of the Pro product. Test and live mode have different price IDs.
+In the [Stripe Dashboard](https://dashboard.stripe.com/products), create a product with a monthly price for each paid plan, and copy the price IDs to their [environment variables](./index.md#environment-variables). The optional annual price is a second, yearly price of the Pro product. Test and live mode have different price IDs.
 
-With two paid plans, also turn on **Switch plan** in the [customer portal](./checkout.md#customer-portal), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit. A switch starts no trial: only checkout does.
+Then [let the customer portal switch plans](./checkout.md#switching-plans), which is off by default. Without it, an organization on Starter cannot move to Pro when it reaches its member limit.
 
 ## Which Plan Applies
 
@@ -44,7 +44,7 @@ If there are several subscriptions, the first status in this table wins, then th
 > [!WARNING]
 > The grace period ends when Stripe gives up. In its [settings for failed payments](https://dashboard.stripe.com/settings/billing/automatic), choose to cancel the subscription or mark it as unpaid. If it is left past due, the organization keeps the plan without paying.
 
-The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans the caller can check out, with their limits and trial. There are none next to a subscription, or for members who cannot manage billing.
+The `billing.subscription` tRPC procedure returns that plan with its limits, the `subscription` with its dates, and the `offers`: the paid plans the caller can check out or, with a subscription, [switch to](./checkout.md#switching-plans), with their limits, billing intervals and trial, and whether they include fewer members than there are. There are none for members who cannot manage billing.
 
 Without Stripe configuration, it returns only `enabled: false`. Non-members get `FORBIDDEN` either way, because membership is checked first.
 
@@ -72,7 +72,8 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 2. **Stripe** – add the product and price in the Stripe Dashboard
 3. **Price ID** – add a `STRIPE_*_PRICE_ID` wherever `git grep STRIPE_STARTER_PRICE_ID` finds one, and to `.env.local` and the Cloudflare secrets. Tests and scripts that turn billing on need a made-up price, and `apps/app/playwright.config.ts`, which turns it off, an empty one
 4. **Offer it** – in `getStripeConfig()`, make the variable required and add the plan to `plans`
-5. **Pricing page** – describe the plan in `apps/site/pages/pricing.astro`, which `bun typecheck` requires for every plan
+5. **Let the portal switch to it** – add the price to [**Switch plan**](./checkout.md#switching-plans)
+6. **Pricing page** – describe the plan in `apps/site/pages/pricing.astro`, which `bun typecheck` requires for every plan
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 

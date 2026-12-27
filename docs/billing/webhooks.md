@@ -8,7 +8,7 @@ The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth
 | --- | --- |
 | `checkout.session.completed` | Activates the subscription |
 | `customer.subscription.created` | Records a new subscription |
-| `customer.subscription.updated` | Syncs status, period dates, cancellation scheduling |
+| `customer.subscription.updated` | Syncs plan, billing interval, status, period dates, cancellation scheduling |
 | `customer.subscription.deleted` | Marks the subscription as canceled |
 
 The plugin updates the `subscription` table in the database – no manual event handling code is needed.

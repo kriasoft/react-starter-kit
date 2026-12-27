@@ -11,7 +11,7 @@ While billing is configured, `apps/api/lib/invitations.ts` checks the plan's lim
 - **Inviting** needs a free place. Members and usable pending invitations each hold one. The recipient's own invitation is left out, so a full organization can still resend, but renewing an expired invitation needs a place like any other invite. Over the limit, nothing can be resent, or a resend would extend a reservation that the plan has no place for.
 - **Accepting** compares members only, so invitations never block each other. A refused invitation stays pending, and can be tried again until it expires.
 
-**A downgrade or a lapsed subscription removes nobody.** Existing members keep access, and nobody can be added until there is room.
+**A downgrade or a lapsed subscription removes nobody.** Existing members keep access, and nobody can be added until there is room. The billing page says so before a switch to a plan with fewer places than there are members.
 
 **Without billing, plans do not apply.** Every organization would be stuck on the free one. Only the fixed `membershipLimit` of 100 remains.
 

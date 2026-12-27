@@ -32,13 +32,21 @@ async function openBilling(organization: Partial<Organization>) {
 }
 
 it.each([
-  ["active", { periodEnd: date }, "Active", 50, `Renews on ${format(date)}`],
+  [
+    "active",
+    { periodEnd: date },
+    "Active",
+    50,
+    `Renews on ${format(date)}`,
+    ["Switch to Starter", "Manage billing"],
+  ],
   [
     "trialing",
     { trialEnd: date, periodEnd: date },
     "Trial",
     50,
     `Trial ends on ${format(date)}, then the paid subscription starts`,
+    ["Switch to Starter", "Manage billing"],
   ],
   [
     "past_due",
@@ -46,6 +54,7 @@ it.each([
     "Payment failed",
     50,
     "The last payment did not go through. Settle it in the billing portal to keep the Pro plan.",
+    ["Manage billing"],
   ],
   [
     "unpaid",
@@ -53,6 +62,7 @@ it.each([
     "Unpaid",
     2,
     "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the Pro plan back.",
+    ["Manage billing"],
   ],
   [
     "paused",
@@ -60,18 +70,142 @@ it.each([
     "Paused",
     2,
     "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.",
+    ["Manage billing"],
   ],
 ] as const)(
-  "explains a subscription that is %s, and offers only the portal",
-  async (status, dates, label, members, text) => {
+  "explains a subscription that is %s, and offers what it allows",
+  async (status, dates, label, members, text, actions) => {
     await openBilling({ plan: "pro", subscription: { status, ...dates } });
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent(`Pro plan ${label}`);
     expect(main).toHaveTextContent(text);
     expect(screen.getByText(`Current limit: ${members} members`)).toBeVisible();
-    expect(buttons()).toEqual(["Manage billing"]);
+    expect(buttons()).toEqual(actions);
   },
 );
+
+it.each([
+  [
+    "starter",
+    "month",
+    "Monthly billing",
+    ["Switch to Pro monthly", "Switch to Pro annual"],
+    { plan: "pro", annual: true },
+  ],
+  [
+    "pro",
+    "month",
+    "Monthly billing",
+    ["Switch to Starter", "Switch to annual billing"],
+    { plan: "pro", annual: true },
+  ],
+  [
+    "pro",
+    "year",
+    "Annual billing",
+    ["Switch to Starter", "Switch to monthly billing"],
+    { plan: "pro", annual: false },
+  ],
+] as const)(
+  "switches %s by the %s to another plan or interval",
+  async (plan, interval, label, offers, body) => {
+    server.hasAnnualPrice = true;
+    const { user } = await openBilling({ plan, subscription: { interval } });
+    expect(screen.getByText(label)).toBeVisible();
+    expect(buttons()).toEqual([...offers, "Manage billing"]);
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === "/subscription/upgrade" ? answer.promise : undefined;
+    const [, button] = offers;
+    const opener = screen.getByRole("button", { name: button });
+    await user.click(opener);
+    expect(opener).toHaveTextContent("Opening portal...");
+    expect(buttons()).toContain(offers[0]);
+
+    answer.resolve(failure(400, "STRIPE_REFUSED", "Stripe could not open it"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Stripe could not open it",
+    );
+    expect(buttons()).toEqual([...offers, "Manage billing"]);
+    expect(requestsTo("/subscription/upgrade")).toMatchObject([
+      { ...body, subscriptionId: "sub_1", referenceId: acme.id },
+    ]);
+  },
+);
+
+it("offers annual billing at checkout if it has a price", async () => {
+  server.hasAnnualPrice = true;
+  const { user } = await openBilling({ plan: undefined });
+  expect(buttons()).toEqual([
+    "Upgrade to Starter",
+    "Upgrade to Pro monthly",
+    "Upgrade to Pro annual",
+  ]);
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(500, undefined, "No Stripe")
+      : undefined;
+  await user.click(screen.getByRole("button", { name: /annual/ }));
+  await screen.findByText("No Stripe");
+  const [body] = requestsTo("/subscription/upgrade");
+  expect(body).toMatchObject({ plan: "pro", annual: true });
+  expect(body).not.toHaveProperty("subscriptionId");
+});
+
+it.each([true, false])(
+  "says before a switch what happens to a team that is too large: %s",
+  async (isLarge) => {
+    await openBilling({ plan: "pro", isLarge });
+    const text = /Everyone stays, but nobody can join until there is room/;
+    expect(screen.queryAllByText(text)).toHaveLength(isLarge ? 1 : 0);
+  },
+);
+
+it.each([
+  ["trialing", true],
+  ["active", false],
+] as const)("while %s, warns about the trial: %s", async (status, warns) => {
+  await openBilling({ plan: "pro", subscription: { status } });
+  const text = /Switching can end the trial/;
+  expect(screen.queryAllByText(text)).toHaveLength(warns ? 1 : 0);
+});
+
+it.each([
+  ["owner", "You can check or cancel it", ["Manage billing"]],
+  ["member", "An owner or admin can check or cancel it", []],
+])(
+  "offers no switch to an %s while a change is scheduled",
+  async (role, text, actions) => {
+    await openBilling({
+      role,
+      plan: "pro",
+      subscription: { isChangeScheduled: true },
+    });
+    expect(screen.getByRole("main")).toHaveTextContent(
+      `A plan change is scheduled. ${text} in the billing portal.`,
+    );
+    expect(buttons()).toEqual(actions);
+  },
+);
+
+it("shows the current state when the subscription to switch is no longer active", async () => {
+  const { user } = await openBilling({ plan: "starter" });
+  server.organizations = [
+    { ...acme, plan: "starter", subscription: { status: "past_due" } },
+  ];
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(400, "SUBSCRIPTION_NOT_ACTIVE", "Only an active one")
+      : undefined;
+  screen.getByRole("button", { name: "Switch to Pro" }).focus();
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Only an active one",
+  );
+  await screen.findByText("Payment failed");
+  expect(buttons()).toEqual(["Manage billing"]);
+  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
+});
 
 // Neither renews nor becomes paid once it ends by then
 it.each([
@@ -251,7 +385,7 @@ it.each([
     "Already subscribed",
   );
   await screen.findByText("Active");
-  expect(buttons()).toEqual(["Manage billing"]);
+  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
   expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
 });
 

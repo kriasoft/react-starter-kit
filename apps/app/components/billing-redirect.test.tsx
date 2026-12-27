@@ -23,6 +23,12 @@ it.each([
     urls: ["successUrl", "cancelUrl", "returnUrl"],
   },
   {
+    button: "Switch to Pro",
+    plan: "starter",
+    path: "/subscription/upgrade",
+    urls: ["returnUrl"],
+  },
+  {
     button: "Manage billing",
     plan: "starter",
     path: "/subscription/billing-portal",
@@ -73,6 +79,7 @@ function holdStripe() {
 
 describe.each([
   { button: "Upgrade to Pro", plan: undefined },
+  { button: "Switch to Pro", plan: "starter" },
   { button: "Manage billing", plan: "starter" },
 ] as const)("$button", ({ button, plan }) => {
   it("opens Stripe once, and is locked until the browser leaves", async () => {

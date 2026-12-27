@@ -41,12 +41,12 @@
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
+- ✓ They switch between Starter and Pro, and confirm the price on Stripe's page — once you [allow it in Stripe](../billing/checkout.md#switching-plans), and not while a cancellation is scheduled
+- ✓ Monthly or annual billing for Pro — with an [annual price](../billing/index.md#environment-variables)
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
 - ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled
 - ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is room for two people
 - ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
-- ◐ Annual price for Pro — [API only](../billing/checkout.md)
-- ○ Switch between Starter and Pro — works in the portal once you [turn it on in Stripe](../billing/checkout.md#customer-portal)
 
-[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0020](../adr/0020-organization-urls.md) · [ADR-0024](../adr/0024-email-suppression.md)
+[Organizations guide](../auth/organizations.md) · [ADR-0012](../adr/0012-organization-invitations.md) · [ADR-0018](../adr/0018-organization-deletion.md) · [ADR-0019](../adr/0019-member-limits.md) · [ADR-0020](../adr/0020-organization-urls.md) · [ADR-0024](../adr/0024-email-suppression.md) · [ADR-0025](../adr/0025-portal-confirms-plan-switches.md)

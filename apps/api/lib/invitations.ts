@@ -122,7 +122,7 @@ async function findMemberLimit(db: Database, organizationId: string) {
   return planLimits[plan].members;
 }
 
-const countMembers = (db: Database, organizationId: string) =>
+export const countMembers = (db: Database, organizationId: string) =>
   db.$count(member, eq(member.organizationId, organizationId));
 
 /**

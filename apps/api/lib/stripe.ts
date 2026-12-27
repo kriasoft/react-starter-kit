@@ -7,7 +7,7 @@ import { stripe, type StripePlan } from "@better-auth/stripe";
 import { planLimits, type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
@@ -206,6 +206,29 @@ export async function expireSubscriptionCheckouts(
       await stripeClient.checkout.sessions.expire(id);
     }
   }
+}
+
+/**
+ * Replaces an error of Stripe that the plugin passes on when someone upgrades or
+ * switches plans, such as that the customer portal does not offer the price. Its
+ * text is for the operator, so it goes to the log.
+ *
+ * Codes of the plugin and of this app are in upper case. Stripe's are in lower
+ * case, or missing.
+ */
+export function replaceStripeError(
+  ctx: GenericEndpointContext,
+  returned: unknown,
+) {
+  if (ctx.path !== "/subscription/upgrade" || !isAPIError(returned)) return;
+  if (/^[A-Z]/.test(returned.body?.code ?? "")) return;
+
+  ctx.context.logger.error(`Stripe refused a plan: ${returned.message}`);
+  throw new APIError("BAD_REQUEST", {
+    code: "STRIPE_REFUSED",
+    message:
+      "Stripe could not open this plan. Nothing has changed. Try again later, or contact support.",
+  });
 }
 
 /**

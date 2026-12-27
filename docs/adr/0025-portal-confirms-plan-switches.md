@@ -1,0 +1,29 @@
+# ADR-0025 Stripe's portal confirms a plan switch
+
+## Context
+
+A switch between plans, or between monthly and annual billing, changes what an organization pays, at once and with prorations. The page has no prices, and people have to see the amount before they agree. The Stripe plugin's upgrade endpoint can open the customer portal on a page that confirms one change, but always with the default portal configuration of the Stripe account. Stripe refuses if that configuration does not allow the change.
+
+## Decision
+
+**The billing page names the change, and the portal confirms it.** The operator allows plan switches in the default portal configuration, [once per Stripe mode](../billing/checkout.md#switching-plans). If Stripe refuses, the API logs its reason and answers `STRIPE_REFUSED` with a message for customers.
+
+**Only an active or trialing subscription can switch**, and the request names it. One that ended meanwhile is refused, instead of opening a checkout for a new one.
+
+**A switch during a trial is allowed.** By Stripe's default it ends the trial and charges at once, so the page warns that it can. It starts no trial, because only checkout does, so there is still one per organization.
+
+**The page offers no switch while a cancellation is scheduled.** Stripe does not document whether the cancellation survives the switch, so someone could pay for a year of a subscription that still ends. The owner keeps the subscription in the portal first. Nor does it while another change is scheduled, because Stripe refuses that.
+
+These last two are rules of the page, not of the API: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
+
+## Alternatives
+
+- **Changing the subscription through Stripe's API** – works without portal settings, but the app would have to show the price, the proration and the tax itself, and handle a payment that needs authentication.
+- **A portal configuration created by the app** – no manual step, but the plugin has no option to use it.
+- **A checkout for the new plan** – would make a second subscription.
+
+## Consequences
+
+An operator who skips the portal settings finds out from the first refused switch, and from the reason in the API log.
+
+The page does not know how the portal is configured, so its text must stay true for any configuration.

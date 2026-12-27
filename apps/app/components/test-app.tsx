@@ -17,7 +17,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 
 import { NotFoundPage } from "#components/not-found";
-import type { Billing, PaidPlan, Subscription } from "#lib/queries/billing";
+import type {
+  Billing,
+  BillingInterval,
+  PaidPlan,
+  Subscription,
+} from "#lib/queries/billing";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
 
@@ -57,6 +62,8 @@ export interface Organization {
   /** Replaces parts of its active subscription, if it has a `plan`. */
   subscription?: Partial<Subscription>;
   hasUsedTrial?: boolean;
+  /** Has more members than Starter includes */
+  isLarge?: boolean;
 }
 
 export const acme: Organization = {
@@ -137,6 +144,8 @@ export const server = {
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
   isBillingEnabled: true,
+  /** Whether `STRIPE_PRO_ANNUAL_PRICE_ID` is set */
+  hasAnnualPrice: false,
   /** Answers instead of the server, by path; `undefined` falls through. */
   override: undefined as
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
@@ -212,29 +221,48 @@ function billingOf(organization: Organization): Billing {
         trialEnd: null,
         periodEnd: null,
         cancelAt: null,
+        interval: "month",
+        isChangeScheduled: false,
+        stripeSubscriptionId: canManage ? "sub_1" : null,
         ...organization.subscription,
       }
     : null;
   const isSuspended =
     subscription?.status === "unpaid" || subscription?.status === "paused";
   const plan = isSuspended ? "free" : (organization.plan ?? "free");
+  const canSwitch =
+    (subscription?.status === "active" ||
+      subscription?.status === "trialing") &&
+    !subscription.cancelAt &&
+    !subscription.isChangeScheduled;
+  const offers = (["starter", "pro"] as const).flatMap((name) => {
+    const intervals: BillingInterval[] =
+      name === "pro" && server.hasAnnualPrice ? ["month", "year"] : ["month"];
+    const available =
+      name !== subscription?.plan
+        ? intervals
+        : intervals.length > 1
+          ? intervals.filter((other) => other !== subscription.interval)
+          : [];
+    if (available.length === 0) return [];
+    return {
+      plan: name,
+      limits: planLimits[name],
+      intervals: available,
+      trialDays:
+        name === "pro" && !subscription && !organization.hasUsedTrial
+          ? 14
+          : null,
+      isBelowMemberCount: name === "starter" && organization.isLarge === true,
+    };
+  });
   return {
     enabled: true,
     canManage,
     plan,
     limits: planLimits[plan],
     subscription,
-    offers:
-      subscription || !canManage
-        ? []
-        : [
-            { plan: "starter", limits: planLimits.starter, trialDays: null },
-            {
-              plan: "pro",
-              limits: planLimits.pro,
-              trialDays: organization.hasUsedTrial ? null : 14,
-            },
-          ],
+    offers: !canManage || (subscription && !canSwitch) ? [] : offers,
   };
 }
 
@@ -622,6 +650,7 @@ beforeEach(() => {
     createFailsAt: undefined,
     ownerlessSlugs: [],
     isBillingEnabled: true,
+    hasAnnualPrice: false,
     override: undefined,
   });
   fetchMock.mockImplementation(async (input, init) => {

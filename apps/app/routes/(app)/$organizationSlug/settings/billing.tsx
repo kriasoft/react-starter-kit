@@ -21,8 +21,11 @@ import { useTenantScope } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import {
+  type BillingInterval,
   formatPlan,
+  isStaleBillingError,
   isSubscriptionExistsError,
+  type PaidPlan,
   type Subscription,
   subscriptionStatusLabels,
   useBillingPortal,
@@ -102,13 +105,14 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   // Until it has, the plan is unknown, and another upgrade would be refused too.
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 
-  // A refusal removes the upgrade buttons. If one of them had the focus, it is on
+  // The billing has been loaded again, which can remove the offers. If one of them had the focus, it is on
   // the body by now, so move it to the heading. Leave a focus that is elsewhere.
+  const wasStale = isStaleBillingError(upgrade.error);
   useLayoutEffect(() => {
-    if (wasRefused && document.activeElement === document.body) {
+    if (wasStale && document.activeElement === document.body) {
       headingRef.current?.focus();
     }
-  }, [wasRefused]);
+  }, [wasStale]);
 
   // Called from `mutate()`, which skips it once this page is gone. While the next page
   // loads, this one is still here, but the location is already where the user is going.
@@ -126,7 +130,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   const handlePageShow = useEffectEvent(
     ({ persisted }: PageTransitionEvent) => {
       if (!persisted) return;
-      if (!wasRefused) upgrade.reset();
+      if (!wasStale) upgrade.reset();
       portal.reset();
     },
   );
@@ -159,9 +163,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
   // Also after a success, until the browser has left for Stripe: another upgrade
   // would expire the checkout that is opening
-  const isOpeningCheckout = upgrade.isPending || upgrade.isSuccess;
+  const isOpeningOffer = upgrade.isPending || upgrade.isSuccess;
   const isOpeningPortal = portal.isPending || portal.isSuccess;
-  const isBusy = isOpeningCheckout || isOpeningPortal;
+  const isBusy = isOpeningOffer || isOpeningPortal;
 
   return (
     <Card>
@@ -201,6 +205,13 @@ function BillingCard({ scope }: { scope: TenantScope }) {
             <p className="text-sm text-muted-foreground">
               Current limit: {formatCount(billing.limits.members, "member")}
             </p>
+            {subscription?.interval && (
+              <p className="text-sm text-muted-foreground">
+                {subscription.interval === "year"
+                  ? "Annual billing"
+                  : "Monthly billing"}
+              </p>
+            )}
             {subscription ? (
               <SubscriptionState
                 subscription={subscription}
@@ -214,48 +225,79 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           </div>
         )}
 
-        {!wasRefused && billing.offers.length > 0 && (
+        {(subscription || !wasRefused) && billing.offers.length > 0 && (
           <section className="w-full border-t pt-4">
             <h3
               id={offersId}
               className="mb-1 text-sm font-medium text-muted-foreground"
             >
-              Available plans
+              {subscription ? "Switch plan" : "Available plans"}
             </h3>
             <ul role="list" className="divide-y" aria-labelledby={offersId}>
-              {billing.offers.map(({ plan, limits, trialDays }) => (
+              {billing.offers.map((offer) => (
                 <li
-                  key={plan}
+                  key={offer.plan}
                   className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium">{formatPlan(plan)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Up to {formatCount(limits.members, "member")}
+                    <p className="text-sm font-medium">
+                      {formatPlan(offer.plan)}
                     </p>
-                    {trialDays !== null && (
+                    <p className="text-sm text-muted-foreground">
+                      Up to {formatCount(offer.limits.members, "member")}
+                    </p>
+                    {offer.trialDays !== null && (
                       <p className="text-sm text-muted-foreground">
-                        Free for {trialDays} days, then paid
+                        Free for {offer.trialDays} days, then paid
+                      </p>
+                    )}
+                    {offer.isBelowMemberCount && (
+                      <p className="text-sm">
+                        You have more members than {formatPlan(offer.plan)}{" "}
+                        includes. Everyone stays, but nobody can join until
+                        there is room.
                       </p>
                     )}
                   </div>
-                  <StripeButton
-                    isBusy={isBusy}
-                    onClick={() =>
-                      upgrade.mutate(plan, {
-                        onSuccess: (url) => openStripe(url, upgrade.reset),
-                      })
-                    }
-                  >
-                    {isOpeningCheckout && upgrade.variables === plan
-                      ? "Opening checkout..."
-                      : `Upgrade to ${formatPlan(plan)}`}
-                  </StripeButton>
+                  <div className="flex shrink-0 flex-col items-stretch gap-2">
+                    {offer.intervals.map((interval) => (
+                      <StripeButton
+                        key={interval}
+                        isBusy={isBusy}
+                        onClick={() =>
+                          upgrade.mutate(
+                            {
+                              plan: offer.plan,
+                              interval,
+                              subscriptionId:
+                                subscription?.stripeSubscriptionId ?? undefined,
+                            },
+                            {
+                              onSuccess: (url) =>
+                                openStripe(url, upgrade.reset),
+                            },
+                          )
+                        }
+                      >
+                        {isOpeningOffer &&
+                        upgrade.variables.plan === offer.plan &&
+                        upgrade.variables.interval === interval
+                          ? subscription
+                            ? "Opening portal..."
+                            : "Opening checkout..."
+                          : getOfferLabel(offer, interval, subscription)}
+                      </StripeButton>
+                    ))}
+                  </div>
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              Checkout shows the price and any trial before you pay.
+              {subscription
+                ? "Stripe shows the price before you confirm the switch."
+                : "Checkout shows the price and any trial before you pay."}
+              {subscription?.status === "trialing" &&
+                " Switching can end the trial, and the new plan is then charged right away."}
             </p>
           </section>
         )}
@@ -279,6 +321,19 @@ function BillingCard({ scope }: { scope: TenantScope }) {
       </CardContent>
     </Card>
   );
+}
+
+function getOfferLabel(
+  { plan, intervals }: { plan: PaidPlan; intervals: BillingInterval[] },
+  interval: BillingInterval,
+  subscription: Subscription | null,
+): string {
+  const term = interval === "year" ? "annual" : "monthly";
+  if (plan === subscription?.plan) return `Switch to ${term} billing`;
+
+  const action = subscription ? "Switch" : "Upgrade";
+  const label = `${action} to ${formatPlan(plan)}`;
+  return intervals.length > 1 ? `${label} ${term}` : label;
 }
 
 function StripeButton({
@@ -321,7 +376,14 @@ function formatDate(date: string): string {
 
 /** What happens next with the subscription, and who can change it. */
 function SubscriptionState({
-  subscription: { plan, status, trialEnd, periodEnd, cancelAt },
+  subscription: {
+    plan,
+    status,
+    trialEnd,
+    periodEnd,
+    cancelAt,
+    isChangeScheduled,
+  },
   canManage,
 }: {
   subscription: Subscription;
@@ -337,10 +399,20 @@ function SubscriptionState({
       {endsOn}
       <p className="text-sm">
         {canManage
-          ? "You can keep the subscription from the billing portal."
+          ? "You can keep the subscription from the billing portal, and then switch plans here."
           : "An owner or admin can keep the subscription from the billing portal."}
       </p>
     </>
+  );
+
+  // Also rules out another switch, until it is canceled in the portal
+  const scheduledChange = isChangeScheduled && (
+    <p className="text-sm">
+      A plan change is scheduled.{" "}
+      {canManage
+        ? "You can check or cancel it in the billing portal."
+        : "An owner or admin can check or cancel it in the billing portal."}
+    </p>
   );
 
   switch (status) {
@@ -354,6 +426,7 @@ function SubscriptionState({
             </p>
           )}
           {endsOnWithHint}
+          {scheduledChange}
         </>
       );
     case "trialing":
@@ -367,6 +440,7 @@ function SubscriptionState({
             </p>
           )}
           {endsOnWithHint}
+          {scheduledChange}
         </>
       );
     case "past_due":

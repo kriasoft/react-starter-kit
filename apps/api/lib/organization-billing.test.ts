@@ -1,6 +1,6 @@
 /**
- * @file Only organizations are billed, each has a real owner (ADR-0013), and a
- * checkout for a second subscription is refused.
+ * @file Only organizations are billed, each has a real owner (ADR-0013), a checkout
+ * for a second subscription is refused, and the portal confirms a switch (ADR-0025).
  */
 
 import {
@@ -13,7 +13,15 @@ import {
 import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
@@ -55,6 +63,7 @@ const env: AuthEnv = {
   STRIPE_WEBHOOK_SECRET: "whsec_test",
   STRIPE_STARTER_PRICE_ID: "price_starter",
   STRIPE_PRO_PRICE_ID: "price_pro",
+  STRIPE_PRO_ANNUAL_PRICE_ID: "price_annual",
 };
 
 const auth = createAuth(db, env);
@@ -517,6 +526,97 @@ describe("starting a checkout", () => {
       { plan: "pro", status: "incomplete" },
     ]);
   });
+
+  /** The parameters of the last such request to Stripe. */
+  const sentTo = (path: string) =>
+    new URLSearchParams(
+      String(
+        fetchMock.mock.calls.findLast(
+          ([input, init]) =>
+            init?.method === "POST" && String(input).endsWith(path),
+        )?.[1]?.body,
+      ),
+    );
+
+  it("checks out the annual price", async () => {
+    stubStripe({});
+    const upgrade = await setup();
+    expect((await upgrade({ annual: true })).status).toBe(200);
+    const params = sentTo("/checkout/sessions");
+    expect(params.get("line_items[0][price]")).toBe("price_annual");
+    expect(params.get("subscription_data[trial_period_days]")).toBe("14");
+  });
+
+  it.each([
+    [{ plan: "pro" }, "price_pro"],
+    [{ plan: "pro", annual: true }, "price_annual"],
+  ])("has the portal confirm a switch to %o", async (body, price) => {
+    const requests = stubStripe({
+      subscriptions: [{ id: "sub_1", status: "active" }],
+    });
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "active" },
+    ]);
+    const response = await upgrade({ ...body, subscriptionId: "sub_1" });
+    expect(await response.json()).toMatchObject({
+      url: "https://stripe/portal",
+    });
+    const params = sentTo("/billing_portal/sessions");
+    const flow = "flow_data[subscription_update_confirm]";
+    expect(params.get("flow_data[type]")).toBe("subscription_update_confirm");
+    expect(params.get(`${flow}[subscription]`)).toBe("sub_1");
+    expect(params.get(`${flow}[items][0][price]`)).toBe(price);
+    // Nothing changes before the customer confirms
+    expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
+      "POST /billing_portal/sessions",
+    ]);
+  });
+
+  it("opens no checkout for a switch once the subscription has ended", async () => {
+    const requests = stubStripe({
+      subscriptions: [{ id: "sub_1", status: "canceled" }],
+    });
+    // Its webhook has not arrived
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "active" },
+    ]);
+    const response = await upgrade({ subscriptionId: "sub_1" });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "SUBSCRIPTION_NOT_ACTIVE",
+    });
+    expect(requests).not.toContain("POST /checkout/sessions");
+  });
+
+  it.each([
+    [undefined, "The subscription update feature is disabled"],
+    ["resource_missing", "No such price: 'price_pro'"],
+  ])(
+    "hides Stripe's own error with code %s, but logs it",
+    async (code, message) => {
+      stubStripe({ subscriptions: [{ id: "sub_1", status: "active" }] });
+      const answer = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) =>
+        String(input).endsWith("/billing_portal/sessions")
+          ? Response.json(
+              { error: { type: "invalid_request_error", code, message } },
+              { status: 400 },
+            )
+          : answer(input, init),
+      );
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => log.mockRestore());
+      const upgrade = await setup([
+        { stripeSubscriptionId: "sub_1", status: "active" },
+      ]);
+      const response = await upgrade({ subscriptionId: "sub_1" });
+      expect(response.status).toBe(400);
+      const body = await response.text();
+      expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_REFUSED" });
+      expect(body).not.toContain(message);
+      expect(log.mock.calls.flat().join(" ")).toContain(message);
+    },
+  );
 
   it.each(["active", "trialing"])(
     "changes the plan of a subscription that is %s in the portal",

@@ -47,6 +47,7 @@ import { organizationHooks } from "./organization-hooks";
 import { MAX_MEMBERS } from "./plans";
 import {
   createStripeSettings,
+  replaceStripeError,
   requireOrganizationCustomer,
   type StripeEnv,
   stripePlugin,
@@ -385,8 +386,10 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         }
       }),
 
-      // Set/clear auth hint cookie for edge routing
       after: createAuthMiddleware(async (ctx) => {
+        replaceStripeError(ctx, ctx.context.returned);
+
+        // Set/clear auth hint cookie for edge routing
         const isSecure = new URL(env.APP_ORIGIN).protocol === "https:";
         // __Host- prefix requires Secure; browsers reject it over HTTP
         const cookieName = isSecure ? "__Host-auth" : "auth";
