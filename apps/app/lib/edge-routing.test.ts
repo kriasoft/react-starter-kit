@@ -204,11 +204,11 @@ describe("edge routing", () => {
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
   });
 
-  it("leaves missing files to the site worker", () => {
-    // With `run_worker_first` a list, this setting answers every path without a
-    // file before the worker runs, so /login would get the marketing site's 404.
-    // And the worker does not look for a file itself, except on these paths: on
-    // another one, such as /pricing, it would answer 404 for an existing page.
+  it("runs the site worker after the static files", () => {
+    // Next to a list in `run_worker_first`, `not_found_handling` answers every path
+    // without a file before the worker runs: /login would get the marketing 404.
+    // On a path added to that list, such as /pricing, the worker would answer 404
+    // for an existing page, because it does not look for a file itself.
     // An environment can replace `assets`.
     const config = readConfig("site");
     for (const environment of [config, ...Object.values(config.env ?? {})]) {

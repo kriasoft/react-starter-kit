@@ -6,7 +6,7 @@
   Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'
   X-Frame-Options: DENY
 
-# The template itself, which answers 200 at its own address
+# The 404 page itself, which answers 200 at its own address
 /404
   X-Robots-Tag: noindex
 

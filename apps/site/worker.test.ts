@@ -88,7 +88,7 @@ it("answers a missing page with the 404 page, its headers and status 404", async
   expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(["/404"]);
 });
 
-it("leaves other methods on / to the static files", async () => {
+it("passes POST / on to the static files", async () => {
   const fetch = vi.fn(
     async (_request: Request) => new Response(null, { status: 405 }),
   );
