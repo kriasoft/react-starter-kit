@@ -67,6 +67,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 "assets": {
   "directory": "./dist",
   "binding": "ASSETS",
+  "html_handling": "drop-trailing-slash",
   "run_worker_first": ["/", "/api", "/api/*"]
 }
 ```
@@ -76,6 +77,8 @@ On `/`, the worker checks the auth hint cookie to decide between the marketing p
 Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 
 The worker cannot know which organizations exist. A mistyped `/pricng` therefore opens the app, which asks a visitor to log in and tells a user that there is no such page. See [ADR-0020](../adr/0020-organization-urls.md).
+
+Marketing pages have no trailing slash. Astro builds `about/index.html`, and `html_handling` serves it at `/about` and redirects `/about/` there. `trailingSlash: "never"` in `astro.config.mjs` gives the page's canonical link the same address. It also makes the dev server answer `/about/` with a 404, so a wrong link is noticed.
 
 ### App Worker
 
