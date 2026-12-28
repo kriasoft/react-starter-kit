@@ -16,15 +16,14 @@ Next to an active or trialing subscription, the page offers the other plan and, 
 
 This needs the portal to allow the change. In the [Customer Portal settings](https://dashboard.stripe.com/settings/billing/portal), separately for each sandbox and live mode:
 
-1. Turn on **Switch plan**, which is [off by default](https://docs.stripe.com/customer-management/configure-portal), and add every price of your plans: Starter, Pro and, if you have it, Pro annual. The app expects monthly prices, and a yearly one for Pro annual. The portal takes only one price per product and interval.
+1. Turn on **Switch plan**, which is [off by default](https://docs.stripe.com/customer-management/configure-portal), and add every price of your plans: Starter, Pro and, if you have it, Pro annual. The portal takes only one price per product and interval.
 2. Turn on **Prorate subscription updates**, also off by default, and invoice prorations immediately. Without it, a paid subscription that switches to a more expensive plan with the same interval pays nothing more until the next renewal, and one to a cheaper plan gets no credit.
 3. Leave **Manage downgrades** at updating immediately. If they wait for the end of the period instead, the plan stays until then, and the page says that a change is scheduled. Customers can then cancel the change in the portal.
 
 If the portal does not allow the change, the customer reads that Stripe could not open the plan and that their plan has not changed. The API answers `400 STRIPE_UPGRADE_FAILED`, and its log has the reason, after `Stripe upgrade failed:`.
 
 - **During a trial** – by default, a switch [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management), which the page warns about. To continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` through Stripe's API. Neither starts a new trial.
-- **With a cancellation scheduled** – the page offers no switch. The subscription has to be kept first, in the portal.
-- **With a change scheduled** – the page offers no other. The portal allows none until the first has taken effect or is canceled.
+- **With a cancellation or another change scheduled** – the page offers no switch until the customer has undone it in the portal, or the change has taken effect.
 - **To a plan with fewer members than there are** – the page says first that everyone stays, but nobody can join until there is room ([ADR-0019](../adr/0019-member-limits.md)). A switch started in the portal itself comes without this notice.
 
 Back from Stripe, the page can still show the old plan, with its switches, until the [webhook](./webhooks.md) has arrived. It asks a few more times after it loads, and whenever the tab becomes visible again.
@@ -72,17 +71,15 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 | Other error | Says that billing could not be loaded, never that there is no plan |
 | No subscription: none yet, `incomplete`, `incomplete_expired` or `canceled` | Free plan, and what each paid plan includes, with an upgrade button for each price. The Pro trial is mentioned only if the organization has not had one |
 | `active` | The date it renews, and the plan and interval it can switch to |
-| `trialing` | The date the trial ends and the paid subscription starts, the same switches, and that one can end the trial |
+| `trialing` | The date the trial ends and the paid subscription starts, the same switches, and a warning that switching can end the trial |
 | Either, with a cancellation scheduled | The date it ends, and who can keep it. No switches. The renewal or the end of the trial only if it comes first |
-| Either, with a change scheduled | That it is, and who can check it. No switches, and no renewal date, because the change can come with it |
+| Either, with a change scheduled | A note about the change, and who can check it. No switches, and no renewal date, because the change can come with the renewal |
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
 | Upgrade refused, as there is a subscription | The reason, after loading the billing again. Until that shows the subscription, the portal button replaces the offers |
 | Stripe refused, for example because the portal does not allow the switch | That Stripe could not open the plan, and that the plan has not changed |
 
-Next to a subscription there is always the portal button. The page shows whether billing is monthly or annual, which the plugin stores from the subscription's price in Stripe. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout and the portal show them.
-
-The page names the organization under its title, and tells members that only owners and admins can manage billing.
+Next to a subscription, the page shows whether billing is monthly or annual, and always has the portal button. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout and the portal show them.
 
 ## Data Fetching
 

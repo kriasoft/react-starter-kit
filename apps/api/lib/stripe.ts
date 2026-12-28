@@ -222,9 +222,9 @@ export function refuseScheduledSwitch(ctx: GenericEndpointContext) {
 }
 
 /**
- * Replaces an error of Stripe that the plugin passes on when someone upgrades or
- * switches plans, such as that the customer portal does not offer the price. Its
- * text is for the operator, so it goes to the log.
+ * Replaces an error of Stripe that the plugin passes on from an upgrade or switch,
+ * such as a price that the customer portal does not offer. Its text is for the
+ * operator, so it goes to the log.
  *
  * Codes of the plugin and of this app are in upper case. Stripe's are in lower
  * case, or missing.

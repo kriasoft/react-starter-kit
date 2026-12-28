@@ -14,7 +14,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 **A grace period for failed payments:** `past_due` keeps the plan, because Stripe is still retrying and an expired card should not cost a team its access at once. It ends with `unpaid` or `canceled`.
 
-**No prices on the billing and pricing pages:** a copy could differ from Stripe's, and fetching them adds latency and a failure mode. The site cannot read them at build time either, because one build serves every environment. Checkout shows them.
+**No prices on the billing and pricing pages:** a copy could differ from Stripe's, and fetching them adds latency and a failure mode. The site cannot read them at build time either, because one build serves every environment. Checkout and the portal show them.
 
 **Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](../adr/0013-every-user-has-an-organization.md).
 
@@ -46,9 +46,9 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 
 The plugin tests its own internals (webhooks, checkout, subscription lifecycle, authorization). App tests cover the seams we own:
 
-- **Router** (`apps/api/routers/billing.test.ts`) – membership and `canManage` per role, and the response with billing off, without a subscription and with one
+- **Router** (`apps/api/routers/billing.test.ts`) – membership and `canManage` per role, the response with billing off, without a subscription and with one, and which switches it offers
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
-- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, and when a checkout is refused
+- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, when a checkout is refused, and that the portal confirms a switch
 - **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
 - **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/organization/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation

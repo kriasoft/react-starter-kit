@@ -41,7 +41,7 @@
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
-- ✓ They switch between Starter and Pro, and confirm the price on Stripe's page — once you [allow it in Stripe](../billing/checkout.md#switching-plans), and not while a cancellation is scheduled
+- ✓ Owners and admins switch between Starter and Pro, and confirm the price on Stripe's page — once you [allow it in Stripe](../billing/checkout.md#switching-plans), and not while a cancellation or another change is scheduled
 - ✓ Monthly or annual billing for Pro — with an [annual price](../billing/index.md#environment-variables)
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
 - ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled

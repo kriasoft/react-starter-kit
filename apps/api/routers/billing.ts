@@ -7,7 +7,7 @@ import { organizationProcedure, router } from "../lib/trpc.js";
 
 type BillingInterval = "month" | "year";
 
-/** The interval of the subscription's price, or null if it is not one for sale. */
+/** The stored interval, or null if it is missing or none that the app offers. */
 function toInterval(stored?: string | null): BillingInterval | null {
   return stored === "month" || stored === "year" ? stored : null;
 }

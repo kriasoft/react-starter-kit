@@ -6,7 +6,7 @@ A switch between plans, or between monthly and annual billing, changes what an o
 
 ## Decision
 
-**The billing page names the change, and the portal confirms it.** The operator allows plan switches in the default portal configuration, [once per Stripe mode](../billing/checkout.md#switching-plans). If Stripe refuses, the API logs its reason and answers `STRIPE_UPGRADE_FAILED` with a message for customers. The API refuses the plugin's `scheduleAtPeriodEnd`, which would switch without that page.
+**The billing page names the change, and the portal confirms it.** The operator allows plan switches in the default portal configuration, [once per Stripe mode](../billing/checkout.md#switching-plans). If Stripe refuses, the reason goes to the API log, and the customer gets a message of ours, because Stripe's is for the operator. The API refuses the plugin's `scheduleAtPeriodEnd`, which would switch without that page.
 
 **Only an active or trialing subscription can switch.** If it has ended meanwhile, the same request opens a checkout, which asks for confirmation as well. In any other status it is [refused](../billing/checkout.md#one-subscription-per-organization).
 
@@ -14,7 +14,7 @@ A switch between plans, or between monthly and annual billing, changes what an o
 
 **The page offers no switch while a cancellation is scheduled.** Stripe does not document whether the cancellation survives the switch, so someone could pay for a year of a subscription that still ends. The owner keeps the subscription in the portal first. Nor does it while another change is scheduled, because the portal does not allow that.
 
-These last two decide what `billing.subscription` offers the page, but the upgrade endpoint does not enforce them: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
+`billing.subscription` applies these two rules to what it offers, but the upgrade endpoint does not enforce them: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
 
 ## Alternatives
 

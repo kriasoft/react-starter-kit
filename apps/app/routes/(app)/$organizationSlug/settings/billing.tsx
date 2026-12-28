@@ -435,7 +435,6 @@ function SubscriptionState({
     </>
   );
 
-  // Also rules out a switch
   const scheduledChange = isChangeScheduled && (
     <p className="text-sm">
       A change to the subscription is scheduled.{" "}

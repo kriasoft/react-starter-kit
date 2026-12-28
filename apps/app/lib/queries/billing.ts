@@ -151,8 +151,7 @@ export function useUpgradeSubscription({
         annual: interval === "year",
         successUrl: returnUrl,
         cancelUrl: returnUrl,
-        // Used when the plugin opens the portal: for a switch, or because the
-        // organization has an active subscription that this tab does not know of
+        // For the portal, which can open even if this tab knows of no subscription
         returnUrl,
         disableRedirect: true,
         fetchOptions: { headers: forUser(userId) },
