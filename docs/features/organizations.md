@@ -41,11 +41,11 @@
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
 - ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
+- ✓ Owners and admins [end a canceled subscription early](../billing/checkout.md#ending-a-subscription-early) — with no automatic refund or credit
 - ✓ Owners and admins switch between Starter and Pro, and confirm the price on Stripe's page — once you [allow it in Stripe](../billing/checkout.md#switching-plans), and not while a cancellation or another change is scheduled
 - ✓ Monthly or annual billing for Pro — with an [annual price](../billing/index.md#environment-variables)
-- ✓ Owners and admins [end a canceled subscription early](../billing/checkout.md#ending-a-subscription-early) — with no automatic refund or credit
 - ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
-- ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid, paused or canceled
+- ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid or paused, or has ended
 - ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is room for two people
 - ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form
 - ✓ After a downgrade everyone stays, but nobody can join until there is room
