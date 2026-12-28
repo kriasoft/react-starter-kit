@@ -18,12 +18,12 @@ This needs the portal to allow the change. In the [Customer Portal settings](htt
 
 1. Turn on **Switch plan**, which is [off by default](https://docs.stripe.com/customer-management/configure-portal), and add every price of your plans: Starter, Pro and, if you have it, Pro annual. The portal takes only one price per product and interval.
 2. Turn on **Prorate subscription updates**, also off by default, and invoice prorations immediately. Without it, a paid subscription that switches to a more expensive plan with the same interval pays nothing more until the next renewal, and one to a cheaper plan gets no credit.
-3. Leave **Manage downgrades** at updating immediately. If they wait for the end of the period instead, the plan stays until then, and the page says that a change is scheduled. Customers can then cancel the change in the portal.
+3. Leave **Manage downgrades** at updating immediately. If they wait for the end of the period instead, the plan stays until then, and the page says that a change is scheduled.
 
 If the portal does not allow the change, the customer reads that Stripe could not open the plan and that their plan has not changed. The API answers `400 STRIPE_UPGRADE_FAILED`, and its log has the reason, after `Stripe upgrade failed:`.
 
 - **During a trial** – by default, a switch [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management), which the page warns about. To continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` through Stripe's API. Neither starts a new trial.
-- **With a cancellation or another change scheduled** – the page offers no switch until the customer has undone it in the portal, or the change has taken effect.
+- **With a cancellation or another change scheduled** – the page offers no switch until the cancellation or change is undone, or the change has taken effect. Customers can always undo a cancellation in the portal, but a change only if the portal schedules downgrades. Otherwise, undo the change in the Stripe Dashboard.
 - **To a plan with fewer members than there are** – the page says first that everyone stays, but nobody can join until there is room ([ADR-0019](../adr/0019-member-limits.md)). A switch started in the portal itself comes without this notice.
 
 Back from Stripe, the page can still show the old plan, with its switches, until the [webhook](./webhooks.md) has arrived. It asks a few more times after it loads, and whenever the tab becomes visible again.
@@ -48,7 +48,7 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 - Turn on **Switch plan** and prorations, as [above](#switching-plans).
 - Keep **Payment methods**, **Invoice history visible** and **Cancel subscription** on, as they are by default. The billing page sends people to the portal for them.
-- Keep **Pause subscriptions** off. A pause requested in the portal [starts when the billing period ends](https://docs.stripe.com/customer-management/pause-subscriptions), and until then the billing page still says that the subscription renews on that date. Once the pause has started, the page shows it and the limits of the Free plan apply.
+- Keep **Pause subscriptions** off. A pause requested in the portal [starts when the billing period ends](https://docs.stripe.com/customer-management/pause-subscriptions), and until then the billing page says only that a change is scheduled, and offers no switch. Once the pause has started, the page shows it and the limits of the Free plan apply.
 
 ## Deleting an Organization
 

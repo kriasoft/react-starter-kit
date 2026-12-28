@@ -10,7 +10,7 @@ A switch between plans, or between monthly and annual billing, can charge an org
 
 **A switch during a trial is allowed.** By Stripe's default it ends the trial and invoices at once, so the page warns that it can.
 
-**The page offers no switch while a cancellation or another change is scheduled.** Stripe does not document whether a cancellation survives the switch, so someone could pay for a year of a subscription that still ends. A subscription with a scheduled change cannot be switched in the portal. The customer undoes either one there first.
+**The page offers no switch while a cancellation or another change is scheduled.** Stripe does not document whether a cancellation survives the switch, so someone could pay for a year of a subscription that still ends. With another change scheduled, the portal refuses a switch.
 
 Only the page applies this last rule. Enforcing it in the upgrade endpoint would not close the gap, because the portal has its own **Switch plan**, which the app cannot restrict. Stripe asks for confirmation either way.
 

@@ -77,7 +77,7 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 
-To give a plan an annual price, set its `annualDiscountPriceId`, as Pro does. The billing page then offers both intervals.
+To give a plan an annual price, set its `annualDiscountPriceId`, as Pro does, and add the price to **Switch plan** too. The billing page then offers both intervals.
 
 ### Renaming or Retiring a Plan
 
