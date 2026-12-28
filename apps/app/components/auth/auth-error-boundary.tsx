@@ -63,8 +63,7 @@ function GenericErrorFallback({
   error,
   resetErrorBoundary,
 }: ErrorFallbackProps) {
-  // The router reloads the page by itself, but only once. After that it keeps the
-  // failed import, so rendering again cannot help.
+  // The router keeps a failed import, so rendering again cannot help
   const needsReload = isModuleLoadError(error);
 
   return (

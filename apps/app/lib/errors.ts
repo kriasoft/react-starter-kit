@@ -44,11 +44,11 @@ export function retryUnlessDenied(failureCount: number, error: Error): boolean {
 }
 
 // Whether the import of a page failed, such as when a deploy replaced its bundle. Only
-// the message tells, and it differs by browser: Chrome, Firefox, then Safari.
+// the message tells: from Chrome, Firefox, Safari, then Vite for the page's stylesheet.
 export function isModuleLoadError(error: unknown): boolean {
   return (
     error instanceof Error &&
-    /^(Failed to fetch|error loading) dynamically imported module|^Importing a module script failed/.test(
+    /^(Failed to fetch|error loading) dynamically imported module|^Importing a module script failed|^Unable to preload CSS/.test(
       error.message,
     )
   );
