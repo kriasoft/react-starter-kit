@@ -196,7 +196,7 @@ An inline script in `apps/app/index.html` settles all three before first paint â
 
 The theme control is a single-select `ToggleGroup` on the account page and a `DropdownMenuRadioGroup` in the account menu. Both already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
 
-The marketing site follows the system setting instead, in CSS alone: its dark colors are under `@media (prefers-color-scheme: dark)`, and Tailwind's own `dark:` variant uses the same query. It does not read the theme chosen in the app, which would take a script, so the two can differ for someone who overrides their system setting.
+The marketing site has no theme control. It follows the system setting in CSS alone, with `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, so it can differ from a theme chosen in the app.
 
 ## Tailwind Content Scanning
 
