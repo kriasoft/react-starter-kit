@@ -120,6 +120,21 @@ For mutation errors, check `mutation.error`:
 }
 ```
 
+When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, show the field's own error:
+
+```tsx
+import type { AppRouter } from "@repo/api";
+import { isTRPCClientError } from "@trpc/client";
+
+const fieldErrors: { email?: string[] } | undefined =
+  isTRPCClientError<AppRouter>(mutation.error)
+    ? mutation.error.data?.zodError?.fieldErrors
+    : undefined;
+const message = fieldErrors?.email?.[0] ?? mutation.error?.message;
+```
+
+An empty input is `""`, which an optional `z.email()` refuses too. Send `email || undefined`.
+
 ## Loading States
 
 Coordinate disabled state across form elements to prevent double-submission:

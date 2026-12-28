@@ -39,7 +39,7 @@ export type NewProject = typeof project.$inferInsert;
 
 Key conventions:
 
-- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix (see [Schema](../database/schema.md) for existing prefixes)
+- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix. [Schema](../database/schema.md) lists the kit's; search for `newId(` to find yours
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
 - **Foreign keys** – use `onDelete: "cascade"` for owned resources, and `"set null"` for a reference to the user who created one
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses

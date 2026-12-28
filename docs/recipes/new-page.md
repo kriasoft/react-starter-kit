@@ -111,6 +111,7 @@ function ProjectList() {
 ```
 
 - **Handle `error` and `isPending` before reading `data`.** The app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
+- **For a field with a format**, such as an email address, see [Error Display](../frontend/forms.md#error-display).
 - **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
 - **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
 
