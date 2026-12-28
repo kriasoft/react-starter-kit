@@ -27,7 +27,7 @@ updates:
           - "drizzle-orm"
           - "drizzle-kit"
         applies-to: version-updates
-      all-dependencies:
+      other-dependencies:
         patterns:
           - "*"
         # Allow security updates to be created separately
