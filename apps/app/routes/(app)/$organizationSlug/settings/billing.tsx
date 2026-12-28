@@ -372,6 +372,7 @@ function BillingCard({
             organizationLabel={organizationLabel}
             end={end}
             isBusy={isBusy}
+            onEnded={upgrade.reset} // A refusal was about this subscription
             headingRef={headingRef}
           />
         </div>

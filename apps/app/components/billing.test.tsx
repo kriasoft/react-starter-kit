@@ -663,6 +663,30 @@ it("ends what was shown, once, and says that it has ended", async () => {
   await waitFor(() => expect(heading()).toHaveFocus());
 });
 
+it("offers the plans again after ending the subscription that an upgrade was refused for", async () => {
+  const { user } = await openBilling({ plan: undefined });
+  server.override = (path) => {
+    if (path !== "/subscription/upgrade") return undefined;
+    server.organizations = [{ ...acme, ...endable }];
+    return failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed");
+  };
+  await user.click(
+    await screen.findByRole("button", { name: "Upgrade to Pro" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "End subscription now" }),
+  );
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "End subscription now",
+    }),
+  );
+  await screen.findByText("The subscription has ended.");
+  await waitFor(() => expect(heading()).toHaveFocus());
+  expect(screen.queryByText("Already subscribed")).not.toBeInTheDocument();
+  expect(buttons()).toEqual(["Upgrade to Starter", "Upgrade to Pro"]);
+});
+
 it("shows why the API refused, and loads billing again", async () => {
   const message = "It has changed or is not settled yet.";
   const { user, dialog, confirm } = await openEndDialog();

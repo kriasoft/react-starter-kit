@@ -31,12 +31,14 @@ export function EndSubscription({
   organizationLabel,
   end,
   isBusy,
+  onEnded,
   headingRef,
 }: {
   subscription: Subscription | null;
   organizationLabel: string;
   end: ReturnType<typeof useEndSubscription>;
   isBusy: boolean;
+  onEnded: () => void;
   /** Gets the focus once the button is gone. */
   headingRef: RefObject<HTMLElement | null>;
 }) {
@@ -159,7 +161,10 @@ export function EndSubscription({
                     return;
                   isSubmittingRef.current = true;
                   end.mutate(shown.endNow, {
-                    onSuccess: () => setIsOpen(false),
+                    onSuccess: () => {
+                      setIsOpen(false);
+                      onEnded();
+                    },
                     onSettled: () => {
                       isSubmittingRef.current = false;
                     },
