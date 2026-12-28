@@ -17,8 +17,8 @@ export default {
     const isRead = request.method === "GET" || request.method === "HEAD";
 
     if (isRead && url.pathname.startsWith("/_app/")) {
-      // A 404, but `public/_headers` cannot tell it from a file and lets browsers keep
-      // it for a year too
+      // A 404 with the security headers of `public/_headers`, but also with its cache
+      // rule for bundles, which cannot tell that the file is missing
       const upstream = await env.ASSETS.fetch(request);
       // Copied because the headers of `upstream` are read-only
       const response = new Response(upstream.body, upstream);
