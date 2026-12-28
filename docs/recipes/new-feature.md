@@ -7,7 +7,7 @@ With a coding agent, describe the feature and ask for the `add-feature` skill (`
 ## Before You Start
 
 - Check [what users can already do](../features/index.md).
-- Decide who owns the data. The recipes assume an organization. Data of one user, whatever the organization, uses `user.id` and [`protectedProcedure`](../api/procedures.md#protectedprocedure) instead.
+- Decide who owns the data. The recipes assume an organization. Data of one user, whatever the organization, uses `user.id` and [`protectedProcedure`](../api/procedures.md#protectedprocedure) instead. Keep `userId` in the query key and in `context`, and test two users instead of two organizations. Key the content of a page outside `$organizationSlug/` by `session.user.id`, as `routes/(app)/settings/account.tsx` does, or a draft survives an account change in another tab.
 - Decide who may change it. The recipes let every member; to limit it to some roles, check them [in the procedure](../database/queries.md#access-control), test that the others are refused, and hide the form from them.
 
 ## Steps

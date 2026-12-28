@@ -20,7 +20,7 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 
 ## Judgment
 
-- **The example is a pattern.** Use the resource's own name throughout, with an ID prefix that is not taken, and leave no "project" behind.
+- **The example is a pattern.** Use the resource's own name throughout, with an ID prefix that is not taken.
 - **Leave out** what the feature does not need, seed data included.
 
 ## Verify
