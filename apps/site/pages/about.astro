@@ -5,7 +5,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Separator,
   buttonVariants,
 } from "@repo/ui";
 
@@ -15,6 +14,33 @@ import BaseLayout from "#layouts/BaseLayout.astro";
 const title = `About - ${brand.name}`;
 const description =
   "Learn about React Starter Kit, a production-ready full-stack web application template built with modern technologies.";
+
+const highlights = [
+  {
+    title: "🎯 Production-Ready",
+    description: "Not just a demo, but a real foundation for your applications",
+    content:
+      "Wired end to end rather than sketched: authentication, multi-tenancy, migrations, deployment, and optional billing each have a complete path, documented from clone to production. Security headers, typed boundaries, and CI come with it.",
+  },
+  {
+    title: "⚡ Edge-First Architecture",
+    description: "Optimized for global performance at CDN edge locations",
+    content:
+      "Built specifically for Cloudflare Workers and edge computing. Your applications run closer to your users for lightning-fast response times.",
+  },
+  {
+    title: "🔧 Developer Experience",
+    description: "Carefully crafted tooling for maximum productivity",
+    content:
+      "Hot reload, TypeScript support, comprehensive testing setup, and intuitive project structure. Everything you need to stay in the flow.",
+  },
+  {
+    title: "🌐 Full-Stack Solution",
+    description: "Complete backend and frontend in one cohesive package",
+    content:
+      "tRPC for type-safe APIs, Better Auth for sessions and organizations, Drizzle over PostgreSQL, and a typed WebSocket protocol package ready to wire up.",
+  },
+];
 ---
 
 <BaseLayout title={title} description={description}>
@@ -33,7 +59,9 @@ const description =
     <section class="mb-20">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Our Mission</CardTitle>
+          <CardTitle className="text-2xl">
+            <h2>Our Mission</h2>
+          </CardTitle>
           <CardDescription>
             Empowering developers to build faster, better web applications
           </CardDescription>
@@ -53,77 +81,26 @@ const description =
       </Card>
     </section>
 
-    <!-- Key Features -->
+    <!-- Highlights -->
     <section class="mb-20">
       <h2 class="text-3xl font-bold tracking-tight mb-8 text-center">
         What Makes Us Different
       </h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>🎯 Production-Ready</CardTitle>
-            <CardDescription>
-              Not just a demo, but a real foundation for your applications
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Wired end to end rather than sketched: authentication,
-              multi-tenancy, migrations, deployment, and optional billing each
-              have a complete path, documented from clone to production.
-              Security headers, typed boundaries, and CI come with it.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>⚡ Edge-First Architecture</CardTitle>
-            <CardDescription>
-              Optimized for global performance at CDN edge locations
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Built specifically for Cloudflare Workers and edge computing. Your
-              applications run closer to your users for lightning-fast response
-              times.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>🔧 Developer Experience</CardTitle>
-            <CardDescription>
-              Carefully crafted tooling for maximum productivity
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              Hot reload, TypeScript support, comprehensive testing setup, and
-              intuitive project structure. Everything you need to stay in the
-              flow.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>🌐 Full-Stack Solution</CardTitle>
-            <CardDescription>
-              Complete backend and frontend in one cohesive package
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p class="text-sm text-muted-foreground">
-              tRPC for type-safe APIs, Better Auth for sessions and
-              organizations, Drizzle over PostgreSQL, and a typed WebSocket
-              protocol package ready to wire up.
-            </p>
-          </CardContent>
-        </Card>
+        {highlights.map((highlight) => (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h3>{highlight.title}</h3>
+              </CardTitle>
+              <CardDescription>{highlight.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p class="text-sm text-muted-foreground">{highlight.content}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </section>
 
@@ -134,7 +111,7 @@ const description =
       </h2>
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
               <h3 class="font-semibold mb-4">Frontend Stack</h3>
@@ -185,8 +162,8 @@ const description =
                   <strong>Cloudflare Workers:</strong> Serverless edge computing
                 </li>
                 <li>
-                  <strong>WebSockets:</strong> Typed protocol package, not yet
-                  wired into the app
+                  <strong>PostgreSQL and Drizzle ORM:</strong> Database and
+                  type-safe queries
                 </li>
               </ul>
             </div>
@@ -202,7 +179,7 @@ const description =
       </h2>
 
       <Card>
-        <CardContent className="pt-6 text-center">
+        <CardContent className="text-center">
           <p class="text-muted-foreground mb-6">
             React Starter Kit is maintained by Kriasoft, a team of experienced
             developers passionate about modern web technologies and developer
@@ -230,8 +207,6 @@ const description =
         </CardContent>
       </Card>
     </section>
-
-    <Separator className="my-12" />
 
     <!-- CTA Section -->
     <section class="text-center">
