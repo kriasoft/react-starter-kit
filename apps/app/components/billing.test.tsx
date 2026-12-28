@@ -1,16 +1,18 @@
 /** @file What the billing page says and offers in each state of a subscription. */
 
-import { screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { expect, it, onTestFinished, vi } from "vitest";
 
 import {
   acme,
   failure,
+  offerOf,
   type Organization,
   renderApp,
   requestsTo,
   returnToTab,
   server,
+  settle,
 } from "#components/test-app";
 
 const earlier = "2026-02-20T12:00:00.000Z";
@@ -32,13 +34,21 @@ async function openBilling(organization: Partial<Organization>) {
 }
 
 it.each([
-  ["active", { periodEnd: date }, "Active", 50, `Renews on ${format(date)}`],
+  [
+    "active",
+    { periodEnd: date },
+    "Active",
+    50,
+    `Renews on ${format(date)}`,
+    ["Switch to Starter", "Manage billing"],
+  ],
   [
     "trialing",
     { trialEnd: date, periodEnd: date },
     "Trial",
     50,
     `Trial ends on ${format(date)}, then the paid subscription starts`,
+    ["Switch to Starter", "Manage billing"],
   ],
   [
     "past_due",
@@ -46,6 +56,7 @@ it.each([
     "Payment failed",
     50,
     "The last payment did not go through. Settle it in the billing portal to keep the Pro plan.",
+    ["Manage billing"],
   ],
   [
     "unpaid",
@@ -53,6 +64,7 @@ it.each([
     "Unpaid",
     2,
     "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the Pro plan back.",
+    ["Manage billing"],
   ],
   [
     "paused",
@@ -60,18 +72,181 @@ it.each([
     "Paused",
     2,
     "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.",
+    ["Manage billing"],
   ],
 ] as const)(
-  "explains a subscription that is %s, and offers only the portal",
-  async (status, dates, label, members, text) => {
+  "explains a subscription that is %s, and offers what it allows",
+  async (status, dates, label, members, text, actions) => {
     await openBilling({ plan: "pro", subscription: { status, ...dates } });
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent(`Pro plan ${label}`);
     expect(main).toHaveTextContent(text);
     expect(screen.getByText(`Current limit: ${members} members`)).toBeVisible();
-    expect(buttons()).toEqual(["Manage billing"]);
+    expect(buttons()).toEqual(actions);
   },
 );
+
+it.each([
+  [
+    "starter",
+    "month",
+    "Monthly billing",
+    [offerOf("pro", { intervals: ["month", "year"] })],
+    ["Switch to Pro monthly", "Switch to Pro annual"],
+    { plan: "pro", annual: true },
+  ],
+  [
+    "pro",
+    "month",
+    "Monthly billing",
+    [offerOf("starter"), offerOf("pro", { intervals: ["year"] })],
+    ["Switch to Starter", "Switch to annual billing"],
+    { plan: "pro", annual: true },
+  ],
+  [
+    "pro",
+    "year",
+    "Annual billing",
+    [offerOf("starter"), offerOf("pro")],
+    ["Switch to Starter", "Switch to monthly billing"],
+    { plan: "pro", annual: false },
+  ],
+] as const)(
+  "asks for another plan or interval than %s by the %s",
+  async (plan, interval, label, offers, labels, body) => {
+    const { user } = await openBilling({
+      plan,
+      subscription: { interval },
+      offers: [...offers],
+    });
+    // The first is the current one, the other names the row to switch to
+    expect(
+      screen.getAllByText(/^(Monthly|Annual) billing$/)[0],
+    ).toHaveTextContent(label);
+    expect(buttons()).toEqual([...labels, "Manage billing"]);
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path === "/subscription/upgrade" ? answer.promise : undefined;
+    const [, button] = labels;
+    const opener = screen.getByRole("button", { name: button });
+    await user.click(opener);
+    expect(opener).toHaveTextContent("Opening portal...");
+    expect(buttons()).toContain(labels[0]);
+
+    answer.resolve(
+      failure(400, "STRIPE_UPGRADE_FAILED", "Stripe could not open it"),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Stripe could not open it",
+    );
+    expect(buttons()).toEqual([...labels, "Manage billing"]);
+    expect(requestsTo("/subscription/upgrade")).toMatchObject([
+      { ...body, referenceId: acme.id },
+    ]);
+  },
+);
+
+it("shows only the error of the last button", async () => {
+  const { user } = await openBilling({ plan: "starter" });
+  server.override = (path) =>
+    path.startsWith("/subscription/")
+      ? failure(500, undefined, `Failed: ${path}`)
+      : undefined;
+  for (const [name, path] of [
+    ["Switch to Pro", "/subscription/upgrade"],
+    ["Manage billing", "/subscription/billing-portal"],
+    ["Switch to Pro", "/subscription/upgrade"],
+  ]) {
+    await user.click(screen.getByRole("button", { name }));
+    await screen.findByText(`Failed: ${path}`);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  }
+});
+
+it("offers annual billing at checkout if it has a price", async () => {
+  const { user } = await openBilling({
+    plan: undefined,
+    offers: [
+      offerOf("starter"),
+      offerOf("pro", { intervals: ["month", "year"] }),
+    ],
+  });
+  expect(buttons()).toEqual([
+    "Upgrade to Starter",
+    "Upgrade to Pro monthly",
+    "Upgrade to Pro annual",
+  ]);
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(500, undefined, "No Stripe")
+      : undefined;
+  await user.click(screen.getByRole("button", { name: /annual/ }));
+  await screen.findByText("No Stripe");
+  expect(requestsTo("/subscription/upgrade")).toMatchObject([
+    { plan: "pro", annual: true },
+  ]);
+});
+
+it.each([true, false])(
+  "says before a switch what happens to a team that is too large: %s",
+  async (wouldExceedMemberLimit) => {
+    await openBilling({
+      plan: "pro",
+      offers: [offerOf("starter", { wouldExceedMemberLimit })],
+    });
+    const text = /Everyone stays, but nobody can join until there is room/;
+    expect(screen.queryAllByText(text)).toHaveLength(
+      wouldExceedMemberLimit ? 1 : 0,
+    );
+  },
+);
+
+it.each([
+  ["trialing", true],
+  ["active", false],
+] as const)("while %s, warns about the trial: %s", async (status, warns) => {
+  await openBilling({ plan: "pro", subscription: { status } });
+  const text = /Switching can end the trial/;
+  expect(screen.queryAllByText(text)).toHaveLength(warns ? 1 : 0);
+});
+
+it.each([
+  ["owner", "Check it", ["Manage billing"]],
+  ["member", "An owner or admin can check it", []],
+])(
+  "offers no switch while a change is scheduled, as %s",
+  async (role, text, actions) => {
+    await openBilling({
+      role,
+      plan: "pro",
+      subscription: { periodEnd: date, isChangeScheduled: true },
+    });
+    expect(screen.queryByText(/^Renews on/)).not.toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent(
+      `A change to the subscription is scheduled. ${text} in the billing portal.`,
+    );
+    expect(buttons()).toEqual(actions);
+  },
+);
+
+it("shows the current state when the payment failed before a switch", async () => {
+  const { user } = await openBilling({ plan: "starter" });
+  server.organizations = [
+    { ...acme, plan: "starter", subscription: { status: "past_due" } },
+  ];
+  server.override = (path) =>
+    path === "/subscription/upgrade"
+      ? failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed")
+      : undefined;
+  screen.getByRole("button", { name: "Switch to Pro" }).focus();
+  await user.keyboard("{Enter}");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Already subscribed",
+  );
+  await screen.findByText("Payment failed");
+  expect(buttons()).toEqual(["Manage billing"]);
+  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
+});
 
 // Neither renews nor becomes paid once it ends by then
 it.each([
@@ -251,7 +426,7 @@ it.each([
     "Already subscribed",
   );
   await screen.findByText("Active");
-  expect(buttons()).toEqual(["Manage billing"]);
+  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
   expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
 });
 
@@ -351,6 +526,25 @@ it("opens the portal once, however often it is clicked", async () => {
   answer.resolve(failure(500, undefined, "No Stripe"));
   await screen.findByText("No Stripe");
   expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
+});
+
+it("shows a switch whose webhook arrives after the page has loaded, and stops asking", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  onTestFinished(() => void vi.useRealTimers());
+  await openBilling({ plan: "starter" });
+  server.organizations = [{ ...acme, plan: "pro" }];
+  const poll = async () => {
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await settle();
+  };
+  await poll();
+  expect(screen.getByText("Pro plan")).toBeVisible();
+  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
+
+  for (let i = 0; i < 10; i++) await poll();
+  server.organizations = [{ ...acme, plan: "starter" }];
+  await poll();
+  expect(screen.getByText("Pro plan")).toBeVisible();
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {

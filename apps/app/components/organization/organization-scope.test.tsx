@@ -27,7 +27,7 @@ import {
 it("shows and changes the organization in the URL, whatever another tab does", async () => {
   server.organizations = [acme, { ...northwind, role: "owner" }];
   const { user } = await renderApp("/acme/settings/billing");
-  await screen.findByText("Manage the subscription for Acme Inc.");
+  await screen.findByRole("button", { name: "Manage billing" });
 
   // All tabs share these
   server.activeId = northwind.id;
@@ -35,9 +35,7 @@ it("shows and changes the organization in the URL, whatever another tab does", a
   returnToTab();
   await settle();
   await findSwitcher("Acme Inc");
-  expect(
-    screen.getByText("Manage the subscription for Acme Inc."),
-  ).toBeVisible();
+  expect(screen.getByText("Subscription of Acme Inc.")).toBeVisible();
   server.override = (path) =>
     path === "/subscription/billing-portal"
       ? failure(500, undefined, "Stripe is down")
@@ -279,7 +277,7 @@ it("stays at its URL when another organization of the user takes the slug over",
 
 it("takes the billing page down when the user returns without access", async () => {
   await renderApp("/acme/settings/billing");
-  await screen.findByText("Manage the subscription for Acme Inc.");
+  await screen.findByRole("button", { name: "Manage billing" });
   server.organizations = [northwind];
   const release = hold("/organization/list");
   returnToTab();
@@ -313,10 +311,10 @@ it("updates the member count and the plan on a switch", async () => {
   await waitFor(() => expect(members).toHaveTextContent("1"));
 });
 
-it("says whose subscription the billing card shows", async () => {
+it("says whose subscription the billing page shows", async () => {
   const { user } = await renderApp("/acme/settings/billing");
-  await screen.findByText("Manage the subscription for Acme Inc.");
-  expect(screen.getByText(/^Starter plan/)).toBeVisible();
+  expect(await screen.findByText(/^Starter plan/)).toBeVisible();
+  expect(screen.getByText("Subscription of Acme Inc.")).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
   const release = hold("/api/trpc/billing.subscription");
@@ -326,9 +324,8 @@ it("says whose subscription the billing card shows", async () => {
     screen.queryByRole("button", { name: "Manage billing" }),
   ).not.toBeInTheDocument();
   release();
-  await screen.findByText(
-    "Only owners and admins of Northwind Labs can manage billing.",
-  );
+  await screen.findByText("Only owners and admins can manage billing.");
+  expect(screen.getByText("Subscription of Northwind Labs.")).toBeVisible();
   expect(screen.getByText(/^Pro plan/)).toBeVisible();
 });
 

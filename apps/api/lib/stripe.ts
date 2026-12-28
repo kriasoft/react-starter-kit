@@ -4,10 +4,10 @@
  */
 
 import { stripe, type StripePlan } from "@better-auth/stripe";
-import { planLimits, type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
+import { type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
@@ -26,7 +26,6 @@ interface PaidPlan extends StripePlan {
   name: Exclude<PlanName, "free">;
   // Not optional, so that a price missing from the check below fails to compile
   priceId: string;
-  limits: (typeof planLimits)[PlanName];
 }
 
 /**
@@ -74,16 +73,25 @@ export function getStripeConfig(env: StripeEnv) {
     {
       name: "starter",
       priceId: starterPriceId,
-      limits: planLimits.starter,
     },
     {
       name: "pro",
       priceId: proPriceId,
       annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-      limits: planLimits.pro,
       freeTrial: { days: PRO_TRIAL_DAYS }, // Once per organization
     },
   ];
+
+  // The plugin takes the first plan with the price that was paid, so a copied ID
+  // could sell one plan and grant another
+  const priceIds = plans
+    .flatMap((plan) => [plan.priceId, plan.annualDiscountPriceId])
+    .filter(Boolean);
+  if (new Set(priceIds).size < priceIds.length) {
+    throw new Error(
+      "Two STRIPE_*_PRICE_ID variables have the same value. Each plan and billing interval needs a price of its own.",
+    );
+  }
 
   return { secretKey, webhookSecret, plans };
 }
@@ -206,6 +214,42 @@ export async function expireSubscriptionCheckouts(
       await stripeClient.checkout.sessions.expire(id);
     }
   }
+}
+
+/**
+ * Refuses the plugin's option to schedule a switch for the end of the period, which
+ * takes effect without Stripe's page that shows the price. See ADR-0026.
+ */
+export function refuseScheduledSwitch(ctx: GenericEndpointContext) {
+  if (ctx.path === "/subscription/upgrade" && ctx.body?.scheduleAtPeriodEnd) {
+    throw new APIError("BAD_REQUEST", {
+      code: "SCHEDULED_SWITCH_NOT_ALLOWED",
+      message: "A plan switch needs confirmation on Stripe's page",
+    });
+  }
+}
+
+/**
+ * Replaces an error of Stripe that the plugin passes on from an upgrade or switch,
+ * such as a price that the customer portal does not offer. Its text is for the
+ * operator, so it goes to the log.
+ *
+ * Codes of the plugin and of this app are in upper case. Stripe's are in lower
+ * case, or missing.
+ */
+export function replaceStripeError(
+  ctx: GenericEndpointContext,
+  returned: unknown,
+) {
+  if (ctx.path !== "/subscription/upgrade" || !isAPIError(returned)) return;
+  if (/^[A-Z]/.test(returned.body?.code ?? "")) return;
+
+  ctx.context.logger.error(`Stripe upgrade failed: ${returned.message}`);
+  throw new APIError("BAD_REQUEST", {
+    code: "STRIPE_UPGRADE_FAILED",
+    message:
+      "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support.",
+  });
 }
 
 /**

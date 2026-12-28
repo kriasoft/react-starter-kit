@@ -680,9 +680,7 @@ describe("the invitation page", () => {
     expect(await screen.findByText("Mia Wolf")).toBeVisible();
 
     await user.click(await screen.findByRole("link", { name: "Billing" }));
-    await screen.findByText(
-      "Only owners and admins of Harbor Co can manage billing.",
-    );
+    await screen.findByText("Only owners and admins can manage billing.");
   });
 
   it("does not call the invitation invalid while joining", async () => {

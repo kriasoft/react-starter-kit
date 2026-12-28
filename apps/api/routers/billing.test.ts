@@ -1,4 +1,10 @@
-import { member, organization, subscription, user } from "@repo/db";
+import {
+  member,
+  type NewSubscription,
+  organization,
+  subscription,
+  user,
+} from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -41,10 +47,12 @@ function testCtx({
   userId,
   activeOrgId,
   billingEnabled = true,
+  annualPriceId,
 }: {
   userId: string;
   activeOrgId?: string;
   billingEnabled?: boolean;
+  annualPriceId?: string;
 }): TRPCContext {
   const ctx = {
     req: new Request("http://localhost"),
@@ -73,6 +81,7 @@ function testCtx({
           STRIPE_WEBHOOK_SECRET: "whsec_test",
           STRIPE_STARTER_PRICE_ID: "price_starter",
           STRIPE_PRO_PRICE_ID: "price_pro",
+          STRIPE_PRO_ANNUAL_PRICE_ID: annualPriceId,
         }
       : {}) as TRPCContext["env"],
   };
@@ -94,8 +103,20 @@ describe("billing.subscription", () => {
       limits: { members: 2 },
       subscription: null,
       offers: [
-        { plan: "starter", limits: { members: 5 }, trialDays: null },
-        { plan: "pro", limits: { members: 50 }, trialDays: 14 },
+        {
+          plan: "starter",
+          limits: { members: 5 },
+          intervals: ["month"],
+          trialDays: null,
+          wouldExceedMemberLimit: false,
+        },
+        {
+          plan: "pro",
+          limits: { members: 50 },
+          intervals: ["month"],
+          trialDays: 14,
+          wouldExceedMemberLimit: false,
+        },
       ],
     });
   });
@@ -110,6 +131,7 @@ describe("billing.subscription", () => {
       plan: "pro",
       status: "active",
       periodEnd,
+      billingInterval: "month",
     });
 
     await expect(
@@ -125,8 +147,18 @@ describe("billing.subscription", () => {
         trialEnd: null,
         periodEnd,
         cancelAt: null,
+        interval: "month",
+        isChangeScheduled: false,
       },
-      offers: [],
+      offers: [
+        {
+          plan: "starter",
+          limits: { members: 5 },
+          intervals: ["month"],
+          trialDays: null,
+          wouldExceedMemberLimit: false,
+        },
+      ],
     });
   });
 
@@ -151,17 +183,20 @@ describe("billing.subscription", () => {
   // One status that entitles to the plan and one that does not. The others are
   // covered with `findOrganizationPlan`.
   it.each([
-    ["trialing", "pro", 50],
-    ["unpaid", "free", 2],
+    ["trialing", "pro", 50, [{ plan: "starter", trialDays: null }]],
+    ["unpaid", "free", 2, []],
   ])(
-    "reports a %s subscription with plan %s, and offers no other",
-    async (status, plan, members) => {
+    "reports a %s subscription with plan %s, and what it can switch to",
+    async (status, plan, members, offers) => {
       const userId = await insertUser();
       const orgId = await insertOrganizationWithMember(userId);
       const trialEnd = new Date("2026-03-01T00:00:00.000Z");
-      await db
-        .insert(subscription)
-        .values({ referenceId: orgId, plan: "pro", status, trialEnd });
+      await db.insert(subscription).values({
+        referenceId: orgId,
+        plan: "pro",
+        status,
+        trialEnd,
+      });
 
       await expect(
         createCaller(testCtx({ userId })).subscription({
@@ -171,7 +206,7 @@ describe("billing.subscription", () => {
         plan,
         limits: { members },
         subscription: { plan: "pro", status, trialEnd },
-        offers: [],
+        offers,
       });
     },
   );
@@ -250,6 +285,132 @@ describe("billing.subscription", () => {
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({ subscription: { cancelAt } });
   });
+});
+
+describe("billing.subscription offers", () => {
+  /** The offers next to a subscription, as `plan: intervals`. */
+  async function findOffers(
+    stored: Partial<NewSubscription>,
+    {
+      role = "owner",
+      annualPriceId = "price_annual",
+    }: { role?: string; annualPriceId?: string } = {},
+  ) {
+    const userId = await insertUser();
+    const organizationId = await insertOrganizationWithMember(userId, role);
+    await db.insert(subscription).values({
+      referenceId: organizationId,
+      plan: "pro",
+      status: "active",
+      billingInterval: "month",
+      ...stored,
+    });
+    const billing = await createCaller(
+      testCtx({ userId, annualPriceId }),
+    ).subscription({ organizationId });
+    if (!billing.enabled) throw new Error("Billing is off");
+    return {
+      subscription: billing.subscription,
+      offers: Object.fromEntries(
+        billing.offers.map(({ plan, intervals }) => [plan, intervals]),
+      ),
+    };
+  }
+
+  it("has annual billing for Pro once its price is set", async () => {
+    const userId = await insertUser();
+    const organizationId = await insertOrganizationWithMember(userId);
+    const ctx = testCtx({ userId, annualPriceId: "price_annual" });
+    await expect(
+      createCaller(ctx).subscription({ organizationId }),
+    ).resolves.toMatchObject({
+      offers: [
+        { plan: "starter", intervals: ["month"] },
+        { plan: "pro", intervals: ["month", "year"] },
+      ],
+    });
+  });
+
+  it.each([
+    ["starter", "month", { pro: ["month", "year"] }],
+    ["pro", "month", { starter: ["month"], pro: ["year"] }],
+    ["pro", "year", { starter: ["month"], pro: ["month"] }],
+    // Whether it would be a change is unknown
+    ["pro", null, { starter: ["month"] }],
+  ])(
+    "leaves out the current price of %s by the %s",
+    async (plan, billingInterval, offers) => {
+      await expect(findOffers({ plan, billingInterval })).resolves.toEqual({
+        offers,
+        subscription: expect.objectContaining({ interval: billingInterval }),
+      });
+    },
+  );
+
+  it.each([
+    ["month", { starter: ["month"] }],
+    // The annual price was removed after someone subscribed
+    ["year", { starter: ["month"], pro: ["month"] }],
+    [null, { starter: ["month"] }],
+  ])(
+    "never has annual billing without its price, next to Pro by the %s",
+    async (billingInterval, expected) => {
+      const { offers } = await findOffers(
+        { billingInterval },
+        { annualPriceId: "" },
+      );
+      expect(offers).toEqual(expected);
+    },
+  );
+
+  it.each([
+    ["is past due", { status: "past_due" }],
+    ["is unpaid", { status: "unpaid" }],
+    ["is paused", { status: "paused" }],
+    ["ends with the period", { cancelAtPeriodEnd: true }],
+    ["ends on a date", { cancelAt: new Date() }],
+    ["ends after its trial", { status: "trialing", cancelAt: new Date() }],
+    ["has a change scheduled", { stripeScheduleId: "sub_sched_1" }],
+  ])("has no switch while the subscription %s", async (_, stored) => {
+    const { offers, subscription } = await findOffers(stored);
+    expect(offers).toEqual({});
+    expect(subscription).toMatchObject({
+      isChangeScheduled: "stripeScheduleId" in stored,
+    });
+  });
+
+  it("has no switch for a member", async () => {
+    const { offers } = await findOffers({}, { role: "member" });
+    expect(offers).toEqual({});
+  });
+
+  it.each([
+    [5, false],
+    [6, true],
+  ])(
+    "with %i members, says whether Starter includes fewer: %s",
+    async (count, wouldExceedMemberLimit) => {
+      const userId = await insertUser();
+      const organizationId = await insertOrganizationWithMember(userId);
+      await db.insert(subscription).values({
+        referenceId: organizationId,
+        plan: "pro",
+        status: "active",
+      });
+      for (let i = 1; i < count; i++) {
+        await db.insert(member).values({
+          userId: await insertUser(`user${i}@example.com`),
+          organizationId,
+          role: "member",
+        });
+      }
+      await expect(
+        createCaller(testCtx({ userId })).subscription({ organizationId }),
+      ).resolves.toMatchObject({
+        offers: [{ plan: "starter", wouldExceedMemberLimit }],
+      });
+    },
+  );
 });
 
 describe("billing.subscription scoping", () => {

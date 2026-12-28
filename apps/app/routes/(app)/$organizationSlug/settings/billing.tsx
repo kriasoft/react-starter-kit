@@ -7,6 +7,7 @@ import {
   CardTitle,
   cn,
 } from "@repo/ui";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
   type ReactNode,
@@ -21,12 +22,14 @@ import { useTenantScope } from "#components/organization";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import {
+  type BillingInterval,
+  billingQueryOptions,
   formatPlan,
   isSubscriptionExistsError,
+  type PaidPlan,
   type Subscription,
   subscriptionStatusLabels,
   useBillingPortal,
-  useBillingQuery,
   useUpgradeSubscription,
 } from "#lib/queries/billing";
 import { useOrganizationLabel } from "#lib/queries/organization";
@@ -41,10 +44,16 @@ export const Route = createFileRoute(
 
 function Billing() {
   const scope = useTenantScope();
+  const organizationLabel = useOrganizationLabel(scope);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-bold">Billing</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Billing</h1>
+        <p className="wrap-anywhere text-muted-foreground">
+          Subscription of {organizationLabel}.
+        </p>
+      </div>
       <BillingCard scope={scope} />
     </div>
   );
@@ -89,10 +98,21 @@ function BillingNotSetUp() {
 }
 
 function BillingCard({ scope }: { scope: TenantScope }) {
-  const { data: billing, isPending, error } = useBillingQuery(scope);
+  const {
+    data: billing,
+    isPending,
+    error,
+  } = useQuery({
+    ...billingQueryOptions(scope),
+    // Back from Stripe, the page can load before the webhook has arrived, and would
+    // go on offering the switch just made. So ask a few more times.
+    refetchInterval: ({ state }) =>
+      state.data?.enabled && state.dataUpdateCount < 6 && !state.error
+        ? 3000
+        : false,
+  });
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
-  const organizationLabel = useOrganizationLabel(scope);
 
   const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -102,7 +122,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   // Until it has, the plan is unknown, and another upgrade would be refused too.
   const wasRefused = isSubscriptionExistsError(upgrade.error);
 
-  // A refusal removes the upgrade buttons. If one of them had the focus, it is on
+  // A refusal can remove the offers. If one of them had the focus, it is on
   // the body by now, so move it to the heading. Leave a focus that is elsewhere.
   useLayoutEffect(() => {
     if (wasRefused && document.activeElement === document.body) {
@@ -149,19 +169,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
   if (!billing.enabled) return <BillingNotSetUp />;
 
-  // Says whose subscription this is. `canManage` mirrors `authorizeReference` in
-  // the Stripe plugin config.
-  const description = billing.canManage
-    ? `Manage the subscription for ${organizationLabel}.`
-    : `Only owners and admins of ${organizationLabel} can manage billing.`;
-
   const { subscription } = billing;
+  const isPlanKnown = subscription !== null || !wasRefused;
+  const hasOffers = isPlanKnown && billing.offers.length > 0;
 
   // Also after a success, until the browser has left for Stripe: another upgrade
   // would expire the checkout that is opening
-  const isOpeningCheckout = upgrade.isPending || upgrade.isSuccess;
+  const isOpeningOffer = upgrade.isPending || upgrade.isSuccess;
   const isOpeningPortal = portal.isPending || portal.isSuccess;
-  const isBusy = isOpeningCheckout || isOpeningPortal;
+  const isBusy = isOpeningOffer || isOpeningPortal;
 
   return (
     <Card>
@@ -171,12 +187,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
             Subscription
           </h2>
         </CardTitle>
-        <CardDescription className="wrap-anywhere">
-          {description}
-        </CardDescription>
+        {/* `canManage` mirrors `authorizeReference` in the Stripe plugin config */}
+        {!billing.canManage && (
+          <CardDescription>
+            Only owners and admins can manage billing.
+          </CardDescription>
+        )}
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4">
-        {(subscription || !wasRefused) && (
+      <CardContent className="@container flex flex-col gap-4">
+        {isPlanKnown && (
           <div className="flex flex-col gap-1">
             <p className="text-lg font-semibold">
               {formatPlan(subscription?.plan ?? billing.plan)} plan
@@ -201,6 +220,11 @@ function BillingCard({ scope }: { scope: TenantScope }) {
             <p className="text-sm text-muted-foreground">
               Current limit: {formatCount(billing.limits.members, "member")}
             </p>
+            {subscription?.interval && (
+              <p className="text-sm text-muted-foreground">
+                {intervalLabels[subscription.interval]}
+              </p>
+            )}
             {subscription ? (
               <SubscriptionState
                 subscription={subscription}
@@ -214,71 +238,131 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           </div>
         )}
 
-        {!wasRefused && billing.offers.length > 0 && (
-          <section className="w-full border-t pt-4">
+        {hasOffers && (
+          <section className="border-t pt-4">
             <h3
               id={offersId}
-              className="mb-1 text-sm font-medium text-muted-foreground"
+              className="mb-2 text-sm font-medium text-muted-foreground"
             >
-              Available plans
+              {subscription ? "Switch plan" : "Available plans"}
             </h3>
+            {subscription?.status === "trialing" && (
+              <p className="text-sm">
+                Switching can end the trial, and payment is then due right away.
+              </p>
+            )}
             <ul role="list" className="divide-y" aria-labelledby={offersId}>
-              {billing.offers.map(({ plan, limits, trialDays }) => (
+              {billing.offers.map((offer) => (
                 <li
-                  key={plan}
-                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  key={offer.plan}
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 @md:flex-row @md:justify-between @md:gap-6"
                 >
                   <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium">{formatPlan(plan)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Up to {formatCount(limits.members, "member")}
+                    <p className="text-sm font-medium">
+                      {offer.plan === subscription?.plan
+                        ? intervalLabels[offer.intervals[0]]
+                        : formatPlan(offer.plan)}
                     </p>
-                    {trialDays !== null && (
+                    <p className="text-sm text-muted-foreground">
+                      {offer.plan === subscription?.plan
+                        ? `Stays on ${formatPlan(offer.plan)}`
+                        : `Up to ${formatCount(offer.limits.members, "member")}`}
+                    </p>
+                    {offer.trialDays !== null && (
                       <p className="text-sm text-muted-foreground">
-                        Free for {trialDays} days, then paid
+                        Free for {offer.trialDays} days, then paid
+                      </p>
+                    )}
+                    {offer.wouldExceedMemberLimit && (
+                      <p className="text-sm">
+                        You have more members than {formatPlan(offer.plan)}{" "}
+                        includes. Everyone stays, but nobody can join until
+                        there is room.
                       </p>
                     )}
                   </div>
-                  <StripeButton
-                    isBusy={isBusy}
-                    onClick={() =>
-                      upgrade.mutate(plan, {
-                        onSuccess: (url) => openStripe(url, upgrade.reset),
-                      })
-                    }
-                  >
-                    {isOpeningCheckout && upgrade.variables === plan
-                      ? "Opening checkout..."
-                      : `Upgrade to ${formatPlan(plan)}`}
-                  </StripeButton>
+                  <div className="flex w-full shrink-0 flex-col gap-2 @md:w-56">
+                    {offer.intervals.map((interval) => (
+                      <StripeButton
+                        key={interval}
+                        isBusy={isBusy}
+                        onClick={() => {
+                          portal.reset(); // Its error is outdated
+                          upgrade.mutate(
+                            { plan: offer.plan, interval },
+                            {
+                              onSuccess: (url) =>
+                                openStripe(url, upgrade.reset),
+                            },
+                          );
+                        }}
+                      >
+                        {isOpeningOffer &&
+                        upgrade.variables.plan === offer.plan &&
+                        upgrade.variables.interval === interval
+                          ? subscription
+                            ? "Opening portal..."
+                            : "Opening checkout..."
+                          : getOfferLabel(offer, interval, subscription)}
+                      </StripeButton>
+                    ))}
+                  </div>
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
-              Checkout shows the price and any trial before you pay.
+              {subscription
+                ? "Stripe shows the price before you confirm."
+                : "Checkout shows the price and any trial before you pay."}
             </p>
           </section>
         )}
 
         {/* The failure arrives after the click, so it needs announcing. */}
         {upgrade.error && <RedirectError error={upgrade.error} />}
-        {portal.error && <RedirectError error={portal.error} />}
 
         {billing.canManage && (subscription || wasRefused) && (
-          <StripeButton
-            isBusy={isBusy}
-            onClick={() =>
-              portal.mutate(undefined, {
-                onSuccess: (url) => openStripe(url, portal.reset),
-              })
-            }
+          <div
+            className={cn(
+              "flex flex-col gap-3 @md:items-start",
+              hasOffers && "border-t pt-4",
+            )}
           >
-            {isOpeningPortal ? "Opening portal..." : "Manage billing"}
-          </StripeButton>
+            <StripeButton
+              isBusy={isBusy}
+              onClick={() => {
+                if (!wasRefused) upgrade.reset(); // A refusal still holds
+                portal.mutate(undefined, {
+                  onSuccess: (url) => openStripe(url, portal.reset),
+                });
+              }}
+            >
+              {isOpeningPortal ? "Opening portal..." : "Manage billing"}
+            </StripeButton>
+            {portal.error && <RedirectError error={portal.error} />}
+          </div>
         )}
       </CardContent>
     </Card>
   );
+}
+
+const intervalLabels = {
+  month: "Monthly billing",
+  year: "Annual billing",
+} as const;
+
+function getOfferLabel(
+  { plan, intervals }: { plan: PaidPlan; intervals: BillingInterval[] },
+  interval: BillingInterval,
+  subscription: Subscription | null,
+): string {
+  const term = interval === "year" ? "annual" : "monthly";
+  if (plan === subscription?.plan) return `Switch to ${term} billing`;
+
+  const action = subscription ? "Switch" : "Upgrade";
+  const label = `${action} to ${formatPlan(plan)}`;
+  return intervals.length > 1 ? `${label} ${term}` : label;
 }
 
 function StripeButton({
@@ -321,7 +405,14 @@ function formatDate(date: string): string {
 
 /** What happens next with the subscription, and who can change it. */
 function SubscriptionState({
-  subscription: { plan, status, trialEnd, periodEnd, cancelAt },
+  subscription: {
+    plan,
+    status,
+    trialEnd,
+    periodEnd,
+    cancelAt,
+    isChangeScheduled,
+  },
   canManage,
 }: {
   subscription: Subscription;
@@ -337,23 +428,36 @@ function SubscriptionState({
       {endsOn}
       <p className="text-sm">
         {canManage
-          ? "You can keep the subscription from the billing portal."
+          ? "You can keep the subscription from the billing portal, and then switch plans here."
           : "An owner or admin can keep the subscription from the billing portal."}
       </p>
     </>
   );
 
+  const scheduledChange = isChangeScheduled && (
+    <p className="text-sm">
+      A change to the subscription is scheduled.{" "}
+      {canManage
+        ? "Check it in the billing portal."
+        : "An owner or admin can check it in the billing portal."}
+    </p>
+  );
+
   switch (status) {
     case "active":
-      // With a later end, it still renews until then
+      // With a later end, it still renews until then. A scheduled change can come with
+      // the renewal, so leave the date to the portal.
       return (
         <>
-          {periodEnd && (!cancelAt || cancelAt > periodEnd) && (
-            <p className="text-sm text-muted-foreground">
-              Renews on {formatDate(periodEnd)}
-            </p>
-          )}
+          {periodEnd &&
+            !isChangeScheduled &&
+            (!cancelAt || cancelAt > periodEnd) && (
+              <p className="text-sm text-muted-foreground">
+                Renews on {formatDate(periodEnd)}
+              </p>
+            )}
           {endsOnWithHint}
+          {scheduledChange}
         </>
       );
     case "trialing":
@@ -367,6 +471,7 @@ function SubscriptionState({
             </p>
           )}
           {endsOnWithHint}
+          {scheduledChange}
         </>
       );
     case "past_due":

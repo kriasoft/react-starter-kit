@@ -25,7 +25,11 @@ import {
   sql,
 } from "drizzle-orm";
 
-import { canManageInvitations, findMemberRole } from "./membership";
+import {
+  canManageInvitations,
+  countMembers,
+  findMemberRole,
+} from "./membership";
 import { findOrganizationPlan } from "./plans";
 
 /** Creates invitations, and resends them with `resend: true`. */
@@ -121,9 +125,6 @@ async function findMemberLimit(db: Database, organizationId: string) {
   const { plan } = await findOrganizationPlan(db, organizationId);
   return planLimits[plan].members;
 }
-
-const countMembers = (db: Database, organizationId: string) =>
-  db.$count(member, eq(member.organizationId, organizationId));
 
 /**
  * Refuses an invite or resend that the plan has no place for. Members and usable

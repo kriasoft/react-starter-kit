@@ -6,17 +6,27 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 
 The marketing site's pricing page is static and lists the plans either way. If your app has no billing, remove `apps/site/pages/pricing.astro` and the links to it in `apps/site/layouts/BaseLayout.astro`.
 
+## Setup
+
+1. Choose what each plan includes, and [create its prices in Stripe](./plans.md#paid-plans).
+2. Set the [environment variables](#environment-variables), and [forward webhooks](./webhooks.md#local-development) to your local server.
+3. [Let the customer portal switch plans](./checkout.md#switching-plans), and choose what happens [when payments keep failing](./plans.md#which-plan-applies).
+4. In a sandbox, subscribe, then switch to a more expensive plan, to a cheaper one and, if you offer it, to annual billing. Each time, compare the plan in the app with the amount and the invoice in Stripe.
+
+Do not skip the last step: the app notices neither a price with the wrong amount or interval, nor missing prorations. Before you go live, repeat the Stripe settings in live mode, and [set up its webhook](./webhooks.md#stripe-dashboard-configuration).
+
 ## What's Included
 
 | Feature | Implementation |
 | --- | --- |
 | Three-tier plans (Free / Starter / Pro) | Limits in `packages/core/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
-| Customer portal (cancel, change card, switch plan once [turned on](./checkout.md#customer-portal)) | `auth.subscription.billingPortal()` |
+| Customer portal (cancel, change card, switch plan) | `auth.subscription.billingPortal()` |
+| Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |
-| Annual discount pricing | `annualDiscountPriceId` on Pro plan |
+| Annual price for Pro, optional | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
 
@@ -55,7 +65,7 @@ Authorization is enforced in two places:
 - **Stripe mutations** – the plugin's `authorizeReference` callback verifies the organization against current owner/admin membership.
 - **The tRPC read** – `billing.subscription` is a procedure this project owns, so `authorizeReference` never runs for it. It is an `organizationProcedure`, which checks membership before reading the subscription and throws `FORBIDDEN` otherwise. The ID comes from the client, so without that check anyone could read any organization's plan.
 
-The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade and portal buttons, because those are the callers `authorizeReference` accepts.
+The response carries `canManage`, a boolean derived from the caller's role; the role itself is not returned. Members see the plan with `canManage: false`. Only an owner or admin sees the upgrade, switch and portal buttons, because those are the callers `authorizeReference` accepts.
 
 The billing query key holds the user ID and the same `organizationId` the request sends. [Query Modules](../frontend/state.md#query-modules) explains why.
 

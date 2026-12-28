@@ -106,7 +106,7 @@ it("stays in the section when switching, with the billing link in place", async 
   expect(router.state.location.pathname).toBe("/northwind/settings/billing");
   expect(link("Billing")).toBeVisible();
   release();
-  await screen.findByText(/^Only owners and admins of Northwind Labs/);
+  await screen.findByText("Only owners and admins can manage billing.");
 });
 
 it("links to billing from the other settings once the API confirms it", async () => {

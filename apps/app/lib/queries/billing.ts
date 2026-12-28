@@ -28,6 +28,8 @@ export type Billing = Awaited<
 >;
 type EnabledBilling = Extract<Billing, { enabled: true }>;
 export type PaidPlan = EnabledBilling["offers"][number]["plan"];
+export type BillingInterval =
+  EnabledBilling["offers"][number]["intervals"][number];
 export type Subscription = NonNullable<EnabledBilling["subscription"]>;
 
 export function formatPlan(plan: string): string {
@@ -110,16 +112,18 @@ export function isSubscriptionExistsError(error: unknown): boolean {
 }
 
 /**
- * Creates a Stripe Checkout, and resolves with its URL. The page opens it, because
- * the user can have moved on: Better Auth's own redirect does not look, hence
+ * Creates a Stripe Checkout or, for an active or trialing subscription, a page of the
+ * customer portal that confirms the switch. Resolves with its URL. The page opens it,
+ * because the user can have moved on: Better Auth's own redirect does not look, hence
  * `disableRedirect`.
  *
  * Better Auth resolves with `{ error }` instead of throwing, so both mutations
  * here rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
- * A refusal means that this tab does not know of the subscription, so the billing
- * is loaded again. The mutation waits for that, and both show up together.
+ * A refusal because of an existing subscription means that this tab does not know of
+ * it, or of its current price, so the billing is loaded again. The mutation waits for
+ * that, and both show up together.
  */
 export function useUpgradeSubscription({
   userId,
@@ -132,24 +136,29 @@ export function useUpgradeSubscription({
       isSubscriptionExistsError(error)
         ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
         : undefined,
-    mutationFn: async (plan: PaidPlan) => {
+    mutationFn: async ({
+      plan,
+      interval,
+    }: {
+      plan: PaidPlan;
+      interval: BillingInterval;
+    }) => {
       const returnUrl = window.location.href;
       const { data, error } = await auth.subscription.upgrade({
         referenceId: organizationId,
         customerType: "organization", // The API refuses any other
         plan,
+        annual: interval === "year",
         successUrl: returnUrl,
         cancelUrl: returnUrl,
-        // Used when the plugin opens the portal instead, because the organization
-        // already has an active subscription that this tab does not know of
+        // For the portal, which can open even if this tab knows of no subscription
         returnUrl,
         disableRedirect: true,
         fetchOptions: { headers: forUser(userId) },
       });
       if (error) throw error;
       // The type allows it for checkouts embedded in the app
-      if (!data.url)
-        throw new Error("Stripe sent no checkout page. Try again.");
+      if (!data.url) throw new Error("Stripe sent no page to open. Try again.");
       return data.url;
     },
   });

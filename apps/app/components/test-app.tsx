@@ -46,6 +46,8 @@ export const userIdHeadersTo = (path: string) =>
 // Needs a real browser
 vi.mock(import("#components/devtools"), () => ({ Devtools: () => null }));
 
+type Offer = Extract<Billing, { enabled: true }>["offers"][number];
+
 export interface Organization {
   id: string;
   name: string;
@@ -57,6 +59,8 @@ export interface Organization {
   /** Replaces parts of its active subscription, if it has a `plan`. */
   subscription?: Partial<Subscription>;
   hasUsedTrial?: boolean;
+  /** Replaces what it can check out or switch to: the other plans, billed monthly. */
+  offers?: Offer[];
 }
 
 export const acme: Organization = {
@@ -200,6 +204,15 @@ const planLimits = {
   pro: { members: 50 },
 };
 
+export const offerOf = (plan: PaidPlan, offer: Partial<Offer> = {}): Offer => ({
+  plan,
+  limits: planLimits[plan],
+  intervals: ["month"],
+  trialDays: null,
+  wouldExceedMemberLimit: false,
+  ...offer,
+});
+
 /** What the API answers. The type catches a changed response, not a changed rule. */
 function billingOf(organization: Organization): Billing {
   if (!server.isBillingEnabled) return { enabled: false };
@@ -212,29 +225,33 @@ function billingOf(organization: Organization): Billing {
         trialEnd: null,
         periodEnd: null,
         cancelAt: null,
+        interval: "month",
+        isChangeScheduled: false,
         ...organization.subscription,
       }
     : null;
   const isSuspended =
     subscription?.status === "unpaid" || subscription?.status === "paused";
   const plan = isSuspended ? "free" : (organization.plan ?? "free");
+  const canSwitch =
+    (subscription?.status === "active" ||
+      subscription?.status === "trialing") &&
+    !subscription.cancelAt &&
+    !subscription.isChangeScheduled;
+  const isTrialOffered = !subscription && !organization.hasUsedTrial;
+  const {
+    offers = [
+      offerOf("starter"),
+      offerOf("pro", { trialDays: isTrialOffered ? 14 : null }),
+    ].filter((offer) => offer.plan !== subscription?.plan),
+  } = organization;
   return {
     enabled: true,
     canManage,
     plan,
     limits: planLimits[plan],
     subscription,
-    offers:
-      subscription || !canManage
-        ? []
-        : [
-            { plan: "starter", limits: planLimits.starter, trialDays: null },
-            {
-              plan: "pro",
-              limits: planLimits.pro,
-              trialDays: organization.hasUsedTrial ? null : 14,
-            },
-          ],
+    offers: !canManage || (subscription && !canSwitch) ? [] : offers,
   };
 }
 

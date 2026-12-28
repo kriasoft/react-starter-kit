@@ -88,7 +88,7 @@ Stripe billing is optional – with none of these set the app works normally, th
 | --- | --- | --- |
 | `STRIPE_SECRET_KEY` | No | Stripe API secret key |
 | `STRIPE_WEBHOOK_SECRET` | No | Stripe webhook signing secret |
-| `STRIPE_STARTER_PRICE_ID` | No | Stripe Price ID for the Starter plan |
+| `STRIPE_STARTER_PRICE_ID` | No | Stripe Price ID for the Starter plan (monthly) |
 | `STRIPE_PRO_PRICE_ID` | No | Stripe Price ID for the Pro plan (monthly) |
 | `STRIPE_PRO_ANNUAL_PRICE_ID` | No | Stripe Price ID for the Pro plan (annual) |
 

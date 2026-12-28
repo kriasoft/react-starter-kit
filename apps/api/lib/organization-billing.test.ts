@@ -1,6 +1,6 @@
 /**
- * @file Only organizations are billed, each has a real owner (ADR-0013), and a
- * checkout for a second subscription is refused.
+ * @file Only organizations are billed, each has a real owner (ADR-0013), a checkout
+ * for a second subscription is refused, and the portal confirms a switch (ADR-0026).
  */
 
 import {
@@ -13,7 +13,15 @@ import {
 import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
@@ -55,6 +63,7 @@ const env: AuthEnv = {
   STRIPE_WEBHOOK_SECRET: "whsec_test",
   STRIPE_STARTER_PRICE_ID: "price_starter",
   STRIPE_PRO_PRICE_ID: "price_pro",
+  STRIPE_PRO_ANNUAL_PRICE_ID: "price_annual",
 };
 
 const auth = createAuth(db, env);
@@ -282,10 +291,19 @@ describe("subscription endpoints", () => {
   });
 });
 
-describe("starting a checkout", () => {
+it.each([
+  ["plans", { STRIPE_PRO_PRICE_ID: env.STRIPE_STARTER_PRICE_ID }],
+  ["intervals", { STRIPE_PRO_ANNUAL_PRICE_ID: env.STRIPE_PRO_PRICE_ID }],
+])("refuses to start with the same price for two %s", (_, copied) => {
+  expect(() => createAuth(db, { ...env, ...copied })).toThrow(
+    "have the same value",
+  );
+});
+
+describe("upgrading or switching plans", () => {
   /** Stripe with one customer, answering what the endpoint asks for. */
   function stubStripe(stripe: {
-    subscriptions?: { id: string; status: string }[];
+    subscriptions?: { id: string; status: string; price?: string }[];
     openSessions?: string[];
   }) {
     const requests: string[] = [];
@@ -326,11 +344,9 @@ describe("starting a checkout", () => {
                   ? asked === "all" || asked === status
                   : status !== "canceled",
               )
-              .map((subscription) => ({
+              .map(({ price = "price_starter", ...subscription }) => ({
                 ...subscription,
-                items: {
-                  data: [{ id: "si_1", price: { id: "price_starter" } }],
-                },
+                items: { data: [{ id: "si_1", price: { id: price } }] },
               })),
           );
         }
@@ -419,6 +435,17 @@ describe("starting a checkout", () => {
     expect(requests).not.toContain("POST /checkout/sessions");
   });
 
+  /** What the last POST to this path of Stripe sent. */
+  const lastPostParams = (path: string) =>
+    new URLSearchParams(
+      String(
+        fetchMock.mock.calls.findLast(
+          ([input, init]) =>
+            init?.method === "POST" && String(input).endsWith(path),
+        )?.[1]?.body,
+      ),
+    );
+
   // The page offers the trial by the same rule
   it.each([
     ["pro", "with the first trial", {}, "14"],
@@ -433,11 +460,7 @@ describe("starting a checkout", () => {
     stubStripe({});
     const upgrade = await setup([{ status: "canceled", ...trial }]);
     expect((await upgrade({ plan })).status).toBe(200);
-    const [, init] = fetchMock.mock.calls.findLast(
-      ([input, init]) =>
-        init?.method === "POST" && String(input).endsWith("/checkout/sessions"),
-    )!;
-    const params = new URLSearchParams(String(init?.body));
+    const params = lastPostParams("/checkout/sessions");
     expect(params.get("line_items[0][price]")).toBe(`price_${plan}`);
     expect(params.get("subscription_data[trial_period_days]")).toBe(days);
   });
@@ -518,16 +541,106 @@ describe("starting a checkout", () => {
     ]);
   });
 
-  it.each(["active", "trialing"])(
-    "changes the plan of a subscription that is %s in the portal",
-    async (status) => {
-      const requests = stubStripe({ subscriptions: [{ id: "sub_1", status }] });
-      const upgrade = await setup([{ stripeSubscriptionId: "sub_1", status }]);
-      const response = await upgrade();
+  it("checks out the annual price", async () => {
+    stubStripe({});
+    const upgrade = await setup();
+    expect((await upgrade({ annual: true })).status).toBe(200);
+    const params = lastPostParams("/checkout/sessions");
+    expect(params.get("line_items[0][price]")).toBe("price_annual");
+    expect(params.get("subscription_data[trial_period_days]")).toBe("14");
+  });
+
+  it.each([
+    ["active", "starter", "price_pro", {}],
+    ["trialing", "starter", "price_annual", { annual: true }],
+    ["active", "pro", "price_annual", { annual: true }],
+  ])(
+    "has the portal confirm a switch while %s on %s to %s",
+    async (status, plan, price, body) => {
+      const requests = stubStripe({
+        subscriptions: [{ id: "sub_1", status, price: `price_${plan}` }],
+      });
+      const upgrade = await setup([
+        { stripeSubscriptionId: "sub_1", status, plan },
+      ]);
+      const response = await upgrade(body);
       expect(await response.json()).toMatchObject({
         url: "https://stripe/portal",
       });
-      expect(requests).not.toContain("POST /checkout/sessions");
+      const params = lastPostParams("/billing_portal/sessions");
+      const flow = "flow_data[subscription_update_confirm]";
+      expect(params.get("flow_data[type]")).toBe("subscription_update_confirm");
+      expect(params.get(`${flow}[subscription]`)).toBe("sub_1");
+      expect(params.get(`${flow}[items][0][price]`)).toBe(price);
+      // Nothing changes before the customer confirms
+      expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
+        "POST /billing_portal/sessions",
+      ]);
+    },
+  );
+
+  // The billing page tells this refusal by its code, which is the plugin's
+  it("refuses a switch to the current price", async () => {
+    stubStripe({
+      subscriptions: [{ id: "sub_1", status: "active", price: "price_pro" }],
+    });
+    const upgrade = await setup([
+      {
+        stripeSubscriptionId: "sub_1",
+        status: "active",
+        plan: "pro",
+        seats: 1,
+      },
+    ]);
+    const response = await upgrade();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "ALREADY_SUBSCRIBED_PLAN",
+    });
+  });
+
+  it("refuses a switch scheduled for the end of the period", async () => {
+    const requests = stubStripe({
+      subscriptions: [{ id: "sub_1", status: "active" }],
+    });
+    const upgrade = await setup([
+      { stripeSubscriptionId: "sub_1", status: "active" },
+    ]);
+    const response = await upgrade({ scheduleAtPeriodEnd: true });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "SCHEDULED_SWITCH_NOT_ALLOWED",
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it.each([
+    [undefined, "The subscription update feature is disabled"],
+    ["resource_missing", "No such price: 'price_pro'"],
+  ])(
+    "hides Stripe's own error with code %s, but logs it",
+    async (code, message) => {
+      stubStripe({ subscriptions: [{ id: "sub_1", status: "active" }] });
+      const answer = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) =>
+        String(input).endsWith("/billing_portal/sessions")
+          ? Response.json(
+              { error: { type: "invalid_request_error", code, message } },
+              { status: 400 },
+            )
+          : answer(input, init),
+      );
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => log.mockRestore());
+      const upgrade = await setup([
+        { stripeSubscriptionId: "sub_1", status: "active" },
+      ]);
+      const response = await upgrade();
+      expect(response.status).toBe(400);
+      const body = await response.text();
+      expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_UPGRADE_FAILED" });
+      expect(body).not.toContain(message);
+      expect(log.mock.calls.flat().join(" ")).toContain(message);
     },
   );
 });

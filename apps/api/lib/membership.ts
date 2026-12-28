@@ -1,4 +1,5 @@
-import type { Database } from "@repo/db";
+import { member, type Database } from "@repo/db";
+import { eq } from "drizzle-orm";
 
 /**
  * Role of the user in the organization, or undefined for someone who is not a
@@ -17,6 +18,9 @@ export async function findMemberRole(
   });
   return row?.role;
 }
+
+export const countMembers = (db: Database, organizationId: string) =>
+  db.$count(member, eq(member.organizationId, organizationId));
 
 /** Who may manage invitations: invite, resend and cancel. */
 export function canManageInvitations(role: string | undefined): boolean {
