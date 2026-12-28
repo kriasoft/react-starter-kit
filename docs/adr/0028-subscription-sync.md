@@ -32,4 +32,6 @@ The plugin's webhook callbacks, such as `onSubscriptionUpdate`, never run. Side 
 
 Fields that the plugin would write, such as seats of a plan with `seatPriceId`, are up to `syncSubscription()`. Extend it when a plan needs them.
 
+Returning from a checkout activates it only while its row is free. A late event can give the row to an earlier subscription that started from it and has ended. The webhook of the new one then adds a row, and until it arrives the organization stays on Free.
+
 Each event costs a request to Stripe. While it runs, it holds a database connection, and other events, changes to the owners and the deletion of that organization wait.
