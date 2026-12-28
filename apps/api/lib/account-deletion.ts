@@ -81,8 +81,8 @@ function requireUnchanged(isUnchanged: boolean) {
  * Better Auth's `beforeDelete`, which runs once the session has proved fresh. It
  * deletes the account itself, because Better Auth would do so in several writes
  * without a transaction, and organizations could change in between. Better Auth then
- * finds nothing left, and clears the cookies. So `databaseHooks` for deleting a user
- * or a session do not run: use `afterDelete`.
+ * finds nothing left, and clears the cookies. So `databaseHooks` for deleting a user,
+ * session or linked account do not run: use `afterDelete`.
  */
 export async function deleteAccount(
   db: Database,
@@ -118,8 +118,8 @@ export async function deleteAccount(
       );
     } catch (error) {
       if (!isAPIError(error)) throw error;
-      throw new APIError("BAD_REQUEST", {
-        code: error.body?.code,
+      throw new APIError(error.status, {
+        ...error.body,
         message: `“${org.name}”: ${error.body?.message}`,
         organizationId: org.id,
       });
