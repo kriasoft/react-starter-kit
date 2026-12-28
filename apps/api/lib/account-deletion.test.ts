@@ -175,7 +175,7 @@ async function signIn(name: string) {
       post(
         "/delete-user",
         {},
-        { cookie, "X-Delete-Organizations": organizationIds.join() },
+        { cookie, "X-Confirmed-Organizations": organizationIds.join() },
       ),
     preview: async () => {
       const result = await app.request(
@@ -187,15 +187,15 @@ async function signIn(name: string) {
         result: { data },
       } = (await result.json()) as {
         result: {
-          data: Record<"blocking" | "deletable", { name: string }[]> & {
-            hasShared: boolean;
+          data: Record<"blocking" | "toDelete", { name: string }[]> & {
+            hasSharedOrganizations: boolean;
           };
         };
       };
       return {
         blocking: data.blocking.map((o) => o.name),
-        deletable: data.deletable.map((o) => o.name),
-        hasShared: data.hasShared,
+        toDelete: data.toDelete.map((o) => o.name),
+        hasSharedOrganizations: data.hasSharedOrganizations,
       };
     },
   };
@@ -296,8 +296,8 @@ describe("a deletion", () => {
       .values({ email: alex.email, category: "invitation" });
     expect(await alex.preview()).toEqual({
       blocking: [],
-      deletable: ["Solo"],
-      hasShared: true,
+      toDelete: ["Solo"],
+      hasSharedOrganizations: true,
     });
 
     const response = await alex.deleteAccount([solo]);
@@ -327,8 +327,8 @@ describe("a deletion", () => {
     const alex = await signIn("alex");
     expect(await alex.preview()).toEqual({
       blocking: [],
-      deletable: [],
-      hasShared: false,
+      toDelete: [],
+      hasSharedOrganizations: false,
     });
     expect((await alex.deleteAccount()).status).toBe(200);
     expect((await signIn("alex")).id).not.toBe(alex.id);
@@ -378,8 +378,8 @@ describe("a deletion", () => {
     });
     expect(await alex.preview()).toEqual({
       blocking: ["Acme"],
-      deletable: ["Solo"],
-      hasShared: true,
+      toDelete: ["Solo"],
+      hasSharedOrganizations: true,
     });
 
     const { message } = await expectRefusal(
@@ -537,7 +537,7 @@ describe("the last owner stays", () => {
     await createOrganization("Globex", { [kim.id]: "owner" });
     const findMemberId = async (userId: string) =>
       (await db.query.member.findFirst({ where: { userId } }))?.id;
-    return { alex, sam, acme, samId: await findMemberId(sam.id) };
+    return { alex, sam, acme, samMemberId: await findMemberId(sam.id) };
   }
 
   it("when leaving as the other owner deletes their account", async () => {
@@ -554,14 +554,14 @@ describe("the last owner stays", () => {
   });
 
   it("when stepping down as the other owner deletes their account", async () => {
-    const { alex, sam, acme, samId } = await setUp();
+    const { alex, sam, acme, samMemberId } = await setUp();
     race.afterMembersRead = async () => {
       expect((await alex.deleteAccount()).status).toBe(200);
     };
     await expectRefusal(
       await sam.post("/organization/update-member-role", {
         organizationId: acme,
-        memberId: samId,
+        memberId: samMemberId,
         role: "member",
       }),
       "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER",
@@ -652,10 +652,10 @@ describe("the last owner stays", () => {
   });
 
   it("but another owner can be removed", async () => {
-    const { alex, acme, samId } = await setUp();
+    const { alex, acme, samMemberId } = await setUp();
     const removed = await alex.post("/organization/remove-member", {
       organizationId: acme,
-      memberIdOrEmail: samId!,
+      memberIdOrEmail: samMemberId!,
     });
     expect(removed.status).toBe(200);
     expect(await rolesIn(acme)).toEqual(["member", "owner"]);

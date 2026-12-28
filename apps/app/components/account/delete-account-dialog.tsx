@@ -55,10 +55,10 @@ export function DeleteAccountDialog({
   const isBlocked = !isSignInTooOld && !!found && found.blocking.length > 0;
   const hasFailed = preview.isError && !preview.isFetching;
   // To tell apart equal names. The preview can be newer than the list
-  const all = [
+  const allOrganizations = [
     ...organizations,
     ...(found?.blocking ?? []),
-    ...(found?.deletable ?? []),
+    ...(found?.toDelete ?? []),
   ];
   const closeButton = (
     <DialogClose asChild>
@@ -117,7 +117,7 @@ export function DeleteAccountDialog({
             <DialogDescription>
               This deletes your profile, passkeys, and the invitations you sent
               or received.
-              {found.hasShared &&
+              {found.hasSharedOrganizations &&
                 " Organizations with other members stay, without you."}{" "}
               It cannot be undone.
             </DialogDescription>
@@ -149,23 +149,26 @@ export function DeleteAccountDialog({
         ) : !found || isBlocked ? (
           <>
             {isBlocked && (
-              <BlockingOrganizations organizations={found.blocking} all={all} />
+              <BlockingOrganizations
+                organizations={found.blocking}
+                allOrganizations={allOrganizations}
+              />
             )}
             <DialogFooter>{closeButton}</DialogFooter>
           </>
         ) : (
           <>
-            {found.deletable.length > 0 && (
+            {found.toDelete.length > 0 && (
               <div className="grid gap-1.5 text-sm">
                 <p>
-                  {found.deletable.length === 1
+                  {found.toDelete.length === 1
                     ? "Nobody else belongs to this organization, so it is deleted too, with all its data:"
                     : "Nobody else belongs to these organizations, so they are deleted too, with all their data:"}
                 </p>
                 <ul className="list-disc pl-5 font-medium wrap-anywhere">
-                  {found.deletable.map((organization) => (
+                  {found.toDelete.map((organization) => (
                     <li key={organization.id}>
-                      {getOrganizationLabel(organization, all)}
+                      {getOrganizationLabel(organization, allOrganizations)}
                     </li>
                   ))}
                 </ul>
@@ -173,24 +176,24 @@ export function DeleteAccountDialog({
             )}
             <DeleteForm
               // Asks again when a refetch changes what is about to be deleted
-              key={found.deletable.map(({ id }) => id).join()}
-              name={user.email}
+              key={found.toDelete.map(({ id }) => id).join()}
+              confirmationText={user.email}
               submitLabel="Delete account"
               contentRef={contentRef}
-              isPending={isDeleting}
+              isDeleting={isDeleting}
               error={
                 deletion.error && (
                   <DeletionError
                     userId={user.id}
                     error={deletion.error}
-                    organizations={found.deletable}
-                    all={all}
+                    organizations={found.toDelete}
+                    allOrganizations={allOrganizations}
                   />
                 )
               }
               onSubmit={() => {
                 if (!isOpen) return; // Enter, while animating out
-                deletion.mutate(found.deletable.map(({ id }) => id));
+                deletion.mutate(found.toDelete.map(({ id }) => id));
               }}
             />
           </>
@@ -226,15 +229,15 @@ function LogInAgainFooter({ children }: { children: ReactNode }) {
 
 function BlockingOrganizations({
   organizations,
-  all,
+  allOrganizations,
 }: {
   organizations: Organization[];
-  all: Organization[];
+  allOrganizations: Organization[];
 }) {
   return (
     <ul className="divide-y border-y text-sm">
       {organizations.map((organization) => {
-        const label = getOrganizationLabel(organization, all);
+        const label = getOrganizationLabel(organization, allOrganizations);
         const params = { organizationSlug: organization.slug };
         return (
           <li key={organization.id} className="grid gap-1 py-3">
@@ -268,12 +271,12 @@ function DeletionError({
   userId,
   error,
   organizations,
-  all,
+  allOrganizations,
 }: {
   userId: string;
   error: Error;
   organizations: Organization[];
-  all: Organization[];
+  allOrganizations: Organization[];
 }) {
   // The API adds the organization that Stripe has a subscription for
   const organization =
@@ -286,7 +289,7 @@ function DeletionError({
     <LiveSubscriptionError
       userId={userId}
       organization={organization}
-      label={getOrganizationLabel(organization, all)}
+      label={getOrganizationLabel(organization, allOrganizations)}
     />
   );
 }

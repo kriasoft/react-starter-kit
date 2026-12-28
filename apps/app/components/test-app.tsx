@@ -176,10 +176,10 @@ function organizationsForDeletion() {
         membersOf(org).length > 1 &&
         membersOf(org).filter(({ role }) => role === "owner").length === 1,
     ),
-    deletable: server.organizations.filter(
-      (org) => membersOf(org).length === 1,
+    toDelete: server.organizations.filter((org) => membersOf(org).length === 1),
+    hasSharedOrganizations: server.organizations.some(
+      (org) => membersOf(org).length > 1,
     ),
-    hasShared: server.organizations.some((org) => membersOf(org).length > 1),
   };
 }
 
@@ -533,13 +533,13 @@ async function respond(
     case "/api/trpc/account.deletionPreview":
       return Response.json([{ result: { data: organizationsForDeletion() } }]);
     case "/delete-user": {
-      const confirmed = headers.get("X-Delete-Organizations")?.split(",");
-      const { blocking, deletable } = organizationsForDeletion();
+      const confirmed = headers.get("X-Confirmed-Organizations")?.split(",");
+      const { blocking, toDelete } = organizationsForDeletion();
       if (blocking.length > 0) return failure(400, "SOLE_OWNER", "Sole owner");
-      if (!deletable.every(({ id }) => confirmed?.includes(id))) {
+      if (!toDelete.every(({ id }) => confirmed?.includes(id))) {
         return failure(409, "ORGANIZATIONS_CHANGED", "Check the list");
       }
-      const paid = deletable.find(({ plan }) => plan);
+      const paid = toDelete.find(({ plan }) => plan);
       if (paid) {
         return Response.json(
           {

@@ -23,8 +23,8 @@
 - ✓ Sign out, or sign out all other sessions at once
 - ◐ List sessions, or sign out one other session — API only
 - ✓ Light, dark or system theme — saved per browser
-- ✓ Delete your account, after a recent sign-in and typing your email address — also deletes the organizations that only you belong to
-- ✓ If others belong to an organization you alone own, the dialog names it and links to where you can make someone else an owner or delete it — a [live subscription](../billing/checkout.md#deleting-an-organization) has to end first, and the dialog says when it does if it is already canceled
+- ✓ Delete your account, after a recent sign-in and typing your email address — also deletes the organizations that only you belong to, but not while one has a [live subscription](../billing/checkout.md#deleting-an-organization)
+- ✓ No organization loses its only owner — if others belong to it, the dialog links to where you can make someone else an owner or delete it
 - ○ Change email address
 
 [Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md) · [Deleting an account](../auth/index.md#deleting-an-account) · [ADR-0025](../adr/0025-account-deletion.md)

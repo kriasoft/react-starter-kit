@@ -22,13 +22,13 @@ import { lockOrganizations } from "./last-owner";
  * commas, or empty. Required, because one can become the person's alone while the
  * page is open. A header, because Better Auth drops unknown fields of the body.
  */
-const CONFIRMED_ORGANIZATIONS_HEADER = "X-Delete-Organizations";
+const CONFIRMED_ORGANIZATIONS_HEADER = "X-Confirmed-Organizations";
 
 /**
  * The organizations that decide whether and how a user can be deleted:
  * - `blocking`: others belong to them, and the user is the only owner
- * - `deletable`: the user is the only member, so they go with the account
- * - `hasShared`: whether there are any that others belong to
+ * - `toDelete`: the user is the only member, so they go with the account
+ * - `hasSharedOrganizations`: whether there are any that others belong to
  */
 export async function findOrganizationsForDeletion(
   db: Pick<Database, "select">,
@@ -55,8 +55,8 @@ export async function findOrganizationsForDeletion(
     blocking: rows
       .filter((r) => r.members > 1 && r.role === "owner" && r.owners === 1)
       .map((r) => r.organization),
-    deletable: rows.filter((r) => r.members === 1).map((r) => r.organization),
-    hasShared: rows.some((r) => r.members > 1),
+    toDelete: rows.filter((r) => r.members === 1).map((r) => r.organization),
+    hasSharedOrganizations: rows.some((r) => r.members > 1),
   };
 }
 
@@ -102,7 +102,7 @@ export async function deleteAccount(
   // Before the hooks, so that these refusals do not cost anyone their open checkout
   const checked = await findOrganizationsForDeletion(db, id);
   refuseSoleOwner(checked.blocking);
-  requireUnchanged(checked.deletable.every((o) => confirmed.includes(o.id)));
+  requireUnchanged(checked.toDelete.every((o) => confirmed.includes(o.id)));
 
   // Typed as partial, but this runs inside the endpoint
   const ctx = getCurrentAuthEndpointContext() as GenericEndpointContext;
@@ -110,7 +110,7 @@ export async function deleteAccount(
   const { organizationHooks: hooks } = ctx.context.getPlugin("organization")!
     .options as OrganizationOptions;
   const deleter = ctx.context.session!.user;
-  for (const org of checked.deletable) {
+  for (const org of checked.toDelete) {
     try {
       await hooks?.beforeDeleteOrganization?.(
         { organization: org, user: deleter },
@@ -148,8 +148,8 @@ export async function deleteAccount(
     refuseSoleOwner(current.blocking);
     // A first checkout creates the customer, whose checkouts nobody has expired
     requireUnchanged(
-      current.deletable.every((org) =>
-        checked.deletable.some(
+      current.toDelete.every((org) =>
+        checked.toDelete.some(
           (o) => o.id === org.id && o.stripeCustomerId === org.stripeCustomerId,
         ),
       ),
@@ -158,7 +158,7 @@ export async function deleteAccount(
     await tx.delete(organization).where(
       inArray(
         organization.id,
-        current.deletable.map((o) => o.id),
+        current.toDelete.map((o) => o.id),
       ),
     );
     // As when a member leaves, or a new account with this address could use one to
@@ -171,7 +171,7 @@ export async function deleteAccount(
     // Cascades to sessions, linked accounts, passkeys, memberships and the
     // invitations the user sent
     await tx.delete(user).where(eq(user.id, id));
-    return current.deletable;
+    return current.toDelete;
   });
 
   // The account is gone, so a failure is for an operator, not an answer

@@ -8,26 +8,27 @@ import {
   useState,
 } from "react";
 
-import { matchesName } from "#lib/organization-names";
+import { matchesText } from "#lib/organization-names";
 
 /**
- * Asks to type a name before something is deleted for good. Mount it with the dialog
+ * Asks to type a text before something is deleted for good. Mount it with the dialog
  * content, so that every opening starts empty.
  */
 export function DeleteForm({
-  name,
+  confirmationText,
   submitLabel,
   contentRef,
-  isPending,
+  isDeleting,
   error,
   onSubmit,
 }: {
-  name: string;
+  /** Such as the name of what is deleted */
+  confirmationText: string;
   submitLabel: string;
   /** The dialog, which takes the focus while the deletion runs */
   contentRef: RefObject<HTMLDivElement | null>;
   /** Until the page is gone, so also after a success */
-  isPending: boolean;
+  isDeleting: boolean;
   error: ReactNode;
   onSubmit: () => void;
 }) {
@@ -36,19 +37,19 @@ export function DeleteForm({
   const inputRef = useRef<HTMLInputElement>(null);
   // A double press is faster than the render that disables the button
   const isSubmitted = useRef(false);
-  const canSubmit = !isPending && matchesName(typed, name);
+  const canSubmit = !isDeleting && matchesText(typed, confirmationText);
   const hasError = Boolean(error);
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
   // page behind. A form that loads after its dialog has to take the focus itself.
   useEffect(() => {
-    if (isPending) {
+    if (isDeleting) {
       contentRef.current?.focus();
     } else {
       isSubmitted.current = false;
       inputRef.current?.focus();
     }
-  }, [isPending, hasError, contentRef]);
+  }, [isDeleting, hasError, contentRef]);
 
   return (
     <form
@@ -62,9 +63,10 @@ export function DeleteForm({
       }}
     >
       <div className="grid gap-1.5">
-        {/* Not a <label>, whose click would undo selecting the name to copy it */}
+        {/* Not a <label>, whose click would undo selecting the text to copy it */}
         <p id={`${id}-label`} className="text-sm leading-snug font-medium">
-          Type <strong className="wrap-anywhere">{name}</strong> to confirm
+          Type <strong className="wrap-anywhere">{confirmationText}</strong> to
+          confirm
         </p>
         <Input
           ref={inputRef}
@@ -75,7 +77,7 @@ export function DeleteForm({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          disabled={isPending}
+          disabled={isDeleting}
           aria-describedby={hasError ? `${id}-error` : undefined}
         />
       </div>
@@ -97,7 +99,7 @@ export function DeleteForm({
             variant="outline"
             size="lg"
             className="max-sm:h-11"
-            disabled={isPending}
+            disabled={isDeleting}
           >
             Cancel
           </Button>
@@ -109,7 +111,7 @@ export function DeleteForm({
           className="max-sm:h-11"
           disabled={!canSubmit}
         >
-          {isPending ? "Deleting..." : submitLabel}
+          {isDeleting ? "Deleting..." : submitLabel}
         </Button>
       </DialogFooter>
     </form>

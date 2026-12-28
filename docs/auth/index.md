@@ -104,7 +104,7 @@ People delete their account in **Settings → Account**, or in onboarding while 
 | Answer | Reason |
 | --- | --- |
 | `SESSION_EXPIRED` | The sign-in is more than a day old |
-| `CONFIRMATION_REQUIRED` | The `X-Delete-Organizations` header is missing. It lists the IDs of the organizations that the person was told would go too, and can be empty |
+| `CONFIRMATION_REQUIRED` | The `X-Confirmed-Organizations` header is missing. It lists the IDs of the organizations that the person was told would go too, and can be empty |
 | `SOLE_OWNER` | Others belong to an organization that the user alone owns |
 | `ORGANIZATIONS_CHANGED` | An organization would go that is not in the header, or one changed meanwhile |
 | `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION`, `BILLING_UNAVAILABLE` | As when [deleting an organization](../billing/checkout.md#deleting-an-organization) |

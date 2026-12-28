@@ -284,10 +284,10 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
               </DialogDescription>
             </DialogHeader>
             <DeleteForm
-              name={organization.name}
+              confirmationText={organization.name}
               submitLabel="Delete organization"
               contentRef={contentRef}
-              isPending={isDeleting}
+              isDeleting={isDeleting}
               error={
                 deletion.error &&
                 (isLiveSubscriptionError(deletion.error) ? (

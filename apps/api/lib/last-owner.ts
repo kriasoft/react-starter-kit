@@ -31,8 +31,8 @@ export async function lockOrganizations(tx: Transaction, ids: string[]) {
  *
  * The organization plugin checks this too, but writes later and without a lock. Two
  * owners who leave at once, or one who leaves while the other deletes their account,
- * would both pass. Checked here, at the write, no endpoint can get around it.
- * `deleteMany` is left alone: only deleting an organization uses it on members.
+ * would both pass. `deleteMany` is left alone: on members, only deleting an
+ * organization uses it.
  *
  * It also removes a new organization whose owner cannot be added. The plugin writes
  * the two separately, and the account can be deleted in between.

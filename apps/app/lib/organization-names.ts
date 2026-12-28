@@ -24,11 +24,11 @@ const normalize = (name: string) =>
     .toLowerCase();
 
 /**
- * Whether the user typed the name, or email address, that they see. Never for an
- * empty input, which would match a stored name of only spaces.
+ * Whether the user typed the text that they see. Never for an empty input, which
+ * would match a stored name of only spaces.
  */
-export const matchesName = (typed: string, name: string) =>
-  normalize(typed) !== "" && normalize(typed) === normalize(name);
+export const matchesText = (typed: string, shown: string) =>
+  normalize(typed) !== "" && normalize(typed) === normalize(shown);
 
 /** The slug when the name alone is ambiguous, because names are not unique. */
 export function getDistinguishingSlug(

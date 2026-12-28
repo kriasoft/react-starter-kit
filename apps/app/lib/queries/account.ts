@@ -29,9 +29,8 @@ export function useDeletionPreviewQuery(
 }
 
 /**
- * Deletes the account, then leaves for the login page. The variable is the
- * IDs of the organizations that the user was told would be deleted too: the API
- * refuses to delete any other.
+ * Deletes the account, then leaves for the login page. Takes the IDs of the
+ * organizations that the user was told would go too: the API deletes no other.
  *
  * If only the answer got lost, the session is gone, and its refetch leads to the
  * login page.
@@ -46,7 +45,7 @@ export function useDeleteAccount(userId: string) {
         fetchOptions: {
           headers: {
             ...forUser(userId),
-            "X-Delete-Organizations": organizationIds.join(),
+            "X-Confirmed-Organizations": organizationIds.join(),
           },
         },
       });
