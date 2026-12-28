@@ -114,9 +114,11 @@ await ctx.db
 Track who created and modified records:
 
 ```ts
-createdBy: text().references(() => user.id),
-updatedBy: text().references(() => user.id),
+createdBy: text().references(() => user.id, { onDelete: "set null" }),
+updatedBy: text().references(() => user.id, { onDelete: "set null" }),
 ```
+
+Without `onDelete`, the reference stops people from [deleting their account](../auth/index.md#deleting-an-account). With `cascade`, their account would take the record with it.
 
 ### Batch Inserts
 

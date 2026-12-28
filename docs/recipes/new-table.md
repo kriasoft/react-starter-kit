@@ -42,7 +42,7 @@ Key conventions:
 
 - **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix (see [Schema](../database/schema.md) for existing prefixes)
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
-- **Foreign keys** – use `onDelete: "cascade"` for owned resources
+- **Foreign keys** – use `onDelete: "cascade"` for owned resources, and `"set null"` for a reference to the user who created one
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses
 - **Casing** – write TypeScript in camelCase; `snakeCase.table()` converts the columns to snake_case
 - **Relations** – to load related rows with `db.query`, add them to `packages/db/relations.ts` (see [Schema](../database/schema.md#adding-a-new-table))

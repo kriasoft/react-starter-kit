@@ -9,27 +9,26 @@ export interface Organization {
 }
 
 /**
- * As HTML shows it, where any run of whitespace is one space. An accented letter
+ * For comparing. HTML shows any run of whitespace as one space. An accented letter
  * looks the same as one character or two. Straight and curly quotes look alike too:
  * onboarding suggests a name with a curly one, which few keyboards have, and phones
  * can turn straight ones into curly ones.
  */
-const asShown = (name: string) =>
+const normalize = (name: string) =>
   name
     .normalize()
     .trim()
     .replace(/\s+/g, " ")
     .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"');
-
-const normalize = (name: string) => asShown(name).toLowerCase();
+    .replace(/[“”]/g, '"')
+    .toLowerCase();
 
 /**
- * Whether the user typed the name as they see it. Never for an empty input, which
+ * Whether the user typed the text that they see. Never for an empty input, which
  * would match a stored name of only spaces.
  */
-export const matchesName = (typed: string, name: string) =>
-  asShown(typed) !== "" && asShown(typed) === asShown(name);
+export const matchesText = (typed: string, shown: string) =>
+  normalize(typed) !== "" && normalize(typed) === normalize(shown);
 
 /** The slug when the name alone is ambiguous, because names are not unique. */
 export function getDistinguishingSlug(

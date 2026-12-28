@@ -14,7 +14,7 @@
 
 ## Account settings
 
-**Settings → Account** (`/settings/account`) is the same in every organization, but you need to belong to one.
+**Settings → Account** (`/settings/account`) is the same in every organization, but you need to belong to one. Without one, you can still delete your account from onboarding.
 
 - ✓ Change your name
 - ◐ Set a profile picture by URL — API only, and the app does not show it
@@ -23,7 +23,8 @@
 - ✓ Sign out, or sign out all other sessions at once
 - ◐ List sessions, or sign out one other session — API only
 - ✓ Light, dark or system theme — saved per browser
-- ○ Delete account
+- ✓ Delete your account, after a recent sign-in and typing your email address — not while you are the sole owner of an organization that others belong to
+- ✓ Organizations that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) of any of them blocks the whole deletion
 - ○ Change email address
 
-[Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md)
+[Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md) · [Deleting an account](../auth/index.md#deleting-an-account) · [ADR-0025](../adr/0025-account-deletion.md)

@@ -26,6 +26,6 @@ Tenant data and subscriptions belong to an organization, always. `organizationId
 
 Invited users skip onboarding, so those who sign up with an email code have no name. The UI shows their email address instead.
 
-If Better Auth creates an organization but fails to add its owner, the row stays without members. Its slug stays taken, and the user has to pick another.
+Better Auth creates an organization and adds its owner in separate writes. If the second one fails, `keepLastOwner()` removes the organization ([ADR-0025](./0025-account-deletion.md)). Only if the API or the database stops right between them does the row stay, without members and with its slug taken.
 
 Better Auth's list of a user's organizations stops at 100, in no particular order. `organizationLimit` counts every membership but only stops the user from creating another, not from accepting invitations, so someone can be in more than 100. Those missing from the list cannot be opened: their pages say "Page not found". Raise `advanced.database.defaultFindManyLimit` if that can happen in your project.

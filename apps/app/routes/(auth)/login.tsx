@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { AuthForm } from "#components/auth";
 import { returnToSearchSchema } from "#lib/auth-config";
@@ -8,7 +9,10 @@ import { revalidateSession } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(auth)/login")({
   staticData: { title: "Log in" },
-  validateSearch: returnToSearchSchema,
+  validateSearch: returnToSearchSchema.extend({
+    // Set by `useDeleteAccount()`
+    deleted: z.literal(true).optional().catch(undefined),
+  }),
   beforeLoad: redirectSignedInUser,
   component: LoginPage,
 });
@@ -32,6 +36,7 @@ function LoginPage() {
       <div className="w-full max-w-sm rounded-xl bg-card p-6 sm:p-8 shadow-sm ring-1 ring-border/50">
         <AuthForm
           mode="login"
+          notice={search.deleted && "Your account has been deleted."}
           onSuccess={handleSuccess}
           returnTo={search.returnTo}
         />

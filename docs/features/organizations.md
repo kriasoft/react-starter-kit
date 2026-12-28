@@ -7,7 +7,7 @@
 - ✓ Belong to several organizations and switch between them without leaving the section
 - ✓ Every page of an organization has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another organization
 - ✓ Signing in opens the page asked for, or else the organization used last in this browser
-- ✓ Onboarding, for users without an organization: open an invitation or create an organization
+- ✓ Onboarding, for users without an organization: open an invitation, create an organization or delete your account
 - ✓ Create an organization with a URL of your choice, and become its owner — not for guests, or once you belong to five
 - ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
 - ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)

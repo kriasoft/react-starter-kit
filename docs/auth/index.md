@@ -97,6 +97,22 @@ Counters live in the memory of each Worker isolate, so this slows an attacker bu
 
 An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for emailed codes per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a verification code for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
 
+### Deleting an Account
+
+People delete their account in **Settings → Account**, or in onboarding while they belong to no organization. Organizations that nobody else belongs to are deleted with it. The page asks `account.deletionPreview` for them, and for those that block the deletion.
+
+`useDeleteAccount()` then calls Better Auth's `/delete-user`, which runs `deleteAccount()` in `apps/api/lib/account-deletion.ts` once the sign-in has proved recent. The endpoint refuses with:
+
+| Code | Reason |
+| --- | --- |
+| `SESSION_EXPIRED` | The sign-in is older than `session.freshAge`, a day by default |
+| `CONFIRMATION_REQUIRED` | The `X-Confirmed-Organizations` header is missing. It lists the IDs of the organizations that the page named, separated by commas, and can be empty |
+| `SOLE_OWNER` | The user is the only owner of an organization that others belong to |
+| `ORGANIZATIONS_CHANGED` | An organization would be deleted that the header does not list, or that changed while the request ran |
+| `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION`, `BILLING_UNAVAILABLE` | As when [deleting an organization](../billing/checkout.md#deleting-an-organization) |
+
+To clean up data in other services, use Better Auth's [`afterDelete`](https://www.better-auth.com/docs/concepts/users-accounts#delete-user), and `afterDeleteOrganization` for organizations. `databaseHooks` for deleting a user, session or linked account do not run. [ADR-0025](../adr/0025-account-deletion.md) has the reasons, and [Personal Data](../security/personal-data.md#when-someone-deletes-their-account) what stays.
+
 ## Client Configuration
 
 The auth client lives in `apps/app/lib/auth.ts`:
@@ -127,6 +143,7 @@ Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Ho
 ```
 /api/auth/sign-in/*        Sign-in endpoints (code, social, guest)
 /api/auth/sign-out         Session termination
+/api/auth/delete-user      Account deletion
 /api/auth/get-session      Current session data
 /api/auth/callback/*       OAuth callbacks
 /api/auth/email-otp/*      OTP send and verify

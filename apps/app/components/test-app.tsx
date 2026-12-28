@@ -166,6 +166,23 @@ export function rosterOf(org: Organization): FakeMember[] {
   return [viewer, ...colleague];
 }
 
+/** By who is in them, as `findOrganizationsForDeletion()` in the API does. */
+function organizationsForDeletion() {
+  const membersOf = ({ id }: Organization) => server.members[id] ?? [];
+  return {
+    blocking: server.organizations.filter(
+      (org) =>
+        org.role === "owner" &&
+        membersOf(org).length > 1 &&
+        membersOf(org).filter(({ role }) => role === "owner").length === 1,
+    ),
+    toDelete: server.organizations.filter((org) => membersOf(org).length === 1),
+    hasSharedOrganizations: server.organizations.some(
+      (org) => membersOf(org).length > 1,
+    ),
+  };
+}
+
 const timestamps = {
   createdAt: "2026-01-05T12:00:00.000Z",
   updatedAt: "2026-01-05T12:00:00.000Z",
@@ -513,6 +530,29 @@ async function respond(
     case "/sign-in/email-otp":
       server.user = alex;
       return Response.json({ token: "token", user: alex });
+    case "/api/trpc/account.deletionPreview":
+      return Response.json([{ result: { data: organizationsForDeletion() } }]);
+    case "/delete-user": {
+      const confirmed = headers.get("X-Confirmed-Organizations")?.split(",");
+      const { blocking, toDelete } = organizationsForDeletion();
+      if (blocking.length > 0) return failure(400, "SOLE_OWNER", "Sole owner");
+      if (!toDelete.every(({ id }) => confirmed?.includes(id))) {
+        return failure(409, "ORGANIZATIONS_CHANGED", "Check the list");
+      }
+      const paid = toDelete.find(({ plan }) => plan);
+      if (paid) {
+        return Response.json(
+          {
+            code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+            message: `“${paid.name}”: Cannot delete organization with active subscription`,
+            organizationId: paid.id,
+          },
+          { status: 400 },
+        );
+      }
+      server.user = null;
+      return Response.json({ success: true, message: "User deleted" });
+    }
     case "/sign-out":
       server.user = null;
       return Response.json({ success: true });

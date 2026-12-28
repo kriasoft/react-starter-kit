@@ -328,4 +328,26 @@ test.describe.serial("main path", () => {
     await deleteOrganization(betaName, slugOf(betaName));
     await expect(page.getByText("Set up your organization")).toBeVisible();
   });
+
+  test("the owner deletes the account, and the organization only they are in", async () => {
+    const page = ownerPage;
+    const soloName = `Solo ${runId}`;
+    await page.getByLabel("Organization name").fill(soloName);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(organizationSwitcher(page, soloName)).toBeVisible();
+
+    await page.goto("/settings/account");
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("listitem")).toHaveText([soloName]);
+    await dialog.getByRole("textbox").fill(ownerEmail);
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    await expect(page).toHaveURL("/login?deleted=true");
+    await expect(
+      page.getByText("Your account has been deleted."),
+    ).toBeVisible();
+
+    await page.goto(`/${slugOf(soloName)}`);
+    await expect(page).toHaveURL(/\/login\?returnTo=/);
+  });
 });

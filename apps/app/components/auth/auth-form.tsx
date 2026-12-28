@@ -34,6 +34,8 @@ interface AuthFormProps extends ComponentProps<"div"> {
   onSuccess: () => Promise<void>;
   /** Post-auth redirect destination. Must be a safe relative path (validated by caller). */
   returnTo?: string;
+  /** What has just happened, shown above the methods. */
+  notice?: string;
 }
 
 export function AuthForm({
@@ -41,6 +43,7 @@ export function AuthForm({
   onSuccess,
   mode = "login",
   returnTo,
+  notice,
   ...props
 }: AuthFormProps) {
   const {
@@ -99,6 +102,10 @@ export function AuthForm({
           <img src="/logo512.png" alt="" className="h-10 w-10" />
         </a>
       </div>
+
+      {notice && step === "method" && (
+        <p className="text-center text-sm text-muted-foreground">{notice}</p>
+      )}
 
       {/* The email step shows its error at the field */}
       {error && step !== "email" && (

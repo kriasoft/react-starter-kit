@@ -61,8 +61,10 @@ The root router merges domain-specific sub-routers:
 ```ts
 // apps/api/lib/app.ts
 const appRouter = router({
+  account: accountRouter,
   billing: billingRouter,
   config: configRouter,
+  emailSuppression: emailSuppressionRouter,
   invitation: invitationRouter,
 });
 ```
@@ -78,6 +80,7 @@ apps/api/
 ├── dev.ts                 # Local dev server (Bun)
 ├── index.ts               # Types the app's tRPC client imports
 ├── lib/
+│   ├── account-deletion.ts # Deleting one's own account
 │   ├── app.ts             # Routes, tRPC router, and createApp
 │   ├── auth.ts            # Better Auth configuration
 │   ├── context.ts         # TRPCContext and HonoEnv types
@@ -87,6 +90,7 @@ apps/api/
 │   ├── email-suppression.ts # Optional emails turned off by category
 │   ├── env.ts             # Environment contract and inferred type
 │   ├── invitations.ts     # Invitation rules on top of Better Auth
+│   ├── last-owner.ts      # Keeps an owner in every organization
 │   ├── membership.ts      # Role lookup behind every tenant check
 │   ├── middleware.ts      # Error and 404 handlers, request ID, access log
 │   ├── organization-hooks.ts # Naming and deletion rules on top of Better Auth
@@ -94,6 +98,7 @@ apps/api/
 │   ├── stripe.ts          # Stripe config, paid plans and checkout rules
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── routers/
+│   ├── account.ts         # What goes with a deleted account
 │   ├── billing.ts         # Subscription queries
 │   ├── billing.test.ts    # Billing router tests
 │   ├── config.ts          # Public deployment capabilities
