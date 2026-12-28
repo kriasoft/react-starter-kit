@@ -68,6 +68,9 @@ export default defineProject(({ mode, command, isPreview }) => {
         routesDirectory: "./routes",
         generatedRouteTree: "./lib/routeTree.gen.ts",
         autoCodeSplitting: true,
+        // By default, `errorComponent` gets a file of its own too, which cannot load
+        // when the connection or a deploy is what failed
+        codeSplittingOptions: { defaultBehavior: [["component"]] },
       }),
       // Oxc-based; Vite 8 recommends it over plugin-react-swc when no SWC
       // plugins are in use (one less toolchain in the build).
