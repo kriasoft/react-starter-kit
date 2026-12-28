@@ -22,6 +22,7 @@ import {
   type Organization,
   renderApp,
   requestsTo,
+  returnToTab,
   rosterOf,
   server,
   settle,
@@ -282,6 +283,20 @@ it("cannot be closed or sent twice while it runs", async () => {
   await waitFor(() =>
     expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
   );
+});
+
+it("keeps showing what it deletes when the user returns to the tab meanwhile", async () => {
+  const { user } = await renderApp("/settings/account");
+  const dialog = await openDialog(user);
+  const release = hold("/delete-user");
+  await confirm(user, dialog);
+  // Would be on the list after a refetch
+  server.members[northwind.id] = server.members[northwind.id].slice(0, 1);
+  returnToTab();
+  await settle();
+  expect(dialog.getByRole("list")).toHaveTextContent(/^Solo Studio$/);
+  expect(dialog.getByRole("button", { name: "Deleting..." })).toBeDisabled();
+  release();
 });
 
 it("goes to the login page when only the answer was lost", async () => {

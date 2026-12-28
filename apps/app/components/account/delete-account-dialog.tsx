@@ -45,9 +45,12 @@ export function DeleteAccountDialog({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
-  const preview = useDeletionPreviewQuery(user.id, { enabled: isOpen });
   const deletion = useDeleteAccount(user.id);
   const isDeleting = deletion.isPending || deletion.isSuccess;
+  const preview = useDeletionPreviewQuery(user.id, {
+    // A refetch meanwhile would change the list, or fail once the account is gone
+    enabled: isOpen && !isDeleting,
+  });
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
   const isSignInTooOld = isSignInTooOldError(deletion.error);
   // Not an earlier answer after a failure, which can be outdated
