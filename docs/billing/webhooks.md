@@ -15,7 +15,7 @@ An event only says which subscription to look at. For each one, the API asks Str
 
 These events get a 200 and change nothing, because sending them again would not help:
 
-- for a deleted organization, or a customer that is no organization's
+- when neither the metadata nor the Stripe customer leads to an organization, for example because it was deleted
 - for a new subscription that is `incomplete` or `incomplete_expired`: its first payment is due or has failed
 - for a new subscription to none of [your plans](./plans.md#paid-plans). The API logs a warning, because its price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update)
 
@@ -61,4 +61,4 @@ After deploying, send a test event from the Stripe Dashboard to verify the endpo
 
 Plan and limits follow the `subscription` table, so an organization keeps its old plan until an update arrives. If the database or Stripe's API fails while the API handles an event, the endpoint answers 400, and Stripe [sends the event again](https://docs.stripe.com/webhooks#automatic-retries), for up to three days in live mode. The first delivery that succeeds brings the row up to date. The API log has the ID of the event and the reason, after `Stripe webhook failed`. A wrong `STRIPE_WEBHOOK_SECRET` gets a 400 too, but the log has only Stripe's message about the signature.
 
-If the failure lasts longer than that, fix its cause. Stripe lists the failed events under **Event deliveries** of the endpoint. For each subscription among them, [resend](https://docs.stripe.com/webhooks#manual-retries) one event. It does not matter which one, because the API writes the current state. Stripe allows this for 15 days in the Dashboard and 30 days with its CLI. After that, change something harmless on the subscription, such as its metadata, which sends a new event.
+If an organization still has the wrong plan, start from its subscription in Stripe. **Event deliveries** of the endpoint and the API log show what happened to its events. One with a 200 can have been [ignored](#events-handled). Fix the cause, then [resend](https://docs.stripe.com/webhooks#manual-retries) one of them. After a longer outage, do so for each subscription with failed events. It does not matter which event, because the API writes the current state. Stripe allows this for 15 days in the Dashboard and 30 days with its CLI. After that, change something harmless on the subscription, such as its metadata, which sends a new event.
