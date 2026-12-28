@@ -101,7 +101,7 @@ An attacker spreading requests across many IPs gets around that limiter, so in s
 
 People delete their account in **Settings → Account**, or in onboarding while they belong to no organization. Organizations that nobody else belongs to are deleted with it. The page asks `account.deletionPreview` for them, and for those that block the deletion.
 
-`useDeleteAccount()` then calls Better Auth's `/delete-user`, which runs `deleteAccount()` in `apps/api/lib/account-deletion.ts`. It can refuse:
+`useDeleteAccount()` then calls Better Auth's `/delete-user`, which runs `deleteAccount()` in `apps/api/lib/account-deletion.ts` once the sign-in has proved recent. The endpoint refuses with:
 
 | Code | Reason |
 | --- | --- |
