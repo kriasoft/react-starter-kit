@@ -1,10 +1,10 @@
 /**
- * @file Subscription state and Stripe redirects.
+ * @file Subscription state, Stripe redirects, and ending a subscription early.
  *
  * Reads go through tRPC, which joins the subscription row with plan limits.
  * Checkout and the portal go through the Better Auth client, because the Stripe
- * plugin creates their sessions and checks access to the organization. Ending a
- * subscription early is the API's own procedure.
+ * plugin creates their sessions and checks access to the organization. Ending early
+ * goes through tRPC, because the plugin cannot do it.
  */
 
 import {
@@ -118,8 +118,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
  * because the user can have moved on: Better Auth's own redirect does not look, hence
  * `disableRedirect`.
  *
- * Better Auth resolves with `{ error }` instead of throwing, so this and the
- * portal's rethrow it. Discarding it leaves the button looking functional while an
+ * Better Auth resolves with `{ error }` instead of throwing, so this mutation and
+ * the portal's rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
  * A refusal because of an existing subscription means that this tab does not know of
@@ -183,8 +183,9 @@ export function useBillingPortal({ userId, organizationId }: TenantScope) {
 }
 
 /**
- * Ends a subscription before its last paid day. Takes what the user was shown: the
- * API refuses if that is no longer the subscription. Safe to repeat after a failure.
+ * Ends a subscription before its last paid day. Takes what the user was shown, and
+ * the API refuses if Stripe has something else by now, or anything is not settled
+ * there. Safe to repeat after a failure.
  */
 export function useEndSubscription({ userId, organizationId }: TenantScope) {
   const queryClient = useQueryClient();
