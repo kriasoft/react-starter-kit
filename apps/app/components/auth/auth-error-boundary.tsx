@@ -3,10 +3,11 @@ import {
   useQueryClient,
   useQueryErrorResetBoundary,
 } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { useMatches, useRouter } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 
+import { useDocumentTitle } from "#components/document-title";
 import {
   getErrorMessage,
   isModuleLoadError,
@@ -20,6 +21,7 @@ interface ResetProps {
 
 // Fallback for auth errors in protected routes
 function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
+  useDocumentTitle("Authentication required");
   const queryClient = useQueryClient();
 
   const handleRetry = () => {
@@ -35,21 +37,28 @@ function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
   };
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center p-6">
+    <main className="flex min-h-svh flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
         <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
-        <h1 className="mb-2 text-2xl font-bold">Authentication Required</h1>
+        <h1 className="mb-2 text-2xl font-bold">Authentication required</h1>
         <p className="mb-6 text-muted-foreground">
           Please sign in to access this page.
         </p>
         <div className="flex justify-center gap-3">
-          <Button variant="outline" onClick={handleRetry}>
-            Try Again
+          <Button
+            variant="outline"
+            size="lg"
+            className="max-sm:h-11"
+            onClick={handleRetry}
+          >
+            Try again
           </Button>
-          <Button onClick={handleSignIn}>Sign In</Button>
+          <Button size="lg" className="max-sm:h-11" onClick={handleSignIn}>
+            Sign in
+          </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -63,11 +72,12 @@ function GenericErrorFallback({
   error,
   resetErrorBoundary,
 }: ErrorFallbackProps) {
+  useDocumentTitle("Something went wrong");
   // The router keeps a failed import, so rendering again cannot help
   const needsReload = isModuleLoadError(error);
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center p-6">
+    <main className="flex min-h-svh flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
         <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
         <h1 className="mb-2 text-2xl font-bold">Something went wrong</h1>
@@ -76,13 +86,17 @@ function GenericErrorFallback({
             ? "This page could not be loaded. Check your connection, then reload the page."
             : getErrorMessage(error)}
         </p>
-        {needsReload ? (
-          <Button onClick={() => window.location.reload()}>Reload Page</Button>
-        ) : (
-          <Button onClick={resetErrorBoundary}>Try Again</Button>
-        )}
+        <Button
+          size="lg"
+          className="max-sm:h-11"
+          onClick={
+            needsReload ? () => window.location.reload() : resetErrorBoundary
+          }
+        >
+          {needsReload ? "Reload page" : "Try again"}
+        </Button>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -119,6 +133,12 @@ export function RouteError({ error }: { error: unknown }) {
   );
 }
 
+// Without them, the error of a page would stay on screen after the user goes back.
+// Not the location, which changes while the outlet still has the page that failed.
+const useResetKeys = () => [
+  useMatches({ select: (matches) => matches.at(-1)?.id }),
+];
+
 // Auth error boundary for protected routes only.
 // Catches auth errors (tRPC UNAUTHORIZED or HTTP 401) and shows recovery UI.
 // 403 (forbidden) falls through to generic handler since user IS authenticated.
@@ -129,6 +149,7 @@ export function AuthErrorBoundary({ children }: ErrorBoundaryProps) {
   return (
     <ErrorBoundary
       FallbackComponent={AuthAwareErrorFallback}
+      resetKeys={useResetKeys()}
       onReset={reset}
       onError={(error) => {
         console.error("Error caught by boundary:", error);
@@ -149,6 +170,7 @@ export function AppErrorBoundary({ children }: ErrorBoundaryProps) {
   return (
     <ErrorBoundary
       FallbackComponent={GenericErrorFallback}
+      resetKeys={useResetKeys()}
       onReset={reset}
       onError={(error) => console.error("Uncaught error:", error)}
     >

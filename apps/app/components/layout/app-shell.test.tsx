@@ -333,7 +333,7 @@ it("does not reopen the account menu once the session has reloaded", async () =>
   await user.click(await findAccountMenu());
   await screen.findByRole("menu");
   const release = hold("/get-session");
-  // As "Try Again" does after an expired session
+  // As "Try again" does after an expired session
   act(() => void revalidateSession(queryClient, router));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   release();

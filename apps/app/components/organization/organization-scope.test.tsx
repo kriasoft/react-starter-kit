@@ -395,7 +395,7 @@ it.each([503, 401])(
       expect(queryClient.isFetching({ queryKey: ["organization"] })).toBe(0),
     );
     session.resolve(failure(status));
-    if (status === 401) await screen.findByText("Authentication Required");
+    if (status === 401) await screen.findByText("Authentication required");
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 
     // The first user signs in again, but the list does not load
@@ -403,7 +403,7 @@ it.each([503, 401])(
     server.organizations = [acme];
     server.override = (path) =>
       path === "/organization/list" ? failure(503) : undefined;
-    if (status === 401) await user.click(screen.getByText("Try Again"));
+    if (status === 401) await user.click(screen.getByText("Try again"));
     else returnToTab();
     // The stale roster and the account menu both show the email
     await screen.findAllByText("alex@example.com");
