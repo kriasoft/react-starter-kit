@@ -66,7 +66,7 @@ describe("the guard", () => {
       expect(router.state.location.pathname).toBe("/acme/settings/members");
 
       server.override = undefined;
-      await user.click(screen.getByRole("button", { name: "Try Again" }));
+      await user.click(screen.getByRole("button", { name: "Try again" }));
       await findSwitcher("Acme Inc");
       expect(await screen.findByText("Priya Shah")).toBeVisible();
     },
@@ -382,7 +382,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
     await screen.findByRole("heading", { name: "Something went wrong" });
     await settle();
     server.override = undefined;
-    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await nameField()).toBeVisible();
   });
 
@@ -397,7 +397,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
     await screen.findByRole("heading", { name: "Something went wrong" });
     await settle();
     server.override = undefined;
-    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await nameField()).toHaveValue("");
     expect(screen.getByText(sam.email)).toBeVisible();
   });

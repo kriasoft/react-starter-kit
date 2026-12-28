@@ -34,7 +34,7 @@ The **api** worker has `nodejs_compat` enabled and connects to Neon through a Hy
 }
 ```
 
-The **app** worker serves the SPA with `not_found_handling: "single-page-application"` so all routes resolve to `index.html`.
+The **app** worker serves the files of the SPA. For a path without one, its script, `apps/app/worker.ts`, returns `index.html`, or a 404 if a bundle is missing.
 
 > [!NOTE]
 > Service bindings are non-inheritable in Wrangler – each named environment must declare its own `services` array with the correct worker names (e.g., `example-app-staging`).
@@ -104,7 +104,7 @@ Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default ema
 
 ## Build and Deploy
 
-`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks the target, the Cloudflare login, the API's required secrets and the builds, then stops before changing anything. It does not connect to the database. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the API.
+`bun deploy:staging` and `bun deploy:production` each build and deploy all three workers. The command checks the [deployment target](./ci-cd.md#release-order), builds, checks that each `dist/index.html` is present and not empty, then deploys `api` → `app` → `site`. `--preflight` checks the target, the Cloudflare login, the API's required secrets and the builds, then stops before changing anything. It does not connect to the database. Add `--skip-build` to reuse the site and app already in `dist/`; Wrangler still bundles the worker scripts from source.
 
 CI runs the same command, but a local deploy does not run tests, migrations or, without `--preflight`, the rest of the preflight. To redeploy one worker after a config change, call Wrangler directly. Add `--dry-run` to build it and print its bindings without deploying, and for production replace `--env staging` with `--env=""`:
 
