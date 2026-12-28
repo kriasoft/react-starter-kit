@@ -19,6 +19,7 @@ routes/           # File-based routes (TanStack Router)
 components/       # Shared app components
 lib/              # Auth client, tRPC client, theme, utilities
 styles/           # Global CSS and theme variables
+worker.ts         # Cloudflare Worker that answers paths without a file
 ```
 
 The route tree in `lib/routeTree.gen.ts` is generated – do not edit it.

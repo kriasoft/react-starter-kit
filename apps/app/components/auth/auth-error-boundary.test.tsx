@@ -1,4 +1,4 @@
-/** @file The error screen of a page whose bundle did not load. */
+/** @file Which way out the generic error screen offers. */
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -37,7 +37,7 @@ it.each([
   expect(reload).toHaveBeenCalledOnce();
 });
 
-it("retries in place after a failed request", () => {
+it("offers to try again after a failed request", () => {
   renderError(new TypeError("Failed to fetch"));
   expect(screen.getByRole("button", { name: "Try Again" })).toBeVisible();
 });
