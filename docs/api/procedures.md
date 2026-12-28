@@ -52,7 +52,7 @@ export const projectRouter = router({
 });
 ```
 
-`billing.subscription` and `invitation.listPending` use this procedure. [ADR-0014](../adr/0014-organization-procedure.md) explains why the client names the organization. See [Multi-tenant Queries](../database/queries.md#multi-tenant-queries) for how to scope database access.
+`billing.subscription`, `billing.end` and `invitation.listPending` use this procedure. [ADR-0014](../adr/0014-organization-procedure.md) explains why the client names the organization. See [Multi-tenant Queries](../database/queries.md#multi-tenant-queries) for how to scope database access.
 
 When the caller supplies only an [upload key](../recipes/file-uploads.md), extract the organization ID from its prefix and call `findMemberRole()` directly. The key alone proves no membership.
 
@@ -63,7 +63,7 @@ Each domain gets its own router file in `apps/api/routers/`:
 ```
 routers/
 ├── account.ts         # account.deletionPreview
-├── billing.ts         # billing.subscription
+├── billing.ts         # billing.subscription, .end
 ├── config.ts          # config.socialProviders
 ├── email-suppression.ts # emailSuppression.get, .set
 └── invitation.ts      # invitation.listPending

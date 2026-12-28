@@ -1,8 +1,11 @@
 import { planLimits } from "@repo/core";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
 
+import { endSubscription } from "../lib/end-subscription.js";
 import { canManageOrgBilling, countMembers } from "../lib/membership.js";
 import { findOrganizationPlan, hasUsedTrial } from "../lib/plans.js";
-import { getStripeConfig } from "../lib/stripe.js";
+import { createStripeSettings, getStripeConfig } from "../lib/stripe.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
 
 type BillingInterval = "month" | "year";
@@ -78,6 +81,14 @@ export const billingRouter = router({
       };
     });
 
+    // Whether to offer `end`, which asks Stripe and can still refuse
+    const canEndNow =
+      canManage &&
+      subscription?.status === "active" &&
+      !isChangeScheduled &&
+      cancelAt !== null &&
+      cancelAt.getTime() === subscription.periodEnd?.getTime(); // Or it renews first
+
     return {
       enabled: true as const,
       canManage,
@@ -94,9 +105,49 @@ export const billingRouter = router({
             cancelAt,
             interval,
             isChangeScheduled,
+            // What `end` takes, so that it ends the one the user has seen
+            endNow:
+              canEndNow && subscription.stripeSubscriptionId
+                ? {
+                    stripeSubscriptionId: subscription.stripeSubscriptionId,
+                    expectedCancelAt: cancelAt,
+                  }
+                : null,
           }
         : null,
       offers,
     };
   }),
+
+  // Ends a subscription that is paid but no longer renews, before its last day. Not
+  // through the Stripe plugin, whose cancel endpoint opens the portal instead.
+  end: organizationProcedure
+    .input(
+      z.object({
+        stripeSubscriptionId: z.string().min(1),
+        expectedCancelAt: z.iso
+          .datetime()
+          .transform((value) => new Date(value)),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!canManageOrgBilling(ctx.memberRole)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only owners and admins can end the subscription",
+        });
+      }
+      const stripe = createStripeSettings(ctx.env);
+      if (!stripe) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Billing is turned off",
+        });
+      }
+      await endSubscription(ctx.db, stripe.client, {
+        organizationId: ctx.organizationId,
+        stripeSubscriptionId: input.stripeSubscriptionId,
+        expectedCancelAt: input.expectedCancelAt,
+      });
+    }),
 });

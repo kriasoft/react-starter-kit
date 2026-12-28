@@ -34,7 +34,7 @@ People delete their account through Better Auth's `/delete-user`. Its `beforeDel
 
 ## Consequences
 
-An owner whose subscription runs until the end of its period has to wait until then, or give the organization to someone else. The rare late charges listed in ADR-0018 can happen here as well.
+An owner whose subscription runs until the end of its period has to wait until then, [end it early](./0027-end-subscription-early.md) in Billing, or give the organization to someone else. The rare late charges listed in ADR-0018 can happen here as well.
 
 `databaseHooks` for deleting a user, session or account do not run. Clean up in `afterDelete`, and for an organization in `afterDeleteOrganization`. By the time the latter runs, the account is gone, so a failure is only logged, and an operator has to finish the cleanup.
 

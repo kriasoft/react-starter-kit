@@ -30,6 +30,7 @@ import {
   pruneEmailLimits,
 } from "./email-limit";
 import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
+import { keepSubscriptionsEnded } from "./end-subscription";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
@@ -209,21 +210,23 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     ],
     secret: env.BETTER_AUTH_SECRET,
     database: keepLastOwner(db, (connection) =>
-      drizzleAdapter(connection, {
-        provider: "pg",
+      keepSubscriptionsEnded(
+        drizzleAdapter(connection, {
+          provider: "pg",
 
-        schema: {
-          account: Db.account,
-          invitation: Db.invitation,
-          member: Db.member,
-          organization: Db.organization,
-          passkey: Db.passkey,
-          session: Db.session,
-          subscription: Db.subscription,
-          user: Db.user,
-          verification: Db.verification,
-        },
-      }),
+          schema: {
+            account: Db.account,
+            invitation: Db.invitation,
+            member: Db.member,
+            organization: Db.organization,
+            passkey: Db.passkey,
+            session: Db.session,
+            subscription: Db.subscription,
+            user: Db.user,
+            verification: Db.verification,
+          },
+        }),
+      ),
     ),
 
     user: {

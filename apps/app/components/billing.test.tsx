@@ -1,11 +1,13 @@
 /** @file What the billing page says and offers in each state of a subscription. */
 
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, onTestFinished, vi } from "vitest";
 
 import {
   acme,
+  expectAnnouncement,
   failure,
+  hold,
   offerOf,
   type Organization,
   renderApp,
@@ -14,6 +16,7 @@ import {
   server,
   settle,
 } from "#components/test-app";
+import type { Subscription } from "#lib/queries/billing";
 
 const earlier = "2026-02-20T12:00:00.000Z";
 const date = "2026-03-05T12:00:00.000Z";
@@ -554,4 +557,262 @@ it("shows a payment that failed since, when the user returns to the tab", async 
   ];
   returnToTab();
   await screen.findByText("Payment failed");
+});
+
+const endNow: NonNullable<Subscription["endNow"]> = {
+  stripeSubscriptionId: "sub_1",
+  expectedCancelAt: date,
+};
+/** Paid until `date` without renewing, so it can be ended before that. */
+const endable = {
+  plan: "pro",
+  subscription: { periodEnd: date, cancelAt: date, endNow },
+} as const;
+/** What confirming sends, as a tRPC batch of one. */
+const endInput = { 0: { organizationId: acme.id, ...endNow } };
+const keepAccess = `Keep access until ${format(date)}`;
+
+const trpcFailure = (
+  status: number,
+  code: number,
+  name: string,
+  message: string,
+) =>
+  Response.json(
+    [{ error: { code, message, data: { code: name, httpStatus: status } } }],
+    { status },
+  );
+
+async function openEndDialog() {
+  const app = await openBilling(endable);
+  const trigger = await screen.findByRole("button", {
+    name: "End subscription now",
+  });
+  await app.user.click(trigger);
+  const dialog = within(screen.getByRole("dialog"));
+  return {
+    ...app,
+    trigger,
+    dialog,
+    confirm: dialog.getByRole("button", { name: "End subscription now" }),
+  };
+}
+
+const heading = () => screen.getByRole("heading", { name: "Subscription" });
+
+it("offers to end a subscription that the API says can end now", async () => {
+  await openBilling(endable);
+  await screen.findByRole("button", { name: "End subscription now" });
+  expect(buttons()).toEqual(["Manage billing", "End subscription now"]);
+});
+
+it("says what ending does, and keeps access unless confirmed", async () => {
+  const { user, trigger, dialog } = await openEndDialog();
+  expect(screen.getByRole("dialog")).toHaveAccessibleName(
+    "End the subscription for Acme Inc now?",
+  );
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+    `The Pro plan is paid until ${format(date)} and does not renew. If you end it now:`,
+  );
+  expect(
+    dialog.getAllByRole("listitem").map((item) => item.textContent),
+  ).toEqual([
+    "All members lose the paid benefits at once.",
+    "There is no automatic refund or credit for the time left.",
+    "Nothing is deleted: the organization and your account stay.",
+    "This cannot be undone.",
+  ]);
+
+  const keep = dialog.getByRole("button", { name: keepAccess });
+  expect(keep).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(requestsTo("billing.end")).toEqual([]);
+});
+
+it("ends what was shown, once, and says that it has ended", async () => {
+  const { user, dialog, confirm } = await openEndDialog();
+  const release = hold("/api/trpc/billing.end");
+  // In one tick, before the button can show that it is busy
+  act(() => {
+    confirm.click();
+    confirm.click();
+  });
+  await dialog.findByText("Ending subscription...");
+
+  const keep = dialog.getByRole("button", { name: keepAccess });
+  expect(confirm).toHaveTextContent("Ending subscription...");
+  for (const button of [keep, confirm]) {
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toBeEnabled(); // `disabled` would drop the focus in a browser
+  }
+  await user.keyboard("{Escape}");
+  await user.click(keep);
+  await user.click(confirm);
+  expect(screen.getByRole("dialog")).toBeVisible();
+
+  release();
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(requestsTo("billing.end")).toEqual([endInput]);
+  expect(screen.getByRole("main")).toHaveTextContent("Free plan");
+  expect(buttons()).toEqual(["Upgrade to Starter", "Upgrade to Pro"]);
+  await expectAnnouncement("The subscription has ended.");
+  await waitFor(() => expect(heading()).toHaveFocus());
+});
+
+it("shows why the API refused, and loads billing again", async () => {
+  const message = "It has changed or is not settled yet.";
+  const { user, dialog, confirm } = await openEndDialog();
+  server.override = (path) => {
+    if (path !== "/api/trpc/billing.end") return;
+    // Why it is refused: the subscription renews again
+    server.organizations = [
+      { ...acme, plan: "pro", subscription: { periodEnd: later } },
+    ];
+    return trpcFailure(412, -32012, "PRECONDITION_FAILED", message);
+  };
+  await user.click(confirm);
+
+  expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+  expect(
+    dialog.getAllByRole("button").map((button) => button.textContent),
+  ).toEqual(["Close"]);
+  expect(dialog.getByRole("button", { name: "Close" })).toHaveFocus();
+  expect(screen.getByText(`Renews on ${format(later)}`)).toBeInTheDocument();
+
+  await user.click(dialog.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(heading()).toHaveFocus());
+});
+
+it("shows a refusal to an admin who has just lost the role", async () => {
+  const { user, dialog, confirm } = await openEndDialog();
+  server.override = (path) => {
+    if (path !== "/api/trpc/billing.end") return;
+    server.organizations = [
+      {
+        ...acme,
+        role: "member",
+        plan: "pro",
+        subscription: { periodEnd: date, cancelAt: date },
+      },
+    ];
+    return trpcFailure(403, -32003, "FORBIDDEN", "Only owners and admins");
+  };
+  await user.click(confirm);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "Only owners and admins",
+  );
+  await user.click(dialog.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(heading()).toHaveFocus());
+  expect(buttons()).toEqual([]);
+});
+
+it("lets the user try again when it cannot tell whether it ended", async () => {
+  const { user, dialog, confirm } = await openEndDialog();
+  server.override = (path) =>
+    path === "/api/trpc/billing.end"
+      ? trpcFailure(
+          500,
+          -32603,
+          "INTERNAL_SERVER_ERROR",
+          "Internal Server Error",
+        )
+      : undefined;
+  await user.click(confirm);
+
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "We could not confirm that the subscription has ended. Try again: if it has, nothing more happens.",
+  );
+  expect(screen.getByRole("dialog")).not.toHaveTextContent(
+    "Internal Server Error",
+  );
+  expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+
+  server.override = undefined;
+  await user.click(dialog.getByRole("button", { name: "Try again" }));
+  await expectAnnouncement("The subscription has ended.");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(requestsTo("billing.end")).toEqual([endInput, endInput]);
+});
+
+it.each([
+  [
+    "another subscription",
+    {
+      periodEnd: later,
+      cancelAt: later,
+      endNow: { stripeSubscriptionId: "sub_2", expectedCancelAt: later },
+    },
+    `Ends on ${format(later)}`,
+  ],
+  ["a renewing one", { periodEnd: later }, `Renews on ${format(later)}`],
+])(
+  "confirms what was shown, although billing has since changed to %s",
+  async (_, subscription, text) => {
+    const { user, dialog, confirm } = await openEndDialog();
+    server.organizations = [{ ...acme, plan: "pro", subscription }];
+    returnToTab();
+    await screen.findByText(text);
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      expect.stringContaining(format(date)),
+    );
+    expect(dialog.getByRole("button", { name: keepAccess })).toBeVisible();
+
+    await user.click(confirm);
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The subscription has changed since this page loaded.",
+    );
+    expect(requestsTo("billing.end")).toEqual([endInput]);
+  },
+);
+
+it("says that it has ended when billing cannot be loaded afterwards", async () => {
+  const { user, confirm } = await openEndDialog();
+  let hasEnded = false;
+  server.override = (path) => {
+    if (path === "/api/trpc/billing.end") hasEnded = true;
+    else if (hasEnded && path === "/api/trpc/billing.subscription") {
+      return trpcFailure(500, -32603, "INTERNAL_SERVER_ERROR", "No database");
+    }
+  };
+  await user.click(confirm);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The subscription has ended, but its new state could not be loaded. Reload the page.",
+  );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("still offers to try again when billing cannot be loaded either", async () => {
+  const { user, dialog, confirm } = await openEndDialog();
+  server.override = (path) =>
+    path.startsWith("/api/trpc/billing.")
+      ? trpcFailure(500, -32603, "INTERNAL_SERVER_ERROR", "No database")
+      : undefined;
+  await user.click(confirm);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "We could not confirm that the subscription has ended.",
+  );
+
+  server.override = undefined;
+  await user.click(dialog.getByRole("button", { name: "Try again" }));
+  await expectAnnouncement("The subscription has ended.");
+  expect(requestsTo("billing.end")).toEqual([endInput, endInput]);
+});
+
+it("says that billing could not be loaded once that dialog is closed", async () => {
+  const { user, dialog, confirm } = await openEndDialog();
+  server.override = (path) =>
+    path.startsWith("/api/trpc/billing.")
+      ? trpcFailure(500, -32603, "INTERNAL_SERVER_ERROR", "No database")
+      : undefined;
+  await user.click(confirm);
+  await user.click(await dialog.findByRole("button", { name: "Close" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not load billing.",
+  );
 });

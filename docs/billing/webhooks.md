@@ -11,7 +11,7 @@ The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth
 | `customer.subscription.updated` | Syncs plan, billing interval, status, period dates, cancellation scheduling |
 | `customer.subscription.deleted` | Marks the subscription as canceled |
 
-The plugin updates the `subscription` table in the database – no manual event handling code is needed.
+Stripe can deliver events out of order, and the plugin writes what they say, so an older `customer.subscription.updated` could bring back the plan of a subscription that has ended. `keepSubscriptionsEnded()` in `apps/api/lib/end-subscription.ts` prevents that: once the database has a subscription as `canceled`, an update of the same one changes nothing.
 
 ## Stripe Dashboard Configuration
 
@@ -50,6 +50,6 @@ After deploying, send a test event from the Stripe Dashboard to verify the endpo
 
 ## Recovering a Lost Update
 
-Plan and limits follow the `subscription` table, which only webhooks keep up to date after checkout. If the database fails while the plugin handles an event, the plugin logs the error but still answers 200, so Stripe does not retry. An organization can then keep an old plan: one that upgraded still cannot invite, or one that canceled still can.
+Plan and limits follow the `subscription` table, which webhooks keep up to date after checkout. The one other update comes from [ending a subscription early](./checkout.md#ending-a-subscription-early). If the database fails while the plugin handles an event, the plugin logs the error but still answers 200, so Stripe does not retry. An organization can then keep an old plan: one that upgraded still cannot invite, or one that canceled still can.
 
 Find the subscription in the Stripe Dashboard and [resend](https://docs.stripe.com/webhooks#manual-retries) its newest `customer.subscription.updated` or `customer.subscription.deleted` event. Not an older one: the plugin writes what these events say, not the current state. If there is neither, resend `checkout.session.completed`, for which the plugin fetches the current state. Resending `customer.subscription.created` does nothing after a checkout, which has already created the row.

@@ -2,8 +2,9 @@
  * @file Subscription state and Stripe redirects.
  *
  * Reads go through tRPC, which joins the subscription row with plan limits.
- * Writes go through the Better Auth client, because the Stripe plugin
- * creates the checkout session and checks access to the organization.
+ * Checkout and the portal go through the Better Auth client, because the Stripe
+ * plugin creates their sessions and checks access to the organization. Ending a
+ * subscription early is the API's own procedure.
  */
 
 import {
@@ -117,8 +118,8 @@ export function isSubscriptionExistsError(error: unknown): boolean {
  * because the user can have moved on: Better Auth's own redirect does not look, hence
  * `disableRedirect`.
  *
- * Better Auth resolves with `{ error }` instead of throwing, so both mutations
- * here rethrow it. Discarding it leaves the button looking functional while an
+ * Better Auth resolves with `{ error }` instead of throwing, so this and the
+ * portal's rethrow it. Discarding it leaves the button looking functional while an
  * authorization or Stripe failure silently does nothing.
  *
  * A refusal because of an existing subscription means that this tab does not know of
@@ -178,5 +179,24 @@ export function useBillingPortal({ userId, organizationId }: TenantScope) {
       if (error) throw error;
       return data.url;
     },
+  });
+}
+
+/**
+ * Ends a subscription before its last paid day. Takes what the user was shown: the
+ * API refuses if that is no longer the subscription. Safe to repeat after a failure.
+ */
+export function useEndSubscription({ userId, organizationId }: TenantScope) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (endNow: NonNullable<Subscription["endNow"]>) =>
+      trpcClient.billing.end.mutate(
+        { organizationId, ...endNow },
+        { context: { userId } },
+      ),
+    // Also after a failure, which can hide a success or mean that something changed.
+    // Awaited, so that the page and the outcome show up together.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: billingQueryKey }),
   });
 }

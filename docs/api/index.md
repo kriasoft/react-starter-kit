@@ -88,6 +88,7 @@ apps/api/
 │   ├── email.ts           # Resend email utilities
 │   ├── email-limit.ts     # Caps on request-triggered emails
 │   ├── email-suppression.ts # Optional emails turned off by category
+│   ├── end-subscription.ts # Ending a subscription early
 │   ├── env.ts             # Environment contract and inferred type
 │   ├── invitations.ts     # Invitation rules on top of Better Auth
 │   ├── last-owner.ts      # Keeps an owner in every organization
@@ -99,7 +100,7 @@ apps/api/
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── routers/
 │   ├── account.ts         # What goes with a deleted account
-│   ├── billing.ts         # Subscription queries
+│   ├── billing.ts         # Subscriptions
 │   ├── billing.test.ts    # Billing router tests
 │   ├── config.ts          # Public deployment capabilities
 │   ├── email-suppression.ts # Unsubscribe links
