@@ -1,4 +1,5 @@
 import react from "@astrojs/react";
+import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { loadEnv } from "vite";
@@ -25,16 +26,16 @@ const devAppRedirects = {
 };
 
 export default defineConfig({
-  // Canonical links and social tags name production on every build, staging
-  // included, so a shared link never points at staging; `APP_ORIGIN` would give
-  // the dev server's. `edge-routing.test.ts` holds `site` to a custom domain in
-  // `wrangler.jsonc`.
+  // The origin in canonical links, social tags, `robots.txt` and the sitemap. It is
+  // production's on every build, so a shared link never points at staging;
+  // `APP_ORIGIN` would give the dev server's. `edge-routing.test.ts` holds it to a
+  // custom domain in `wrangler.jsonc`.
   site: "https://example.com",
   // Pages name `/about` as their address, and `html_handling` in `wrangler.jsonc`
   // serves them there. In development `/about/` is a 404, so a wrong link is noticed.
   trailingSlash: "never",
   srcDir: ".",
-  integrations: [react()],
+  integrations: [react(), sitemap()],
   // Without a port in the origin, the default applies.
   server: { port: Number(new URL(env.SITE_ORIGIN).port) || undefined },
   vite: {

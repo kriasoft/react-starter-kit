@@ -80,6 +80,8 @@ The worker cannot know which organizations exist. A mistyped `/pricng` therefore
 
 Marketing pages have no trailing slash. Astro builds `about/index.html`, and `html_handling` serves it at `/about` and redirects `/about/` there. `trailingSlash: "never"` in `astro.config.mjs` gives the page's canonical link the same address. It also makes the dev server answer `/about/` with a 404, so a wrong link is noticed.
 
+The build also generates a sitemap of the marketing pages, without the 404 page, and `pages/robots.txt.ts` points crawlers to its `sitemap-index.xml`. Both take the domain from `site` in `astro.config.mjs`, which you set with your [custom domain](../deployment/cloudflare.md#custom-domain). The dev server has no sitemap.
+
 ### App Worker
 
 The app worker is a pure static asset worker with SPA fallback – no custom worker script:
