@@ -136,7 +136,7 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
 
 ### CSS Variables
 
-Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set – `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site, with the dark values in a media query (see [Dark Mode](#dark-mode)):
+Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set – `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
 
 ```css
 :root {
@@ -192,11 +192,11 @@ function ThemeButton() {
 
 The choice is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto the document: the `dark` class and the `color-scheme` property of `<html>` (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
-An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`. The light one is also `theme_color` and `background_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
+An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`. The light one must also match `theme_color` and `background_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
 
 The theme control is a single-select `ToggleGroup` on the account page and a `DropdownMenuRadioGroup` in the account menu. Both already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
 
-The marketing site follows the system setting instead, in CSS alone: its dark colors are under `@media (prefers-color-scheme: dark)`, and Tailwind's own `dark:` variant uses the same query. It does not read the theme chosen in the app, so the two can differ for someone who overrides their system setting. That keeps the site free of a theme script, which its Content Security Policy would block inline.
+The marketing site follows the system setting instead, in CSS alone: its dark colors are under `@media (prefers-color-scheme: dark)`, and Tailwind's own `dark:` variant uses the same query. It does not read the theme chosen in the app, which would take a script, so the two can differ for someone who overrides their system setting.
 
 ## Tailwind Content Scanning
 
