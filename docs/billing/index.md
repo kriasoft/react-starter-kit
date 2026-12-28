@@ -23,7 +23,7 @@ Do not skip the last step: the app notices neither a price with the wrong amount
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card, switch plan) | `auth.subscription.billingPortal()` |
 | Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` |
-| [Ending a canceled subscription early](./checkout.md#ending-a-subscription-early) | `billing.end` procedure |
+| [End a canceled subscription early](./checkout.md#ending-a-subscription-early) | `billing.end` procedure |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | Plugin-managed endpoint |
 | 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |

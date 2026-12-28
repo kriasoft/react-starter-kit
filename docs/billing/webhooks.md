@@ -11,7 +11,7 @@ The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth
 | `customer.subscription.updated` | Syncs plan, billing interval, status, period dates, cancellation scheduling |
 | `customer.subscription.deleted` | Marks the subscription as canceled |
 
-Stripe can deliver events out of order, and the plugin writes what they say, so an older `customer.subscription.updated` could bring back the plan of a subscription that has ended. `keepSubscriptionsEnded()` in `apps/api/lib/end-subscription.ts` prevents that: once the database has a subscription as `canceled`, an update of the same one changes nothing.
+Stripe can deliver events out of order, and the plugin writes what they say, so an older `customer.subscription.updated` could bring back the plan of a subscription that has ended. `keepSubscriptionsEnded()` in `apps/api/lib/end-subscription.ts` prevents that: once the database has a subscription as `canceled`, an event that gives the same one another status changes nothing.
 
 ## Stripe Dashboard Configuration
 

@@ -1,6 +1,6 @@
 # Checkout Flow
 
-Upgrades and subscription management use Stripe's hosted pages – Stripe Checkout for new subscriptions and the Customer Portal for changes. No Stripe.js client dependency is needed.
+Upgrades and subscription management use Stripe's hosted pages – Stripe Checkout for new subscriptions and the Customer Portal for changes. Only [ending a subscription early](#ending-a-subscription-early) happens in the app itself. No Stripe.js client dependency is needed.
 
 ## Upgrade Flow
 
@@ -52,9 +52,9 @@ Configure the portal appearance and allowed actions in the [Stripe Dashboard →
 
 ## Ending a Subscription Early
 
-A subscription canceled in the portal keeps its plan until the last paid day, unless an owner or admin ends it before with **End subscription now** in Billing. The plan's benefits then stop at once, and it cannot be undone. Nothing is deleted. [ADR-0027](../adr/0027-end-subscription-early.md) lists what has to be settled, and why.
+A subscription canceled in the portal keeps its plan until the last paid day, unless an owner or admin ends it sooner with **End subscription now** in Billing. The plan's benefits then stop at once, and it cannot be undone. Nothing is deleted. [ADR-0027](../adr/0027-end-subscription-early.md) lists what has to be settled, and why.
 
-The page offers it if, in the database, the subscription is `active`, has no schedule, and ends with its current period. It does not offer it during a trial.
+The page offers it if, in the database, the subscription is `active`, has no schedule, and ends with its current period.
 
 The page calls `billing.end` with the Stripe subscription ID and the end date it showed. `apps/api/lib/end-subscription.ts` then asks Stripe, and refuses if the date has changed or anything is not settled there. Once Stripe confirms the end, the API writes it to the database without waiting for the [webhook](./webhooks.md). Repeating the request is safe.
 
@@ -85,7 +85,7 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 | Either, with a cancellation scheduled | The date it ends, and who can keep it. No switches. The renewal or the end of the trial only if it comes first |
 | Either, with a change scheduled | A note about the change, and who can check it. No switches, and no renewal date, because the change can come with the renewal |
 | Can be [ended early](#ending-a-subscription-early) | Also **End subscription now**, which asks for confirmation. A refusal shows its reason; after any other failure, the dialog offers to try again |
-| Just ended early | As without a subscription, and that the subscription has ended |
+| Just ended early | That the subscription has ended, and the same as without one |
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
 | Upgrade refused, as there is a subscription | The reason, after loading the billing again. Until that shows the subscription, the portal button replaces the offers |
