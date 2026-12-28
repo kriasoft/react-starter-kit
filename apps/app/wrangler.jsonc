@@ -4,6 +4,7 @@
   // [METADATA]
   // App worker accessed via service binding from site worker (no routes needed).
   "name": "example-app",
+  "main": "./worker.ts",
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "observability": { "enabled": true },
@@ -12,7 +13,9 @@
   // Serves bundled JavaScript, CSS, images, and other static assets.
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    // Files are served before the worker runs. Do not set `not_found_handling`: it
+    // would answer for missing bundles, see `worker.ts`.
+    "binding": "ASSETS"
   },
 
   // Production is the top level (`--env=""`). Staging differs only in its name,

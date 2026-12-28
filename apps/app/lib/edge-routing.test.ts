@@ -138,6 +138,7 @@ function topLevelRoutes(): string[] {
 type Environment = {
   name?: string;
   assets?: {
+    binding?: string;
     html_handling?: string;
     not_found_handling?: string;
     run_worker_first?: boolean | string[];
@@ -221,6 +222,27 @@ describe("edge routing", () => {
     }
     // Without this page, the worker's 404 is empty.
     expect(existsSync(join(repoRoot, "apps/site/pages/404.astro"))).toBe(true);
+  });
+
+  it("runs the app worker only for paths without a file", () => {
+    // `not_found_handling` would answer for a missing bundle. With the worker first,
+    // existing bundles would get the `no-store` of missing ones.
+    const config = readConfig("app");
+    for (const environment of [config, ...Object.values(config.env ?? {})]) {
+      const assets = environment.assets ?? config.assets;
+      expect(assets?.binding).toBe("ASSETS");
+      expect(assets?.not_found_handling).toBeUndefined();
+      expect(assets?.run_worker_first).toBeUndefined();
+    }
+  });
+
+  it("keeps the app's bundles under /_app/", () => {
+    // The tests of the site and app workers check this path too. In another one, the
+    // site would not find the bundles, or browsers would ask again for each of them.
+    const read = (file: string) =>
+      readFileSync(join(repoRoot, "apps/app", file), "utf8");
+    expect(read("vite.config.ts")).toMatch(/^ *assetsDir: "_app\//m);
+    expect(read("public/_headers")).toMatch(/^\/_app\/\*$/m);
   });
 
   it("reserves /api for the API worker", () => {

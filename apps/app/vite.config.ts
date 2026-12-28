@@ -37,11 +37,10 @@ export default defineProject(({ mode, command, isPreview }) => {
     cacheDir: fileURLToPath(new URL("../../.cache/vite-app", import.meta.url)),
 
     build: {
+      // `/_app/` is also in `worker.ts`, `public/_headers` and the site's `APP_PATHS`
+      assetsDir: "_app/assets",
       rolldownOptions: {
         output: {
-          assetFileNames: "_app/assets/[name]-[hash][extname]",
-          chunkFileNames: "_app/assets/[name]-[hash].js",
-          entryFileNames: "_app/assets/[name]-[hash].js",
           // Rolldown matches modules by resolved path, not package name.
           // Groups are evaluated in order, so keep them mutually exclusive.
           codeSplitting: {
@@ -69,6 +68,9 @@ export default defineProject(({ mode, command, isPreview }) => {
         routesDirectory: "./routes",
         generatedRouteTree: "./lib/routeTree.gen.ts",
         autoCodeSplitting: true,
+        // By default, `errorComponent` gets a file of its own too, which cannot load
+        // when the connection or a deploy is what failed
+        codeSplittingOptions: { defaultBehavior: [["component"]] },
       }),
       // Oxc-based; Vite 8 recommends it over plugin-react-swc when no SWC
       // plugins are in use (one less toolchain in the build).

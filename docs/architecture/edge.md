@@ -84,17 +84,20 @@ The build also generates a sitemap of the marketing pages, without the 404 page,
 
 ### App Worker
 
-The app worker is a pure static asset worker with SPA fallback – no custom worker script:
+Cloudflare serves the files of the SPA bundle, and a small script answers the paths that match none:
 
 ```jsonc
 // apps/app/wrangler.jsonc
+"main": "./worker.ts",
 "assets": {
   "directory": "./dist",
-  "not_found_handling": "single-page-application"
+  "binding": "ASSETS"
 }
 ```
 
-`not_found_handling: "single-page-application"` returns `index.html` for any path that doesn't match a static file, enabling TanStack Router's client-side routing.
+For `GET` and `HEAD`, `apps/app/worker.ts` returns `index.html`, so that TanStack Router can handle the route. A path under `/_app/` is a missing bundle, for example one that a deploy replaced, and gets a 404 with `Cache-Control: no-store`. Other methods get a 405.
+
+Do not set `not_found_handling: "single-page-application"` instead. It would answer a missing bundle with `index.html` too, which `public/_headers` then lets browsers keep for a year.
 
 ## Auth Hint Cookie Routing
 

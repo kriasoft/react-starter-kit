@@ -165,7 +165,7 @@ it("offers a retry when the organization list is refused, and does not retry by 
   ).toHaveLength(1);
 
   server.override = undefined;
-  await user.click(screen.getByRole("button", { name: "Try Again" }));
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   await findSwitcher("Acme Inc");
 });
 

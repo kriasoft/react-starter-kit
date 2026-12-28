@@ -215,10 +215,10 @@ export function AuthErrorBoundary({ children }) {
 
 The fallback UI shows two options:
 
-- **Try Again** – resets the error boundary and refetches the session
-- **Sign In** – clears session cache and redirects to `/login` with `returnTo`
+- **Try again** – resets the error boundary and refetches the session
+- **Sign in** – clears session cache and redirects to `/login` with `returnTo`
 
-Auth errors (401) get the auth-specific fallback. Other errors (500, network) get a generic error fallback with a retry button.
+Auth errors (401) get the auth-specific fallback. Other errors (500, network) get a generic error fallback with a retry button. If the bundle of a page did not load, the button reloads the page instead, because the router keeps the failed import.
 
 ## Auth Hint Cookie
 

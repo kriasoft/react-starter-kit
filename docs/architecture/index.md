@@ -75,9 +75,9 @@ app.on(["GET", "HEAD"], "/", async (c) => {
 
 ### App Worker
 
-A static asset worker with `not_found_handling: "single-page-application"` – any path that doesn't match a file returns `index.html`, enabling client-side routing via TanStack Router.
+Serves the SPA bundle. A small script, `apps/app/worker.ts`, answers the paths that match no file: with `index.html`, enabling client-side routing via TanStack Router, or with a 404 for a missing bundle under `/_app/`.
 
-The app worker has no custom worker script. It is accessed only through service bindings from the site worker.
+It is accessed only through service bindings from the site worker.
 
 ### API Worker
 
