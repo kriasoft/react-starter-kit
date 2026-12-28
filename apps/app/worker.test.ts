@@ -6,8 +6,8 @@ import worker from "./worker";
 
 const pageCacheControl = "public, max-age=0, must-revalidate";
 
-// Like Cloudflare's, which looks for the file before it looks at the method, and applies
-// `_headers` to a missing file too
+// Like Cloudflare's binding, which looks for the file before it looks at the method, and
+// applies `_headers` to a missing file too
 const ASSETS = {
   async fetch({ url, method, headers }: Request) {
     if (new URL(url).pathname !== "/") {

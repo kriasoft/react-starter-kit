@@ -17,8 +17,8 @@ export default {
     const isRead = request.method === "GET" || request.method === "HEAD";
 
     if (isRead && url.pathname.startsWith("/_app/")) {
-      // A 404 with the headers of `public/_headers`, whose rules cannot depend on the
-      // status, so it also has the year-long cache
+      // A 404, but `public/_headers` cannot tell it from a file and lets browsers keep
+      // it for a year too
       const upstream = await env.ASSETS.fetch(request);
       // Copied because the headers of `upstream` are read-only
       const response = new Response(upstream.body, upstream);
@@ -27,7 +27,7 @@ export default {
     }
 
     // Any other path can be a route of the app. Other methods come here even for a
-    // bundle, because "/" exists and so refuses them with a 405.
+    // bundle: "/" is a file, so Cloudflare refuses them with a 405.
     url.pathname = "/";
     return env.ASSETS.fetch(new Request(url, request));
   },

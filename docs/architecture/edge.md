@@ -93,7 +93,7 @@ Cloudflare serves the files of the SPA bundle, and a small script answers the pa
 }
 ```
 
-For `GET` and `HEAD`, `apps/app/worker.ts` returns `index.html`, so that TanStack Router can handle the route. Under `/_app/`, where the bundles are, it returns a 404 with `Cache-Control: no-store` instead: the bundle is missing, for example because a deploy replaced it. Other methods get a 405.
+For `GET` and `HEAD`, `apps/app/worker.ts` returns `index.html`, so that TanStack Router can handle the route. A path under `/_app/` is a missing bundle, for example one that a deploy replaced, and gets a 404 with `Cache-Control: no-store`. Other methods get a 405.
 
 Do not set `not_found_handling: "single-page-application"` instead. It would answer a missing bundle with `index.html` too, which `public/_headers` then lets browsers keep for a year.
 

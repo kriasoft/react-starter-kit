@@ -225,8 +225,8 @@ describe("edge routing", () => {
   });
 
   it("runs the app worker only for paths without a file", () => {
-    // An SPA fallback would answer a navigation to a missing bundle before the worker
-    // runs. With the worker first, existing bundles would get its `no-store` too.
+    // `not_found_handling` would answer for a missing bundle. With the worker first,
+    // existing bundles would get the `no-store` of missing ones.
     const config = readConfig("app");
     for (const environment of [config, ...Object.values(config.env ?? {})]) {
       const assets = environment.assets ?? config.assets;
