@@ -4,54 +4,27 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 
 ## Basic Pattern
 
-An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. This one is not in the starter: [Add a Feature](../recipes/new-feature.md) builds it, with its hook and page.
+An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. The parts that matter, from the form that [Add a Page](../recipes/new-page.md) builds in full:
 
 ```tsx
-import { useTenantScope } from "#components/organization";
-import { useCreateProject } from "#lib/queries/project";
-import { Button, Input, Label } from "@repo/ui";
-import { useId, useState } from "react";
+const [name, setName] = useState("");
+const createProject = useCreateProject(useTenantScope());
 
-function CreateProjectForm() {
-  const [name, setName] = useState("");
-  const nameId = useId();
-  const createProject = useCreateProject(useTenantScope());
-
-  return (
-    <form
-      className="grid gap-1.5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // Clearing the input belongs to this form, not to every caller of the
-        // hook, so it rides on the call rather than the module's onSuccess.
-        createProject.mutate({ name }, { onSuccess: () => setName("") });
-      }}
-    >
-      <Label htmlFor={nameId}>Project name</Label>
-      <div className="flex gap-2">
-        <Input
-          id={nameId}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          readOnly={createProject.isPending} // Or a success would clear what was typed since
-          // `required` alone accepts spaces
-          required
-          pattern=".*\S.*"
-          title="Enter at least one non-space character."
-          maxLength={100}
-        />
-        <Button type="submit" disabled={createProject.isPending}>
-          {createProject.isPending ? "Creating..." : "Create project"}
-        </Button>
-      </div>
-      {createProject.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {createProject.error.message}
-        </p>
-      )}
-    </form>
-  );
-}
+<form
+  onSubmit={(event) => {
+    event.preventDefault();
+    // Clearing the input belongs to this form, not to every caller of the hook,
+    // so it rides on the call rather than the module's onSuccess.
+    createProject.mutate({ name }, { onSuccess: () => setName("") });
+  }}
+>
+  <Input
+    value={name}
+    onChange={(event) => setName(event.target.value)}
+    readOnly={createProject.isPending} // Or a success would clear what was typed since
+  />
+  {createProject.error && <p role="alert">{createProject.error.message}</p>}
+</form>;
 ```
 
 The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create dialog in `apps/app/components/organization/create-organization-dialog.tsx`.

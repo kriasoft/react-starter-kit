@@ -9,7 +9,7 @@ This recipe adds a page that lists an organization's projects and creates new on
 
 ## 1. Create the route file
 
-Add a file under `(app)/$organizationSlug/`. It inherits the shell layout and the guard, and belongs to the [organization in the URL](../auth/organizations.md#urls):
+Add a file under `(app)/$organizationSlug/`. It inherits the layout with the sidebar and the sign-in check, and belongs to the [organization in the URL](../auth/organizations.md#urls):
 
 ```
 apps/app/routes/(app)/$organizationSlug/projects.tsx
@@ -52,8 +52,6 @@ function CreateProjectForm() {
       className="grid gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
-        // Clearing the input belongs to this form, not to every caller of the
-        // hook, so it rides on the call rather than the module's onSuccess.
         createProject.mutate({ name }, { onSuccess: () => setName("") });
       }}
     >
@@ -116,25 +114,26 @@ function ProjectList() {
 - **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
 - **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
 
-Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you commit too, and the page is available at `/acme/projects`, for an organization with the slug `acme`. The edge needs no change.
+Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you commit too, and the page is at `/<organization>/projects`. Sign in and add `/projects` to the URL of your organization.
 
 ## 2. Add navigation
 
-In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and this link to `ProductNav`, below the one to the Dashboard:
+In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and a link to `ProductNav`:
 
-```tsx
-<>
-  {/* … the Dashboard link */}
-  {current && (
-    <NavLink
-      to="/$organizationSlug/projects"
-      params={{ organizationSlug: current.slug }}
-      icon={Folder}
-      label="Projects"
-      onPick={onPick}
-    />
-  )}
-</>
+```diff
+               label="Dashboard"
+               onPick={onPick}
+             />
+           )}
++          {current && (
++            <NavLink
++              to="/$organizationSlug/projects"
++              params={{ organizationSlug: current.slug }}
++              icon={Folder}
++              label="Projects"
++              onPick={onPick}
++            />
++          )}
 ```
 
 `to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `SettingsNav` instead, and in `routes/(app)/settings/` or `routes/(app)/$organizationSlug/settings/`.

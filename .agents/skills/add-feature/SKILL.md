@@ -16,18 +16,16 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 ## Boundaries
 
 - `bun db:migrate` without asking only in a linked worktree. Elsewhere, ask first; the API test needs only the generated migration, so go on with it meanwhile. Never migrate staging or production.
-- Add a migration, never edit one that is on `main`.
 - Every query of organization data runs in `organizationProcedure` and is scoped by `ctx.organizationId`, never by the input, the slug or the session. A row's ID from the client is not proof: filter by both.
 
 ## Judgment
 
 - **The example is a pattern.** Use the resource's own name throughout, with an ID prefix that is not taken, and leave no "project" behind.
 - **Leave out** what the feature does not need, seed data included.
-- **`routeTree.gen.ts`** is written by the dev server, the build and `bun run test`. Until then, `bun typecheck` rejects the new route.
 
 ## Verify
 
-1. Run the API test, remove the `where` from the list procedure and run it again. It must fail. Put the `where` back.
+1. Prove the API test: without the `where` in the list procedure, it must fail. Put the `where` back and run it again.
 2. Run every command in "Check the Result". The browser test must cover the new page.
 3. Search the diff for leftovers of the example.
 

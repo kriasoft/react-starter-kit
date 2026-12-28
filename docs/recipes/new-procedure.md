@@ -1,6 +1,6 @@
 # Add a tRPC Procedure
 
-This recipe adds tRPC procedures for an organization's data, tests that organizations stay apart, and makes both available to the frontend.
+This recipe adds procedures that list and create an organization's projects, tests that organizations stay apart, and makes the procedures available to the frontend.
 
 > [!TIP]
 > **Prerequisites**
@@ -125,6 +125,7 @@ describe("project", () => {
       await insertUser("jane@example.com"),
     );
     const outsider = await insertUser("eve@example.com");
+    await insertOrganization("globex", outsider);
     const caller = createCaller(createTestContext(db, outsider));
 
     await expect(caller.list({ organizationId: acme })).rejects.toMatchObject({
@@ -142,7 +143,9 @@ describe("project", () => {
 bun run test --run --project @repo/api project.test
 ```
 
-To see that the test works, remove the `where` from `list`: the first case must fail. A procedure that takes the ID of a row needs a case of its own, with a row of the other organization.
+To see that the test works, remove the `where` from `list`: the first case must fail. Put it back, and run the test again.
+
+A procedure that takes the ID of a row needs a case of its own, with a row of the other organization.
 
 ## 4. Add the query module
 
@@ -189,13 +192,16 @@ export function useCreateProject({ userId, organizationId }: TenantScope) {
         { organizationId, name },
         { context: { userId } },
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: projectQueryKey }),
+    onSuccess: async () => {
+      // A first load under way would be reused, and could miss the new project
+      await queryClient.cancelQueries({ queryKey: projectQueryKey });
+      return queryClient.invalidateQueries({ queryKey: projectQueryKey });
+    },
   });
 }
 ```
 
-`context` names the user the request is made for, and the API [refuses it](../auth/sessions.md#several-accounts-in-one-browser) if another tab has since signed in as someone else.
+A `TenantScope` is the user and the organization on the page, `{ userId, organizationId }`. Both are in the key, so no list shows under another organization or account. `context` names the user the request is made for, and the API [refuses it](../auth/sessions.md#several-accounts-in-one-browser) if another tab has since signed in as someone else.
 
 ## 5. Build the page
 

@@ -94,13 +94,18 @@ export async function seedProjects(db: Database) {
 }
 ```
 
-Call it from `packages/db/scripts/seed.ts`, after `seedOrganizations(db)`:
+Call it from `packages/db/scripts/seed.ts`:
 
-```ts
-import { seedProjects } from "../seeds/projects";
+```diff
+ import { seedOrganizations } from "../seeds/organizations";
++import { seedProjects } from "../seeds/projects";
 
-await seedProjects(db);
+ // Inside the `try` block:
+ await seedOrganizations(db);
++await seedProjects(db);
 ```
+
+Run `bun db:seed`. The projects are in the example organization, so sign in as [one of its members](../database/seeding.md#who-is-who) to see them.
 
 ## 5. Query it from the API
 

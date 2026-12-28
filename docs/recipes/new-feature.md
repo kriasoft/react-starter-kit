@@ -8,7 +8,7 @@ With a coding agent, describe the feature and ask for the `add-feature` skill (`
 
 - Check [what users can already do](../features/index.md).
 - Decide who owns the data. The recipes assume an organization. Data of one user, whatever the organization, uses `user.id` and [`protectedProcedure`](../api/procedures.md#protectedprocedure) instead.
-- Decide who may change it. The recipes let every member; to limit it to some roles, see [Access Control](../database/queries.md#access-control).
+- Decide who may change it. The recipes let every member; to limit it to some roles, check them [in the procedure](../database/queries.md#access-control), test that the others are refused, and hide the form from them.
 
 ## Steps
 
@@ -16,7 +16,7 @@ With a coding agent, describe the feature and ask for the `add-feature` skill (`
 2. **[Add a tRPC Procedure](./new-procedure.md)** – the API, the test that keeps organizations apart, and the query module
 3. **[Add a Page](./new-page.md)** – the form, the list with its loading, empty and error states, the sidebar link, and the browser test
 
-Then add the feature to [`docs/features/`](../features/index.md), so that the next person finds it.
+Then add the feature to [`docs/features/`](../features/index.md), in a page of its own if no existing one fits, so that the next person finds it. List a new page in that index and in `docs/README.md`.
 
 ## Check the Result
 
@@ -24,6 +24,7 @@ Then add the feature to [`docs/features/`](../features/index.md), so that the ne
 bun run format
 bun run test --run   # Before typecheck: it also regenerates the route tree
 bun db:check
+bun docs:check
 bun lint
 bun typecheck
 bun run test:e2e   # Stop your bun dev first
