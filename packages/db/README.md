@@ -21,7 +21,7 @@ packages/db/
 ## Environment
 
 - In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
-- Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – tests use PGlite and never resolve a `DATABASE_URL`.
+- Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – Vitest uses PGlite and connects to no server.
 
 ## Commands
 
@@ -42,13 +42,9 @@ From the repo root:
 
 `generate` and `check` never touch a database, and `push` skips migration files, so it is for local prototyping only. `seed` stops at `:staging` because the seeds create test users.
 
-## Typical Workflow
+## Changing the Schema
 
-1. Update schema in `packages/db/schema`, re-exporting any new file from `schema/index.ts` – that barrel is what Drizzle Kit reads.
-2. Generate a migration: `bun db:generate --name <migration-name>`.
-3. Apply locally: `bun db:migrate`.
-4. Validate in Drizzle Studio: `bun db:studio`.
-5. Apply to staging/production with the matching `:staging` or `:production` suffix.
+In a project built from the kit, follow [Migrations](https://reactstarter.com/database/migrations). To change the kit itself, follow [Database schema changes](../../.github/CONTRIBUTING.md#database-schema-changes) instead, because it keeps a single migration.
 
 ## Importing Schemas
 

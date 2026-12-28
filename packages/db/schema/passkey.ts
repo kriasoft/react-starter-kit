@@ -16,8 +16,8 @@ import { user } from "./user";
 /**
  * Passkey credential store.
  *
- * Extended fields beyond Better Auth defaults:
- * - lastUsedAt: Tracks last authentication for security audits
+ * Extended fields beyond Better Auth defaults, which nothing writes yet:
+ * - lastUsedAt: Last authentication, for security audits
  * - deviceName: User-friendly name (e.g., "MacBook Pro", "iPhone 15")
  * - platform: Authenticator platform ("platform" | "cross-platform")
  */
