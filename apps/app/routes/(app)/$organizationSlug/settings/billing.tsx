@@ -239,7 +239,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         )}
 
         {hasOffers && (
-          <section className="border-t pt-4">
+          <section className="@container border-t pt-4">
             <h3
               id={offersId}
               className="mb-2 text-sm font-medium text-muted-foreground"
@@ -255,7 +255,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               {billing.offers.map((offer) => (
                 <li
                   key={offer.plan}
-                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:justify-between sm:gap-6"
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 @md:flex-row @md:justify-between @md:gap-6"
                 >
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">
@@ -281,7 +281,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                       </p>
                     )}
                   </div>
-                  <div className="flex w-full shrink-0 flex-col gap-2 sm:w-56">
+                  <div className="flex w-full shrink-0 flex-col gap-2 @md:w-56">
                     {offer.intervals.map((interval) => (
                       <StripeButton
                         key={interval}
@@ -289,10 +289,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                         onClick={() => {
                           portal.reset(); // Its error is outdated
                           upgrade.mutate(
-                            {
-                              plan: offer.plan,
-                              interval,
-                            },
+                            { plan: offer.plan, interval },
                             {
                               onSuccess: (url) =>
                                 openStripe(url, upgrade.reset),
