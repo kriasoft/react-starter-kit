@@ -457,11 +457,17 @@ it("keeps the plan if its price is no longer offered", async () => {
   await insertRow({ stripeSubscriptionId: "sub_1", plan: "starter" });
   const sub = addToStripe("sub_1");
   sub.items.data[0]!.price.id = "price_old";
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
   await deliver("customer.subscription.updated", sub);
   expect(await findRows()).toMatchObject([
     { plan: "starter", status: "active" },
   ]);
+  // It can also be missing from the environment, and then the plan is wrong
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    `Subscription sub_1 of ${organizationId}: its price is none of our plans`,
+  );
+  warn.mockRestore();
 });
 
 const EVENT_TYPES: EventType[] = [

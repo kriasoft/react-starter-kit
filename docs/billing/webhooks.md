@@ -17,7 +17,9 @@ These events get a 200 and change nothing, because sending them again would not 
 
 - when neither the metadata nor the Stripe customer leads to an organization, for example because it was deleted
 - for a new subscription that is `incomplete` or `incomplete_expired`: its first payment is due or has failed
-- for a new subscription to none of [your plans](./plans.md#paid-plans). The API logs a warning, because its price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update)
+- for a new subscription to none of [your plans](./plans.md#paid-plans)
+
+A subscription that has a row already keeps its plan there if it changes to such a price, and the rest is updated. Either way, the API logs a warning, `its price is none of our plans`, because the price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update).
 
 > [!NOTE]
 > The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `syncSubscriptionFromEvent()` instead, and make them safe to repeat.

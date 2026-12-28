@@ -90,6 +90,12 @@ export async function syncSubscription(
       );
     const item = current.items.data.find(findPlan) ?? current.items.data[0];
     const plan = item && findPlan(item)?.name;
+    if (!plan) {
+      // A retired price, another product, or a price missing from the environment
+      console.warn(
+        `Subscription ${stripeSubscriptionId} of ${org.id}: its price is none of our plans`,
+      );
+    }
     const values = {
       // Of two equal subscriptions, the newest decides the plan. The row can be older,
       // from the start of the checkout, or newer, from a late event.
@@ -144,18 +150,12 @@ export async function syncSubscription(
       )
       .returning({ id: subscription.id });
 
-    if (updated.length > 0) return;
-    if (newPlan) {
+    if (newPlan && updated.length === 0) {
       await tx.insert(subscription).values({
         ...values,
         plan: newPlan,
         referenceId: org.id,
       });
-    } else if (!plan) {
-      // Can be another product, or a price that is missing from the environment
-      console.warn(
-        `Subscription ${stripeSubscriptionId} of ${org.id} ignored: its price is none of our plans`,
-      );
     }
   });
 }
