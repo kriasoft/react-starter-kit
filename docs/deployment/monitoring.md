@@ -33,6 +33,23 @@ The Cloudflare dashboard provides per-worker metrics:
 - **Workers → Logs** – real-time and historical log streams
 - Set up **notification policies** for error rate spikes or latency increases
 
+### Web Analytics
+
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) measures page views and load times in the visitor's browser. The starter does not use it, and the CSP of the marketing pages blocks its script. If the browser console reports `static.cloudflareinsights.com` as blocked and you did not add the script, Cloudflare injects it: turn that off under **Web Analytics → Manage site**, or allow it as below.
+
+To use it:
+
+1. Update your [privacy information](../security/personal-data.md). The app has no CSP, so its pages are measured too, also for signed-in users.
+2. Append this to the `Content-Security-Policy` line in `apps/site/public/_headers`, then deploy:
+
+   ```text
+   ; script-src 'self' https://static.cloudflareinsights.com
+   ```
+
+3. In the Cloudflare dashboard, select **Web Analytics → Add a site** and your domain.
+
+Cloudflare then injects the script on all subdomains, staging included. [Rules](https://developers.cloudflare.com/web-analytics/configuration-options/rules/) can limit that, but not on the Free plan. The script reports to `/cdn-cgi/rum` on the same domain, which `default-src 'self'` allows. A snippet you add by hand also needs `connect-src 'self' https://cloudflareinsights.com`.
+
 ## Rollback
 
 If a deploy introduces issues, roll back to the previous version:
