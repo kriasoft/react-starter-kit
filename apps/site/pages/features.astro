@@ -5,6 +5,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  buttonVariants,
 } from "@repo/ui";
 
 import { brand } from "#brand.ts";
@@ -179,7 +180,9 @@ const featureCategories = [
           {category.features.map((feature) => (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">{feature.title}</CardTitle>
+                <CardTitle className="text-lg">
+                  <h3>{feature.title}</h3>
+                </CardTitle>
                 <CardDescription>{feature.description}</CardDescription>
               </CardHeader>
             </Card>
@@ -229,15 +232,16 @@ const featureCategories = [
 
       <Card>
         <CardHeader>
-          <CardTitle>Example: Type-Safe API Route</CardTitle>
+          <CardTitle>
+            <h3>Example: Type-Safe API Route</h3>
+          </CardTitle>
           <CardDescription>
             Adapted from the starter – the procedure's return type reaches the
             component with nothing declared in between
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <pre class="bg-muted p-4 rounded-lg overflow-x-auto">
-            <code class="text-sm">{`// apps/api/routers/config.ts – the server owns which providers exist
+          <pre class="bg-muted p-4 rounded-lg overflow-x-auto"><code class="text-sm">{`// apps/api/routers/config.ts – the server owns which providers exist
 export const configRouter = router({
   socialProviders: publicProcedure.query(({ ctx }) =>
     configuredSocialProviders(ctx.env),
@@ -256,8 +260,7 @@ export function socialProvidersQueryOptions() {
 export function useSocialProviders(): string[] {
   const { data } = useQuery(socialProvidersQueryOptions());
   return data ?? []; // typed from the procedure – no shared interface to keep in sync
-}`}</code>
-          </pre>
+}`}</code></pre>
         </CardContent>
       </Card>
     </section>
@@ -273,17 +276,14 @@ export function useSocialProviders(): string[] {
       </p>
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <a
-          href="/signup"
-          class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-10 px-4 py-2"
-        >
+        <a href="/signup" class={buttonVariants({ size: "lg" })}>
           Try the Demo
         </a>
         <a
           href={brand.links.docs}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+          class={buttonVariants({ variant: "outline", size: "lg" })}
         >
           View Documentation
         </a>

@@ -66,14 +66,15 @@ const technologies = [
   "Hono",
   "tRPC",
   "PostgreSQL",
+  "Drizzle ORM",
   "Cloudflare",
 ];
 ---
 
 <BaseLayout title={title} description={description}>
   <!-- Hero Section -->
-  <section class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-background to-muted/20">
-    <div class="container mx-auto text-center">
+  <section class="py-20 bg-gradient-to-b from-background to-muted/20">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
       <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
         {brand.name}
       </h1>
@@ -99,8 +100,8 @@ const technologies = [
   </section>
 
   <!-- Features Section -->
-  <section class="py-20 px-4 sm:px-6 lg:px-8">
-    <div class="container mx-auto">
+  <section class="py-20">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center mb-16">
         <h2 class="text-3xl font-bold tracking-tight mb-4">
           Everything you need to build modern web apps
@@ -115,7 +116,9 @@ const technologies = [
         {features.map((feature) => (
           <Card>
             <CardHeader>
-              <CardTitle>{feature.title}</CardTitle>
+              <CardTitle>
+                <h3>{feature.title}</h3>
+              </CardTitle>
               <CardDescription>{feature.description}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -128,8 +131,8 @@ const technologies = [
   </section>
 
   <!-- Tech Stack Section -->
-  <section class="py-20 px-4 sm:px-6 lg:px-8 bg-muted/20">
-    <div class="container mx-auto text-center">
+  <section class="py-20 bg-muted/20">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
       <h2 class="text-3xl font-bold tracking-tight mb-4">
         Built with Modern Technologies
       </h2>
@@ -148,8 +151,8 @@ const technologies = [
   </section>
 
   <!-- CTA Section -->
-  <section class="py-20 px-4 sm:px-6 lg:px-8">
-    <div class="container mx-auto text-center">
+  <section class="py-20">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
       <h2 class="text-3xl font-bold tracking-tight mb-4">
         Ready to start building?
       </h2>
