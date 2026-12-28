@@ -560,6 +560,53 @@ describe("the plugin's own writes", () => {
     expect(await findRows()).toMatchObject([{ id, status: "canceled" }]);
   });
 
+  it("starting another checkout does not undo a webhook that came meanwhile", async () => {
+    const cookie = await signUp();
+    const { id } = await insertRow({ plan: "starter" });
+    const sub = addToStripe("sub_1", id);
+    sub.items.data[0]!.price.id = "price_starter";
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/v1/prices/"))
+        return Response.json({ id: "price_pro" });
+      if (url.includes("/v1/checkout/sessions?")) {
+        return Response.json({ object: "list", data: [], has_more: false });
+      }
+      if (!url.includes("/v1/subscriptions?")) return answer(input, init);
+      // The plugin asks once it has read the row, and before it writes
+      if (!url.includes("status=all")) {
+        await deliver("checkout.session.completed", sub);
+      }
+      return Response.json({ object: "list", data: [sub], has_more: false });
+    });
+
+    const response = await app.request(
+      `${env.APP_ORIGIN}/api/auth/subscription/upgrade`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: env.APP_ORIGIN,
+          cookie,
+        },
+        body: JSON.stringify({
+          plan: "pro",
+          customerType: "organization",
+          referenceId: organizationId,
+          successUrl: "/acme",
+          cancelUrl: "/acme",
+        }),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(409);
+    expect(await findRows()).toMatchObject([
+      { id, plan: "starter", status: "active" },
+    ]);
+  });
+
   it("returning from checkout activates it without a webhook", async () => {
     const cookie = await signUp();
     const { id } = await insertRow();
