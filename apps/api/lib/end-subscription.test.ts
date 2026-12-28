@@ -330,6 +330,14 @@ describe("billing.end", () => {
         sub.cancel_at_period_end = false;
       },
     ],
+    [
+      "it renews before it ends",
+      () => {
+        sub.cancel_at_period_end = false;
+        sub.cancel_at = PERIOD_END + DAY;
+      },
+      PERIOD_END + DAY,
+    ],
     ["the user saw another end", () => {}, PERIOD_END - DAY],
   ])("is refused when %s", async (_, change, expectedCancelAt) => {
     change();

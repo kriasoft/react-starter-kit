@@ -75,17 +75,16 @@ export async function endSubscription(
   await recordEndedSubscription(db, current);
 }
 
-/** When it ends, or undefined if it renews. */
+/** The end of the paid period if it ends then, or undefined if it renews first. */
 function getCancelAt({
   cancel_at,
   cancel_at_period_end,
   items,
 }: Stripe.Subscription) {
+  const periodEnd = items.data[0]?.current_period_end;
   // Stripe uses either field, depending on the billing mode
-  const end =
-    cancel_at ??
-    (cancel_at_period_end ? items.data[0]?.current_period_end : undefined);
-  return end === undefined ? undefined : new Date(end * 1000);
+  const endsWithPeriod = cancel_at_period_end || cancel_at === periodEnd;
+  return periodEnd && endsWithPeriod ? new Date(periodEnd * 1000) : undefined;
 }
 
 /**

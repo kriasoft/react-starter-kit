@@ -81,13 +81,20 @@ export const billingRouter = router({
       };
     });
 
-    // Whether to offer `end`, which asks Stripe and can still refuse
-    const canEndNow =
+    // What `end` takes, so that it ends the one the user has seen, or null to not
+    // offer it. `end` asks Stripe and can still refuse.
+    const endNow =
       canManage &&
       subscription?.status === "active" &&
+      subscription.stripeSubscriptionId &&
       !isChangeScheduled &&
-      cancelAt !== null &&
-      cancelAt.getTime() === subscription.periodEnd?.getTime(); // Or it renews first
+      cancelAt &&
+      cancelAt.getTime() === subscription.periodEnd?.getTime() // Or it renews first
+        ? {
+            stripeSubscriptionId: subscription.stripeSubscriptionId,
+            expectedCancelAt: cancelAt,
+          }
+        : null;
 
     return {
       enabled: true as const,
@@ -105,14 +112,7 @@ export const billingRouter = router({
             cancelAt,
             interval,
             isChangeScheduled,
-            // What `end` takes, so that it ends the one the user has seen
-            endNow:
-              canEndNow && subscription.stripeSubscriptionId
-                ? {
-                    stripeSubscriptionId: subscription.stripeSubscriptionId,
-                    expectedCancelAt: cancelAt,
-                  }
-                : null,
+            endNow,
           }
         : null,
       offers,
