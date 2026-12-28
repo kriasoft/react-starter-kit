@@ -82,14 +82,7 @@ function Onboarding() {
 function OnboardingOptions({ user }: { user: User }) {
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
   const organizationsQuery = useOrganizationsQuery(user.id);
-  const invitations = (invitationsQuery.data ?? []).map((invitation) => ({
-    id: invitation.id,
-    organization: {
-      id: invitation.organizationId,
-      name: invitation.organizationName,
-      slug: invitation.organizationSlug,
-    },
-  }));
+  const invitations = invitationsQuery.data ?? [];
   // All that are named here, to tell apart equal names
   const invitedOrganizations = invitations.map((i) => i.organization);
   const headingRef = useRef<HTMLHeadingElement>(null);

@@ -116,6 +116,14 @@ export const harbor: Organization = {
   plan: "pro",
 };
 
+/** As `listReceived` returns it. The page of any but `harbor` does not exist. */
+export const invitationTo = ({ id, name, slug }: Organization) => ({
+  id: `inv_${slug}`,
+  organizationId: id,
+  organizationName: name,
+  organizationSlug: slug,
+});
+
 /** What the API keeps. */
 export const server = {
   user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
@@ -129,7 +137,7 @@ export const server = {
   /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
   invitedEmail: null as string | null,
   invitedRole: "member",
-  /** Invitations shown on the onboarding page */
+  /** Invitations shown in onboarding and in the switcher */
   received: [] as {
     id: string;
     organizationId: string;

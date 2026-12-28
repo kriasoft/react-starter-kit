@@ -14,6 +14,7 @@ import {
   getOrganizationLabel,
   type Organization,
 } from "#lib/organization-names";
+import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
   type CreateOrganizationInput,
   useCreateOrganization,
@@ -103,6 +104,13 @@ function useSwitcherState(
     organizations.find(({ slug }) => slug === organizationSlug) ??
     (userId ? findLastOrganization(userId, organizations) : undefined);
 
+  // Optional, so neither loading nor a failure shows
+  const { data: received = [] } = useReceivedInvitationsQuery(userId);
+  // The two lists refresh separately, so this one can still have an accepted one
+  const invitations = received.filter(({ organization }) =>
+    organizations.every(({ id }) => id !== organization.id),
+  );
+
   const labelOf = (organization: Organization) =>
     getOrganizationLabel(organization, organizations);
 
@@ -120,6 +128,8 @@ function useSwitcherState(
      */
     scope: userId && current ? { userId, organizationId: current.id } : null,
     labelOf,
+    /** Received, to organizations the user is not in. */
+    invitations,
     // Only the state of the mutation. Calling it directly would not open the
     // organization.
     creation: {

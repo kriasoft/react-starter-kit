@@ -2,7 +2,14 @@ import { Button } from "@repo/ui";
 import { PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
 
-import { CurrentOrganization } from "#components/organization";
+import {
+  InvitationDot,
+  withInvitationCount,
+} from "#components/invitation-hint";
+import {
+  CurrentOrganization,
+  useOrganizationSwitcher,
+} from "#components/organization";
 
 import { SIDEBAR_ID } from "./constants";
 import { useSettingsScope } from "./use-settings-scope";
@@ -20,6 +27,8 @@ export function Header({
   onSidebarOpen,
 }: HeaderProps) {
   const settingsScope = useSettingsScope();
+  const { invitations } = useOrganizationSwitcher();
+  const openLabel = withInvitationCount("Open sidebar", invitations.length);
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:h-12">
@@ -28,13 +37,16 @@ export function Header({
         variant="ghost"
         size="icon"
         onClick={onSidebarOpen}
-        className="max-md:size-11"
-        title="Open sidebar"
-        aria-label="Open sidebar"
+        className="relative max-md:size-11"
+        title={openLabel}
+        aria-label={openLabel}
         aria-expanded={isSidebarOpen}
         aria-controls={SIDEBAR_ID}
       >
         <PanelLeftOpen />
+        {invitations.length > 0 && (
+          <InvitationDot className="absolute top-2.5 right-2.5 md:top-1.5 md:right-1.5" />
+        )}
       </Button>
       {/* An organization's name here would claim the personal settings for it */}
       {settingsScope === "personal" ? (

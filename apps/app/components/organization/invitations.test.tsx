@@ -310,7 +310,8 @@ describe("on the Members page", () => {
     const { queryClient, user } = await renderApp("/settings/account");
     await user.click(await screen.findByRole("link", { name: "Members" }));
     await screen.findByText("Priya Shah");
-    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    // Billing, and the received invitations, which the sidebar requests with it
+    await waitFor(() => expect(queryClient.isFetching()).toBe(2));
     await settle();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     release();
@@ -692,6 +693,11 @@ describe("the invitation page", () => {
     returnToTab();
     await settle();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+    // Leaving would not stop it
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     release();
     await findSwitcher("Harbor Co");
     expect(requestsTo("/get-invitation")).toHaveLength(1);
@@ -1088,9 +1094,10 @@ describe("the invitation page", () => {
     await user.click(await findAccept());
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     // Declining is not the only way out
-    expect(
-      screen.getByRole("link", { name: "Leave invitation page" }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "href",
+      "/",
+    );
 
     server.override = undefined;
     await user.click(await findAccept());

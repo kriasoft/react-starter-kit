@@ -531,12 +531,13 @@ describe("an invited user", () => {
   it("opens an invitation link without passing through onboarding", async () => {
     startWithoutOrganization({ invitedEmail: alex.email });
     const { user, router } = await renderApp("/invite/harbor");
-    await user.click(
-      await screen.findByRole("button", { name: "Accept invitation" }),
-    );
+    const accept = await screen.findByRole("button", {
+      name: "Accept invitation",
+    });
+    expect(requestsTo("invitation.listReceived")).toHaveLength(0);
+    await user.click(accept);
     await findSwitcher("Harbor Co");
     expect(router.state.location.href).toBe("/harbor/settings/members");
-    expect(requestsTo("invitation.listReceived")).toHaveLength(0);
   });
 
   it("gets the form after declining", async () => {
@@ -559,7 +560,7 @@ describe("an invited user", () => {
     );
     expect(await nameField()).toHaveFocus();
     await user.keyboard("Alex{Enter}");
-    await findSwitcher("Alex’s organization");
+    await findSwitcher("Alex’s organization, 1 invitation");
   });
 
   it.each(["/organization/list", "/organization/accept-invitation"])(
@@ -661,7 +662,7 @@ describe("an invited user", () => {
     // What was typed stays
     expect(await nameField()).toHaveValue("Alex");
     await user.click(submitButton());
-    await findSwitcher("Alex’s organization");
+    await findSwitcher("Alex’s organization, 1 invitation");
   });
 });
 

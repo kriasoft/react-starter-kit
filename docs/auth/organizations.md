@@ -127,13 +127,17 @@ It also offers to [delete the account](./index.md#deleting-an-account), because 
 
 ## Organization Switcher
 
-The menu at the top of the sidebar, or above the organization's sections in Settings, lists the user's organizations sorted by name, with **Members** and **Create organization** below. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
+The menu at the top of the sidebar, or above the organization's sections in Settings, lists the user's organizations sorted by name, with [received invitations](#received-invitations), **Members** and **Create organization** below. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
 
 ### Switching
 
 Each organization in the menu is a link to the same section of that organization, so Back returns to the previous one, and it can be opened in a new tab. Search params are dropped, and so are pages with further parameters, such as `/acme/projects/$id`: both can refer to the previous organization's data. From a personal page the link leads to the organization's settings.
 
-When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can join or leave an organization and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
+When a hidden browser tab becomes visible again, the session, the list, the received invitations, and any members and billing on the page are refetched, because another tab can join or leave an organization and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
+
+### Received Invitations
+
+The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). A dot marks the switcher while there are any, or the button that opens the sidebar while that is closed. Loading and failures do not show, so that they never get in the way of switching. A page that stays visible does not poll for new ones.
 
 ### Naming
 
@@ -191,7 +195,7 @@ Owners and admins invite from the Members page. The API requires a sender who is
 
 In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
-A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover, unless the recipient has [turned these emails off](#turning-off-invitation-emails).
+A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending recovers, unless the recipient has [turned these emails off](#turning-off-invitation-emails). Either way, they find the invitation [in the app](#received-invitations) once they sign in with that address.
 
 The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 
@@ -205,7 +209,7 @@ Once an invitation is canceled, declined or accepted, the API refuses to resend 
 
 ### The Invitation Link
 
-The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is in the `(setup)` group, which needs a session but no organization: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation** and **Decline**.
+The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is in the `(setup)` group, which needs a session but no organization: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation**, **Decline** and **Not now**, which keeps the invitation.
 
 | Problem | The page offers |
 | --- | --- |

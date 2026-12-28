@@ -13,12 +13,17 @@ import {
 } from "@repo/ui";
 import { Link, type LinkProps, useMatches } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
-import { type FocusEvent, useState } from "react";
+import { type FocusEvent, useId, useState } from "react";
 
+import {
+  InvitationDot,
+  withInvitationCount,
+} from "#components/invitation-hint";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
   getDistinguishingSlug,
+  type Organization,
   sortOrganizations,
 } from "#lib/organization-names";
 import { usePathChange } from "#lib/use-path-change";
@@ -42,11 +47,19 @@ export function OrganizationSwitcher({
     organizations,
     current,
     labelOf,
+    invitations,
     isCreateDialogOpen,
     triggerRef,
     openCreateDialog,
     restoreFocus,
   } = useOrganizationSwitcher();
+
+  const invitationsLabelId = useId();
+  // All that the menu names, to tell apart equal names
+  const listed = [
+    ...organizations,
+    ...invitations.map(({ organization }) => organization),
+  ];
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   if (isMenuOpen && !isReachable) setIsMenuOpen(false);
@@ -83,10 +96,16 @@ export function OrganizationSwitcher({
           variant="ghost"
           size="lg"
           className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
-          aria-label={`Switch organization, current: ${labelOf(current)}`}
+          aria-label={withInvitationCount(
+            `Switch organization, current: ${labelOf(current)}`,
+            invitations.length,
+          )}
         >
           <OrganizationName />
-          <ChevronsUpDown className="ml-auto text-muted-foreground" />
+          <span className="ml-auto flex items-center gap-2">
+            {invitations.length > 0 && <InvitationDot />}
+            <ChevronsUpDown className="text-muted-foreground" />
+          </span>
         </Button>
       </DropdownMenuTrigger>
 
@@ -112,7 +131,6 @@ export function OrganizationSwitcher({
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
             {sortOrganizations(organizations).map((organization) => {
-              const slug = getDistinguishingSlug(organization, organizations);
               const isCurrent = organization.id === current.id;
               return (
                 <DropdownMenuItem
@@ -142,16 +160,11 @@ export function OrganizationSwitcher({
                       if (navigatesInPlace(event)) onPick();
                     }}
                   >
-                    <OrganizationAvatar
-                      name={organization.name}
+                    <ListedOrganization
+                      organization={organization}
+                      listed={listed}
                       isCurrent={isCurrent}
                     />
-                    <span className="grid min-w-0 leading-tight wrap-anywhere">
-                      <bdi dir="auto">{organization.name}</bdi>
-                      {slug && (
-                        <span className="text-xs opacity-70">{slug}</span>
-                      )}
-                    </span>
                     {isCurrent && <Check className="ml-auto" />}
                   </Link>
                 </DropdownMenuItem>
@@ -159,6 +172,46 @@ export function OrganizationSwitcher({
             })}
           </div>
         </DropdownMenuGroup>
+        {invitations.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup aria-labelledby={invitationsLabelId}>
+              <DropdownMenuLabel
+                id={invitationsLabelId}
+                className="text-xs text-muted-foreground"
+              >
+                Invitations
+              </DropdownMenuLabel>
+              {/* Apart from the organizations, which could push them out of sight */}
+              <div className="max-h-36 overflow-y-auto">
+                {invitations.map(({ id, organization }) => (
+                  <DropdownMenuItem
+                    key={id}
+                    asChild
+                    textValue={organization.name}
+                    className={cn(
+                      "group min-h-11 md:min-h-10",
+                      MENU_ITEM_FOCUS_RING,
+                    )}
+                  >
+                    <Link
+                      to="/invite/$invitationId"
+                      params={{ invitationId: id }}
+                      onClick={(event) => {
+                        if (navigatesInPlace(event)) onPick();
+                      }}
+                    >
+                      <ListedOrganization
+                        organization={organization}
+                        listed={listed}
+                      />
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            </DropdownMenuGroup>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           asChild
@@ -191,6 +244,28 @@ export function OrganizationSwitcher({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function ListedOrganization({
+  organization,
+  listed,
+  isCurrent,
+}: {
+  organization: Organization;
+  listed: readonly Organization[];
+  isCurrent?: boolean;
+}) {
+  const slug = getDistinguishingSlug(organization, listed);
+
+  return (
+    <>
+      <OrganizationAvatar name={organization.name} isCurrent={isCurrent} />
+      <span className="grid min-w-0 leading-tight wrap-anywhere">
+        <bdi dir="auto">{organization.name}</bdi>
+        {slug && <span className="text-xs opacity-70">{slug}</span>}
+      </span>
+    </>
   );
 }
 

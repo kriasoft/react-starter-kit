@@ -15,7 +15,10 @@ vi.mock(
       CreateOrganizationDialog: () => null,
       OrganizationSwitcher: () => null,
       CurrentOrganization: () => null,
-      useOrganizationSwitcher: () => ({ current: { slug: "acme" } }),
+      useOrganizationSwitcher: () => ({
+        current: { slug: "acme" },
+        invitations: [],
+      }),
     }) as never,
 );
 vi.mock(

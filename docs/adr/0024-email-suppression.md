@@ -36,6 +36,6 @@ Whoever has the link, such as from a forwarded email, can see the address and ch
 
 Someone who has turned invitation emails off gets no newer link. If theirs is lost, or `BETTER_AUTH_SECRET` has changed, an operator has to delete the row.
 
-If they already belong to an organization, they do not learn of new invitations, because only onboarding lists them. The page says so.
+They learn of new invitations only in the app, where onboarding and the organization switcher list them. The page says so.
 
 An inviter can tell from the response time that no email was sent, because the response waits for it. This is accepted: hiding it would take sending emails in the background.

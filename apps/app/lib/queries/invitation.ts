@@ -154,13 +154,24 @@ export function useCancelInvitation(scope: TenantScope) {
 }
 
 /** Invitations the user can accept. */
-export function useReceivedInvitationsQuery(userId: string) {
+export function useReceivedInvitationsQuery(userId: string | undefined) {
   return useQuery({
     queryKey: [...receivedInvitationsQueryKey, userId] as const,
-    queryFn: () =>
-      trpcClient.invitation.listReceived.query(undefined, {
-        context: { userId },
-      }),
+    queryFn: userId
+      ? () =>
+          trpcClient.invitation.listReceived.query(undefined, {
+            context: { userId },
+          })
+      : skipToken,
+    select: (invitations) =>
+      invitations.map((invitation) => ({
+        id: invitation.id,
+        organization: {
+          id: invitation.organizationId,
+          name: invitation.organizationName,
+          slug: invitation.organizationSlug,
+        },
+      })),
     staleTime: 0, // Someone can invite the user, or cancel, at any time
     retry: retryUnlessDenied,
   });

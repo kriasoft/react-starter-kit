@@ -9,7 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
 import { getErrorStatus } from "#lib/errors";
@@ -65,7 +65,6 @@ function Invitation({
 }) {
   const reject = useRejectInvitation(userId, invitationId);
   const isRejecting = useIsRejectingInvitation(userId, invitationId);
-  const [wasRejecting] = useState(isRejecting); // When the page was opened
   const isAccepting = useIsAcceptingInvitation(userId);
   const { data: organizations = [] } = useOrganizationsQuery(userId);
   const {
@@ -100,13 +99,9 @@ function Invitation({
 
   const accept = useAcceptInvitation(userId);
 
-  // The buttons are gone after an answer, and the focus with them.
-  const hasTriedToAnswer = wasRejecting || !accept.isIdle || !reject.isIdle;
-
   if (reject.isSuccess) {
     return (
       <Notice
-        focusTitle
         title="Invitation declined"
         description={`You declined to join ${organizationLabel}.`}
       >
@@ -150,12 +145,11 @@ function Invitation({
       );
     }
     if (getErrorStatus(shownError) === 400) {
-      return <InvalidInvitation focusTitle={hasTriedToAnswer} />;
+      return <InvalidInvitation />;
     }
     // Even with a loaded invitation: it may be the previous account's, or used.
     return (
       <Notice
-        focusTitle={hasTriedToAnswer}
         title="Could not load the invitation"
         description={shownError.message || "Something went wrong."}
       >
@@ -228,24 +222,20 @@ function Invitation({
         >
           {isRejecting ? "Declining..." : "Decline"}
         </Button>
+        <ContinueLink variant="ghost" label="Not now" disabled={isLocked} />
       </div>
       {failure && (
-        <>
-          <p role="alert" className="text-sm text-destructive">
-            {failure.message || "Something went wrong."}
-          </p>
-          {/* A way out that keeps the invitation, which may work later */}
-          <ContinueLink variant="outline" label="Leave invitation page" />
-        </>
+        <p role="alert" className="text-sm text-destructive">
+          {failure.message || "Something went wrong."}
+        </p>
       )}
     </Notice>
   );
 }
 
-function InvalidInvitation({ focusTitle }: { focusTitle?: boolean }) {
+function InvalidInvitation() {
   return (
     <Notice
-      focusTitle={focusTitle}
       title="This invitation is no longer valid"
       description="It has expired, was canceled or has already been used. If you still need access, ask for a new one."
     >
@@ -254,28 +244,28 @@ function InvalidInvitation({ focusTitle }: { focusTitle?: boolean }) {
   );
 }
 
-const focus = (element: HTMLElement | null) => element?.focus();
-
 function Notice({
-  focusTitle,
   title,
   description,
   children,
 }: {
-  focusTitle?: boolean;
   title: string;
   description: string;
   children: ReactNode;
 }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // The link that led here is gone, or the buttons of the previous notice, and the
+  // focus with them.
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) titleRef.current?.focus();
+  }, [title]);
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-xl leading-tight wrap-anywhere">
-          <h1
-            ref={focusTitle ? focus : undefined}
-            tabIndex={-1}
-            className="outline-none"
-          >
+          <h1 ref={titleRef} tabIndex={-1} className="outline-none">
             {title}
           </h1>
         </CardTitle>
@@ -292,13 +282,22 @@ function Notice({
 function ContinueLink({
   variant,
   label = "Continue",
+  disabled,
 }: {
-  variant?: "outline";
+  variant?: "outline" | "ghost";
   label?: string;
+  disabled?: boolean;
 }) {
   return (
-    <Button asChild size="lg" variant={variant} className="max-sm:h-11">
-      <Link to="/">{label}</Link>
+    <Button
+      asChild
+      size="lg"
+      variant={variant}
+      className="max-sm:h-11 aria-disabled:opacity-50"
+    >
+      <Link to="/" disabled={disabled}>
+        {label}
+      </Link>
     </Button>
   );
 }
