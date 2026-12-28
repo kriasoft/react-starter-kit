@@ -156,7 +156,7 @@ A database may have run migrations that you have no folder for, such as those of
 
 ### If It Warns About a Repeated Migration
 
-Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. Both can finish without a warning, because each checks the records before it migrates. The next one warns but goes on. Check whether the data changed twice and repair it. To prevent it, never migrate a database by hand while CI releases to it.
+Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. Both can finish without a warning, because each checks the records before it migrates. The next `db:migrate` warns but goes on. Check whether the data changed twice and repair it. To prevent it, never migrate a database by hand while CI releases to it.
 
 Keep the records in `drizzle.__drizzle_migrations`, even though the warning then stays: they are the evidence of what ran. In a database that Drizzle 0.x migrated, a record can also carry the name of another migration with the same SQL: see the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
 
