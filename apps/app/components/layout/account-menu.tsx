@@ -14,7 +14,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { ChevronsUpDown, LoaderCircle, LogOut, User } from "lucide-react";
 import {
-  type KeyboardEvent as ReactKeyboardEvent,
+  type KeyboardEvent,
   type RefObject,
   useId,
   useRef,
@@ -31,34 +31,30 @@ import { useTheme } from "#lib/theme";
 import { usePathChange } from "#lib/use-path-change";
 
 const ITEM_CLASS = cn("min-h-11 md:min-h-9", MENU_ITEM_FOCUS_RING);
+// Keep in step with the theme control in `AppearanceCard`
 const THEME_ITEM_CLASS = cn(
-  "size-11 cursor-default justify-center p-0 md:size-9 [&>span]:hidden",
+  // Hides the dot, since the raised tile shows the choice
+  "size-9.5 justify-center p-0 md:size-7.5 [&>span]:hidden",
+  "text-muted-foreground focus:bg-transparent focus:text-foreground",
+  "data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
   MENU_ITEM_FOCUS_RING,
-  "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
-  "data-[state=checked]:focus:bg-primary data-[state=checked]:focus:text-primary-foreground",
-  // The default ring blends into the chosen fill, so use the fill's text color
-  "data-[state=checked]:focus-visible:ring-primary-foreground/70",
 );
-// Fits the menu on a phone on its side, where the items keep their height
-const SEPARATOR_CLASS = "short:my-0";
 
-function handleThemeKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-  const { key } = event;
-  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+/** Radix leaves Left and Right to submenus, so the theme row handles them. */
+function focusAdjacentItem(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  // Alt+Left and the like belong to the browser
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
 
-  const options = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-  ).filter((item) => item.getAttribute("aria-disabled") !== "true");
-  const focused =
-    event.target instanceof Element
-      ? event.target.closest<HTMLElement>('[role="menuitemradio"]')
-      : null;
-  const index = focused ? options.indexOf(focused) : -1;
-  if (index === -1 || options.length === 0) return;
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
+  );
+  const index = items.findIndex((item) => item === event.target);
+  if (index === -1) return;
 
   event.preventDefault();
-  const step = key === "ArrowRight" ? 1 : -1;
-  options[(index + step + options.length) % options.length]?.focus();
+  const step = event.key === "ArrowRight" ? 1 : -1;
+  items.at((index + step) % items.length)?.focus();
 }
 
 interface AccountMenuProps {
@@ -146,19 +142,19 @@ export function AccountMenu({
             Account
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-        <div className="flex items-center justify-between gap-2 px-2">
+        <DropdownMenuSeparator />
+        <div className="flex items-center justify-between gap-2 pl-2">
           <DropdownMenuLabel
             id={themeLabelId}
-            className="p-0 text-xs text-muted-foreground"
+            className="p-0 font-normal text-muted-foreground"
           >
             Theme
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             aria-labelledby={themeLabelId}
             value={theme}
-            className="flex items-center gap-0.5"
-            onKeyDown={handleThemeKeyDown}
+            className="flex gap-0.5 rounded-md border bg-muted p-0.5"
+            onKeyDown={focusAdjacentItem}
           >
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
               <DropdownMenuRadioItem
@@ -166,6 +162,7 @@ export function AccountMenu({
                 value={value}
                 aria-label={label}
                 title={label}
+                textValue={label} // Type-ahead finds no text in an icon
                 className={THEME_ITEM_CLASS}
                 onSelect={(event) => {
                   // Stays open, to compare the themes
@@ -173,12 +170,12 @@ export function AccountMenu({
                   setTheme(value);
                 }}
               >
-                <Icon className="size-4 text-current" />
+                <Icon />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </div>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           className={ITEM_CLASS}
           disabled={signOut.isPending}

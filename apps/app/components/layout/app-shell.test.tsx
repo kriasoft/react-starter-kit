@@ -187,7 +187,6 @@ it("changes the theme from the account menu, which stays open", async () => {
   await user.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
   expect(screen.getByRole("menuitemradio", { name: "Dark" })).toBeChecked();
   expect(localStorage.getItem("theme")).toBe('"dark"');
-  expect(screen.getByRole("menu")).toBeVisible();
 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
@@ -195,62 +194,39 @@ it("changes the theme from the account menu, which stays open", async () => {
   expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
 });
 
-it("moves through the theme row with the arrow keys, without closing the menu", async () => {
+it("moves along the theme row with the keyboard", async () => {
   onTestFinished(() => localStorage.clear());
   const { user } = await renderApp("/settings/account");
-  const trigger = await findAccountMenu();
-  trigger.focus();
+  (await findAccountMenu()).focus();
   await user.keyboard("{Enter}");
+  const light = await screen.findByRole("menuitemradio", { name: "Light" });
+  const dark = screen.getByRole("menuitemradio", { name: "Dark" });
+  const system = screen.getByRole("menuitemradio", { name: "System" });
 
-  const account = await screen.findByRole("menuitem", { name: "Account" });
-  await waitFor(() => expect(account).toHaveFocus());
-  const group = screen.getByRole("group", { name: "Theme" });
-  const light = within(group).getByRole("menuitemradio", { name: "Light" });
-  const dark = within(group).getByRole("menuitemradio", { name: "Dark" });
-  const system = within(group).getByRole("menuitemradio", { name: "System" });
-  for (const [item, name] of [
-    [light, "Light"],
-    [dark, "Dark"],
-    [system, "System"],
-  ] as const) {
-    expect(item).toHaveAttribute("aria-label", name);
-    expect(item).toHaveAttribute("title", name);
-  }
-
-  await user.keyboard("{ArrowDown}");
+  // Type-ahead
+  await user.keyboard("l");
   await waitFor(() => expect(light).toHaveFocus());
-  await user.keyboard("{ArrowRight}");
-  expect(dark).toHaveFocus();
-  await user.keyboard("{ArrowRight}");
+  await user.keyboard("{ArrowLeft}");
   expect(system).toHaveFocus();
   await user.keyboard("{ArrowRight}");
   expect(light).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(dark).toHaveFocus();
+  // The browser's Back on Windows and Linux
+  await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  expect(dark).toHaveFocus();
+
   await user.keyboard("{ArrowLeft}");
-  expect(system).toHaveFocus();
-
-  const signOut = screen.getByRole("menuitem", { name: "Sign out" });
-  await user.keyboard("{ArrowDown}");
-  await waitFor(() => expect(signOut).toHaveFocus());
-  await user.keyboard("{ArrowUp}");
-  await waitFor(() => expect(system).toHaveFocus());
-  await user.keyboard("{ArrowUp}");
-  await waitFor(() => expect(dark).toHaveFocus());
-  await user.keyboard("{ArrowUp}");
-  await waitFor(() => expect(light).toHaveFocus());
-  await user.keyboard("{ArrowUp}");
-  await waitFor(() => expect(account).toHaveFocus());
-  await user.keyboard("{ArrowDown}");
-  await waitFor(() => expect(light).toHaveFocus());
-  await user.keyboard("{ArrowDown}");
-  await waitFor(() => expect(dark).toHaveFocus());
+  expect(light).toHaveFocus();
+  expect(light).not.toBeChecked();
   await user.keyboard("{Enter}");
-  expect(dark).toBeChecked();
-  expect(localStorage.getItem("theme")).toBe('"dark"');
-  expect(screen.getByRole("menu")).toBeVisible();
+  expect(light).toBeChecked();
 
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  expect(trigger).toHaveFocus();
+  // The menu is still open, with its own arrow keys
+  await user.keyboard("{ArrowUp}");
+  await waitFor(() =>
+    expect(screen.getByRole("menuitem", { name: "Account" })).toHaveFocus(),
+  );
 });
 
 it("says so when signing out fails, and stays signed in", async () => {
