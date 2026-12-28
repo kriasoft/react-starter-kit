@@ -16,7 +16,7 @@ export default {
     const url = new URL(request.url);
     const isRead = request.method === "GET" || request.method === "HEAD";
 
-    if (isRead && url.pathname.startsWith("/_app/")) {
+    if (isRead && /^\/_app(\/|$)/.test(url.pathname)) {
       // A 404 with the security headers of `public/_headers`, but also with its cache
       // rule for bundles, which cannot tell that the file is missing
       const upstream = await env.ASSETS.fetch(request);

@@ -39,17 +39,18 @@ const ASSETS = {
 const request = (path: string, init?: RequestInit) =>
   worker.fetch(new Request(`https://example.com${path}`, init), { ASSETS });
 
-it.each(["GET", "HEAD"])(
-  "answers %s for a missing bundle with a 404 that no cache keeps",
-  async (method) => {
-    const response = await request("/_app/assets/old.js", { method });
-    expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
-  },
-);
+it.each([
+  ["GET", "/_app/assets/old.js"],
+  ["HEAD", "/_app/assets/old.js"],
+  ["GET", "/_app"],
+])("answers %s %s with a 404 that no cache keeps", async (method, path) => {
+  const response = await request(path, { method });
+  expect(response.status).toBe(404);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+});
 
-it.each(["/acme/settings", "/_app"])(
+it.each(["/acme/settings", "/_apple"])(
   "answers %s with the page, which browsers revalidate",
   async (path) => {
     const response = await request(path);
