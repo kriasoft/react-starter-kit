@@ -457,7 +457,13 @@ it.each(EVENT_TYPES)(
     const checkout = await insertRow();
     const otherPrice = addToStripe("sub_3", checkout.id);
     otherPrice.items.data[0]!.price.id = "price_other";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await deliver(type, otherPrice)).status).toBe(200);
+    // It can be a price that somebody forgot to configure
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("sub_3"),
+    );
+    warn.mockRestore();
 
     expect(await findRows()).toEqual([checkout]);
   },

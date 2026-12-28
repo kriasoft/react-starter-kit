@@ -144,12 +144,18 @@ export async function syncSubscription(
       )
       .returning({ id: subscription.id });
 
-    if (updated.length === 0 && newPlan) {
+    if (updated.length > 0) return;
+    if (newPlan) {
       await tx.insert(subscription).values({
         ...values,
         plan: newPlan,
         referenceId: org.id,
       });
+    } else if (!plan) {
+      // Can be another product, or a price that is missing from the environment
+      console.warn(
+        `Subscription ${stripeSubscriptionId} of ${org.id} ignored: its price is none of our plans`,
+      );
     }
   });
 }
