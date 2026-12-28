@@ -61,12 +61,12 @@
   "devDependencies": {
     "@vitest/coverage-v8": "~5.1.2",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "oxfmt": "^0.84.0",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,astro}": "bunx oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern",

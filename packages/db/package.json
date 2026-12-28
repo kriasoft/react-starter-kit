@@ -34,7 +34,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
