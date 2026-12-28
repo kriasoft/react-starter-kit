@@ -153,11 +153,9 @@ git grep -niE 'kriasoft|react ?starter|discord' -- apps packages ':!*.md'
 
 Your users never see these, so they can stay: `appInfo`, which only Stripe receives, and the link to the billing guide, which only `bun dev` shows.
 
-Now build your product:
+## Add Your First Feature
 
-1. Edit the homepage at `apps/app/routes/(app)/$organizationSlug/index.tsx`
-2. Add API procedures in `apps/api/routers/`
-3. Define data models in `packages/db/schema/`
+[Add a Feature](../recipes/new-feature.md) goes from a table to a tested page, by hand or with the `add-feature` skill (`/add-feature` in Claude Code or `$add-feature` in Codex). The app's homepage, which you will want to change too, is `apps/app/routes/(app)/$organizationSlug/index.tsx`.
 
 ## Development Commands
 

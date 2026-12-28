@@ -128,7 +128,7 @@ Guard on `isPending` rather than `isLoading`. `isLoading` is `isPending && isFet
 
 ## Mutations
 
-Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and `useEndSubscription`, which calls a tRPC mutation, in `billing.ts`. [Add a tRPC Procedure](../recipes/new-procedure.md#4-call-a-mutation) builds one.
+Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and `useEndSubscription`, which calls a tRPC mutation, in `billing.ts`. [Add a tRPC Procedure](../recipes/new-procedure.md#4-add-the-query-module) builds one.
 
 ## Cache Invalidation
 

@@ -171,6 +171,6 @@ Call procedures with `createCallerFactory`, without HTTP, against the test datab
 
 1. Create the database with `createTestDatabase()` from `@repo/db/testing`, and call its `reset()` before each test.
 2. Insert the user, the organization, and a `member` row. Without the row, `organizationProcedure` refuses the call with `FORBIDDEN`.
-3. Pass a `TRPCContext` with `req`, `info`, `db`, `session`, `user` and `env`.
+3. Pass the context that `createTestContext(db, userId)` from `apps/api/lib/testing.ts` returns.
 
-See `apps/api/routers/billing.test.ts` for a complete setup, including a context helper, and [Testing](../testing.md) for the test boundary and commands.
+[Add a tRPC Procedure](../recipes/new-procedure.md#3-test-the-isolation) has a complete test to copy. See [Testing](../testing.md) for the test boundary and commands.

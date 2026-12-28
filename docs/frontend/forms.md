@@ -4,7 +4,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 
 ## Basic Pattern
 
-An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below is not in the starter: [Add a tRPC Procedure](../recipes/new-procedure.md) builds it.
+An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. This one is not in the starter: [Add a Feature](../recipes/new-feature.md) builds it, with its hook and page.
 
 ```tsx
 import { useTenantScope } from "#components/organization";
@@ -19,30 +19,36 @@ function CreateProjectForm() {
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
+      className="grid gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
         // Clearing the input belongs to this form, not to every caller of the
         // hook, so it rides on the call rather than the module's onSuccess.
         createProject.mutate({ name }, { onSuccess: () => setName("") });
       }}
     >
       <Label htmlFor={nameId}>Project name</Label>
-      <Input
-        id={nameId}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        readOnly={createProject.isPending} // Or a success would clear what was typed since
-        required
-        aria-invalid={Boolean(createProject.error)}
-      />
+      <div className="flex gap-2">
+        <Input
+          id={nameId}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          readOnly={createProject.isPending} // Or a success would clear what was typed since
+          // `required` alone accepts spaces
+          required
+          pattern=".*\S.*"
+          title="Enter at least one non-space character."
+          maxLength={100}
+        />
+        <Button type="submit" disabled={createProject.isPending}>
+          {createProject.isPending ? "Creating..." : "Create project"}
+        </Button>
+      </div>
       {createProject.error && (
         <p role="alert" className="text-sm text-destructive">
           {createProject.error.message}
         </p>
       )}
-      <Button type="submit" disabled={createProject.isPending}>
-        {createProject.isPending ? "Creating..." : "Create"}
-      </Button>
     </form>
   );
 }

@@ -1,0 +1,32 @@
+# Add a Feature
+
+Most features are data that an organization owns, with a page to work on it. This guide builds one, Projects, from the table to a browser check. Follow it once as it is, or put your own resource in place of `project`.
+
+With a coding agent, describe the feature and ask for the `add-feature` skill (`/add-feature` in Claude Code or `$add-feature` in Codex). It follows the same steps.
+
+## Before You Start
+
+- Check [what users can already do](../features/index.md).
+- Decide who owns the data. The recipes assume an organization. Data of one user, whatever the organization, uses `user.id` and [`protectedProcedure`](../api/procedures.md#protectedprocedure) instead.
+- Decide who may change it. The recipes let every member; to limit it to some roles, see [Access Control](../database/queries.md#access-control).
+
+## Steps
+
+1. **[Add a Database Table](./new-table.md)** – the schema and its migration
+2. **[Add a tRPC Procedure](./new-procedure.md)** – the API, the test that keeps organizations apart, and the query module
+3. **[Add a Page](./new-page.md)** – the form, the list with its loading, empty and error states, the sidebar link, and the browser test
+
+Then add the feature to [`docs/features/`](../features/index.md), so that the next person finds it.
+
+## Check the Result
+
+```bash
+bun run format
+bun db:check
+bun lint
+bun typecheck
+bun run test --run
+bun run test:e2e   # Stop your bun dev first
+```
+
+The feature is done when these pass, and both tests cover it: the [API test](./new-procedure.md#3-test-the-isolation), which proves that one organization cannot reach another's data, and the [browser test](./new-page.md#3-check-it-in-a-browser), which proves that the page shows the right one's.

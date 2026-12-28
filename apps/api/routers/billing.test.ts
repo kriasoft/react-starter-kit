@@ -9,6 +9,7 @@ import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { TRPCContext } from "../lib/context";
+import { createTestContext } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { billingRouter } from "./billing";
 
@@ -54,27 +55,15 @@ function testCtx({
   billingEnabled?: boolean;
   annualPriceId?: string;
 }): TRPCContext {
-  const ctx = {
-    req: new Request("http://localhost"),
-    info: {} as TRPCContext["info"],
-    session: {
-      id: "ses_test",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      userId,
-      expiresAt: new Date(Date.now() + 60_000),
-      token: "token",
-      activeOrganizationId: activeOrgId, // Not in the type, but real sessions have it
-    },
-    user: {
-      id: userId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      email: "test@example.com",
-      emailVerified: true,
-      name: "Test User",
-    },
-    db,
+  const ctx = createTestContext(db, userId);
+  const session = {
+    ...ctx.session,
+    activeOrganizationId: activeOrgId, // Not in the type, but real sessions have it
+  };
+
+  return {
+    ...ctx,
+    session,
     env: (billingEnabled
       ? {
           STRIPE_SECRET_KEY: "sk_test",
@@ -85,8 +74,6 @@ function testCtx({
         }
       : {}) as TRPCContext["env"],
   };
-
-  return ctx;
 }
 
 describe("billing.subscription", () => {

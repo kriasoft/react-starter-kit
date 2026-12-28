@@ -130,6 +130,7 @@ import { member, organization, user } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { TRPCContext } from "../lib/context";
+import { createTestContext } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { billingRouter } from "./billing";
 
@@ -160,27 +161,9 @@ async function insertOrganization(ownerId: string) {
   return row.id;
 }
 
-function testCtx(userId: string) {
-  const ctx: TRPCContext = {
-    req: new Request("http://localhost"),
-    info: {} as TRPCContext["info"],
-    session: {
-      id: "ses_test",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      userId,
-      expiresAt: new Date(Date.now() + 60_000),
-      token: "token",
-    },
-    user: {
-      id: userId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      email: "test@example.com",
-      emailVerified: true,
-      name: "Test User",
-    },
-    db,
+function testCtx(userId: string): TRPCContext {
+  return {
+    ...createTestContext(db, userId),
     env: {
       STRIPE_SECRET_KEY: "sk_test",
       STRIPE_WEBHOOK_SECRET: "whsec_test",
@@ -188,8 +171,6 @@ function testCtx(userId: string) {
       STRIPE_PRO_PRICE_ID: "price_pro",
     } as TRPCContext["env"],
   };
-
-  return ctx;
 }
 
 describe("billing.subscription", () => {
@@ -207,7 +188,10 @@ describe("billing.subscription", () => {
 Key points:
 
 - `createCallerFactory(router)` from `lib/trpc` – calls procedures in-process with the same tRPC configuration and no network layer
+- `createTestContext(db, userId)` from `lib/testing` – the context of a signed-in user. It adds no rows, so insert the user and the membership
 - external dependencies still use focused fakes or mocks; the example supplies only the environment variables the procedure reads
+
+Every router with organization data needs a test that one organization cannot reach another's. [Add a tRPC Procedure](./recipes/new-procedure.md#3-test-the-isolation) has one to copy.
 
 ## Testing Utility Functions
 
