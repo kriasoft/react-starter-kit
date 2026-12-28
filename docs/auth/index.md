@@ -99,19 +99,19 @@ An attacker spreading requests across many IPs gets around that limiter, so in s
 
 ### Deleting an Account
 
-People delete their account in **Settings → Account**, or in onboarding while they belong to no organization. `useDeleteAccount()` calls Better Auth's `/delete-user`, and `deleteAccount()` in `apps/api/lib/account-deletion.ts` decides:
+People delete their account in **Settings → Account**, or in onboarding while they belong to no organization. Organizations that nobody else belongs to are deleted with it. The page asks `account.deletionPreview` for them, and for those that block the deletion.
 
-| Answer | Reason |
+`useDeleteAccount()` then calls Better Auth's `/delete-user`, which runs `deleteAccount()` in `apps/api/lib/account-deletion.ts`. It can refuse:
+
+| Code | Reason |
 | --- | --- |
-| `SESSION_EXPIRED` | The sign-in is more than a day old |
-| `CONFIRMATION_REQUIRED` | The `X-Confirmed-Organizations` header is missing. It lists the IDs of the organizations that the person was told would go too, and can be empty |
-| `SOLE_OWNER` | Others belong to an organization that the user alone owns |
-| `ORGANIZATIONS_CHANGED` | An organization would go that is not in the header, or one changed meanwhile |
+| `SESSION_EXPIRED` | The sign-in is older than `session.freshAge`, a day by default |
+| `CONFIRMATION_REQUIRED` | The `X-Confirmed-Organizations` header is missing. It lists the IDs of the organizations that the page named, separated by commas, and can be empty |
+| `SOLE_OWNER` | The user is the only owner of an organization that others belong to |
+| `ORGANIZATIONS_CHANGED` | An organization would be deleted that the header does not list, or that changed while the request ran |
 | `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION`, `BILLING_UNAVAILABLE` | As when [deleting an organization](../billing/checkout.md#deleting-an-organization) |
 
-Organizations that nobody else belongs to are deleted with the account. The page asks `account.deletionPreview` for them, and for those that block.
-
-Clean up data in other services in Better Auth's [`afterDelete`](https://www.better-auth.com/docs/concepts/users-accounts#delete-user), and for organizations in `afterDeleteOrganization`. `databaseHooks` for deleting a user do not run. [ADR-0025](../adr/0025-account-deletion.md) has the reasons, and [Personal Data](../security/personal-data.md#when-someone-deletes-their-account) what stays.
+To clean up data in other services, use Better Auth's [`afterDelete`](https://www.better-auth.com/docs/concepts/users-accounts#delete-user), and `afterDeleteOrganization` for organizations. `databaseHooks` for deleting a user, session or linked account do not run. [ADR-0025](../adr/0025-account-deletion.md) has the reasons, and [Personal Data](../security/personal-data.md#when-someone-deletes-their-account) what stays.
 
 ## Client Configuration
 

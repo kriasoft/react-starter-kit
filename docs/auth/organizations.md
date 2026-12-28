@@ -171,7 +171,7 @@ Tables of your own need a foreign key to `organization.id` with `onDelete: "casc
 
 `apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
 
-Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure of that when two owners leave or step down at the same moment. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure that an owner stays, even if two leave or step down at the same moment. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
 
 ## Billing Integration
 
