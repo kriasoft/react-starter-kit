@@ -199,6 +199,20 @@ describe("with a live subscription", () => {
     },
   );
 
+  it("offers to end it now where Billing does", async () => {
+    const endNow = {
+      stripeSubscriptionId: "sub_1",
+      expectedCancelAt: cancelAt,
+    };
+    const alert = await refuse({ cancelAt, endNow });
+    await waitFor(() =>
+      expect(alert).toHaveTextContent(
+        "Come back after that to delete your account, end the subscription now in Billing, or add another owner in Members.",
+      ),
+    );
+    expectLinks(alert);
+  });
+
   it.each([
     ["it renews", { cancelAt: null }],
     ["the date has passed", { cancelAt: "2020-03-04T12:00:00.000Z" }],

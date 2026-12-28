@@ -27,7 +27,7 @@ Keep the plugin's endpoint and its check, and close the gaps around them in `app
 
 ## Consequences
 
-An owner whose subscription is canceled for the end of its period has to wait until then to delete the organization.
+An owner whose subscription is canceled for the end of its period has to wait until then to delete the organization, or [end it early](./0027-end-subscription-early.md) in Billing first.
 
 In rare cases, a deleted organization can still be charged, and again in every period. The app no longer shows that subscription, so an operator has to cancel and refund it in Stripe:
 

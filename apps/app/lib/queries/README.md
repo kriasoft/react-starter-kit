@@ -8,7 +8,7 @@ This directory owns reusable server-state queries. Components and route loaders 
 | --- | --- | --- |
 | `session.ts` | `['auth', 'session']` | Better Auth session and auth-state helpers |
 | `account.ts` | `['account', 'deletionPreview', userId]` | Which organizations go with the account or block its deletion, plus deleting it |
-| `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to one organization, plus the Stripe checkout and portal redirects |
+| `billing.ts` | `['billing', 'subscription', { userId, organizationId }]` | Subscription state scoped to one organization, plus the Stripe checkout and portal redirects, and ending a subscription early |
 | `config.ts` | `['config', 'socialProviders']` | Server-derived deployment capabilities |
 | `organization.ts` | `['organization', 'list', userId]`, `['organization', 'members', { userId, organizationId }]`, `['organization', 'members', { userId, organizationId }, 'own-role']` | The user's organizations, and the name, members and own role of one, plus creating, updating and deleting |
 | `member.ts` | – | Changing a member's role, removing a member, and leaving |

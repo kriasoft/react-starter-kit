@@ -712,9 +712,17 @@ describe("delete with a subscription", () => {
     },
   );
 
-  it("says when one that is set to cancel ends", async () => {
-    const cancelAt = "2030-03-04T12:00:00.000Z";
-    server.organizations = [{ ...acme, subscription: { cancelAt } }];
+  const cancelAt = "2030-03-04T12:00:00.000Z";
+
+  it.each([
+    [
+      "or can be ended now",
+      { stripeSubscriptionId: "sub_1", expectedCancelAt: cancelAt },
+      ", or end the subscription now in Billing.",
+    ],
+    ["and no more", null, ". See Billing."],
+  ])("says when a canceled one ends, %s", async (_, endNow, rest) => {
+    server.organizations = [{ ...acme, subscription: { cancelAt, endNow } }];
     await renderPage();
     const date = new Date(cancelAt).toLocaleDateString(undefined, {
       dateStyle: "medium",
@@ -722,7 +730,7 @@ describe("delete with a subscription", () => {
     expect(
       await screen.findByText(/^The subscription ends on/),
     ).toHaveTextContent(
-      `ends on ${date}. You can delete the organization after that.`,
+      `ends on ${date}. You can delete the organization after that${rest}`,
     );
   });
 

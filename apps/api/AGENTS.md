@@ -11,6 +11,7 @@
 - Invitation rules the organization plugin does not enforce live in `lib/invitations.ts`: a check in `hooks.before` and the plugin's `organizationHooks` (`docs/adr/0012-organization-invitations.md`), including the plan's member limit, which applies only with billing on (`docs/adr/0019-member-limits.md`). The pending list is `invitation.listPending`, not the plugin's `listInvitations`.
 - People delete their account through `/delete-user`, whose rules and transaction are in `lib/account-deletion.ts`. `keepLastOwner()` (`lib/last-owner.ts`) wraps the adapter, so that no write through Better Auth leaves an organization without an owner. Before changing `member` rows in any other way, take `lockOrganizations()` and check the same (`docs/adr/0025-account-deletion.md`).
 - Deleting an organization expires its open checkouts before the Stripe plugin's check for a live subscription, and removes its `subscription` rows afterwards, in `lib/organization-hooks.ts` (`docs/adr/0018-organization-deletion.md`).
+- `billing.end` ends a paid subscription early, in `lib/end-subscription.ts`. It moves no money and refuses whatever is not settled in Stripe. `keepSubscriptionsEnded()` wraps the database adapter, so that a late webhook cannot bring an ended subscription back (`docs/adr/0027-end-subscription-early.md`).
 
 ## Database
 

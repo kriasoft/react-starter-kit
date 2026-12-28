@@ -16,6 +16,7 @@ import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
+import { formatDate } from "#lib/format-date";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
   useCancelInvitation,
@@ -311,11 +312,7 @@ export function Invitations({
                       </p>
                       {invitation.isUsable ? (
                         <p className="text-xs text-muted-foreground">
-                          Expires on{" "}
-                          {new Date(invitation.expiresAt).toLocaleDateString(
-                            undefined,
-                            { dateStyle: "medium" },
-                          )}
+                          Expires on {formatDate(invitation.expiresAt)}
                         </p>
                       ) : (
                         <p className="text-xs text-destructive">

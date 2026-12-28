@@ -23,7 +23,8 @@ import { useId, useRef, useState } from "react";
 
 import { DeleteForm } from "#components/delete-form";
 import { authConfig } from "#lib/auth-config";
-import { useBillingQuery } from "#lib/queries/billing";
+import { formatDate } from "#lib/format-date";
+import { type Subscription, useBillingQuery } from "#lib/queries/billing";
 import {
   getSlugErrorMessage,
   isLiveSubscriptionError,
@@ -253,9 +254,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
-        {subscription && (
-          <SubscriptionNotice cancelAt={subscription.cancelAt} />
-        )}
+        {subscription && <SubscriptionNotice subscription={subscription} />}
         <Dialog
           open={isOpen}
           onOpenChange={(open) => {
@@ -327,16 +326,19 @@ function BillingLink() {
   );
 }
 
-function SubscriptionNotice({ cancelAt }: { cancelAt: string | null }) {
+function SubscriptionNotice({
+  subscription: { cancelAt, endNow },
+}: {
+  subscription: Subscription;
+}) {
   return (
     <p className="text-sm">
       {cancelAt ? (
         <>
-          The subscription ends on{" "}
-          {new Date(cancelAt).toLocaleDateString(undefined, {
-            dateStyle: "medium",
-          })}
-          . You can delete the organization after that. See <BillingLink />.
+          The subscription ends on {formatDate(cancelAt)}. You can delete the
+          organization after that
+          {endNow ? ", or end the subscription now in " : ". See "}
+          <BillingLink />.
         </>
       ) : (
         <>

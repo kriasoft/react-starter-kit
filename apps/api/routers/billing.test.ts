@@ -149,6 +149,7 @@ describe("billing.subscription", () => {
         cancelAt: null,
         interval: "month",
         isChangeScheduled: false,
+        endNow: null,
       },
       offers: [
         {
@@ -285,6 +286,64 @@ describe("billing.subscription", () => {
       createCaller(testCtx({ userId })).subscription({ organizationId: orgId }),
     ).resolves.toMatchObject({ subscription: { cancelAt } });
   });
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const paidUntil = new Date(Date.now() + 30 * DAY);
+  const byFlag = { cancelAtPeriodEnd: true };
+
+  it.each<[string, string, Partial<NewSubscription>, boolean]>([
+    ["an owner, at the period end", "owner", byFlag, true],
+    ["an admin, on its date", "admin", { cancelAt: paidUntil }, true],
+    ["a member", "member", byFlag, false],
+    ["a renewing one", "owner", {}, false],
+    [
+      "an end other than the period's",
+      "owner",
+      { cancelAt: new Date(paidUntil.getTime() + DAY) },
+      false,
+    ],
+    ["a trial", "owner", { ...byFlag, status: "trialing" }, false],
+    [
+      "a scheduled change",
+      "owner",
+      { ...byFlag, stripeScheduleId: "sub_sched_1" },
+      false,
+    ],
+    [
+      "a row without a Stripe ID",
+      "owner",
+      { ...byFlag, stripeSubscriptionId: null },
+      false,
+    ],
+  ])(
+    "decides whether to offer ending now: %s",
+    async (_, role, stored, offered) => {
+      const userId = await insertUser();
+      const orgId = await insertOrganizationWithMember(userId, role);
+      await db.insert(subscription).values({
+        referenceId: orgId,
+        plan: "pro",
+        status: "active",
+        stripeSubscriptionId: "sub_1",
+        periodEnd: paidUntil,
+        ...stored,
+      });
+
+      await expect(
+        createCaller(testCtx({ userId })).subscription({
+          organizationId: orgId,
+        }),
+      ).resolves.toMatchObject({
+        subscription: {
+          endNow: offered
+            ? { stripeSubscriptionId: "sub_1", expectedCancelAt: paidUntil }
+            : null,
+        },
+        // Someone who has canceled can end it or keep it, but not switch
+        ...(offered && { offers: [] }),
+      });
+    },
+  );
 });
 
 describe("billing.subscription offers", () => {

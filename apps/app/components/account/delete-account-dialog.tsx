@@ -16,6 +16,7 @@ import { DeleteForm } from "#components/delete-form";
 import { SignOutAlert } from "#components/sign-out-alert";
 import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
+import { formatDate } from "#lib/format-date";
 import {
   getOrganizationLabel,
   type Organization,
@@ -317,8 +318,7 @@ function LiveSubscriptionError({
   const endsAt =
     subscription &&
     (subscription.status === "active" || subscription.status === "trialing") &&
-    subscription.cancelAt &&
-    new Date(subscription.cancelAt);
+    subscription.cancelAt;
 
   const params = { organizationSlug: organization.slug };
   const billingLink = (
@@ -344,12 +344,20 @@ function LiveSubscriptionError({
     <>
       Not deleted: the subscription of {label} has to end first.{" "}
       {/* A date in the past means that the row is outdated: Stripe has just refused */}
-      {endsAt && endsAt.getTime() > billing.dataUpdatedAt ? (
+      {endsAt && new Date(endsAt).getTime() > billing.dataUpdatedAt ? (
         <>
-          It is already set to end on{" "}
-          {endsAt.toLocaleDateString(undefined, { dateStyle: "medium" })}, and
-          its plan stays until then. Come back after that to delete your
-          account, or add another owner in {membersLink}. See {billingLink}.
+          It is already set to end on {formatDate(endsAt)}, and its plan stays
+          until then. Come back after that to delete your account,{" "}
+          {subscription.endNow ? (
+            <>
+              end the subscription now in {billingLink}, or add another owner in{" "}
+              {membersLink}.
+            </>
+          ) : (
+            <>
+              or add another owner in {membersLink}. See {billingLink}.
+            </>
+          )}
         </>
       ) : (
         // Not before the first answer: they may have canceled already

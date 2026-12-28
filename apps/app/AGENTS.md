@@ -32,7 +32,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - API URL is always the same-origin `/api/trpc` – proxied by the vite dev server, forwarded by the site worker in production.
 - `lib/trpc.ts` exports only `trpcClient`. Query modules in `lib/queries/` wrap it in `queryOptions()` factories so each concern has one cache-key definition.
 - Every call that reads or changes a user's data, except signing out and reading the session, names the user on the page, not the one in `getCachedSession()`: `{ context: { userId } }` for tRPC, `fetchOptions: { headers: forUser(userId) }` for Better Auth. Another tab can sign in as someone else, and the API then refuses the request instead of answering with their data.
-- Not every server call is tRPC. Auth, organization, and Stripe mutations go through the Better Auth client – wrapping them would duplicate a boundary the plugin already enforces. Reads that join plugin state with application data (`billing.subscription`) stay tRPC.
+- Not every server call is tRPC. Auth and organization mutations, and Stripe's checkout and portal, go through the Better Auth client – wrapping them would duplicate a boundary the plugin already enforces. What no plugin does, such as `billing.end`, is a tRPC mutation. Reads that join plugin state with application data (`billing.subscription`) stay tRPC.
 
 ## Components
 

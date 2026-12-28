@@ -18,7 +18,9 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 **Organizations only:** users are never billed, so `createCustomerOnSignUp` is off and an organization gets its Stripe customer at its first checkout. See [ADR-0013](../adr/0013-every-user-has-an-organization.md).
 
-**tRPC for reads, Better Auth client for mutations:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. The two mutations the app owns – upgrade and portal – go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off, because it can delete the row of a subscription that still exists, or of a used trial.
+**tRPC for reads, Better Auth client for checkout and the portal:** Subscription queries benefit from TanStack Query caching, batching, and stale-while-revalidate. Upgrade and portal go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. Cancellation happens inside the hosted portal. The plugin's `/subscription/cancel` is turned off, because it can delete the row of a subscription that still exists, or of a used trial.
+
+**Ending early through the API:** the plugin cannot do it, so it has its own tRPC mutation, `billing.end`. See [ADR-0027](../adr/0027-end-subscription-early.md).
 
 **Asking Stripe before each checkout:** the plugin overlooks subscriptions that are neither active nor trialing, and the database can lag behind Stripe. See [One Subscription per Organization](../billing/checkout.md#one-subscription-per-organization).
 
@@ -28,7 +30,7 @@ Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with
 
 ## Database Schema
 
-The plugin uses `stripeCustomerId` on the `organization` table and a `subscription` table. It also declares the column on `user`, which stays empty. The plugin manages the subscription table – no manual inserts/updates needed.
+The plugin uses `stripeCustomerId` on the `organization` table and a `subscription` table. It also declares the column on `user`, which stays empty. The plugin manages the subscription table. The app updates it only when it [ends a subscription early](../billing/checkout.md#ending-a-subscription-early).
 
 Schema must match plugin expectations. After auth config changes, update the schema in `packages/db/schema/` and run `bun db:generate` to create migrations.
 
@@ -46,13 +48,14 @@ Config-as-code is the simplest correct approach – plans rarely change and this
 
 The plugin tests its own internals (webhooks, checkout, subscription lifecycle, authorization). App tests cover the seams we own:
 
-- **Router** (`apps/api/routers/billing.test.ts`) – membership and `canManage` per role, the response with billing off, without a subscription and with one, and which switches it offers
+- **Router** (`apps/api/routers/billing.test.ts`) – membership and `canManage` per role, the response with billing off, without a subscription and with one, which switches it offers, and when it offers to end it early
+- **Ending early** (`apps/api/lib/end-subscription.test.ts`) – who can end a subscription, what is refused, that repeating is safe, and that a late `customer.subscription.updated` does not bring an ended one back
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
 - **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, when a checkout is refused, and that the portal confirms a switch
 - **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
 - **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/organization/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
-- **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, and after a refused checkout
+- **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, after a refused checkout, and when ending a subscription early
 - **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card when the user, the organization or access to it changes
 
-Checkout tests call the real endpoint with a stubbed Stripe client. Webhooks have no app tests; check them with `stripe listen` during development.
+Checkout tests call the real endpoint with a stubbed Stripe client. The only webhook with app tests is `customer.subscription.updated`; check the rest with `stripe listen` during development.
