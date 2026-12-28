@@ -23,7 +23,7 @@
     "@trpc/server": "^11.37.2",
     "better-auth": "^1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^5.0.5",
+    "hono": "^5.0.6",
     "pg": "^8.23.1",
     "resend": "^6.51.2",
     "stripe": "^23.4.0",
