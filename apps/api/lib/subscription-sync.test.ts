@@ -275,8 +275,31 @@ it.each([
   },
 );
 
+it("takes only the pending row its checkout started from", async () => {
+  const other = await insertRow();
+  const { id } = await insertRow();
+  const [{ id: otherOrganizationId }] = await db
+    .insert(organization)
+    .values({ name: "Globex", slug: "globex" })
+    .returning();
+  const foreign = await insertRow({ referenceId: otherOrganizationId });
+  const sub = addToStripe("sub_2");
+  sub.metadata.subscriptionId = foreign.id;
+
+  await deliver("checkout.session.completed", addToStripe("sub_1", id));
+  await deliver("customer.subscription.created", sub);
+
+  const rows = await findRows();
+  expect(rows).toHaveLength(4);
+  expect(rows).toContainEqual(other);
+  expect(rows).toContainEqual(foreign);
+  expect(rows).toContainEqual(
+    expect.objectContaining({ id, stripeSubscriptionId: "sub_1" }),
+  );
+});
+
 it.each(["incomplete", "incomplete_expired"])(
-  "one that is %s leaves the row of its checkout free",
+  "a new subscription that is %s leaves the row of its checkout free",
   async (status) => {
     const row = await insertRow();
     const sub = addToStripe("sub_1", row.id);
@@ -288,7 +311,7 @@ it.each(["incomplete", "incomplete_expired"])(
   },
 );
 
-it("one that has a row already follows Stripe in every status", async () => {
+it("a subscription with a row follows Stripe even to incomplete_expired", async () => {
   await insertRow({ stripeSubscriptionId: "sub_1" });
   const sub = addToStripe("sub_1");
   sub.status = "incomplete_expired";
@@ -324,6 +347,11 @@ it("writes every field", async () => {
   const [item] = sub.items.data;
   item!.price = { id: "price_annual", recurring: { interval: "year" } };
   item!.quantity = 3;
+  // Such as an add-on, which is none of our plans
+  const addOn = structuredClone(item!);
+  addOn.price = { id: "price_other", recurring: { interval: "month" } };
+  addOn.quantity = 1;
+  sub.items.data.unshift(addOn);
   Object.assign(sub, {
     status: "trialing",
     trial_start: PERIOD_START + 1,
@@ -383,6 +411,7 @@ it("updates the plan and the cancellation of a live one", async () => {
 it("an older subscription that arrives late does not decide the plan", async () => {
   const older = addToStripe("sub_1");
   older.items.data[0]!.price.id = "price_starter";
+  older.items.data[0]!.current_period_start += 120; // Renewed since
   const newer = addToStripe("sub_2");
   newer.created += 60;
 
@@ -470,7 +499,11 @@ it.each(EVENT_TYPES)(
 );
 
 it("accepts events that are about no subscription", async () => {
-  const payment = { object: "checkout.session", mode: "payment" };
+  const payment = {
+    object: "checkout.session",
+    mode: "payment",
+    customer: "cus_1",
+  };
   for (const [type, object] of [
     ["checkout.session.completed", { ...payment, subscription: null }],
     ["invoice.paid", { object: "invoice", customer: "cus_1" }],
@@ -610,6 +643,7 @@ describe("the plugin's own writes", () => {
   it("returning from checkout activates it without a webhook", async () => {
     const cookie = await signUp();
     const { id } = await insertRow();
+    const other = await insertRow();
     const sub = addToStripe("sub_1", id);
     fetchMock.mockImplementationOnce(async () =>
       Response.json({
@@ -625,7 +659,7 @@ describe("the plugin's own writes", () => {
       { headers: { cookie } },
       env,
     );
-    expect(await findRows()).toMatchObject([{ id, status: "active" }]);
+    expect(await findRows()).toMatchObject([{ id, status: "active" }, other]);
   });
 
   it("leaves Better Auth's schema check on", async () => {
