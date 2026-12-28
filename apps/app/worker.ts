@@ -19,9 +19,9 @@ export default {
     if (isRead && url.pathname.startsWith("/_app/")) {
       // A 404 with the headers of `public/_headers`, whose rules cannot depend on the
       // status, so it also has the year-long cache
-      const missing = await env.ASSETS.fetch(request);
-      // Copied because the headers of `missing` are read-only
-      const response = new Response(missing.body, missing);
+      const upstream = await env.ASSETS.fetch(request);
+      // Copied because the headers of `upstream` are read-only
+      const response = new Response(upstream.body, upstream);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }

@@ -43,9 +43,10 @@ export function retryUnlessDenied(failureCount: number, error: Error): boolean {
   return failureCount < 3;
 }
 
-// Whether a page's bundle did not load, such as when a deploy replaced it. Only the
-// message tells, and each browser has its own: Chrome, Firefox and Safari, in this order.
-export function isBundleLoadError(error: unknown): boolean {
+// Whether the import of a page failed, such as when a deploy replaced its bundle. Only
+// the message tells, and each browser has its own: Chrome, Firefox and Safari, in this
+// order.
+export function isModuleLoadError(error: unknown): boolean {
   return (
     error instanceof Error &&
     /^(Failed to fetch|error loading) dynamically imported module|^Importing a module script failed/.test(

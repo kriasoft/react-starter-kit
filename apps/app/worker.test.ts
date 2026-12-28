@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 import worker from "./worker";
 
-const revalidate = "public, max-age=0, must-revalidate";
+const pageCacheControl = "public, max-age=0, must-revalidate";
 
 // Like Cloudflare's, which looks for the file before it looks at the method, and applies
 // `_headers` to a missing file too
@@ -25,7 +25,9 @@ const ASSETS = {
     if (headers.get("If-None-Match") === '"page"') {
       return new Response(null, { status: 304 });
     }
-    return new Response("page", { headers: { "Cache-Control": revalidate } });
+    return new Response("page", {
+      headers: { "Cache-Control": pageCacheControl },
+    });
   },
 };
 
@@ -47,7 +49,7 @@ it.each(["/acme/settings", "/_app"])(
   async (path) => {
     const response = await request(path);
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe(revalidate);
+    expect(response.headers.get("Cache-Control")).toBe(pageCacheControl);
     expect(await response.text()).toBe("page");
   },
 );
@@ -58,7 +60,7 @@ it("answers a page that has not changed with a 304", async () => {
 });
 
 it.each(["/login", "/_app/assets/old.js"])(
-  "refuses to POST to %s",
+  "refuses a POST to %s",
   async (path) => {
     expect((await request(path, { method: "POST" })).status).toBe(405);
   },
