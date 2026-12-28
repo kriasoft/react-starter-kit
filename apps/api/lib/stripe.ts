@@ -11,7 +11,9 @@ import { APIError, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
+import { formatError } from "./format-error";
 import { canManageOrgBilling, findMemberRole } from "./membership";
+import { syncSubscriptionFromEvent } from "./subscription-sync";
 
 export type StripeEnv = Pick<
   Env,
@@ -96,9 +98,13 @@ export function getStripeConfig(env: StripeEnv) {
   return { secretKey, webhookSecret, plans };
 }
 
+export type StripeSettings = NonNullable<
+  ReturnType<typeof createStripeSettings>
+>;
+
 /**
  * The config with a Stripe client, or undefined while billing is off. Shared by the
- * plugin and `organizationHooks()`.
+ * plugin, `organizationHooks()` and `billing.end`.
  */
 export function createStripeSettings(env: StripeEnv) {
   const config = getStripeConfig(env);
@@ -115,43 +121,60 @@ export function createStripeSettings(env: StripeEnv) {
 /** The plugin, or nothing while billing is off. */
 export function stripePlugin(
   db: Database,
-  settings: ReturnType<typeof createStripeSettings>,
+  settings: StripeSettings | undefined,
 ): BetterAuthPlugin[] {
   if (!settings) return [];
 
-  return [
-    stripe({
-      stripeClient: settings.client,
-      stripeWebhookSecret: settings.webhookSecret,
-      subscription: {
-        enabled: true,
-        plans: settings.plans,
-        // Called only for organizations, see `requireOrganizationCustomer()`.
-        authorizeReference: async ({ user, referenceId }) =>
-          canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
-        // Runs after authorization, and only when the plugin is about to open a
-        // new checkout: changing the plan of a subscription returns earlier.
-        getCheckoutSessionParams: async ({ subscription }, _, ctx) => {
-          // The plugin changes the plan of an active or trialing subscription
-          // before this point. Any other named one can belong to an earlier
-          // Stripe customer, which the check below would miss.
-          if (ctx.body.subscriptionId) {
-            throw new APIError("BAD_REQUEST", {
-              code: "SUBSCRIPTION_NOT_ACTIVE",
-              message: "Only an active subscription can change its plan",
-            });
-          }
-          await refuseSecondSubscription(
-            db,
-            settings.client,
-            subscription.referenceId,
-          );
-          return {};
-        },
+  const credentials = {
+    stripeClient: settings.client,
+    stripeWebhookSecret: settings.webhookSecret,
+  };
+  // With `subscription`, the plugin's endpoint would also write what the event says,
+  // and answer 200 if that fails. This one only checks the signature. Callbacks such
+  // as `onSubscriptionUpdate` therefore never run. See ADR-0028.
+  const { stripeWebhook } = stripe({
+    ...credentials,
+    onEvent: async (event) => {
+      try {
+        await syncSubscriptionFromEvent(db, settings, event);
+      } catch (error) {
+        // The plugin logs only the message, which does not say why a query failed
+        const reason = error instanceof Error ? formatError(error) : error;
+        throw new Error(`${event.id}: ${reason}`, { cause: error });
+      }
+    },
+  }).endpoints;
+  const plugin = stripe({
+    ...credentials,
+    subscription: {
+      enabled: true,
+      plans: settings.plans,
+      // Called only for organizations, see `requireOrganizationCustomer()`.
+      authorizeReference: async ({ user, referenceId }) =>
+        canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
+      // Runs after authorization, and only when the plugin is about to open a
+      // new checkout: changing the plan of a subscription returns earlier.
+      getCheckoutSessionParams: async ({ subscription }, _, ctx) => {
+        // The plugin changes the plan of an active or trialing subscription
+        // before this point. Any other named one can belong to an earlier
+        // Stripe customer, which the check below would miss.
+        if (ctx.body.subscriptionId) {
+          throw new APIError("BAD_REQUEST", {
+            code: "SUBSCRIPTION_NOT_ACTIVE",
+            message: "Only an active subscription can change its plan",
+          });
+        }
+        await refuseSecondSubscription(
+          db,
+          settings.client,
+          subscription.referenceId,
+        );
+        return {};
       },
-      organization: { enabled: true },
-    }),
-  ];
+    },
+    organization: { enabled: true },
+  });
+  return [{ ...plugin, endpoints: { ...plugin.endpoints, stripeWebhook } }];
 }
 
 /**

@@ -1,17 +1,15 @@
 /**
  * @file Ends a subscription before its paid period does. Refunds, credits and
- * charges nothing, and refuses what could need one. Also keeps every ended
- * subscription ended when a webhook arrives late. See ADR-0027.
+ * charges nothing, and refuses what could need one. See ADR-0027.
  */
 
-import { type Database, subscription } from "@repo/db";
+import { type Database, organization, subscription } from "@repo/db";
 import { TRPCError } from "@trpc/server";
-import type { BetterAuthOptions, DBAdapter } from "better-auth/types";
 import { and, eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
-const toDate = (seconds: number | null) =>
-  seconds === null ? null : new Date(seconds * 1000);
+import type { StripeSettings } from "./stripe";
+import { syncSubscription } from "./subscription-sync";
 
 /**
  * Ends one subscription of an organization in Stripe and in the database, if it still
@@ -23,7 +21,7 @@ const toDate = (seconds: number | null) =>
  */
 export async function endSubscription(
   db: Database,
-  stripeClient: Stripe,
+  settings: StripeSettings,
   {
     organizationId,
     stripeSubscriptionId,
@@ -34,6 +32,7 @@ export async function endSubscription(
     expectedCancelAt: Date;
   },
 ) {
+  const { client: stripeClient } = settings;
   const [row] = await db
     .select({ id: subscription.id })
     .from(subscription)
@@ -44,7 +43,7 @@ export async function endSubscription(
       ),
     );
 
-  let current: Stripe.Subscription | undefined =
+  const current: Stripe.Subscription | undefined =
     row &&
     (await stripeClient.subscriptions.retrieve(stripeSubscriptionId, {
       expand: ["latest_invoice"],
@@ -62,7 +61,7 @@ export async function endSubscription(
           "The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support.",
       });
     }
-    current = await stripeClient.subscriptions.cancel(
+    await stripeClient.subscriptions.cancel(
       stripeSubscriptionId,
       // Stripe's defaults, spelled out because they decide about money
       { invoice_now: false, prorate: false },
@@ -72,7 +71,12 @@ export async function endSubscription(
   }
 
   // Not left to the webhook, which can be late or lost
-  await recordEndedSubscription(db, current);
+  await syncSubscription(
+    db,
+    settings,
+    stripeSubscriptionId,
+    eq(organization.id, organizationId),
+  );
 }
 
 /** The end of the paid period if it ends then, or undefined if it renews first. */
@@ -118,74 +122,4 @@ async function isSettled(stripeClient: Stripe, sub: Stripe.Subscription) {
     limit: 1,
   });
   return invoices.data.length === 0;
-}
-
-/**
- * Keeps an ended subscription ended. Stripe can deliver an older update after the
- * cancellation, and the plugin writes what it says, which would bring the plan back
- * for good. In Stripe, `canceled` is final.
- *
- * Part of the plugin's own UPDATE, not a check before it, so that an event handled
- * at the same time cannot slip through. If no row matches, the plugin logs a warning
- * and moves on.
- */
-export function keepSubscriptionsEnded(
-  createAdapter: (options: BetterAuthOptions) => DBAdapter<BetterAuthOptions>,
-) {
-  return (options: BetterAuthOptions): DBAdapter<BetterAuthOptions> => {
-    const adapter = createAdapter(options);
-    const { update } = adapter;
-    // In place: Better Auth finds its schema check by this object
-    return Object.assign(adapter, {
-      update: (data) => {
-        const { stripeSubscriptionId, status } = data.update;
-        // Every write of a status from Stripe names the subscription, except the
-        // one for its end
-        if (
-          data.model !== "subscription" ||
-          !stripeSubscriptionId ||
-          status === "canceled"
-        ) {
-          return update(data);
-        }
-        return update({
-          ...data,
-          where: [
-            ...data.where,
-            // Either of these. The plugin can reuse the row for another subscription.
-            {
-              field: "status",
-              operator: "ne",
-              value: "canceled",
-              connector: "OR",
-            },
-            {
-              field: "stripeSubscriptionId",
-              operator: "ne",
-              value: stripeSubscriptionId,
-              connector: "OR",
-            },
-          ],
-        });
-      },
-    } satisfies Pick<DBAdapter<BetterAuthOptions>, "update">);
-  };
-}
-
-/** Writes what the Stripe plugin writes for `customer.subscription.deleted`. */
-async function recordEndedSubscription(
-  db: Database,
-  ended: Stripe.Subscription,
-) {
-  await db
-    .update(subscription)
-    .set({
-      status: "canceled",
-      cancelAtPeriodEnd: ended.cancel_at_period_end,
-      cancelAt: toDate(ended.cancel_at),
-      canceledAt: toDate(ended.canceled_at),
-      endedAt: toDate(ended.ended_at),
-      stripeScheduleId: null,
-    })
-    .where(eq(subscription.stripeSubscriptionId, ended.id));
 }

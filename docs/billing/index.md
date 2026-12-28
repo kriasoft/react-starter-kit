@@ -25,7 +25,7 @@ Do not skip the last step: the app notices neither a price with the wrong amount
 | Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` |
 | [End a canceled subscription early](./checkout.md#ending-a-subscription-early) | `billing.end` procedure |
 | Organization billing | Explicit, authorized `referenceId` |
-| Webhook-driven status sync | Plugin-managed endpoint |
+| Webhook-driven status sync | `apps/api/lib/subscription-sync.ts`, behind the plugin's endpoint |
 | 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |
 | Annual price for Pro, optional | `annualDiscountPriceId` on Pro plan |
 
@@ -49,7 +49,7 @@ Do not skip the last step: the app notices neither a price with the wrong amount
 1. User clicks **Upgrade** – auth client calls `auth.subscription.upgrade()`
 2. Plugin creates a Stripe Checkout session – redirects browser to Stripe
 3. User completes payment – Stripe returns the browser through `/api/auth/subscription/success`, and sends a webhook to `/api/auth/stripe/webhook`
-4. Plugin updates the `subscription` table on whichever arrives first, and keeps it in sync from later webhooks
+4. Whichever arrives first activates the subscription in the `subscription` table, and later [webhooks](./webhooks.md) keep it in sync
 5. The billing page reads the new state via tRPC + TanStack Query
 
 Mutations (upgrade, portal) go through the auth client because the plugin handles Stripe API calls, session validation, and org authorization internally. [Ending a subscription early](./checkout.md#ending-a-subscription-early) is the API's own tRPC procedure, `billing.end`. Reads go through tRPC to benefit from TanStack Query caching and org-aware cache keys.
@@ -100,7 +100,7 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | --- | --- |
 | Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on the organization table (the plugin also declares it on `user`) |
 | Shared | `packages/core/plans.ts` (limits and the trial) |
-| Server | `apps/api/lib/plans.ts` (entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin), `apps/api/lib/end-subscription.ts` (ending early), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
+| Server | `apps/api/lib/plans.ts` (entitlement), `apps/api/lib/stripe.ts` (paid plans and the plugin), `apps/api/lib/subscription-sync.ts` (webhooks), `apps/api/lib/end-subscription.ts` (ending early), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |
 | UI | Billing card in `apps/app/routes/(app)/$organizationSlug/settings/billing.tsx`, `apps/app/components/end-subscription.tsx`, pricing page in `apps/site/pages/pricing.astro` |

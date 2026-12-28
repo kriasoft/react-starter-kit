@@ -1,6 +1,6 @@
 /**
  * @file `billing.end` cancels only the paid, non-renewing subscription the user
- * saw, moves no money, and no later webhook brings it back. See ADR-0027.
+ * saw, and moves no money. See ADR-0027.
  */
 
 import {
@@ -12,12 +12,11 @@ import {
 } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { eq } from "drizzle-orm";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { billingRouter } from "../routers/billing";
-import { createApp } from "./app";
-import { createAuth, type AuthEnv } from "./auth";
+import type { AuthEnv } from "./auth";
 import type { TRPCContext } from "./context";
 import { createCallerFactory } from "./trpc";
 
@@ -438,67 +437,5 @@ describe("billing.end", () => {
   it("is refused while billing is off", async () => {
     await expectRefusal(end({ contextEnv: {} }), "PRECONDITION_FAILED");
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("a late customer.subscription.updated", () => {
-  const auth = createAuth(db, env);
-  const app = createApp(() => ({ db, auth }));
-
-  async function deliver(snapshot: FakeSubscription) {
-    const payload = JSON.stringify({
-      id: "evt_1",
-      object: "event",
-      type: "customer.subscription.updated",
-      data: { object: snapshot },
-    });
-    const signature = await new Stripe(
-      "sk_test",
-    ).webhooks.generateTestHeaderStringAsync({
-      payload,
-      secret: env.STRIPE_WEBHOOK_SECRET!,
-    });
-    return app.request(
-      `${env.APP_ORIGIN}/api/auth/stripe/webhook`,
-      {
-        method: "POST",
-        headers: { "stripe-signature": signature },
-        body: payload,
-      },
-      env,
-    );
-  }
-
-  it("leaves Better Auth's schema check on", async () => {
-    expect((await auth.$context).checkSchema).toBeDefined();
-  });
-
-  it("does not bring back an ended subscription", async () => {
-    const stale = structuredClone(sub);
-    await end();
-    const ended = await findRow();
-    fetchMock.mockClear();
-
-    expect((await deliver(stale)).status).toBe(200);
-    expect(await findRow()).toEqual(ended);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("updates one that is still live", async () => {
-    await db.update(subscription).set({ cancelAtPeriodEnd: false });
-
-    expect((await deliver(sub)).status).toBe(200);
-    expect(await findRow()).toMatchObject({
-      status: "active",
-      cancelAtPeriodEnd: true,
-      endedAt: null,
-    });
-  });
-
-  it("still lets the plugin reuse the row for another subscription", async () => {
-    // As it does for one that names no row, such as one started in the Dashboard
-    await db.update(subscription).set({ status: "canceled" });
-    expect((await deliver(stripe.add("sub_2"))).status).toBe(200);
-    expect(await findRow("sub_2")).toMatchObject({ status: "active" });
   });
 });

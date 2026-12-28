@@ -1,17 +1,22 @@
 # Webhooks
 
-The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and handles signature verification, event parsing, and database updates automatically.
+The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and verifies the signature. `syncSubscriptionFromEvent()` in `apps/api/lib/subscription-sync.ts` then updates the database.
 
 ## Events Handled
 
-| Stripe Event | Plugin Action |
+| Stripe Event | Sent when |
 | --- | --- |
-| `checkout.session.completed` | Activates the subscription |
-| `customer.subscription.created` | Records a new subscription |
-| `customer.subscription.updated` | Syncs plan, billing interval, status, period dates, cancellation scheduling |
-| `customer.subscription.deleted` | Marks the subscription as canceled |
+| `checkout.session.completed` | A checkout is completed |
+| `customer.subscription.created` | A subscription is created, by a checkout or in the Dashboard |
+| `customer.subscription.updated` | Its plan, billing interval, status, period or scheduled cancellation changes |
+| `customer.subscription.deleted` | It has ended |
 
-Stripe can deliver events out of order, and the plugin writes what they say, so an older `customer.subscription.updated` could bring back the plan of a subscription that has ended. `keepSubscriptionsEnded()` in `apps/api/lib/end-subscription.ts` prevents that: once the database has a subscription as `canceled`, an event that gives the same one another status changes nothing.
+An event only says which subscription to look at. For each one, the API asks Stripe for its current state and writes that to the `subscription` table. Events can therefore arrive late, twice or in any order. See [ADR-0028](../adr/0028-subscription-sync.md).
+
+Events that are none of this app's business get a 200 and change nothing: for a deleted organization, for a customer that is no organization's, or for a new subscription without a price of [your plans](./plans.md#paid-plans). The same goes for a new one that is `incomplete` or `incomplete_expired`, because its first payment is due or has failed.
+
+> [!NOTE]
+> The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `syncSubscriptionFromEvent()` instead, and make them safe to repeat.
 
 ## Stripe Dashboard Configuration
 
@@ -50,6 +55,6 @@ After deploying, send a test event from the Stripe Dashboard to verify the endpo
 
 ## Recovering a Lost Update
 
-Plan and limits follow the `subscription` table, which webhooks keep up to date after checkout. The one other update comes from [ending a subscription early](./checkout.md#ending-a-subscription-early). If the database fails while the plugin handles an event, the plugin logs the error but still answers 200, so Stripe does not retry. An organization can then keep an old plan: one that upgraded still cannot invite, or one that canceled still can.
+Plan and limits follow the `subscription` table, so an organization keeps its old plan until an update arrives. If the database or Stripe's API fails while the API handles an event, the endpoint answers 400, and Stripe [sends the event again](https://docs.stripe.com/webhooks#automatic-retries), for up to three days in live mode. The first delivery that succeeds brings the row up to date. The API log has the ID of the event and the reason, after `Stripe webhook failed`.
 
-Find the subscription in the Stripe Dashboard and [resend](https://docs.stripe.com/webhooks#manual-retries) its newest `customer.subscription.updated` or `customer.subscription.deleted` event. Not an older one: the plugin writes what these events say, not the current state. If there is neither, resend `checkout.session.completed`, for which the plugin fetches the current state. Resending `customer.subscription.created` does nothing after a checkout, which has already created the row.
+If the failure lasts longer than that, fix its cause, then [resend](https://docs.stripe.com/webhooks#manual-retries) one of the subscription's events [above](#events-handled). It does not matter which one, because the API writes the current state. Stripe allows this for 15 days in the Dashboard and 30 days with its CLI. After that, change something harmless on the subscription, such as its metadata, which sends a new event.
