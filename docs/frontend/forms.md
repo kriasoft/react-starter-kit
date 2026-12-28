@@ -23,6 +23,10 @@ const createProject = useCreateProject(useTenantScope());
     onChange={(event) => setName(event.target.value)}
     readOnly={createProject.isPending} // Or a success would clear what was typed since
   />
+  {/* Disabled, it also stops a second submit with Enter */}
+  <Button type="submit" disabled={createProject.isPending}>
+    {createProject.isPending ? "Creating..." : "Create project"}
+  </Button>
   {createProject.error && <p role="alert">{createProject.error.message}</p>}
 </form>;
 ```

@@ -56,7 +56,7 @@ function CreateProjectForm() {
       }}
     >
       <Label htmlFor={nameId}>Project name</Label>
-      <div className="flex gap-2">
+      <div className="flex gap-2 max-md:flex-col">
         <Input
           id={nameId}
           value={name}

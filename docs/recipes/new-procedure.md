@@ -163,12 +163,9 @@ import { retryUnlessDenied } from "../errors";
 import { trpcClient } from "../trpc";
 import type { TenantScope } from "./session";
 
-// Stable prefix so every project query can be invalidated at once.
-export const projectQueryKey = ["project"] as const;
-
 export function projectListOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
-    queryKey: [...projectQueryKey, "list", { userId, organizationId }] as const,
+    queryKey: ["project", "list", { userId, organizationId }] as const,
     queryFn: () =>
       trpcClient.project.list.query(
         { organizationId },
@@ -193,9 +190,10 @@ export function useCreateProject({ userId, organizationId }: TenantScope) {
         { context: { userId } },
       ),
     onSuccess: async () => {
+      const { queryKey } = projectListOptions({ userId, organizationId });
       // A first load under way would be reused, and could miss the new project
-      await queryClient.cancelQueries({ queryKey: projectQueryKey });
-      return queryClient.invalidateQueries({ queryKey: projectQueryKey });
+      await queryClient.cancelQueries({ queryKey });
+      return queryClient.invalidateQueries({ queryKey });
     },
   });
 }
