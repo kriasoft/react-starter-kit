@@ -28,9 +28,8 @@ interface OtpError {
   isInputInvalid?: boolean;
 }
 
-// The per-address limit sends Retry-After, Better Auth sends X-Retry-After.
 function getRetryAfterSeconds(headers: Headers): number {
-  const value = headers.get("Retry-After") ?? headers.get("X-Retry-After");
+  const value = headers.get("Retry-After");
   const seconds = Number(value);
   return Number.isFinite(seconds) && seconds > 0
     ? Math.ceil(seconds)
@@ -156,8 +155,11 @@ export function OtpVerification({
           isInputInvalid: true,
         });
       } else if (result.error.status === 429) {
+        // Names the wait
         setError({
-          message: "Too many attempts. Wait a minute, then try again.",
+          message:
+            result.error.message ||
+            "Too many attempts. Please try again later.",
         });
       } else {
         setError({ message: "Couldn’t check the code. Please try again." });

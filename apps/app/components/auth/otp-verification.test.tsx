@@ -90,13 +90,12 @@ async function clickResend(response: Response) {
 
 const rateLimited = (headers?: HeadersInit) =>
   Response.json(
-    { message: "Too many email requests. Try again in 12 minutes." },
+    { message: "Too many requests. Try again in 12 minutes." },
     { status: 429, headers },
   );
 
 it.each([
   ["Retry-After", { "Retry-After": "3599" }, "59:59"],
-  ["X-Retry-After", { "X-Retry-After": "45" }, "0:45"],
   ["no header", undefined, "0:30"],
   ["a zero Retry-After", { "Retry-After": "0" }, "0:30"],
   ["a negative Retry-After", { "Retry-After": "-5" }, "0:30"],
@@ -275,13 +274,13 @@ it("keeps the focus in the form when no new code can be had yet", async () => {
   expect(screen.getByRole("alert")).toHaveFocus();
 });
 
-// Better Auth's limit per client, whose answer has no code
+// The limit per client, whose answer has no code
 it("keeps the entry when checking is rate limited", async () => {
   setup();
-  await submitCode(rateLimited({ "X-Retry-After": "60" }));
+  await submitCode(rateLimited({ "Retry-After": "720" }));
 
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "Too many attempts. Wait a minute, then try again.",
+    "Too many requests. Try again in 12 minutes.",
   );
   expect(codeField()).toHaveValue("123456");
   expect(codeField()).toHaveAttribute("aria-invalid", "false");

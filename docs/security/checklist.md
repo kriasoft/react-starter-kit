@@ -68,7 +68,7 @@ Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `a
 ### Edge controls
 
 - [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script and Google Fonts need explicit handling.
-- [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints. Better Auth's [built-in limiter](../auth/index.md#rate-limiting) counts per Worker isolate, which only slows an attacker. A WAF rule counts per Cloudflare location; for a strict global limit, use Better Auth's [database storage](https://www.better-auth.com/docs/concepts/rate-limit#storage). Requests for auth emails are already capped per lowercased address in the database.
+- [ ] Consider a Cloudflare rate limiting rule for `/api/*`. The API already [limits sign-in](../auth/index.md#rate-limiting) per client and per email address, but every request still reaches the Worker and most reach the database. A rule stops floods before that, and would be the only limit per client on the rest of the API.
 - [ ] Verify headers on deployed site, app, and API responses rather than only in local builds.
 - [ ] Keep preview URLs disabled unless their authentication, service bindings, and data isolation have been reviewed.
 

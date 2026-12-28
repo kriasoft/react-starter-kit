@@ -94,11 +94,11 @@ The code step explains failures in its own words, in place:
 | `INVALID_OTP` | Selects the code, to type over it |
 | `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | Only offers a new code |
 | `OTP_EXPIRED` | Only offers a new code |
-| 429 on verify | Keeps the code and asks to wait |
+| 429 on verify | Keeps the code and shows the server's message, which names the wait |
 | 429 on resend | Keeps the code, Resend counts down |
 | 429 on the first send | Stays on the email step with the server's message, which names the wait |
 
-Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next one gets `TOO_MANY_ATTEMPTS`, or a 429 from Better Auth's own limit per client. So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
+Better Auth answers the third wrong guess with `INVALID_OTP`, like the first two, although the code no longer works. Only the next one gets `TOO_MANY_ATTEMPTS`, or a 429 from the [limit per client](./index.md#rate-limiting). So the form counts the guesses itself. `INVALID_OTP` is also the answer when there is no code left to compare with.
 
 The wait between sends, going back and reloads are described in the [auth form spec](../specs/auth-form.md#otp).
 

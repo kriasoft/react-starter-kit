@@ -32,25 +32,6 @@
       "statementTarget": [
         "table",
         "public",
-        "email_limit"
-      ],
-      "writes": [
-        "s|tbl|public.email_limit",
-        "n|tbl|public.email_limit",
-        "e|tbl|public.email_limit",
-        "n|rel|public.email_limit",
-        "n|type|public.email_limit",
-        "n|rel|public.email_limit_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
         "email_suppression"
       ],
       "writes": [
@@ -59,7 +40,7 @@
         "e|tbl|public.email_suppression",
         "n|rel|public.email_suppression",
         "n|type|public.email_suppression",
-        "n|rel|public.email_suppression_email_category_pk"
+        "n|rel|public.email_suppression_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -139,6 +120,25 @@
         "n|type|public.passkey",
         "n|rel|public.passkey_pkey",
         "n|rel|public.passkey_credentialID_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "rate_limit"
+      ],
+      "writes": [
+        "s|tbl|public.rate_limit",
+        "n|tbl|public.rate_limit",
+        "e|tbl|public.rate_limit",
+        "n|rel|public.rate_limit",
+        "n|type|public.rate_limit",
+        "n|rel|public.rate_limit_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -242,26 +242,6 @@
         "n|tbl|public.account",
         "n|sch|public",
         "n|col|public.account.user_id"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "email_limit",
-        "email_limit_window_start_idx"
-      ],
-      "writes": [
-        "s|idx|public.email_limit_window_start_idx",
-        "n|idx|public.email_limit_window_start_idx",
-        "e|idx|public.email_limit_window_start_idx",
-        "n|rel|public.email_limit_window_start_idx"
-      ],
-      "reads": [
-        "n|tbl|public.email_limit",
-        "n|sch|public",
-        "n|col|public.email_limit.window_start"
       ]
     },
     {
@@ -403,6 +383,26 @@
         "n|tbl|public.passkey",
         "n|sch|public",
         "n|col|public.passkey.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "rate_limit",
+        "rate_limit_window_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.rate_limit_window_start_idx",
+        "n|idx|public.rate_limit_window_start_idx",
+        "e|idx|public.rate_limit_window_start_idx",
+        "n|rel|public.rate_limit_window_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.rate_limit",
+        "n|sch|public",
+        "n|col|public.rate_limit.window_start"
       ]
     },
     {
@@ -553,10 +553,10 @@
         "account"
       ],
       "writes": [
-        "s|fk|public.account.account_user_id_user_id_fk",
-        "n|fk|public.account.account_user_id_user_id_fk",
-        "e|fk|public.account.account_user_id_user_id_fk",
-        "n|con|public.account.account_user_id_user_id_fk"
+        "s|fk|public.account.account_user_id_user_id_fkey",
+        "n|fk|public.account.account_user_id_user_id_fkey",
+        "e|fk|public.account.account_user_id_user_id_fkey",
+        "n|con|public.account.account_user_id_user_id_fkey"
       ],
       "reads": [
         "n|tbl|public.account",
@@ -576,10 +576,10 @@
         "invitation"
       ],
       "writes": [
-        "s|fk|public.invitation.invitation_inviter_id_user_id_fk",
-        "n|fk|public.invitation.invitation_inviter_id_user_id_fk",
-        "e|fk|public.invitation.invitation_inviter_id_user_id_fk",
-        "n|con|public.invitation.invitation_inviter_id_user_id_fk"
+        "s|fk|public.invitation.invitation_inviter_id_user_id_fkey",
+        "n|fk|public.invitation.invitation_inviter_id_user_id_fkey",
+        "e|fk|public.invitation.invitation_inviter_id_user_id_fkey",
+        "n|con|public.invitation.invitation_inviter_id_user_id_fkey"
       ],
       "reads": [
         "n|tbl|public.invitation",
@@ -599,10 +599,10 @@
         "invitation"
       ],
       "writes": [
-        "s|fk|public.invitation.invitation_organization_id_organization_id_fk",
-        "n|fk|public.invitation.invitation_organization_id_organization_id_fk",
-        "e|fk|public.invitation.invitation_organization_id_organization_id_fk",
-        "n|con|public.invitation.invitation_organization_id_organization_id_fk"
+        "s|fk|public.invitation.invitation_organization_id_organization_id_fkey",
+        "n|fk|public.invitation.invitation_organization_id_organization_id_fkey",
+        "e|fk|public.invitation.invitation_organization_id_organization_id_fkey",
+        "n|con|public.invitation.invitation_organization_id_organization_id_fkey"
       ],
       "reads": [
         "n|tbl|public.invitation",
@@ -622,10 +622,10 @@
         "member"
       ],
       "writes": [
-        "s|fk|public.member.member_user_id_user_id_fk",
-        "n|fk|public.member.member_user_id_user_id_fk",
-        "e|fk|public.member.member_user_id_user_id_fk",
-        "n|con|public.member.member_user_id_user_id_fk"
+        "s|fk|public.member.member_user_id_user_id_fkey",
+        "n|fk|public.member.member_user_id_user_id_fkey",
+        "e|fk|public.member.member_user_id_user_id_fkey",
+        "n|con|public.member.member_user_id_user_id_fkey"
       ],
       "reads": [
         "n|tbl|public.member",
@@ -645,10 +645,10 @@
         "member"
       ],
       "writes": [
-        "s|fk|public.member.member_organization_id_organization_id_fk",
-        "n|fk|public.member.member_organization_id_organization_id_fk",
-        "e|fk|public.member.member_organization_id_organization_id_fk",
-        "n|con|public.member.member_organization_id_organization_id_fk"
+        "s|fk|public.member.member_organization_id_organization_id_fkey",
+        "n|fk|public.member.member_organization_id_organization_id_fkey",
+        "e|fk|public.member.member_organization_id_organization_id_fkey",
+        "n|con|public.member.member_organization_id_organization_id_fkey"
       ],
       "reads": [
         "n|tbl|public.member",
@@ -668,10 +668,10 @@
         "passkey"
       ],
       "writes": [
-        "s|fk|public.passkey.passkey_user_id_user_id_fk",
-        "n|fk|public.passkey.passkey_user_id_user_id_fk",
-        "e|fk|public.passkey.passkey_user_id_user_id_fk",
-        "n|con|public.passkey.passkey_user_id_user_id_fk"
+        "s|fk|public.passkey.passkey_user_id_user_id_fkey",
+        "n|fk|public.passkey.passkey_user_id_user_id_fkey",
+        "e|fk|public.passkey.passkey_user_id_user_id_fkey",
+        "n|con|public.passkey.passkey_user_id_user_id_fkey"
       ],
       "reads": [
         "n|tbl|public.passkey",
@@ -691,10 +691,10 @@
         "session"
       ],
       "writes": [
-        "s|fk|public.session.session_user_id_user_id_fk",
-        "n|fk|public.session.session_user_id_user_id_fk",
-        "e|fk|public.session.session_user_id_user_id_fk",
-        "n|con|public.session.session_user_id_user_id_fk"
+        "s|fk|public.session.session_user_id_user_id_fkey",
+        "n|fk|public.session.session_user_id_user_id_fkey",
+        "e|fk|public.session.session_user_id_user_id_fkey",
+        "n|con|public.session.session_user_id_user_id_fkey"
       ],
       "reads": [
         "n|tbl|public.session",
@@ -711,12 +711,6 @@
     {
       "schema": "public",
       "name": "account",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
-      "name": "email_limit",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
@@ -747,6 +741,12 @@
     {
       "schema": "public",
       "name": "passkey",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "rate_limit",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
@@ -933,71 +933,6 @@
     {
       "schema": "public",
       "table": "account",
-      "name": "updated_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "key",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "count",
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "window_start",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "created_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
       "name": "updated_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
@@ -1570,6 +1505,71 @@
     {
       "schema": "public",
       "table": "passkey",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "count",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "window_start",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
       "name": "updated_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
@@ -2161,26 +2161,6 @@
     },
     {
       "schema": "public",
-      "table": "email_limit",
-      "name": "email_limit_window_start_idx",
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "window_start",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "entityType": "indexes"
-    },
-    {
-      "schema": "public",
       "table": "invitation",
       "name": "invitation_pending_org_email_unique",
       "nameExplicit": true,
@@ -2314,6 +2294,26 @@
       "columns": [
         {
           "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "rate_limit_window_start_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "window_start",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -2469,7 +2469,7 @@
     {
       "schema": "public",
       "table": "account",
-      "name": "account_user_id_user_id_fk",
+      "name": "account_user_id_user_id_fkey",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2486,7 +2486,7 @@
     {
       "schema": "public",
       "table": "invitation",
-      "name": "invitation_inviter_id_user_id_fk",
+      "name": "invitation_inviter_id_user_id_fkey",
       "nameExplicit": false,
       "columns": [
         "inviter_id"
@@ -2503,7 +2503,7 @@
     {
       "schema": "public",
       "table": "invitation",
-      "name": "invitation_organization_id_organization_id_fk",
+      "name": "invitation_organization_id_organization_id_fkey",
       "nameExplicit": false,
       "columns": [
         "organization_id"
@@ -2520,7 +2520,7 @@
     {
       "schema": "public",
       "table": "member",
-      "name": "member_user_id_user_id_fk",
+      "name": "member_user_id_user_id_fkey",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2537,7 +2537,7 @@
     {
       "schema": "public",
       "table": "member",
-      "name": "member_organization_id_organization_id_fk",
+      "name": "member_organization_id_organization_id_fkey",
       "nameExplicit": false,
       "columns": [
         "organization_id"
@@ -2554,7 +2554,7 @@
     {
       "schema": "public",
       "table": "passkey",
-      "name": "passkey_user_id_user_id_fk",
+      "name": "passkey_user_id_user_id_fkey",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2571,7 +2571,7 @@
     {
       "schema": "public",
       "table": "session",
-      "name": "session_user_id_user_id_fk",
+      "name": "session_user_id_user_id_fkey",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2587,31 +2587,21 @@
     },
     {
       "schema": "public",
+      "table": "email_suppression",
+      "name": "email_suppression_pkey",
+      "columns": [
+        "email",
+        "category"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
       "table": "account",
       "name": "account_pkey",
       "columns": [
         "id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "email_limit_pkey",
-      "columns": [
-        "key"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "schema": "public",
-      "table": "email_suppression",
-      "name": "email_suppression_email_category_pk",
-      "columns": [
-        "email",
-        "category"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -2652,6 +2642,16 @@
       "name": "passkey_pkey",
       "columns": [
         "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "rate_limit_pkey",
+      "columns": [
+        "key"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -2722,9 +2722,21 @@
     },
     {
       "schema": "public",
+      "table": "verification",
+      "name": "verification_identifier_value_unique",
+      "nameExplicit": true,
+      "columns": [
+        "identifier",
+        "value"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
       "table": "organization",
       "name": "organization_slug_unique",
-      "nameExplicit": false,
+      "nameExplicit": true,
       "columns": [
         "slug"
       ],
@@ -2746,7 +2758,7 @@
       "schema": "public",
       "table": "session",
       "name": "session_token_unique",
-      "nameExplicit": false,
+      "nameExplicit": true,
       "columns": [
         "token"
       ],
@@ -2768,21 +2780,9 @@
       "schema": "public",
       "table": "user",
       "name": "user_email_unique",
-      "nameExplicit": false,
+      "nameExplicit": true,
       "columns": [
         "email"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "verification",
-      "name": "verification_identifier_value_unique",
-      "nameExplicit": false,
-      "columns": [
-        "identifier",
-        "value"
       ],
       "nullsNotDistinct": false,
       "entityType": "uniques"

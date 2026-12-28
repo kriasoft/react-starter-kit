@@ -7,6 +7,7 @@
 - ✓ Sign in or sign up with a 6-digit email code
 - ✓ Resending a code sends the same one while it is valid, and a reload returns to the code step
 - ✓ Email codes expire, allow only a few wrong guesses and, outside development, are [limited per address](../auth/index.md#rate-limiting)
+- ✓ Outside development, sign-in attempts are limited per client, with room for an office behind one IP address
 - ✓ Sign in or sign up with Google, when Google credentials are configured
 - ✓ Sign in with a passkey, without entering an email — not on sign-up
 - ○ Email and password — off by default, [a recipe](../recipes/password-sign-in.md) adds it
