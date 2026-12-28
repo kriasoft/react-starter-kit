@@ -30,7 +30,8 @@ export function useDeletionPreviewQuery(
 
 /**
  * Deletes the account, then leaves for the login page. Takes the IDs of the
- * organizations that the user was told would go too: the API deletes no other.
+ * organizations that the user was told would go too: the API refuses if there are
+ * others by now.
  *
  * If only the answer got lost, the session is gone, and its refetch leads to the
  * login page.
