@@ -194,7 +194,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="@container flex flex-col gap-4">
         {isPlanKnown && (
           <div className="flex flex-col gap-1">
             <p className="text-lg font-semibold">
@@ -239,7 +239,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         )}
 
         {hasOffers && (
-          <section className="@container border-t pt-4">
+          <section className="border-t pt-4">
             <h3
               id={offersId}
               className="mb-2 text-sm font-medium text-muted-foreground"
@@ -324,7 +324,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
         {billing.canManage && (subscription || wasRefused) && (
           <div
             className={cn(
-              "flex flex-col items-start gap-3",
+              "flex flex-col gap-3 @md:items-start",
               hasOffers && "border-t pt-4",
             )}
           >
@@ -378,7 +378,7 @@ function StripeButton({
     <Button
       size="lg"
       variant="outline"
-      className="max-sm:h-11 max-sm:w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       onClick={() => {
         if (!isBusy) onClick();
       }}
