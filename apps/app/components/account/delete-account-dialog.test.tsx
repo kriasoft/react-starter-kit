@@ -1,6 +1,5 @@
 /** @file Deleting the account, from Settings and from onboarding. */
 
-import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import {
@@ -17,6 +16,7 @@ import {
   acme,
   alex,
   failure,
+  goOffline,
   hold,
   northwind,
   type Organization,
@@ -24,6 +24,7 @@ import {
   requestsTo,
   rosterOf,
   server,
+  settle,
   userIdHeadersTo,
 } from "#components/test-app";
 
@@ -174,7 +175,7 @@ describe("with a live subscription", () => {
     await waitFor(() =>
       expect(requestsTo("/api/trpc/billing.subscription")).not.toEqual([]),
     );
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await settle();
     expect(alert).toHaveTextContent("You can cancel it or see its end date");
     expect(alert).not.toHaveTextContent("already set to end");
     expectLinks(alert);
@@ -323,12 +324,7 @@ it("retries when the organizations do not load", async () => {
 
 it("offers to retry when offline, instead of loading forever", async () => {
   const { user } = await renderApp("/settings/account");
-  onlineManager.setOnline(false);
-  onTestFinished(() => onlineManager.setOnline(true));
-  server.override = (path) => {
-    if (path !== "/api/trpc/account.deletionPreview") return undefined;
-    throw new TypeError("Failed to fetch");
-  };
+  goOffline();
   const dialog = await openDialog(user);
   await dialog.findByRole("button", { name: "Retry" });
 });

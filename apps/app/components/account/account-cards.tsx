@@ -16,6 +16,7 @@ import {
   type LucideIcon,
   MonitorSmartphone,
   Palette,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
@@ -37,21 +38,25 @@ import {
 } from "#lib/queries/session";
 import { useTheme } from "#lib/theme";
 
+import { DeleteAccountDialog } from "./delete-account-dialog";
+
 function CardFrame({
   icon: Icon,
   title,
   headingRef,
   description,
+  className,
   children,
 }: {
   icon: LucideIcon;
   title: string;
   headingRef?: Ref<HTMLHeadingElement>;
   description: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Icon className="size-5" />
@@ -394,6 +399,27 @@ export function AppearanceCard() {
           </ToggleGroup>
         </div>
       </div>
+    </CardFrame>
+  );
+}
+
+export function DeleteAccountCard({ user }: { user: User }) {
+  return (
+    <CardFrame
+      icon={Trash2}
+      title="Delete account"
+      description="Permanently deletes your account, and the organizations that only you belong to."
+      className="border-destructive/50"
+    >
+      <DeleteAccountDialog user={user}>
+        <Button
+          variant="destructive"
+          size="lg"
+          className="self-start max-sm:h-11"
+        >
+          Delete account
+        </Button>
+      </DeleteAccountDialog>
     </CardFrame>
   );
 }

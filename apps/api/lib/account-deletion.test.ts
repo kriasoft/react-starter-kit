@@ -1,4 +1,4 @@
-/** @file Deleting one's own account, over a fake Stripe API. */
+/** @file Deleting one's own account, over a fake Stripe API, and keeping the last owner. */
 
 import {
   account,

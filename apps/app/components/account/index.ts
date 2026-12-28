@@ -1,7 +1,8 @@
 export {
   AppearanceCard,
+  DeleteAccountCard,
   PasskeysCard,
   ProfileCard,
   SessionsCard,
 } from "./account-cards";
-export { DeleteAccountCard, DeleteAccountDialog } from "./delete-account";
+export { DeleteAccountDialog } from "./delete-account-dialog";

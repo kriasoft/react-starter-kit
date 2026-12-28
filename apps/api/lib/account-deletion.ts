@@ -7,6 +7,7 @@ import {
   organization,
   user,
   type Database,
+  type Organization,
 } from "@repo/db";
 import type { GenericEndpointContext, User } from "better-auth";
 import { APIError, isAPIError } from "better-auth/api";
@@ -59,16 +60,20 @@ export async function findOrganizationsForDeletion(
   };
 }
 
-type OrganizationsForDeletion = Awaited<
-  ReturnType<typeof findOrganizationsForDeletion>
->;
-
-function refuseSoleOwner({ blocking }: OrganizationsForDeletion) {
+function refuseSoleOwner(blocking: Organization[]) {
   if (blocking.length === 0) return;
   const names = blocking.map(({ name }) => `“${name}”`).join(", ");
   throw new APIError("BAD_REQUEST", {
     code: "SOLE_OWNER",
     message: `You are the only owner of ${names}. Make someone else an owner, or delete the organization, first.`,
+  });
+}
+
+function requireUnchanged(isUnchanged: boolean) {
+  if (isUnchanged) return;
+  throw new APIError("CONFLICT", {
+    code: "ORGANIZATIONS_CHANGED",
+    message: "Your organizations have changed. Check the list and try again.",
   });
 }
 
@@ -94,17 +99,9 @@ export async function deleteAccount(
     });
   }
 
-  const requireUnchanged = (isUnchanged: boolean) => {
-    if (isUnchanged) return;
-    throw new APIError("CONFLICT", {
-      code: "ORGANIZATIONS_CHANGED",
-      message: "Your organizations have changed. Check the list and try again.",
-    });
-  };
-
   // Before the hooks, so that these refusals do not cost anyone their open checkout
   const checked = await findOrganizationsForDeletion(db, id);
-  refuseSoleOwner(checked);
+  refuseSoleOwner(checked.blocking);
   requireUnchanged(checked.deletable.every((o) => confirmed.includes(o.id)));
 
   // Typed as partial, but this runs inside the endpoint
@@ -148,7 +145,7 @@ export async function deleteAccount(
     );
 
     const current = await findOrganizationsForDeletion(tx, id);
-    refuseSoleOwner(current);
+    refuseSoleOwner(current.blocking);
     // A first checkout creates the customer, whose checkouts nobody has expired
     requireUnchanged(
       current.deletable.every((org) =>

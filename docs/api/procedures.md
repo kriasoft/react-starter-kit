@@ -62,6 +62,7 @@ Each domain gets its own router file in `apps/api/routers/`:
 
 ```
 routers/
+├── account.ts         # account.deletionPreview
 ├── billing.ts         # billing.subscription
 ├── config.ts          # config.socialProviders
 ├── email-suppression.ts # emailSuppression.get, .set
@@ -76,8 +77,10 @@ Routers are merged into the root `appRouter` in `apps/api/lib/app.ts`:
 
 ```ts
 const appRouter = router({
+  account: accountRouter,
   billing: billingRouter,
   config: configRouter,
+  emailSuppression: emailSuppressionRouter,
   invitation: invitationRouter,
 });
 ```
@@ -135,9 +138,7 @@ export const postRouter = router({
 import { postRouter } from "../routers/post.js";
 
 const appRouter = router({
-  billing: billingRouter,
-  config: configRouter,
-  invitation: invitationRouter,
+  // ...existing routers
   post: postRouter,
 });
 ```

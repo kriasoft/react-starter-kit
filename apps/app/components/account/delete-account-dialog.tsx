@@ -1,10 +1,5 @@
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogClose,
   DialogContent,
@@ -15,7 +10,6 @@ import {
   DialogTrigger,
 } from "@repo/ui";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { DeleteForm } from "#components/delete-form";
@@ -40,32 +34,6 @@ import { useSignOut } from "#lib/queries/session";
 
 const linkStyles =
   "rounded-sm underline underline-offset-4 outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50";
-
-export function DeleteAccountCard({ user }: { user: User }) {
-  return (
-    <Card className="border-destructive/50">
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <Trash2 className="size-5" />
-          <CardTitle>
-            <h2>Delete account</h2>
-          </CardTitle>
-        </div>
-        <CardDescription>
-          Permanently deletes your account, and the organizations that only you
-          belong to.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <DeleteAccountDialog user={user}>
-          <Button variant="destructive" size="lg" className="max-sm:h-11">
-            Delete account
-          </Button>
-        </DeleteAccountDialog>
-      </CardContent>
-    </Card>
-  );
-}
 
 /** `children` is the button that opens it. The API decides, see ADR-0025. */
 export function DeleteAccountDialog({
