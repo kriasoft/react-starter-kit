@@ -35,17 +35,20 @@ The Cloudflare dashboard provides per-worker metrics:
 
 ### Web Analytics
 
-[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) measures page views and load times in the visitor's browser. The starter does not use it, and the CSP of the marketing pages blocks its script. If the browser console reports `static.cloudflareinsights.com` as blocked, the automatic setup is on for your domain: turn it off under **Web Analytics → Manage site**, or allow the script.
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) measures page views and load times in the visitor's browser. The starter does not use it, and the CSP of the marketing pages blocks its script. If the browser console reports `static.cloudflareinsights.com` as blocked and you did not add the script, Cloudflare injects it: turn that off under **Web Analytics → Manage site**, or allow it as below.
 
-To allow it, append this to the `Content-Security-Policy` line in `apps/site/public/_headers`:
+To use it:
 
-```text
-; script-src 'self' https://static.cloudflareinsights.com
-```
+1. Update your [privacy information](../security/personal-data.md). The app has no CSP, so its pages are measured too, also for signed-in users.
+2. Append this to the `Content-Security-Policy` line in `apps/site/public/_headers`, then deploy:
 
-Allow the whole origin, because the injected script has a versioned path. The automatic setup reports to `/cdn-cgi/rum` on your own domain, which `default-src 'self'` already allows. A snippet you add by hand also needs `connect-src 'self' https://cloudflareinsights.com`.
+   ```text
+   ; script-src 'self' https://static.cloudflareinsights.com
+   ```
 
-The app has no CSP, so the automatic setup measures its pages too, also for signed-in users. Update your [privacy information](../security/personal-data.md) before you turn it on.
+3. In the Cloudflare dashboard, select **Web Analytics → Add a site** and your domain.
+
+Cloudflare then injects the script on all subdomains, staging included. [Rules](https://developers.cloudflare.com/web-analytics/configuration-options/rules/) can limit that, but not on the Free plan. The script reports to `/cdn-cgi/rum` on the same domain, which `default-src 'self'` allows. A snippet you add by hand also needs `connect-src 'self' https://cloudflareinsights.com`.
 
 ## Rollback
 
