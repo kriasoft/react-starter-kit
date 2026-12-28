@@ -102,7 +102,7 @@ export async function deleteAccount(
     });
   };
 
-  // Before Stripe, so that a refusal does not cost anyone their open checkout
+  // Before the hooks, so that these refusals do not cost anyone their open checkout
   const checked = await findOrganizationsForDeletion(db, id);
   refuseSoleOwner(checked);
   requireUnchanged(checked.deletable.every((o) => confirmed.includes(o.id)));

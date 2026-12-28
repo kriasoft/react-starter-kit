@@ -18,7 +18,7 @@ What the starter stores about people, who else receives it, and what stays in th
 | Email address and the kind of [optional email](../email.md#optional-emails) it turned off | `email_suppression` | The person undoes it |
 | Plan and Stripe IDs of an organization | `subscription` | The organization is deleted |
 
-No scheduled job deletes expired rows, so some remain for longer. Expired `verification` rows go the next time anyone uses a code. The app cannot export someone's data, so handle such requests yourself or build it.
+No scheduled job deletes expired rows, so some remain for longer. Better Auth removes expired `verification` rows when someone uses a code, at most once a minute. The app cannot export someone's data, so handle such requests yourself or build it.
 
 ## When Someone Deletes Their Account
 

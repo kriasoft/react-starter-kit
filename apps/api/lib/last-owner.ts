@@ -113,7 +113,7 @@ export function keepLastOwner(
         try {
           return await create(data);
         } catch (error) {
-          if (data.model === "member") {
+          if (data.model === "member" && data.data.role === "owner") {
             const id = String(data.data.organizationId);
             // Must not hide why the member could not be added
             await removeIfEmpty(id).catch((e: Error) => {
