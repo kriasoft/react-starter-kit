@@ -291,15 +291,13 @@ describe("subscription endpoints", () => {
   });
 });
 
-it("refuses to start with the same price for two plans or intervals", () => {
-  for (const name of [
-    "STRIPE_PRO_PRICE_ID",
-    "STRIPE_PRO_ANNUAL_PRICE_ID",
-  ] as const) {
-    expect(() =>
-      createAuth(db, { ...env, [name]: env.STRIPE_STARTER_PRICE_ID }),
-    ).toThrow("have the same value");
-  }
+it.each([
+  ["plans", { STRIPE_PRO_PRICE_ID: env.STRIPE_STARTER_PRICE_ID }],
+  ["intervals", { STRIPE_PRO_ANNUAL_PRICE_ID: env.STRIPE_PRO_PRICE_ID }],
+])("refuses to start with the same price for two %s", (_, copied) => {
+  expect(() => createAuth(db, { ...env, ...copied })).toThrow(
+    "have the same value",
+  );
 });
 
 describe("upgrading or switching plans", () => {
@@ -580,6 +578,26 @@ describe("upgrading or switching plans", () => {
       ]);
     },
   );
+
+  // The billing page tells this refusal by its code, which is the plugin's
+  it("refuses a switch to the current price", async () => {
+    stubStripe({
+      subscriptions: [{ id: "sub_1", status: "active", price: "price_pro" }],
+    });
+    const upgrade = await setup([
+      {
+        stripeSubscriptionId: "sub_1",
+        status: "active",
+        plan: "pro",
+        seats: 1,
+      },
+    ]);
+    const response = await upgrade();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "ALREADY_SUBSCRIBED_PLAN",
+    });
+  });
 
   it("refuses a switch scheduled for the end of the period", async () => {
     const requests = stubStripe({

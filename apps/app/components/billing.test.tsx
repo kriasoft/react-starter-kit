@@ -1,7 +1,7 @@
 /** @file What the billing page says and offers in each state of a subscription. */
 
-import { screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { expect, it, onTestFinished, vi } from "vitest";
 
 import {
   acme,
@@ -12,6 +12,7 @@ import {
   requestsTo,
   returnToTab,
   server,
+  settle,
 } from "#components/test-app";
 
 const earlier = "2026-02-20T12:00:00.000Z";
@@ -527,11 +528,23 @@ it("opens the portal once, however often it is clicked", async () => {
   expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
 });
 
-it("shows a switch whose webhook arrives after the page has loaded", async () => {
+it("shows a switch whose webhook arrives after the page has loaded, and stops asking", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  onTestFinished(() => void vi.useRealTimers());
   await openBilling({ plan: "starter" });
   server.organizations = [{ ...acme, plan: "pro" }];
-  await screen.findByText("Pro plan", undefined, { timeout: 4000 });
+  const poll = async () => {
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await settle();
+  };
+  await poll();
+  expect(screen.getByText("Pro plan")).toBeVisible();
   expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
+
+  for (let i = 0; i < 10; i++) await poll();
+  server.organizations = [{ ...acme, plan: "starter" }];
+  await poll();
+  expect(screen.getByText("Pro plan")).toBeVisible();
 });
 
 it("shows a payment that failed since, when the user returns to the tab", async () => {

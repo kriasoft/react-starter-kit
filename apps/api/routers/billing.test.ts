@@ -347,14 +347,17 @@ describe("billing.subscription offers", () => {
     },
   );
 
-  it("has no other interval without an annual price", async () => {
-    await expect(
-      findOffers({ billingInterval: "year" }, { annualPriceId: "" }),
-    ).resolves.toMatchObject({ offers: { starter: ["month"] } });
-    await reset();
-    const { offers } = await findOffers({}, { annualPriceId: "" });
-    expect(offers).toEqual({ starter: ["month"] });
-  });
+  // Yearly, if the price was removed after someone subscribed
+  it.each(["month", "year"])(
+    "has no other interval than the %s without an annual price",
+    async (billingInterval) => {
+      const { offers } = await findOffers(
+        { billingInterval },
+        { annualPriceId: "" },
+      );
+      expect(offers).toEqual({ starter: ["month"] });
+    },
+  );
 
   it.each([
     ["is past due", { status: "past_due" }],
@@ -373,9 +376,8 @@ describe("billing.subscription offers", () => {
   });
 
   it("has no switch for a member", async () => {
-    await expect(findOffers({}, { role: "member" })).resolves.toMatchObject({
-      offers: {},
-    });
+    const { offers } = await findOffers({}, { role: "member" });
+    expect(offers).toEqual({});
   });
 
   it.each([
