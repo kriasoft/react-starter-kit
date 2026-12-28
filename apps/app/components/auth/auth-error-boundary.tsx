@@ -7,7 +7,11 @@ import { useRouter } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 
-import { getErrorMessage, isUnauthenticatedError } from "#lib/errors";
+import {
+  getErrorMessage,
+  isBundleLoadError,
+  isUnauthenticatedError,
+} from "#lib/errors";
 import { revalidateSession, sessionQueryKey } from "#lib/queries/session";
 
 interface ResetProps {
@@ -59,13 +63,25 @@ function GenericErrorFallback({
   error,
   resetErrorBoundary,
 }: ErrorFallbackProps) {
+  // The router reloads the page by itself, but only once. After that it keeps the
+  // failed import, so rendering again cannot help.
+  const needsReload = isBundleLoadError(error);
+
   return (
     <div className="flex min-h-svh flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
         <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
         <h1 className="mb-2 text-2xl font-bold">Something went wrong</h1>
-        <p className="mb-6 text-muted-foreground">{getErrorMessage(error)}</p>
-        <Button onClick={resetErrorBoundary}>Try Again</Button>
+        <p className="mb-6 text-muted-foreground">
+          {needsReload
+            ? "This page could not be loaded. Check your connection, then reload the page."
+            : getErrorMessage(error)}
+        </p>
+        {needsReload ? (
+          <Button onClick={() => window.location.reload()}>Reload Page</Button>
+        ) : (
+          <Button onClick={resetErrorBoundary}>Try Again</Button>
+        )}
       </div>
     </div>
   );
