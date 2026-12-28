@@ -13,7 +13,13 @@ import {
 } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ChevronsUpDown, LoaderCircle, LogOut, User } from "lucide-react";
-import { type RefObject, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { THEME_OPTIONS } from "#components/theme-options";
@@ -25,8 +31,31 @@ import { useTheme } from "#lib/theme";
 import { usePathChange } from "#lib/use-path-change";
 
 const ITEM_CLASS = cn("min-h-11 md:min-h-9", MENU_ITEM_FOCUS_RING);
-// Fits the menu on a phone on its side, where the items keep their height
-const SEPARATOR_CLASS = "short:my-0";
+// Keep in step with the theme control in `AppearanceCard`
+const THEME_ITEM_CLASS = cn(
+  // Hides the dot, since the raised tile shows the choice
+  "size-9.5 justify-center p-0 md:size-7.5 [&>span]:hidden",
+  "text-muted-foreground focus:bg-transparent focus:text-foreground",
+  "data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
+  MENU_ITEM_FOCUS_RING,
+);
+
+/** Radix leaves Left and Right to submenus, so the theme row handles them. */
+function focusAdjacentItem(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  // Alt+Left and the like belong to the browser
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
+  );
+  const index = items.findIndex((item) => item === event.target);
+  if (index === -1) return;
+
+  event.preventDefault();
+  const step = event.key === "ArrowRight" ? 1 : -1;
+  items.at((index + step) % items.length)?.focus();
+}
 
 interface AccountMenuProps {
   /** False in a closed sidebar, which must not leave the open menu behind. */
@@ -113,31 +142,40 @@ export function AccountMenu({
             Account
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-        <DropdownMenuLabel
-          id={themeLabelId}
-          className="text-xs text-muted-foreground short:py-0"
-        >
-          Theme
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup aria-labelledby={themeLabelId} value={theme}>
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem
-              key={value}
-              value={value}
-              className={ITEM_CLASS}
-              onSelect={(event) => {
-                // Stays open, to compare the themes
-                event.preventDefault();
-                setTheme(value);
-              }}
-            >
-              {label}
-              <Icon className="ml-auto text-muted-foreground" />
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+        <DropdownMenuSeparator />
+        <div className="flex items-center justify-between gap-2 pl-2">
+          <DropdownMenuLabel
+            id={themeLabelId}
+            className="p-0 font-normal text-muted-foreground"
+          >
+            Theme
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            aria-labelledby={themeLabelId}
+            value={theme}
+            className="flex gap-0.5 rounded-md border bg-muted p-0.5"
+            onKeyDown={focusAdjacentItem}
+          >
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuRadioItem
+                key={value}
+                value={value}
+                aria-label={label}
+                title={label}
+                textValue={label} // Type-ahead finds no text in an icon
+                className={THEME_ITEM_CLASS}
+                onSelect={(event) => {
+                  // Stays open, to compare the themes
+                  event.preventDefault();
+                  setTheme(value);
+                }}
+              >
+                <Icon />
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </div>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           className={ITEM_CLASS}
           disabled={signOut.isPending}

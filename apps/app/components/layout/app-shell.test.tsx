@@ -194,6 +194,41 @@ it("changes the theme from the account menu, which stays open", async () => {
   expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
 });
 
+it("moves along the theme row with the keyboard", async () => {
+  onTestFinished(() => localStorage.clear());
+  const { user } = await renderApp("/settings/account");
+  (await findAccountMenu()).focus();
+  await user.keyboard("{Enter}");
+  const light = await screen.findByRole("menuitemradio", { name: "Light" });
+  const dark = screen.getByRole("menuitemradio", { name: "Dark" });
+  const system = screen.getByRole("menuitemradio", { name: "System" });
+
+  // Type-ahead
+  await user.keyboard("l");
+  await waitFor(() => expect(light).toHaveFocus());
+  await user.keyboard("{ArrowLeft}");
+  expect(system).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(light).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(dark).toHaveFocus();
+  // The browser's Back on Windows and Linux
+  await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+  expect(dark).toHaveFocus();
+
+  await user.keyboard("{ArrowLeft}");
+  expect(light).toHaveFocus();
+  expect(light).not.toBeChecked();
+  await user.keyboard("{Enter}");
+  expect(light).toBeChecked();
+
+  // The menu is still open, with its own arrow keys
+  await user.keyboard("{ArrowUp}");
+  await waitFor(() =>
+    expect(screen.getByRole("menuitem", { name: "Account" })).toHaveFocus(),
+  );
+});
+
 it("says so when signing out fails, and stays signed in", async () => {
   const { user, router } = await renderApp("/");
   server.override = (path) =>
