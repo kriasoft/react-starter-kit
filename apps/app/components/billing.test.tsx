@@ -199,8 +199,9 @@ it.each([
     await openBilling({
       role,
       plan: "pro",
-      subscription: { isChangeScheduled: true },
+      subscription: { periodEnd: date, isChangeScheduled: true },
     });
+    expect(screen.queryByText(/^Renews on/)).not.toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent(
       `A change to the subscription is scheduled. ${text} in the billing portal.`,
     );

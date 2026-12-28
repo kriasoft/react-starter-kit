@@ -124,7 +124,7 @@ describe.each([
         await screen.findByRole("heading", { name: "Members" });
       } else {
         await pickOrganization(user, "Acme Inc", "Northwind Labs");
-        await screen.findByText(/of Northwind Labs can manage billing/);
+        await screen.findByText("Only owners and admins can manage billing.");
       }
       release();
       await settle();

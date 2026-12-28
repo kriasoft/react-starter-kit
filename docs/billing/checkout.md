@@ -74,7 +74,7 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 | `active` | The date it renews, and the plan and interval it can switch to |
 | `trialing` | The date the trial ends and the paid subscription starts, the same switches, and that one can end the trial |
 | Either, with a cancellation scheduled | The date it ends, and who can keep it. No switches. The renewal or the end of the trial only if it comes first |
-| Either, with a change scheduled | That it is, and who can check it. No switches |
+| Either, with a change scheduled | That it is, and who can check it. No switches, and no renewal date, because the change can come with it |
 | `past_due` | That the payment failed. The plan stays while Stripe retries |
 | `unpaid`, `paused` | That the limits of the Free plan apply, and how to get the plan back |
 | Upgrade refused, as there is a subscription | The reason, after loading the billing again. Until that shows the subscription, the portal button replaces the offers |
@@ -82,7 +82,7 @@ The `BillingCard` component in `apps/app/routes/(app)/$organizationSlug/settings
 
 Next to a subscription there is always the portal button. The page shows whether billing is monthly or annual, which the plugin stores from the subscription's price in Stripe. Members are told to ask an owner or admin instead. The page shows no prices, because a copy of them could differ from Stripe's; Checkout and the portal show them.
 
-The card's description says whose subscription it is. To members it says that only owners and admins can manage billing.
+The page names the organization under its title, and tells members that only owners and admins can manage billing.
 
 ## Data Fetching
 

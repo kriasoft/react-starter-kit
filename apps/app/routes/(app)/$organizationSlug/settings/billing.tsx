@@ -44,10 +44,16 @@ export const Route = createFileRoute(
 
 function Billing() {
   const scope = useTenantScope();
+  const organizationLabel = useOrganizationLabel(scope);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-bold">Billing</h1>
+      <div>
+        <h1 className="text-2xl font-bold">Billing</h1>
+        <p className="wrap-anywhere text-muted-foreground">
+          Subscription of {organizationLabel}.
+        </p>
+      </div>
       <BillingCard scope={scope} />
     </div>
   );
@@ -105,7 +111,6 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   });
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);
-  const organizationLabel = useOrganizationLabel(scope);
 
   const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -162,13 +167,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
   if (isPending) return <BillingNotice>Loading...</BillingNotice>;
   if (!billing.enabled) return <BillingNotSetUp />;
 
-  // Says whose subscription this is. `canManage` mirrors `authorizeReference` in
-  // the Stripe plugin config.
-  const description = billing.canManage
-    ? `Manage the subscription for ${organizationLabel}.`
-    : `Only owners and admins of ${organizationLabel} can manage billing.`;
-
   const { subscription } = billing;
+  const isPlanKnown = subscription !== null || !wasRefused;
+  const hasOffers = isPlanKnown && billing.offers.length > 0;
 
   // Also after a success, until the browser has left for Stripe: another upgrade
   // would expire the checkout that is opening
@@ -184,12 +185,15 @@ function BillingCard({ scope }: { scope: TenantScope }) {
             Subscription
           </h2>
         </CardTitle>
-        <CardDescription className="wrap-anywhere">
-          {description}
-        </CardDescription>
+        {/* `canManage` mirrors `authorizeReference` in the Stripe plugin config */}
+        {!billing.canManage && (
+          <CardDescription>
+            Only owners and admins can manage billing.
+          </CardDescription>
+        )}
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4">
-        {(subscription || !wasRefused) && (
+      <CardContent className="flex flex-col gap-4">
+        {isPlanKnown && (
           <div className="flex flex-col gap-1">
             <p className="text-lg font-semibold">
               {formatPlan(subscription?.plan ?? billing.plan)} plan
@@ -232,11 +236,11 @@ function BillingCard({ scope }: { scope: TenantScope }) {
           </div>
         )}
 
-        {(subscription || !wasRefused) && billing.offers.length > 0 && (
-          <section className="w-full border-t pt-4">
+        {hasOffers && (
+          <section className="border-t pt-4">
             <h3
               id={offersId}
-              className="mb-1 text-sm font-medium text-muted-foreground"
+              className="mb-2 text-sm font-medium text-muted-foreground"
             >
               {subscription ? "Switch plan" : "Available plans"}
             </h3>
@@ -249,28 +253,19 @@ function BillingCard({ scope }: { scope: TenantScope }) {
               {billing.offers.map((offer) => (
                 <li
                   key={offer.plan}
-                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:justify-between"
+                  className="flex flex-col items-start gap-3 py-4 last:pb-0 sm:flex-row sm:justify-between sm:gap-6"
                 >
                   <div className="flex flex-col gap-1">
-                    {offer.plan === subscription?.plan ? (
-                      <>
-                        <p className="text-sm font-medium">
-                          {intervalLabels[offer.intervals[0]]}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Stays on {formatPlan(offer.plan)}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm font-medium">
-                          {formatPlan(offer.plan)}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Up to {formatCount(offer.limits.members, "member")}
-                        </p>
-                      </>
-                    )}
+                    <p className="text-sm font-medium">
+                      {offer.plan === subscription?.plan
+                        ? intervalLabels[offer.intervals[0]]
+                        : formatPlan(offer.plan)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {offer.plan === subscription?.plan
+                        ? `Stays on ${formatPlan(offer.plan)}`
+                        : `Up to ${formatCount(offer.limits.members, "member")}`}
+                    </p>
                     {offer.trialDays !== null && (
                       <p className="text-sm text-muted-foreground">
                         Free for {offer.trialDays} days, then paid
@@ -284,7 +279,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-col items-stretch gap-2 max-sm:w-full">
+                  <div className="flex w-full shrink-0 flex-col gap-2 sm:w-56">
                     {offer.intervals.map((interval) => (
                       <StripeButton
                         key={interval}
@@ -326,13 +321,12 @@ function BillingCard({ scope }: { scope: TenantScope }) {
 
         {/* The failure arrives after the click, so it needs announcing. */}
         {upgrade.error && <RedirectError error={upgrade.error} />}
-        {portal.error && <RedirectError error={portal.error} />}
 
         {billing.canManage && (subscription || wasRefused) && (
           <div
             className={cn(
-              "w-full",
-              billing.offers.length > 0 && "border-t pt-4",
+              "flex flex-col items-start gap-3",
+              hasOffers && "border-t pt-4",
             )}
           >
             <StripeButton
@@ -346,6 +340,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
             >
               {isOpeningPortal ? "Opening portal..." : "Manage billing"}
             </StripeButton>
+            {portal.error && <RedirectError error={portal.error} />}
           </div>
         )}
       </CardContent>
@@ -452,14 +447,17 @@ function SubscriptionState({
 
   switch (status) {
     case "active":
-      // With a later end, it still renews until then
+      // With a later end, it still renews until then. A scheduled change can come with
+      // the renewal, so leave the date to the portal.
       return (
         <>
-          {periodEnd && (!cancelAt || cancelAt > periodEnd) && (
-            <p className="text-sm text-muted-foreground">
-              Renews on {formatDate(periodEnd)}
-            </p>
-          )}
+          {periodEnd &&
+            !isChangeScheduled &&
+            (!cancelAt || cancelAt > periodEnd) && (
+              <p className="text-sm text-muted-foreground">
+                Renews on {formatDate(periodEnd)}
+              </p>
+            )}
           {endsOnWithHint}
           {scheduledChange}
         </>
