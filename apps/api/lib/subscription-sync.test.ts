@@ -17,6 +17,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
+import { findOrganizationPlan } from "./plans";
 import { getSignInBody } from "./testing";
 
 const { db, reset, close } = await createTestDatabase();
@@ -61,6 +62,7 @@ const fakeSubscription = (id: string, rowId?: string) => ({
   id,
   object: "subscription",
   customer: "cus_1",
+  created: PERIOD_START,
   status: "active",
   cancel_at_period_end: false,
   cancel_at: null as number | null,
@@ -334,7 +336,7 @@ it("writes every field", async () => {
   expect(await findRows()).toEqual([
     {
       id: expect.any(String),
-      createdAt: expect.any(Date),
+      createdAt: at(0),
       updatedAt: expect.any(Date),
       referenceId: organizationId,
       stripeCustomerId: "cus_1",
@@ -371,6 +373,20 @@ it("updates the plan and the cancellation of a live one", async () => {
   expect(await findRows()).toMatchObject([
     { plan: "pro", status: "active", cancelAtPeriodEnd: true },
   ]);
+});
+
+it("an older subscription that arrives late does not decide the plan", async () => {
+  const older = addToStripe("sub_1");
+  older.items.data[0]!.price.id = "price_starter";
+  const newer = addToStripe("sub_2");
+  newer.created += 60;
+
+  await deliver("customer.subscription.created", newer);
+  await deliver("customer.subscription.created", older);
+  expect(await findRows()).toHaveLength(2);
+  expect(await findOrganizationPlan(db, organizationId)).toMatchObject({
+    plan: "pro",
+  });
 });
 
 it("does not forget a used trial", async () => {

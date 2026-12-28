@@ -142,9 +142,13 @@ export async function syncSubscription(
       .returning({ id: subscription.id });
 
     if (updated.length === 0 && newPlan) {
-      await tx
-        .insert(subscription)
-        .values({ ...values, plan: newPlan, referenceId: org.id });
+      await tx.insert(subscription).values({
+        ...values,
+        plan: newPlan,
+        referenceId: org.id,
+        // Not the time of the event: of two equal ones, the newest decides the plan
+        createdAt: new Date(current.created * 1000),
+      });
     }
   });
 }
