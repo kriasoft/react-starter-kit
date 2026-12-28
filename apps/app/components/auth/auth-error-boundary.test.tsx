@@ -33,7 +33,8 @@ it.each([
     .mockImplementation(() => {});
   renderError(new Error(message));
 
-  expect(screen.queryByText(message)).toBeNull();
+  expect(document.body).not.toHaveTextContent(message);
+  expect(reload).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Reload Page" }));
   expect(reload).toHaveBeenCalledOnce();
 });

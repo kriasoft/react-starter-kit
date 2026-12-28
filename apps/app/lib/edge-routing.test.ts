@@ -236,6 +236,15 @@ describe("edge routing", () => {
     }
   });
 
+  it("keeps the app's bundles under /_app/", () => {
+    // The tests of the site and app workers check this path too. In another one, the
+    // site would not find the bundles, or browsers would ask again for each of them.
+    const read = (file: string) =>
+      readFileSync(join(repoRoot, "apps/app", file), "utf8");
+    expect(read("vite.config.ts")).toMatch(/^ *assetsDir: "_app\//m);
+    expect(read("public/_headers")).toMatch(/^\/_app\/\*$/m);
+  });
+
   it("reserves /api for the API worker", () => {
     // The site worker forwards all of it, so an app route or a marketing page
     // there would never load.

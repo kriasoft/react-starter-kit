@@ -11,13 +11,18 @@ const pageCacheControl = "public, max-age=0, must-revalidate";
 const ASSETS = {
   async fetch({ url, method, headers }: Request) {
     if (new URL(url).pathname !== "/") {
-      return new Response(null, {
+      const response = new Response(null, {
         status: 404,
         headers: {
           "Cache-Control": "public, max-age=31536000, immutable",
           "X-Frame-Options": "DENY",
         },
       });
+      // Read-only on Workers, but not in Happy DOM
+      response.headers.set = () => {
+        throw new TypeError("Can't modify immutable headers.");
+      };
+      return response;
     }
     if (method !== "GET" && method !== "HEAD") {
       return new Response(null, { status: 405 });
