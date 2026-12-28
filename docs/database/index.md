@@ -117,7 +117,7 @@ The `DATABASE_URL` variable must be a valid `postgres://` or `postgresql://` con
 ALLOW_REMOTE_DB_PUSH=1 bun db:push
 ```
 
-There is deliberately no `test` environment. Tests run against [PGlite](../testing.md#database-tests) in-process, so they never resolve a connection string.
+There is deliberately no `test` environment: Vitest runs database tests on in-process [PGlite](../testing.md#database-tests).
 
 See [Environment Variables](../getting-started/environment-variables.md) for full details.
 

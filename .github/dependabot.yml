@@ -20,7 +20,13 @@ updates:
       include: "scope"
     versioning-strategy: "increase"
     groups:
-      all-dependencies:
+      # Separate, so a change to the migration format doesn't hold up other updates.
+      drizzle:
+        patterns:
+          - "drizzle-orm"
+          - "drizzle-kit"
+        applies-to: version-updates
+      other-dependencies:
         patterns:
           - "*"
         # Allow security updates to be created separately

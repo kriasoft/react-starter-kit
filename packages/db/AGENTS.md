@@ -9,12 +9,12 @@
 - `organization.metadata` is `text`, not JSONB – Better Auth handles serialization.
 - Migrations differ by role. The starter kit itself keeps a single one, `migrations/20250629114941_init/`, and regenerates it: contributors changing its schema follow `.github/CONTRIBUTING.md`. In a project generated from it, they are append-only: never edit, delete or rename one that is on `main`.
 - Migrations of parallel branches merge as they are, so don't regenerate or rename yours after a merge. Run `bun db:check`: if it reports a conflict, follow "From main" in `docs/database/migrations.md`. Generating again from the final schema loses what the steps in between did to existing rows, so carry over your SQL. Never remove a migration that a shared database may have run: ask. Never use `--fix-conflicts`, which it suggests and which deletes those of `main` too. For kit updates, or when `db:migrate` refuses, follow the same page. See `docs/adr/0021-kit-and-project-migrations.md`.
-- When a change could be a rename, `db:generate` without a terminal writes nothing, exits with 2 and prints the `--hints` to pass. A `create` hint drops the old table or column with its data, so ask unless the task says which one it is.
+- When a change could be a rename, `db:generate` without a terminal writes nothing, exits with 2 and prints the `--hints` to pass. A `create` hint drops the old table or column with its data, so ask unless the task says which one it is. After renaming a column's key, search the code for the old one: `.values()` and `.set()` ignore unknown keys, and TypeScript can miss one in a variable or a spread.
 - A column that holds personal data goes in `docs/security/personal-data.md`, in the same change.
 
 ## Extended Fields (beyond Better Auth defaults)
 
-- **Passkey:** `lastUsedAt` (security audits), `deviceName` (user-friendly label), `platform` ("platform" | "cross-platform").
+- **Passkey:** `lastUsedAt` (security audits), `deviceName` (user-friendly label) and `platform` ("platform" | "cross-platform") are reserved; nothing writes them.
 - **Invitation:** `acceptedAt`/`rejectedAt` are reserved for application hooks; Better Auth updates `status` but does not populate them.
 
 ## Indexes and Constraints

@@ -14,7 +14,9 @@ bun db:generate
 
 This writes a folder such as `20260114093012_add_product_table/`, with `migration.sql` and `snapshot.json`. Commit both.
 
-If a new table or column could be a renamed one, it asks. Choose the rename when it holds the same data: the other answer drops the old one with its rows. Without a terminal it writes nothing, exits with 2 and prints the `--hints` that answer the question.
+If a new table or column could be a renamed one, it asks. Choose the rename when it holds the same data: the other answer drops the old one with its data. Without a terminal it writes nothing, exits with 2 and prints the `--hints` that answer the question.
+
+After you rename a column's key in the schema, search the code for the old one. Drizzle silently ignores unknown keys in `.values()` and `.set()`, and TypeScript can miss one in a variable or a spread such as `...input`.
 
 **3. Review the generated SQL.** Drizzle Kit's output is generally correct, but always check for destructive operations – column drops, type changes, or data loss.
 
@@ -154,7 +156,7 @@ A database may have run migrations that you have no folder for, such as those of
 
 ### If It Warns About a Repeated Migration
 
-Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. The command warns about it but goes on. Check whether the data changed twice and repair it. To prevent it, never migrate a database by hand while CI releases to it.
+Drizzle takes no lock, so two `db:migrate` at the same time can both run a migration that only changes data. Both can finish without a warning, because each checks the records before it migrates. The next `db:migrate` warns but goes on. Check whether the data changed twice and repair it. To prevent it, never migrate a database by hand while CI releases to it.
 
 Keep the records in `drizzle.__drizzle_migrations`, even though the warning then stays: they are the evidence of what ran. In a database that Drizzle 0.x migrated, a record can also carry the name of another migration with the same SQL: see the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267).
 
