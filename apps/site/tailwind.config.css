@@ -6,9 +6,6 @@
 @source "../../packages/ui/components/**/*.{ts,tsx}";
 @source "../../packages/ui/lib/**/*.{ts,tsx}";
 
-/* Custom dark mode variant */
-@custom-variant dark (&:is(.dark *));
-
 /* Theme configuration */
 @theme inline {
   /* Border radius values */

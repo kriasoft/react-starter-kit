@@ -158,11 +158,11 @@ Theme colors are defined as CSS custom properties using the [OKLCH](https://deve
 
 `apps/app/tailwind.config.css` maps these to Tailwind utilities via `@theme inline`, so `bg-primary`, `text-muted-foreground`, and the rest resolve to the variables automatically. To restyle the app, change the variables – every utility that references them follows.
 
-Most tokens come in pairs: `--primary` is the surface, `--primary-foreground` is the text drawn on it. Change one and check the other still reads against it, and make the matching edit in both the `:root` and `.dark` blocks – a color that passes contrast on white rarely does on near-black.
+Most tokens come in pairs: `--primary` is the surface, `--primary-foreground` is the text drawn on it. Change one and check the other still reads against it, and make the matching edit in both the light and the dark block – a color that passes contrast on white rarely does on near-black.
 
 ### Dark Mode
 
-Dark mode uses a custom Tailwind variant keyed on the `dark` class:
+In the app, people can choose the theme, so dark mode uses a custom Tailwind variant keyed on the `dark` class:
 
 ```css
 /* apps/app/tailwind.config.css */
@@ -192,9 +192,11 @@ function ThemeButton() {
 
 The choice is persisted to `localStorage` and synced across tabs by the `storage` event. `<ThemeSync />`, mounted in `apps/app/index.tsx`, mirrors the resolved theme onto the document: the `dark` class and the `color-scheme` property of `<html>` (so scrollbars and native form controls match), and `<meta name="theme-color">` for mobile browser chrome, read from the `--theme-color` variable in `globals.css`.
 
-An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`, as must `theme_color` and `background_color` in `public/site.manifest` of both `apps/app` and `apps/site`. The marketing site shares the app's origin in production, and so its storage: a theme script there must use the same key, encoding and three values.
+An inline script in `apps/app/index.html` settles all three before first paint – without it, dark-mode users would see a white flash while the bundle loads. It duplicates a few lines of resolution logic on purpose, and it has to hardcode the two theme colors because no stylesheet is parsed that early. Its storage key and JSON encoding must match `theme.tsx`; its colors must match `--theme-color` in `globals.css`. The light one must also match `theme_color` and `background_color` in `public/site.manifest` of both `apps/app` and `apps/site`.
 
 The theme control is a single-select `ToggleGroup` on the account page and a `DropdownMenuRadioGroup` in the account menu. Both already carry radio semantics and arrow-key navigation, so there is no keyboard handling to maintain by hand.
+
+The marketing site has no theme control. It follows the system setting in CSS alone, with `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, so it can differ from a theme chosen in the app.
 
 ## Tailwind Content Scanning
 
