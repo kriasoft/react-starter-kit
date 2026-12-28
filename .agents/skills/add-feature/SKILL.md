@@ -23,7 +23,7 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 
 - **The example is a pattern.** Use the resource's own name throughout, with an ID prefix that is not taken, and leave no "project" behind.
 - **Leave out** what the feature does not need, seed data included.
-- **`routeTree.gen.ts`** is written by the dev server or the build. Until then, `bun typecheck` rejects the new route.
+- **`routeTree.gen.ts`** is written by the dev server, the build and `bun run test`. Until then, `bun typecheck` rejects the new route.
 
 ## Verify
 

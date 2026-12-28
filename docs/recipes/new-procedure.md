@@ -92,7 +92,9 @@ async function insertOrganization(slug: string, userId: string) {
     .insert(organization)
     .values({ name: slug, slug })
     .returning();
-  await db.insert(member).values({ organizationId: row.id, userId });
+  await db
+    .insert(member)
+    .values({ organizationId: row.id, userId, role: "member" });
 
   return row.id;
 }

@@ -22,10 +22,10 @@ Then add the feature to [`docs/features/`](../features/index.md), so that the ne
 
 ```bash
 bun run format
+bun run test --run   # Before typecheck: it also regenerates the route tree
 bun db:check
 bun lint
 bun typecheck
-bun run test --run
 bun run test:e2e   # Stop your bun dev first
 ```
 
