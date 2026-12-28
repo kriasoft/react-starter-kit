@@ -347,15 +347,19 @@ describe("billing.subscription offers", () => {
     },
   );
 
-  // Yearly, if the price was removed after someone subscribed
-  it.each(["month", "year"])(
-    "has no other interval than the %s without an annual price",
-    async (billingInterval) => {
+  it.each([
+    ["month", { starter: ["month"] }],
+    // The annual price was removed after someone subscribed
+    ["year", { starter: ["month"], pro: ["month"] }],
+    [null, { starter: ["month"] }],
+  ])(
+    "never has annual billing without its price, next to Pro by the %s",
+    async (billingInterval, expected) => {
       const { offers } = await findOffers(
         { billingInterval },
         { annualPriceId: "" },
       );
-      expect(offers).toEqual({ starter: ["month"] });
+      expect(offers).toEqual(expected);
     },
   );
 

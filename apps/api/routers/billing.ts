@@ -57,12 +57,10 @@ export const billingRouter = router({
       const intervals: BillingInterval[] = offer.annualDiscountPriceId
         ? ["month", "year"]
         : ["month"];
-      // With one price, or an unknown interval, there is no other to switch to
-      const available = !isCurrent
-        ? intervals
-        : interval && offer.annualDiscountPriceId
-          ? intervals.filter((other) => other !== interval)
-          : [];
+      // Without a known interval, any of the current plan could be the current one
+      const available = isCurrent
+        ? intervals.filter((other) => interval && other !== interval)
+        : intervals;
       if (available.length === 0) return [];
       const limits = planLimits[offer.name];
       // Picked field by field, so that no price ID reaches the client
