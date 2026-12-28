@@ -128,8 +128,9 @@ Use `createCallerFactory` to invoke procedures directly without HTTP, on the tes
 const createCaller = createCallerFactory(billingRouter);
 const caller = createCaller(createTestContext(db, userId));
 
-await expect(caller.subscription({ organizationId })).resolves.toMatchObject({
-  plan: "free",
+// Billing is off without the `STRIPE_*` variables
+await expect(caller.subscription({ organizationId })).resolves.toEqual({
+  enabled: false,
 });
 ```
 

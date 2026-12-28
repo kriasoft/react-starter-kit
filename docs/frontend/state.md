@@ -135,8 +135,10 @@ Mutations live in the query module too, next to the queries they invalidate – 
 Invalidate by query key prefix to refresh related data after mutations:
 
 ```tsx
-// Invalidate all project queries
-queryClient.invalidateQueries({ queryKey: projectQueryKey });
+// Invalidate all project queries. Cancel first after a create: invalidating
+// reuses a first load under way, which could miss the new row.
+await queryClient.cancelQueries({ queryKey: projectQueryKey });
+await queryClient.invalidateQueries({ queryKey: projectQueryKey });
 
 // Invalidate all billing queries (any org)
 queryClient.invalidateQueries({ queryKey: ["billing", "subscription"] });
