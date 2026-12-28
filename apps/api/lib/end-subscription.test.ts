@@ -74,6 +74,7 @@ const fakeSubscription = (id: string, customer = "cus_1") => ({
   id,
   object: "subscription",
   customer,
+  created: PERIOD_END - 30 * DAY,
   status: "active",
   cancel_at_period_end: true,
   cancel_at: null as number | null,

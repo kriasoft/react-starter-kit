@@ -207,7 +207,12 @@ it.each<[EventType, "checkout" | "row" | "none", string]>([
 
   expect((await deliver(type, sub)).status).toBe(200);
   expect(await findRows()).toMatchObject([
-    { stripeSubscriptionId: "sub_1", referenceId: organizationId, status },
+    {
+      stripeSubscriptionId: "sub_1",
+      referenceId: organizationId,
+      status,
+      createdAt: new Date(sub.created * 1000),
+    },
   ]);
 });
 

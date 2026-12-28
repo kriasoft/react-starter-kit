@@ -91,6 +91,9 @@ export async function syncSubscription(
     const item = current.items.data.find(findPlan) ?? current.items.data[0];
     const plan = item && findPlan(item)?.name;
     const values = {
+      // Of two equal subscriptions, the newest decides the plan. The row can be older,
+      // from the start of the checkout, or newer, from a late event.
+      createdAt: new Date(current.created * 1000),
       status: current.status,
       stripeSubscriptionId,
       stripeCustomerId:
@@ -146,8 +149,6 @@ export async function syncSubscription(
         ...values,
         plan: newPlan,
         referenceId: org.id,
-        // Not the time of the event: of two equal ones, the newest decides the plan
-        createdAt: new Date(current.created * 1000),
       });
     }
   });
