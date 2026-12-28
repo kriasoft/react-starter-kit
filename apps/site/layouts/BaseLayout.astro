@@ -22,9 +22,8 @@ const navLinks = [
 const { pathname } = Astro.url;
 // The 404 page answers for many addresses, so it has none of its own.
 const canonicalUrl =
-  Astro.routePattern === "/404"
-    ? undefined
-    : new URL(pathname, Astro.site ?? Astro.url);
+  Astro.routePattern === "/404" ? undefined : new URL(pathname, Astro.site);
+const imageUrl = new URL(image, Astro.site);
 ---
 
 <!doctype html>
@@ -46,19 +45,13 @@ const canonicalUrl =
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta
-      property="og:image"
-      content={new URL(image, Astro.site ?? Astro.url)}
-    />
+    <meta property="og:image" content={imageUrl} />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta
-      name="twitter:image"
-      content={new URL(image, Astro.site ?? Astro.url)}
-    />
+    <meta name="twitter:image" content={imageUrl} />
   </head>
   <body>
     <a
