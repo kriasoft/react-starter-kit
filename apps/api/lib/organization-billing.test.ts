@@ -291,7 +291,7 @@ describe("subscription endpoints", () => {
   });
 });
 
-describe("starting a checkout", () => {
+describe("upgrading or switching plans", () => {
   /** Stripe with one customer, answering what the endpoint asks for. */
   function stubStripe(stripe: {
     subscriptions?: { id: string; status: string }[];
@@ -428,6 +428,17 @@ describe("starting a checkout", () => {
     expect(requests).not.toContain("POST /checkout/sessions");
   });
 
+  /** The parameters of the last such request to Stripe. */
+  const sentTo = (path: string) =>
+    new URLSearchParams(
+      String(
+        fetchMock.mock.calls.findLast(
+          ([input, init]) =>
+            init?.method === "POST" && String(input).endsWith(path),
+        )?.[1]?.body,
+      ),
+    );
+
   // The page offers the trial by the same rule
   it.each([
     ["pro", "with the first trial", {}, "14"],
@@ -442,11 +453,7 @@ describe("starting a checkout", () => {
     stubStripe({});
     const upgrade = await setup([{ status: "canceled", ...trial }]);
     expect((await upgrade({ plan })).status).toBe(200);
-    const [, init] = fetchMock.mock.calls.findLast(
-      ([input, init]) =>
-        init?.method === "POST" && String(input).endsWith("/checkout/sessions"),
-    )!;
-    const params = new URLSearchParams(String(init?.body));
+    const params = sentTo("/checkout/sessions");
     expect(params.get("line_items[0][price]")).toBe(`price_${plan}`);
     expect(params.get("subscription_data[trial_period_days]")).toBe(days);
   });
@@ -526,17 +533,6 @@ describe("starting a checkout", () => {
       { plan: "pro", status: "incomplete" },
     ]);
   });
-
-  /** The parameters of the last such request to Stripe. */
-  const sentTo = (path: string) =>
-    new URLSearchParams(
-      String(
-        fetchMock.mock.calls.findLast(
-          ([input, init]) =>
-            init?.method === "POST" && String(input).endsWith(path),
-        )?.[1]?.body,
-      ),
-    );
 
   it("checks out the annual price", async () => {
     stubStripe({});

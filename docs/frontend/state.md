@@ -99,7 +99,14 @@ Handle `error` and `isPending` before reading `data`, so a failed request never 
 
 ```tsx
 function BillingCard({ scope }: { scope: TenantScope }) {
-  const { data: billing, isPending, error } = useBillingQuery(scope);
+  const {
+    data: billing,
+    isPending,
+    error,
+  } = useQuery({
+    ...billingQueryOptions(scope),
+    // Polls for a moment, in case Stripe's webhook is late
+  });
 
   if (error) {
     return (

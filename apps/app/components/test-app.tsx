@@ -240,7 +240,7 @@ function billingOf(organization: Organization): Billing {
     const available =
       name !== subscription?.plan
         ? intervals
-        : intervals.length > 1
+        : subscription.interval && intervals.length > 1
           ? intervals.filter((other) => other !== subscription.interval)
           : [];
     if (available.length === 0) return [];

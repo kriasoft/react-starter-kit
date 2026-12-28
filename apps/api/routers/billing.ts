@@ -1,7 +1,6 @@
 import { planLimits } from "@repo/core";
 
-import { countMembers } from "../lib/invitations.js";
-import { canManageOrgBilling } from "../lib/membership.js";
+import { canManageOrgBilling, countMembers } from "../lib/membership.js";
 import { findOrganizationPlan, hasUsedTrial } from "../lib/plans.js";
 import { getStripeConfig } from "../lib/stripe.js";
 import { organizationProcedure, router } from "../lib/trpc.js";
@@ -34,6 +33,7 @@ export const billingRouter = router({
     const cancelAt =
       subscription?.cancelAt ??
       (subscription?.cancelAtPeriodEnd ? subscription.periodEnd : null);
+    const isChangeScheduled = Boolean(subscription?.stripeScheduleId);
     const interval = toInterval(subscription?.billingInterval);
 
     const canCheckOut = canManage && !subscription;
@@ -43,8 +43,8 @@ export const billingRouter = router({
       (subscription?.status === "active" ||
         subscription?.status === "trialing") &&
       !cancelAt &&
-      !subscription.cancelAtPeriodEnd &&
-      !subscription.stripeScheduleId;
+      !subscription.cancelAtPeriodEnd && // Its date can be missing
+      !isChangeScheduled;
     const isTrialUsed =
       canCheckOut && (await hasUsedTrial(ctx.db, ctx.organizationId));
     const plans = canCheckOut || canSwitch ? config.plans : [];
@@ -94,7 +94,7 @@ export const billingRouter = router({
             periodEnd: subscription.periodEnd,
             cancelAt,
             interval,
-            isChangeScheduled: subscription.stripeScheduleId !== null,
+            isChangeScheduled,
           }
         : null,
       offers,

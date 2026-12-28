@@ -14,7 +14,7 @@ A switch between plans, or between monthly and annual billing, changes what an o
 
 **The page offers no switch while a cancellation is scheduled.** Stripe does not document whether the cancellation survives the switch, so someone could pay for a year of a subscription that still ends. The owner keeps the subscription in the portal first. Nor does it while another change is scheduled, because the portal does not allow that.
 
-These last two are rules of the page, not of the API: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
+These last two decide what `billing.subscription` offers the page, but the upgrade endpoint does not enforce them: the portal has its own **Switch plan**, which the app cannot restrict, and Stripe asks for confirmation either way.
 
 ## Alternatives
 
