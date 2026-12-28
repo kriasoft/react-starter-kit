@@ -5,7 +5,7 @@
   // App worker accessed via service binding from site worker (no routes needed).
   "name": "example-app",
   "main": "./worker.ts",
-  "compatibility_date": "2026-12-16",
+  "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "observability": { "enabled": true },
 

@@ -13,29 +13,29 @@
     "typecheck": "tsc --build"
   },
   "dependencies": {
-    "@better-auth/core": "^1.7.31",
-    "@better-auth/drizzle-adapter": "^1.7.31",
-    "@better-auth/passkey": "^1.7.31",
-    "@better-auth/stripe": "^1.7.31",
+    "@better-auth/core": "^1.7.32",
+    "@better-auth/drizzle-adapter": "^1.7.32",
+    "@better-auth/passkey": "^1.7.32",
+    "@better-auth/stripe": "^1.7.32",
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
     "@trpc/server": "^11.37.2",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "pg": "^8.23.1",
-    "resend": "^6.50.0",
+    "resend": "^6.51.2",
     "stripe": "^23.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
     "typescript": "~7.1.2",
     "vitest": "~5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }

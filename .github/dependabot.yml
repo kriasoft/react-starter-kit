@@ -18,7 +18,7 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
-    versioning-strategy: "increase-if-necessary"
+    versioning-strategy: "increase"
     groups:
       all-dependencies:
         patterns:
