@@ -56,7 +56,9 @@ export function useDeleteAccount(userId: string) {
     onSuccess: () => {
       window.location.replace("/login?deleted=true");
     },
-    onError: () => {
+    // Not `onError`, which would replace the default one that logs the failure
+    onSettled: (_, error) => {
+      if (!error) return;
       invalidateAccess();
       void queryClient.invalidateQueries({ queryKey: deletionPreviewQueryKey });
     },
