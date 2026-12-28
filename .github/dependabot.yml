@@ -20,8 +20,7 @@ updates:
       include: "scope"
     versioning-strategy: "increase-if-necessary"
     groups:
-      # A release candidate can change the migration format, so its upgrade must
-      # not hold up the other updates. See docs/adr/0021-kit-and-project-migrations.md.
+      # Separate, so a change to the migration format doesn't hold up other updates.
       drizzle:
         patterns:
           - "drizzle-orm"

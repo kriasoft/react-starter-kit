@@ -14,7 +14,7 @@
 
 ## Extended Fields (beyond Better Auth defaults)
 
-- **Passkey:** `lastUsedAt` (security audits), `deviceName` (user-friendly label) and `platform` ("platform" | "cross-platform") are reserved; neither the plugin nor the app writes them.
+- **Passkey:** `lastUsedAt` (security audits), `deviceName` (user-friendly label) and `platform` ("platform" | "cross-platform") are reserved; nothing writes them.
 - **Invitation:** `acceptedAt`/`rejectedAt` are reserved for application hooks; Better Auth updates `status` but does not populate them.
 
 ## Indexes and Constraints

@@ -21,7 +21,7 @@ packages/db/
 ## Environment
 
 - In development, `DATABASE_URL` comes from `.env.local`, then `.env`, in the repo root. [Environment Targeting](https://reactstarter.com/database/#environment-targeting) explains when a value exported in the shell applies.
-- Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – Vitest uses PGlite and connects to no server.
+- Commands target development. Each script that connects sets `DATABASE_ENV` itself, so an exported value cannot redirect it. There is no `test` environment – Vitest runs database tests on in-process PGlite.
 
 ## Commands
 
@@ -44,7 +44,7 @@ From the repo root:
 
 ## Changing the Schema
 
-In a project built from the kit, follow [Migrations](https://reactstarter.com/database/migrations). To change the kit itself, follow [Database schema changes](../../.github/CONTRIBUTING.md#database-schema-changes) instead, because it keeps a single migration.
+In a project built from the kit, follow [Migrations](https://reactstarter.com/database/migrations). To change the kit itself, follow [Database schema changes](https://github.com/kriasoft/react-starter-kit/blob/main/.github/CONTRIBUTING.md#database-schema-changes) instead, because it keeps a single migration.
 
 ## Importing Schemas
 
