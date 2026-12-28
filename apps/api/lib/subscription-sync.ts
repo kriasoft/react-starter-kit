@@ -99,8 +99,9 @@ export async function syncSubscription(
           : current.customer.id,
       periodStart: toDate(item?.current_period_start ?? null),
       periodEnd: toDate(item?.current_period_end ?? null),
-      trialStart: toDate(current.trial_start),
-      trialEnd: toDate(current.trial_end),
+      // Never cleared: they are the only record that the organization has used its trial
+      trialStart: toDate(current.trial_start) ?? undefined,
+      trialEnd: toDate(current.trial_end) ?? undefined,
       cancelAtPeriodEnd: current.cancel_at_period_end,
       cancelAt: toDate(current.cancel_at),
       canceledAt: toDate(current.canceled_at),

@@ -373,6 +373,17 @@ it("updates the plan and the cancellation of a live one", async () => {
   ]);
 });
 
+it("does not forget a used trial", async () => {
+  const trial = {
+    trialStart: new Date(PERIOD_START * 1000),
+    trialEnd: new Date(PERIOD_END * 1000),
+  };
+  await insertRow({ stripeSubscriptionId: "sub_1", ...trial });
+
+  await deliver("customer.subscription.updated", addToStripe("sub_1"));
+  expect(await findRows()).toMatchObject([{ status: "active", ...trial }]);
+});
+
 it("activates a checkout of a customer the organization did not keep", async () => {
   const { id } = await insertRow();
   const sub = addToStripe("sub_1", id);
