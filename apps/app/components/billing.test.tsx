@@ -107,7 +107,7 @@ it.each([
     { plan: "pro", annual: false },
   ],
 ] as const)(
-  "switches %s by the %s to another plan or interval",
+  "asks for another plan or interval than %s by the %s",
   async (plan, interval, label, offers, body) => {
     server.hasAnnualPrice = true;
     const { user } = await openBilling({ plan, subscription: { interval } });
@@ -125,7 +125,9 @@ it.each([
     expect(opener).toHaveTextContent("Opening portal...");
     expect(buttons()).toContain(offers[0]);
 
-    answer.resolve(failure(400, "STRIPE_REFUSED", "Stripe could not open it"));
+    answer.resolve(
+      failure(400, "STRIPE_UPGRADE_FAILED", "Stripe could not open it"),
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Stripe could not open it",
     );
@@ -174,10 +176,12 @@ it("offers annual billing at checkout if it has a price", async () => {
 
 it.each([true, false])(
   "says before a switch what happens to a team that is too large: %s",
-  async (isLarge) => {
-    await openBilling({ plan: "pro", isLarge });
+  async (exceedsStarterLimit) => {
+    await openBilling({ plan: "pro", exceedsStarterLimit });
     const text = /Everyone stays, but nobody can join until there is room/;
-    expect(screen.queryAllByText(text)).toHaveLength(isLarge ? 1 : 0);
+    expect(screen.queryAllByText(text)).toHaveLength(
+      exceedsStarterLimit ? 1 : 0,
+    );
   },
 );
 
@@ -194,7 +198,7 @@ it.each([
   ["owner", "Check it", ["Manage billing"]],
   ["member", "An owner or admin can check it", []],
 ])(
-  "offers no switch to an %s while a change is scheduled",
+  "offers no switch while a change is scheduled, as %s",
   async (role, text, actions) => {
     await openBilling({
       role,

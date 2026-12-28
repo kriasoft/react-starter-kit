@@ -62,8 +62,7 @@ export interface Organization {
   /** Replaces parts of its active subscription, if it has a `plan`. */
   subscription?: Partial<Subscription>;
   hasUsedTrial?: boolean;
-  /** Has more members than Starter includes */
-  isLarge?: boolean;
+  exceedsStarterLimit?: boolean;
 }
 
 export const acme: Organization = {
@@ -252,7 +251,8 @@ function billingOf(organization: Organization): Billing {
         name === "pro" && !subscription && !organization.hasUsedTrial
           ? 14
           : null,
-      isBelowMemberCount: name === "starter" && organization.isLarge === true,
+      wouldExceedMemberLimit:
+        name === "starter" && organization.exceedsStarterLimit === true,
     };
   });
   return {

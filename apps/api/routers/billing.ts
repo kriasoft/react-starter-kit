@@ -75,7 +75,7 @@ export const billingRouter = router({
             ? offer.freeTrial.days
             : null,
         // Everyone stays, but nobody can join (ADR-0019)
-        isBelowMemberCount: offer.limits.members < memberCount,
+        wouldExceedMemberLimit: offer.limits.members < memberCount,
       };
     });
 

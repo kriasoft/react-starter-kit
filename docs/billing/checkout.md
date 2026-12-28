@@ -20,7 +20,7 @@ This needs the portal to allow the change. In the [Customer Portal settings](htt
 2. Turn on **Prorate subscription updates**, also off by default, and invoice prorations immediately. Without it, a paid subscription that switches to a more expensive plan with the same interval pays nothing more until the next renewal, and one to a cheaper plan gets no credit.
 3. Leave **Manage downgrades** at updating immediately. If they wait for the end of the period instead, the plan stays until then, and the page says that a change is scheduled. Customers can then cancel the change in the portal.
 
-If the portal does not allow the change, the customer reads that Stripe could not open the plan and that their plan has not changed. The API answers `400 STRIPE_REFUSED`, and its log has the reason, after `Stripe refused a plan:`.
+If the portal does not allow the change, the customer reads that Stripe could not open the plan and that their plan has not changed. The API answers `400 STRIPE_UPGRADE_FAILED`, and its log has the reason, after `Stripe upgrade failed:`.
 
 - **During a trial** – by default, a switch [ends the trial and is invoiced at once](https://docs.stripe.com/customer-management), which the page warns about. To continue the trial, set `features.subscription_update.trial_update_behavior` to `continue_trial` through Stripe's API. Neither starts a new trial.
 - **With a cancellation scheduled** – the page offers no switch. The subscription has to be kept first, in the portal.

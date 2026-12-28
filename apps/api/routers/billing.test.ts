@@ -47,12 +47,12 @@ function testCtx({
   userId,
   activeOrgId,
   billingEnabled = true,
-  annualPrice,
+  annualPriceId,
 }: {
   userId: string;
   activeOrgId?: string;
   billingEnabled?: boolean;
-  annualPrice?: string;
+  annualPriceId?: string;
 }): TRPCContext {
   const ctx = {
     req: new Request("http://localhost"),
@@ -81,7 +81,7 @@ function testCtx({
           STRIPE_WEBHOOK_SECRET: "whsec_test",
           STRIPE_STARTER_PRICE_ID: "price_starter",
           STRIPE_PRO_PRICE_ID: "price_pro",
-          STRIPE_PRO_ANNUAL_PRICE_ID: annualPrice,
+          STRIPE_PRO_ANNUAL_PRICE_ID: annualPriceId,
         }
       : {}) as TRPCContext["env"],
   };
@@ -108,14 +108,14 @@ describe("billing.subscription", () => {
           limits: { members: 5 },
           intervals: ["month"],
           trialDays: null,
-          isBelowMemberCount: false,
+          wouldExceedMemberLimit: false,
         },
         {
           plan: "pro",
           limits: { members: 50 },
           intervals: ["month"],
           trialDays: 14,
-          isBelowMemberCount: false,
+          wouldExceedMemberLimit: false,
         },
       ],
     });
@@ -156,7 +156,7 @@ describe("billing.subscription", () => {
           limits: { members: 5 },
           intervals: ["month"],
           trialDays: null,
-          isBelowMemberCount: false,
+          wouldExceedMemberLimit: false,
         },
       ],
     });
@@ -293,8 +293,8 @@ describe("billing.subscription offers", () => {
     stored: Partial<NewSubscription>,
     {
       role = "owner",
-      annualPrice = "price_annual",
-    }: { role?: string; annualPrice?: string } = {},
+      annualPriceId = "price_annual",
+    }: { role?: string; annualPriceId?: string } = {},
   ) {
     const userId = await insertUser();
     const organizationId = await insertOrganizationWithMember(userId, role);
@@ -306,7 +306,7 @@ describe("billing.subscription offers", () => {
       ...stored,
     });
     const billing = await createCaller(
-      testCtx({ userId, annualPrice }),
+      testCtx({ userId, annualPriceId }),
     ).subscription({ organizationId });
     if (!billing.enabled) throw new Error("Billing is off");
     return {
@@ -320,7 +320,7 @@ describe("billing.subscription offers", () => {
   it("has annual billing for Pro once its price is set", async () => {
     const userId = await insertUser();
     const organizationId = await insertOrganizationWithMember(userId);
-    const ctx = testCtx({ userId, annualPrice: "price_annual" });
+    const ctx = testCtx({ userId, annualPriceId: "price_annual" });
     await expect(
       createCaller(ctx).subscription({ organizationId }),
     ).resolves.toMatchObject({
@@ -349,10 +349,10 @@ describe("billing.subscription offers", () => {
 
   it("has no other interval without an annual price", async () => {
     await expect(
-      findOffers({ billingInterval: "year" }, { annualPrice: "" }),
+      findOffers({ billingInterval: "year" }, { annualPriceId: "" }),
     ).resolves.toMatchObject({ offers: { starter: ["month"] } });
     await reset();
-    const { offers } = await findOffers({}, { annualPrice: "" });
+    const { offers } = await findOffers({}, { annualPriceId: "" });
     expect(offers).toEqual({ starter: ["month"] });
   });
 
@@ -383,7 +383,7 @@ describe("billing.subscription offers", () => {
     [6, true],
   ])(
     "with %i members, says whether Starter includes fewer: %s",
-    async (count, isBelowMemberCount) => {
+    async (count, wouldExceedMemberLimit) => {
       const userId = await insertUser();
       const organizationId = await insertOrganizationWithMember(userId);
       await db.insert(subscription).values({
@@ -401,7 +401,7 @@ describe("billing.subscription offers", () => {
       await expect(
         createCaller(testCtx({ userId })).subscription({ organizationId }),
       ).resolves.toMatchObject({
-        offers: [{ plan: "starter", isBelowMemberCount }],
+        offers: [{ plan: "starter", wouldExceedMemberLimit }],
       });
     },
   );

@@ -428,8 +428,8 @@ describe("upgrading or switching plans", () => {
     expect(requests).not.toContain("POST /checkout/sessions");
   });
 
-  /** The parameters of the last such request to Stripe. */
-  const sentTo = (path: string) =>
+  /** What the last POST to this path of Stripe sent. */
+  const lastPostParams = (path: string) =>
     new URLSearchParams(
       String(
         fetchMock.mock.calls.findLast(
@@ -453,7 +453,7 @@ describe("upgrading or switching plans", () => {
     stubStripe({});
     const upgrade = await setup([{ status: "canceled", ...trial }]);
     expect((await upgrade({ plan })).status).toBe(200);
-    const params = sentTo("/checkout/sessions");
+    const params = lastPostParams("/checkout/sessions");
     expect(params.get("line_items[0][price]")).toBe(`price_${plan}`);
     expect(params.get("subscription_data[trial_period_days]")).toBe(days);
   });
@@ -538,7 +538,7 @@ describe("upgrading or switching plans", () => {
     stubStripe({});
     const upgrade = await setup();
     expect((await upgrade({ annual: true })).status).toBe(200);
-    const params = sentTo("/checkout/sessions");
+    const params = lastPostParams("/checkout/sessions");
     expect(params.get("line_items[0][price]")).toBe("price_annual");
     expect(params.get("subscription_data[trial_period_days]")).toBe("14");
   });
@@ -557,7 +557,7 @@ describe("upgrading or switching plans", () => {
     expect(await response.json()).toMatchObject({
       url: "https://stripe/portal",
     });
-    const params = sentTo("/billing_portal/sessions");
+    const params = lastPostParams("/billing_portal/sessions");
     const flow = "flow_data[subscription_update_confirm]";
     expect(params.get("flow_data[type]")).toBe("subscription_update_confirm");
     expect(params.get(`${flow}[subscription]`)).toBe("sub_1");
@@ -568,7 +568,7 @@ describe("upgrading or switching plans", () => {
     ]);
   });
 
-  it("refuses a switch that Stripe would not ask to confirm", async () => {
+  it("refuses a switch scheduled for the end of the period", async () => {
     const requests = stubStripe({
       subscriptions: [{ id: "sub_1", status: "active" }],
     });
@@ -607,7 +607,7 @@ describe("upgrading or switching plans", () => {
       const response = await upgrade();
       expect(response.status).toBe(400);
       const body = await response.text();
-      expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_REFUSED" });
+      expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_UPGRADE_FAILED" });
       expect(body).not.toContain(message);
       expect(log.mock.calls.flat().join(" ")).toContain(message);
     },

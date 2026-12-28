@@ -271,7 +271,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
                         Free for {offer.trialDays} days, then paid
                       </p>
                     )}
-                    {offer.isBelowMemberCount && (
+                    {offer.wouldExceedMemberLimit && (
                       <p className="text-sm">
                         You have more members than {formatPlan(offer.plan)}{" "}
                         includes. Everyone stays, but nobody can join until

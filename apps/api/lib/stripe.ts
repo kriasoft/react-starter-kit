@@ -236,9 +236,9 @@ export function replaceStripeError(
   if (ctx.path !== "/subscription/upgrade" || !isAPIError(returned)) return;
   if (/^[A-Z]/.test(returned.body?.code ?? "")) return;
 
-  ctx.context.logger.error(`Stripe refused a plan: ${returned.message}`);
+  ctx.context.logger.error(`Stripe upgrade failed: ${returned.message}`);
   throw new APIError("BAD_REQUEST", {
-    code: "STRIPE_REFUSED",
+    code: "STRIPE_UPGRADE_FAILED",
     message:
       "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support.",
   });

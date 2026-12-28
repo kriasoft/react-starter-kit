@@ -6,7 +6,7 @@ A switch between plans, or between monthly and annual billing, changes what an o
 
 ## Decision
 
-**The billing page names the change, and the portal confirms it.** The operator allows plan switches in the default portal configuration, [once per Stripe mode](../billing/checkout.md#switching-plans). If Stripe refuses, the API logs its reason and answers `STRIPE_REFUSED` with a message for customers. The API refuses the plugin's `scheduleAtPeriodEnd`, which would switch without that page.
+**The billing page names the change, and the portal confirms it.** The operator allows plan switches in the default portal configuration, [once per Stripe mode](../billing/checkout.md#switching-plans). If Stripe refuses, the API logs its reason and answers `STRIPE_UPGRADE_FAILED` with a message for customers. The API refuses the plugin's `scheduleAtPeriodEnd`, which would switch without that page.
 
 **Only an active or trialing subscription can switch.** If it has ended meanwhile, the same request opens a checkout, which asks for confirmation as well. In any other status it is [refused](../billing/checkout.md#one-subscription-per-organization).
 
