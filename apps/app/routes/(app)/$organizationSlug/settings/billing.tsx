@@ -107,7 +107,9 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     // Back from Stripe, the page can load before the webhook has arrived, and would
     // go on offering the switch just made. So ask a few more times.
     refetchInterval: ({ state }) =>
-      state.dataUpdateCount < 6 && !state.error ? 3000 : false,
+      state.data?.enabled && state.dataUpdateCount < 6 && !state.error
+        ? 3000
+        : false,
   });
   const upgrade = useUpgradeSubscription(scope);
   const portal = useBillingPortal(scope);

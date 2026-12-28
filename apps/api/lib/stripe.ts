@@ -4,7 +4,7 @@
  */
 
 import { stripe, type StripePlan } from "@better-auth/stripe";
-import { planLimits, type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
+import { type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, isAPIError } from "better-auth/api";
@@ -26,7 +26,6 @@ interface PaidPlan extends StripePlan {
   name: Exclude<PlanName, "free">;
   // Not optional, so that a price missing from the check below fails to compile
   priceId: string;
-  limits: (typeof planLimits)[PlanName];
 }
 
 /**
@@ -74,16 +73,25 @@ export function getStripeConfig(env: StripeEnv) {
     {
       name: "starter",
       priceId: starterPriceId,
-      limits: planLimits.starter,
     },
     {
       name: "pro",
       priceId: proPriceId,
       annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
-      limits: planLimits.pro,
       freeTrial: { days: PRO_TRIAL_DAYS }, // Once per organization
     },
   ];
+
+  // The plugin takes the first plan with the price that was paid, so a copied ID
+  // could sell one plan and grant another
+  const priceIds = plans
+    .flatMap((plan) => [plan.priceId, plan.annualDiscountPriceId])
+    .filter(Boolean);
+  if (new Set(priceIds).size < priceIds.length) {
+    throw new Error(
+      "Two STRIPE_*_PRICE_ID variables have the same value. Each plan and billing interval needs a price of its own.",
+    );
+  }
 
   return { secretKey, webhookSecret, plans };
 }

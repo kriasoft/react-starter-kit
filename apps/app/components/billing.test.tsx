@@ -6,6 +6,7 @@ import { expect, it } from "vitest";
 import {
   acme,
   failure,
+  offerOf,
   type Organization,
   renderApp,
   requestsTo,
@@ -89,6 +90,7 @@ it.each([
     "starter",
     "month",
     "Monthly billing",
+    [offerOf("pro", { intervals: ["month", "year"] })],
     ["Switch to Pro monthly", "Switch to Pro annual"],
     { plan: "pro", annual: true },
   ],
@@ -96,6 +98,7 @@ it.each([
     "pro",
     "month",
     "Monthly billing",
+    [offerOf("starter"), offerOf("pro", { intervals: ["year"] })],
     ["Switch to Starter", "Switch to annual billing"],
     { plan: "pro", annual: true },
   ],
@@ -103,27 +106,31 @@ it.each([
     "pro",
     "year",
     "Annual billing",
+    [offerOf("starter"), offerOf("pro")],
     ["Switch to Starter", "Switch to monthly billing"],
     { plan: "pro", annual: false },
   ],
 ] as const)(
   "asks for another plan or interval than %s by the %s",
-  async (plan, interval, label, offers, body) => {
-    server.hasAnnualPrice = true;
-    const { user } = await openBilling({ plan, subscription: { interval } });
+  async (plan, interval, label, offers, labels, body) => {
+    const { user } = await openBilling({
+      plan,
+      subscription: { interval },
+      offers: [...offers],
+    });
     // The first is the current one, the other names the row to switch to
     expect(
       screen.getAllByText(/^(Monthly|Annual) billing$/)[0],
     ).toHaveTextContent(label);
-    expect(buttons()).toEqual([...offers, "Manage billing"]);
+    expect(buttons()).toEqual([...labels, "Manage billing"]);
     const answer = Promise.withResolvers<Response>();
     server.override = (path) =>
       path === "/subscription/upgrade" ? answer.promise : undefined;
-    const [, button] = offers;
+    const [, button] = labels;
     const opener = screen.getByRole("button", { name: button });
     await user.click(opener);
     expect(opener).toHaveTextContent("Opening portal...");
-    expect(buttons()).toContain(offers[0]);
+    expect(buttons()).toContain(labels[0]);
 
     answer.resolve(
       failure(400, "STRIPE_UPGRADE_FAILED", "Stripe could not open it"),
@@ -131,7 +138,7 @@ it.each([
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Stripe could not open it",
     );
-    expect(buttons()).toEqual([...offers, "Manage billing"]);
+    expect(buttons()).toEqual([...labels, "Manage billing"]);
     expect(requestsTo("/subscription/upgrade")).toMatchObject([
       { ...body, referenceId: acme.id },
     ]);
@@ -156,8 +163,13 @@ it("shows only the error of the last button", async () => {
 });
 
 it("offers annual billing at checkout if it has a price", async () => {
-  server.hasAnnualPrice = true;
-  const { user } = await openBilling({ plan: undefined });
+  const { user } = await openBilling({
+    plan: undefined,
+    offers: [
+      offerOf("starter"),
+      offerOf("pro", { intervals: ["month", "year"] }),
+    ],
+  });
   expect(buttons()).toEqual([
     "Upgrade to Starter",
     "Upgrade to Pro monthly",
@@ -176,11 +188,14 @@ it("offers annual billing at checkout if it has a price", async () => {
 
 it.each([true, false])(
   "says before a switch what happens to a team that is too large: %s",
-  async (exceedsStarterLimit) => {
-    await openBilling({ plan: "pro", exceedsStarterLimit });
+  async (wouldExceedMemberLimit) => {
+    await openBilling({
+      plan: "pro",
+      offers: [offerOf("starter", { wouldExceedMemberLimit })],
+    });
     const text = /Everyone stays, but nobody can join until there is room/;
     expect(screen.queryAllByText(text)).toHaveLength(
-      exceedsStarterLimit ? 1 : 0,
+      wouldExceedMemberLimit ? 1 : 0,
     );
   },
 );

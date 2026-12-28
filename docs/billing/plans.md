@@ -10,7 +10,7 @@ export const planLimits = {
   free: { members: 2 },
   starter: { members: 5 },
   pro: { members: 50 },
-} satisfies Record<string, { members: number }>;
+} satisfies Record<Lowercase<string>, { members: number }>;
 ```
 
 To add a limit, add it to the type and to every plan. It is then part of the `billing.subscription` response. The billing and pricing pages show only `members`, so add the new one to both.
@@ -77,4 +77,11 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 
 The billing page then offers the plan, with its member limit and trial. Tests that list the plans need the new one as well.
 
-Keep the name of a plan that has subscribers, or migrate their `subscription` rows with it: the rows store the name, and `findOrganizationPlan()` throws on one that `planLimits` does not have.
+To give a plan an annual price, set its `annualDiscountPriceId`, as Pro does. The billing page then offers both intervals.
+
+### Renaming or Retiring a Plan
+
+`subscription` rows store the plan's key in `planLimits`, and `findOrganizationPlan()` throws on one that is not there. So with subscribers on a plan:
+
+- **To rename it**, keep the key, and change only what people see: `formatPlan()` in `apps/app/lib/queries/billing.ts`, which capitalizes the key, the pricing page and the product in Stripe. To change the key too, migrate the rows.
+- **To stop selling it**, remove it from `plans` in `getStripeConfig()` and from the portal's **Switch plan**, but keep it in `planLimits` until nobody is on it. The pricing page lists every plan in `planLimits`, so leave it out there.

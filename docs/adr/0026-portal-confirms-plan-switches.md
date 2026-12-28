@@ -27,3 +27,5 @@ A switch between plans, or between monthly and annual billing, changes what an o
 An operator who skips the portal settings finds out from the first refused switch, and from the reason in the API log.
 
 The page does not know how the portal is configured, so its text must stay true for any configuration.
+
+Each plan must stay a single price. With seats or more line items (`seatPriceId`, `lineItems`), the plugin can change the subscription directly, without the portal's confirmation.

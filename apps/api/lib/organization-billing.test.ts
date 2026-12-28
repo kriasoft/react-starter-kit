@@ -291,10 +291,21 @@ describe("subscription endpoints", () => {
   });
 });
 
+it("refuses to start with the same price for two plans or intervals", () => {
+  for (const name of [
+    "STRIPE_PRO_PRICE_ID",
+    "STRIPE_PRO_ANNUAL_PRICE_ID",
+  ] as const) {
+    expect(() =>
+      createAuth(db, { ...env, [name]: env.STRIPE_STARTER_PRICE_ID }),
+    ).toThrow("have the same value");
+  }
+});
+
 describe("upgrading or switching plans", () => {
   /** Stripe with one customer, answering what the endpoint asks for. */
   function stubStripe(stripe: {
-    subscriptions?: { id: string; status: string }[];
+    subscriptions?: { id: string; status: string; price?: string }[];
     openSessions?: string[];
   }) {
     const requests: string[] = [];
@@ -335,11 +346,9 @@ describe("upgrading or switching plans", () => {
                   ? asked === "all" || asked === status
                   : status !== "canceled",
               )
-              .map((subscription) => ({
+              .map(({ price = "price_starter", ...subscription }) => ({
                 ...subscription,
-                items: {
-                  data: [{ id: "si_1", price: { id: "price_starter" } }],
-                },
+                items: { data: [{ id: "si_1", price: { id: price } }] },
               })),
           );
         }
@@ -544,29 +553,33 @@ describe("upgrading or switching plans", () => {
   });
 
   it.each([
-    [{ plan: "pro" }, "price_pro"],
-    [{ plan: "pro", annual: true }, "price_annual"],
-  ])("has the portal confirm a switch to %o", async (body, price) => {
-    const requests = stubStripe({
-      subscriptions: [{ id: "sub_1", status: "active" }],
-    });
-    const upgrade = await setup([
-      { stripeSubscriptionId: "sub_1", status: "active" },
-    ]);
-    const response = await upgrade(body);
-    expect(await response.json()).toMatchObject({
-      url: "https://stripe/portal",
-    });
-    const params = lastPostParams("/billing_portal/sessions");
-    const flow = "flow_data[subscription_update_confirm]";
-    expect(params.get("flow_data[type]")).toBe("subscription_update_confirm");
-    expect(params.get(`${flow}[subscription]`)).toBe("sub_1");
-    expect(params.get(`${flow}[items][0][price]`)).toBe(price);
-    // Nothing changes before the customer confirms
-    expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
-      "POST /billing_portal/sessions",
-    ]);
-  });
+    ["active", "starter", "price_pro", {}],
+    ["trialing", "starter", "price_annual", { annual: true }],
+    ["active", "pro", "price_annual", { annual: true }],
+  ])(
+    "has the portal confirm a switch while %s on %s to %s",
+    async (status, plan, price, body) => {
+      const requests = stubStripe({
+        subscriptions: [{ id: "sub_1", status, price: `price_${plan}` }],
+      });
+      const upgrade = await setup([
+        { stripeSubscriptionId: "sub_1", status, plan },
+      ]);
+      const response = await upgrade(body);
+      expect(await response.json()).toMatchObject({
+        url: "https://stripe/portal",
+      });
+      const params = lastPostParams("/billing_portal/sessions");
+      const flow = "flow_data[subscription_update_confirm]";
+      expect(params.get("flow_data[type]")).toBe("subscription_update_confirm");
+      expect(params.get(`${flow}[subscription]`)).toBe("sub_1");
+      expect(params.get(`${flow}[items][0][price]`)).toBe(price);
+      // Nothing changes before the customer confirms
+      expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
+        "POST /billing_portal/sessions",
+      ]);
+    },
+  );
 
   it("refuses a switch scheduled for the end of the period", async () => {
     const requests = stubStripe({
@@ -610,19 +623,6 @@ describe("upgrading or switching plans", () => {
       expect(JSON.parse(body)).toMatchObject({ code: "STRIPE_UPGRADE_FAILED" });
       expect(body).not.toContain(message);
       expect(log.mock.calls.flat().join(" ")).toContain(message);
-    },
-  );
-
-  it.each(["active", "trialing"])(
-    "changes the plan of a subscription that is %s in the portal",
-    async (status) => {
-      const requests = stubStripe({ subscriptions: [{ id: "sub_1", status }] });
-      const upgrade = await setup([{ stripeSubscriptionId: "sub_1", status }]);
-      const response = await upgrade();
-      expect(await response.json()).toMatchObject({
-        url: "https://stripe/portal",
-      });
-      expect(requests).not.toContain("POST /checkout/sessions");
     },
   );
 });

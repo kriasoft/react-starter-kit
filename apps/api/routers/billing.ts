@@ -64,10 +64,11 @@ export const billingRouter = router({
           ? intervals.filter((other) => other !== interval)
           : [];
       if (available.length === 0) return [];
+      const limits = planLimits[offer.name];
       // Picked field by field, so that no price ID reaches the client
       return {
         plan: offer.name,
-        limits: offer.limits,
+        limits,
         intervals: available,
         // Only checkout starts a trial
         trialDays:
@@ -75,7 +76,7 @@ export const billingRouter = router({
             ? offer.freeTrial.days
             : null,
         // Everyone stays, but nobody can join (ADR-0019)
-        wouldExceedMemberLimit: offer.limits.members < memberCount,
+        wouldExceedMemberLimit: limits.members < memberCount,
       };
     });
 

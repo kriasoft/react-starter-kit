@@ -6,6 +6,15 @@ Billing is **optional** – without the `STRIPE_*` environment variables the app
 
 The marketing site's pricing page is static and lists the plans either way. If your app has no billing, remove `apps/site/pages/pricing.astro` and the links to it in `apps/site/layouts/BaseLayout.astro`.
 
+## Setup
+
+1. Choose what each plan includes, and [create its prices in Stripe](./plans.md#paid-plans).
+2. Set the [environment variables](#environment-variables), and [forward webhooks](./webhooks.md#local-development) to your local server.
+3. [Let the customer portal switch plans](./checkout.md#switching-plans), and choose what happens [when payments keep failing](./plans.md#which-plan-applies).
+4. In a sandbox, subscribe, then switch to a more expensive plan, to a cheaper one and to annual billing. Each time, compare the plan in the app with the amount and the invoice in Stripe.
+
+Do not skip the last step: the app notices neither a price with the wrong amount or interval, nor missing prorations. Before you go live, repeat the Stripe settings in live mode, and [set up its webhook](./webhooks.md#stripe-dashboard-configuration).
+
 ## What's Included
 
 | Feature | Implementation |

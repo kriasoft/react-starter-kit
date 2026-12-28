@@ -17,12 +17,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 
 import { NotFoundPage } from "#components/not-found";
-import type {
-  Billing,
-  BillingInterval,
-  PaidPlan,
-  Subscription,
-} from "#lib/queries/billing";
+import type { Billing, PaidPlan, Subscription } from "#lib/queries/billing";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
 
@@ -51,6 +46,8 @@ export const userIdHeadersTo = (path: string) =>
 // Needs a real browser
 vi.mock(import("#components/devtools"), () => ({ Devtools: () => null }));
 
+type Offer = Extract<Billing, { enabled: true }>["offers"][number];
+
 export interface Organization {
   id: string;
   name: string;
@@ -62,7 +59,8 @@ export interface Organization {
   /** Replaces parts of its active subscription, if it has a `plan`. */
   subscription?: Partial<Subscription>;
   hasUsedTrial?: boolean;
-  exceedsStarterLimit?: boolean;
+  /** Replaces what it can check out or switch to: the other plans, billed monthly. */
+  offers?: Offer[];
 }
 
 export const acme: Organization = {
@@ -143,8 +141,6 @@ export const server = {
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
   isBillingEnabled: true,
-  /** Whether `STRIPE_PRO_ANNUAL_PRICE_ID` is set */
-  hasAnnualPrice: false,
   /** Answers instead of the server, by path; `undefined` falls through. */
   override: undefined as
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
@@ -208,6 +204,15 @@ const planLimits = {
   pro: { members: 50 },
 };
 
+export const offerOf = (plan: PaidPlan, offer: Partial<Offer> = {}): Offer => ({
+  plan,
+  limits: planLimits[plan],
+  intervals: ["month"],
+  trialDays: null,
+  wouldExceedMemberLimit: false,
+  ...offer,
+});
+
 /** What the API answers. The type catches a changed response, not a changed rule. */
 function billingOf(organization: Organization): Billing {
   if (!server.isBillingEnabled) return { enabled: false };
@@ -233,28 +238,13 @@ function billingOf(organization: Organization): Billing {
       subscription?.status === "trialing") &&
     !subscription.cancelAt &&
     !subscription.isChangeScheduled;
-  const offers = (["starter", "pro"] as const).flatMap((name) => {
-    const intervals: BillingInterval[] =
-      name === "pro" && server.hasAnnualPrice ? ["month", "year"] : ["month"];
-    const available =
-      name !== subscription?.plan
-        ? intervals
-        : subscription.interval && intervals.length > 1
-          ? intervals.filter((other) => other !== subscription.interval)
-          : [];
-    if (available.length === 0) return [];
-    return {
-      plan: name,
-      limits: planLimits[name],
-      intervals: available,
-      trialDays:
-        name === "pro" && !subscription && !organization.hasUsedTrial
-          ? 14
-          : null,
-      wouldExceedMemberLimit:
-        name === "starter" && organization.exceedsStarterLimit === true,
-    };
-  });
+  const isTrialOffered = !subscription && !organization.hasUsedTrial;
+  const {
+    offers = [
+      offerOf("starter"),
+      offerOf("pro", { trialDays: isTrialOffered ? 14 : null }),
+    ].filter((offer) => offer.plan !== subscription?.plan),
+  } = organization;
   return {
     enabled: true,
     canManage,
@@ -649,7 +639,6 @@ beforeEach(() => {
     createFailsAt: undefined,
     ownerlessSlugs: [],
     isBillingEnabled: true,
-    hasAnnualPrice: false,
     override: undefined,
   });
   fetchMock.mockImplementation(async (input, init) => {
