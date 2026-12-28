@@ -53,7 +53,7 @@ export function DeleteAccountDialog({
   });
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
   const isSignInTooOld = isSignInTooOldError(deletion.error);
-  // Not an earlier answer after a failure, which can be outdated
+  // After a failed refetch, `data` is still the earlier answer
   const found = preview.isSuccess ? preview.data : undefined;
   const isBlocked = !isSignInTooOld && !!found && found.blocking.length > 0;
   const hasFailed = preview.isError && !preview.isFetching;
@@ -352,8 +352,7 @@ function LiveSubscriptionError({
           account, or add another owner in {membersLink}. See {billingLink}.
         </>
       ) : (
-        // Not yet while the first answer is on its way, or this would tell people to
-        // cancel again
+        // Not before the first answer: they may have canceled already
         (billing.isFetchedAfterMount || billing.failureCount > 0) && (
           <>
             You can cancel it or see its end date in {billingLink}, or add

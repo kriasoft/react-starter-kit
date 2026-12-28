@@ -171,7 +171,7 @@ describe("with a live subscription", () => {
     }
   }
 
-  /** The last answer is in, so the text is final */
+  /** Once billing has answered, so that the text is final */
   async function expectNeutral(alert: HTMLElement) {
     await waitFor(() =>
       expect(requestsTo("/api/trpc/billing.subscription")).not.toEqual([]),
@@ -328,7 +328,7 @@ it("retries when the organizations do not load", async () => {
   release();
   await dialog.findByText("Solo Studio");
 
-  // Nor does it go by the list from last time
+  // Reopened, it does not go by the list from last time either
   await user.keyboard("{Escape}");
   server.override = (path) =>
     path === "/api/trpc/account.deletionPreview" ? failure(503) : undefined;
