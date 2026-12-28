@@ -17,7 +17,7 @@ These events get a 200 and change nothing, because sending them again would not 
 
 - for a deleted organization, or a customer that is no organization's
 - for a new subscription that is `incomplete` or `incomplete_expired`: its first payment is due or has failed
-- for a new subscription to none of [your plans](./plans.md#paid-plans). The API logs a warning, because its price can also be missing from the environment variables
+- for a new subscription to none of [your plans](./plans.md#paid-plans). The API logs a warning, because its price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update)
 
 > [!NOTE]
 > The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `syncSubscriptionFromEvent()` instead, and make them safe to repeat.
