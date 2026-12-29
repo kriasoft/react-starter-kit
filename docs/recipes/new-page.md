@@ -20,7 +20,7 @@ import { Button, Card, CardContent, Input, Label } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
-import { useTenantScope } from "#components/organization";
+import { useTenantScope } from "#components/workspace";
 import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
@@ -115,7 +115,7 @@ function ProjectList() {
 - **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
 - **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
 
-Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you commit too, and the page is at `/<organization>/projects`. Sign in and add `/projects` to the URL of your organization.
+Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you commit too, and the page is at `/<organization>/projects`. Sign in and add `/projects` to the URL of your workspace.
 
 ## 2. Add navigation
 
@@ -141,10 +141,10 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
 
 ## 3. Check it in a browser
 
-`apps/app/e2e/main-path.e2e.ts` already signs up a user with two organizations. Add this test below "two tabs work in two organizations", which creates the second one, and above the test that deletes both:
+`apps/app/e2e/main-path.e2e.ts` already signs up a user with two workspaces. Add this test below "two tabs work in two workspaces", which creates the second one, and above the test that deletes both:
 
 ```ts
-test("projects stay in their organization", async () => {
+test("projects stay in their workspace", async () => {
   const page = ownerPage;
   const projectName = `Roadmap ${runId}`;
   const project = page.getByText(projectName, { exact: true });
@@ -158,12 +158,12 @@ test("projects stay in their organization", async () => {
   await expect(project).toBeVisible();
   await expect(page.getByLabel("Project name")).toHaveValue("");
 
-  await switchOrganization(page, betaName);
+  await switchWorkspace(page, betaName);
   await expect(page).toHaveURL(`/${slugOf(betaName)}/projects`);
   await expect(empty).toBeVisible();
   await expect(project).toBeHidden();
 
-  await switchOrganization(page, acmeName);
+  await switchWorkspace(page, acmeName);
   await page.reload();
   await expect(project).toBeVisible();
 });

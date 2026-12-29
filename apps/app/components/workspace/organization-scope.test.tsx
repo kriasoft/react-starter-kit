@@ -15,7 +15,7 @@ import {
   renderApp,
   findSwitcher,
   hold,
-  pickOrganization,
+  pickWorkspace,
   requestsTo,
   rosterOf,
   harbor,
@@ -69,27 +69,27 @@ it("does not take a draft along to another organization", async () => {
   // Loaded once, or the other page would drop the draft while it loads
   await findField("Email address");
   await user.click(screen.getByRole("link", { name: "General" }));
-  await findField("Organization name");
-  await pickOrganization(user, "Northwind Labs", "Acme Inc");
+  await findField("Workspace name");
+  await pickWorkspace(user, "Northwind Labs", "Acme Inc");
   await screen.findByText("Settings of Acme Inc.");
 
-  await user.type(await findField("Organization name"), " draft");
-  await user.type(await findField("Organization URL"), "-draft");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await user.type(await findField("Workspace name"), " draft");
+  await user.type(await findField("Workspace URL"), "-draft");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await screen.findByText("Settings of Northwind Labs.");
-  expect(await findField("Organization name")).toHaveValue("Northwind Labs");
-  expect(await findField("Organization URL")).toHaveValue("northwind");
+  expect(await findField("Workspace name")).toHaveValue("Northwind Labs");
+  expect(await findField("Workspace URL")).toHaveValue("northwind");
 
   await user.click(screen.getByRole("link", { name: "Members" }));
   await user.type(await findField("Email address"), "jane@example.com");
-  await pickOrganization(user, "Northwind Labs", "Acme Inc");
+  await pickWorkspace(user, "Northwind Labs", "Acme Inc");
   await screen.findByText("People with access to Acme Inc.");
   expect(await findField("Email address")).toHaveValue("");
 });
 
 it("never sets an active organization", async () => {
   const { user } = await renderApp("/");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await findSwitcher("Northwind Labs");
   expect(requestsTo("/set-active")).toEqual([]);
 });
@@ -109,11 +109,11 @@ it.each([
 
 // A stored slug can break the rule, and a reserved one can be a page that leads to `/`
 it.each(["login", "signup", "onboarding", "settings", "invite", "Acme_Inc"])(
-  "opens an only organization at %s where its URL can be changed",
+  "opens an only workspace at %s where its URL can be changed",
   async (slug) => {
     server.organizations = [{ ...acme, slug }];
     const { user, router } = await renderApp("/");
-    const input = await screen.findByLabelText("Organization URL");
+    const input = await screen.findByLabelText("Workspace URL");
     expect(router.state.location.pathname).toBe(`/${slug}/settings/general`);
     expect(screen.getByText(/^This URL is not allowed/)).toBeVisible();
     await user.clear(input);
@@ -130,7 +130,7 @@ it.each(["login", "signup", "onboarding", "settings", "invite", "Acme_Inc"])(
 it("tells a member whom to ask about a reserved URL", async () => {
   server.organizations = [acme, { ...northwind, slug: "login" }];
   const { user, router } = await renderApp("/acme");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   expect(
     await screen.findByText(
       /^This URL is not allowed .* Ask an owner or admin/,
@@ -152,7 +152,7 @@ it("works without browser storage", async () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
   const { user, router } = await renderApp("/");
   await findSwitcher("Acme Inc");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await findSwitcher("Northwind Labs");
   expect(router.state.location.pathname).toBe("/northwind");
 });
@@ -180,7 +180,7 @@ it.each(["/nobody", "/nobody/settings/billing", "/nobody/settings/typo"])(
   },
 );
 
-it("opens an organization that another tab has just joined", async () => {
+it("opens a workspace that another tab has just joined", async () => {
   const { router } = await renderApp("/acme");
   await findSwitcher("Acme Inc");
   server.organizations = [acme, northwind, harbor];
@@ -194,14 +194,14 @@ it("opens an organization that another tab has just joined", async () => {
   expect(await screen.findByText("Mia Wolf")).toBeVisible();
 });
 
-it("names the organization in the title, through a switch, a rename and equal names", async () => {
+it("names the workspace in the title, through a switch, a rename and equal names", async () => {
   const title = (page: string) =>
     waitFor(() =>
       expect(document.title).toBe(`${page} – ${import.meta.env.VITE_APP_NAME}`),
     );
   const { user } = await renderApp("/acme/settings/members");
   await title("Members – Acme Inc");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await title("Members – Northwind Labs");
 
   // Somebody else renames it, and changes its URL
@@ -282,7 +282,7 @@ it("takes the billing page down when the user returns without access", async () 
   const release = hold("/organization/list");
   returnToTab();
   // The refusal is enough
-  await screen.findByText(/^You don’t have access to this organization/);
+  await screen.findByText(/^You don’t have access to this workspace/);
   expect(screen.queryByRole("button", { name: "Manage billing" })).toBeNull();
   release();
   await screen.findByRole("heading", { name: "Page not found" });
@@ -304,7 +304,7 @@ it("updates the member count and the plan on a switch", async () => {
   expect(await findCard("Subscription: Active")).toHaveTextContent("Starter");
   expect(await findCard("People in Acme Inc")).toHaveTextContent("2");
 
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   // What it is entitled to, not the plan it has not paid for
   expect(await findCard("Subscription: Unpaid")).toHaveTextContent("Free");
   const members = await findCard("People in Northwind Labs");
@@ -318,7 +318,7 @@ it("says whose subscription the billing page shows", async () => {
   expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
   const release = hold("/api/trpc/billing.subscription");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await findSwitcher("Northwind Labs");
   expect(
     screen.queryByRole("button", { name: "Manage billing" }),
@@ -461,13 +461,11 @@ it("does not show the next user's view of the members", async () => {
 it("does not create an organization for the next user", async () => {
   const { user } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   server.user = sam;
   // Who is signed in comes to light only after the refusal
   await user.type(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
     "Harbor{Enter}",
   );
   await waitFor(() =>
@@ -479,14 +477,12 @@ it("does not create an organization for the next user", async () => {
 it("makes a creation for the user on the page", async () => {
   const { user, queryClient } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   await user.type(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
     "Harbor",
   );
-  const button = screen.getByRole("button", { name: "Create organization" });
+  const button = screen.getByRole("button", { name: "Create workspace" });
 
   // The cache has the next user before React renders them
   server.user = sam;
@@ -511,7 +507,7 @@ it("drops the roster of an organization the user was removed from, without retry
   const before = requestsTo("/list-members").length;
   returnToTab();
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    /^You don’t have access to this organization/,
+    /^You don’t have access to this workspace/,
   );
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
   expect(requestsTo("/list-members")).toHaveLength(before + 1);
@@ -523,7 +519,7 @@ it("keeps the roster hidden when a later refresh fails, until access is back", a
   const roster = server.members[acme.id];
   server.members[acme.id] = [];
   returnToTab();
-  await screen.findByText(/^You don’t have access to this organization/);
+  await screen.findByText(/^You don’t have access to this workspace/);
 
   server.override = (path) =>
     path === "/organization/list-members" ? failure(500) : undefined;
@@ -535,7 +531,7 @@ it("keeps the roster hidden when a later refresh fails, until access is back", a
   );
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   expect(
-    screen.getByText(/^You don’t have access to this organization/),
+    screen.getByText(/^You don’t have access to this workspace/),
   ).toBeVisible();
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
 
@@ -574,7 +570,7 @@ it("asks for the roster again when the user comes back to the page", async () =>
   server.members[acme.id] = [];
   await user.click(screen.getByRole("link", { name: "Members" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    /^You don’t have access to this organization/,
+    /^You don’t have access to this workspace/,
   );
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
 });

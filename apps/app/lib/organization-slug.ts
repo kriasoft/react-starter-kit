@@ -15,5 +15,5 @@ export function suggestOrganizationSlug(name: string): string {
     .slice(0, 50)
     .replace(/-$/, "");
   // Too short, or reserved
-  return slug && getOrganizationSlugError(slug) ? `${slug}-org` : slug;
+  return slug && getOrganizationSlugError(slug) ? `${slug}-workspace` : slug;
 }

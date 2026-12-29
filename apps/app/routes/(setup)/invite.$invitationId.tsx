@@ -96,7 +96,7 @@ function Invitation({
         },
         organizations,
       )
-    : "the organization";
+    : "the workspace";
 
   const accept = useAcceptInvitation(userId);
 

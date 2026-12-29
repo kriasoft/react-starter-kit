@@ -449,7 +449,7 @@ async function respond(
           : failure(
               400,
               "BILLING_UNAVAILABLE",
-              "Contact support to delete the organization.",
+              "Contact support to delete the workspace.",
             );
       }
       server.organizations = server.organizations.filter((o) => o !== found);
@@ -570,7 +570,7 @@ async function respond(
         return Response.json(
           {
             code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-            message: `“${paid.name}”: Cannot delete organization with active subscription`,
+            message: `“${paid.name}” (${paid.slug}): This workspace’s subscription must end first.`,
             organizationId: paid.id,
           },
           { status: 400 },
@@ -724,7 +724,7 @@ export async function renderApp(path = "/acme/settings/members") {
 
 export const findSwitcher = (current: string) =>
   screen.findByRole("button", {
-    name: `Switch organization, current: ${current}`,
+    name: `Switch workspace, current: ${current}`,
   });
 
 export const expectAnnouncement = (text: string) =>
@@ -775,7 +775,7 @@ export function startOpeningMembers(router: AnyRouter, { slug }: Organization) {
   return () => gate.resolve(undefined);
 }
 
-export async function pickOrganization(
+export async function pickWorkspace(
   user: ReturnType<typeof userEvent.setup>,
   current: string,
   item: string,

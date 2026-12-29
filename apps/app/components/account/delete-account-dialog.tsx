@@ -110,19 +110,16 @@ export function DeleteAccountDialog({
             </DialogDescription>
           ) : isBlocked ? (
             <DialogDescription key="blocked" role="alert">
-              You are the only owner of{" "}
               {found.blocking.length === 1
-                ? "an organization"
-                : "organizations"}{" "}
-              that others belong to. Make someone else an owner, or delete the
-              organization.
+                ? "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
+                : "You are the only owner of workspaces that others belong to. For each workspace listed below, make someone else an owner or delete the workspace."}
             </DialogDescription>
           ) : found ? (
             <DialogDescription>
               This deletes your profile, passkeys, and the invitations you sent
               or received.
               {found.hasSharedOrganizations &&
-                " Organizations with other members stay, without you."}{" "}
+                " Workspaces with other members stay, without you."}{" "}
               It cannot be undone.
             </DialogDescription>
           ) : hasFailed ? (
@@ -131,7 +128,7 @@ export function DeleteAccountDialog({
               role="alert"
               className="text-destructive"
             >
-              Couldn’t check your organizations.
+              Couldn’t check your workspaces.
             </DialogDescription>
           ) : (
             <DialogDescription key="loading">Loading...</DialogDescription>
@@ -153,7 +150,7 @@ export function DeleteAccountDialog({
         ) : !found || isBlocked ? (
           <>
             {isBlocked && (
-              <BlockingOrganizations
+              <BlockingWorkspaces
                 organizations={found.blocking}
                 allOrganizations={allOrganizations}
               />
@@ -166,8 +163,8 @@ export function DeleteAccountDialog({
               <div className="grid gap-1.5 text-sm">
                 <p>
                   {found.toDelete.length === 1
-                    ? "Nobody else belongs to this organization, so it is deleted too, with all its data:"
-                    : "Nobody else belongs to these organizations, so they are deleted too, with all their data:"}
+                    ? "Nobody else belongs to this workspace, so it is deleted too, with all its data:"
+                    : "Nobody else belongs to these workspaces, so they are deleted too, with all their data:"}
                 </p>
                 <ul className="list-disc pl-5 font-medium wrap-anywhere">
                   {found.toDelete.map((organization) => (
@@ -231,7 +228,7 @@ function LogInAgainFooter({ children }: { children: ReactNode }) {
   );
 }
 
-function BlockingOrganizations({
+function BlockingWorkspaces({
   organizations,
   allOrganizations,
 }: {
@@ -259,9 +256,9 @@ function BlockingOrganizations({
                 to="/$organizationSlug/settings/general"
                 params={params}
                 className={linkStyles}
-                aria-label={`Delete organization ${label}`}
+                aria-label={`Delete workspace ${label}`}
               >
-                Delete organization
+                Delete workspace
               </Link>
             </p>
           </li>

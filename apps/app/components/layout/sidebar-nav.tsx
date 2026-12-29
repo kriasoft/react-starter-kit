@@ -12,10 +12,7 @@ import {
 } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
-import {
-  OrganizationSwitcher,
-  useOrganizationSwitcher,
-} from "#components/organization";
+import { WorkspaceSwitcher, useWorkspaceSwitcher } from "#components/workspace";
 import { navigatesInPlace } from "#lib/link-click";
 import { useIsBillingLinkVisible } from "#lib/queries/billing";
 import type { TenantScope } from "#lib/queries/session";
@@ -34,12 +31,12 @@ export function ProductNav({
   closeButton,
   onPick,
 }: NavProps) {
-  const { current } = useOrganizationSwitcher();
+  const { current } = useWorkspaceSwitcher();
 
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       <TopRow closeButton={closeButton}>
-        <OrganizationSwitcher isReachable={isSidebarOpen} onPick={onPick} />
+        <WorkspaceSwitcher isReachable={isSidebarOpen} onPick={onPick} />
       </TopRow>
       <nav
         aria-label="Main"
@@ -79,7 +76,7 @@ export function SettingsNav({
   closeButton,
   onPick,
 }: NavProps) {
-  const { current, scope } = useOrganizationSwitcher();
+  const { current, scope } = useWorkspaceSwitcher();
 
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
@@ -109,8 +106,8 @@ export function SettingsNav({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <GroupHeading>Organization</GroupHeading>
-          <OrganizationSwitcher isReachable={isSidebarOpen} onPick={onPick} />
+          <GroupHeading>Workspace</GroupHeading>
+          <WorkspaceSwitcher isReachable={isSidebarOpen} onPick={onPick} />
           {current && (
             <>
               <NavLink

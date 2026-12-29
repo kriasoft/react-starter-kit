@@ -81,7 +81,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   // last change stay in place. Losing access does not: the roster is not theirs to see
   const errorMessage =
     data === null
-      ? "You don’t have access to this organization. Switch to another one in the sidebar."
+      ? "You don’t have access to this workspace. Switch to another one in the sidebar."
       : error &&
         `Could not load members: ${error.message || authConfig.errors.genericError}`;
 
@@ -218,7 +218,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   function confirmLeave(trigger: HTMLElement) {
     openConfirmation(trigger, {
       title: `Leave ${organizationLabel}?`,
-      description: "You’ll lose access to this organization immediately.",
+      description: "You’ll lose access to this workspace immediately.",
       confirmLabel: "Leave",
       isDestructive: true,
       onConfirm: () => leave.mutate(),

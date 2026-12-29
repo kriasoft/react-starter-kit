@@ -619,7 +619,7 @@ it("says what ending does, and keeps access unless confirmed", async () => {
   ).toEqual([
     "All members lose the paid benefits at once.",
     "There is no automatic refund or credit for the time left.",
-    "Nothing is deleted: the organization and your account stay.",
+    "Nothing is deleted: the workspace and your account stay.",
     "This cannot be undone.",
   ]);
 

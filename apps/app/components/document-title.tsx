@@ -19,8 +19,8 @@ declare module "@tanstack/react-router" {
 // do nothing by default, so that a component can render alone in a test.
 const TitleContext = createContext<{
   setOverride: (title: string | undefined) => void;
-  setOrganization: (label: string | undefined) => void;
-}>({ setOverride: () => {}, setOrganization: () => {} });
+  setWorkspace: (label: string | undefined) => void;
+}>({ setOverride: () => {}, setWorkspace: () => {} });
 
 /** For what a page finds out only once it is open. The route's title is the default. */
 export function useDocumentTitle(title: string) {
@@ -32,12 +32,12 @@ export function useDocumentTitle(title: string) {
 }
 
 /** Tells apart tabs that show the same page of different organizations. */
-export function useDocumentTitleOrganization(label: string | undefined) {
-  const { setOrganization } = use(TitleContext);
+export function useDocumentTitleWorkspace(label: string | undefined) {
+  const { setWorkspace } = use(TitleContext);
   useEffect(() => {
-    setOrganization(label);
-    return () => setOrganization(undefined);
-  }, [label, setOrganization]);
+    setWorkspace(label);
+    return () => setWorkspace(undefined);
+  }, [label, setWorkspace]);
 }
 
 /**
@@ -48,13 +48,13 @@ export function useDocumentTitleOrganization(label: string | undefined) {
  */
 export function DocumentTitle({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<string>();
-  const [organization, setOrganization] = useState<string>();
-  const setters = useMemo(() => ({ setOverride, setOrganization }), []);
+  const [workspace, setWorkspace] = useState<string>();
+  const setters = useMemo(() => ({ setOverride, setWorkspace }), []);
   const routeTitle = useMatches({
     select: (matches) =>
       matches.findLast(({ staticData }) => staticData.title)?.staticData.title,
   });
-  const parts = override ? [override] : [routeTitle, organization];
+  const parts = override ? [override] : [routeTitle, workspace];
   const title = [...parts, import.meta.env.VITE_APP_NAME]
     .filter(Boolean)
     .join(" – ");

@@ -71,9 +71,7 @@ it("names what goes too, and deletes only after the address is typed", async () 
   const input = await dialog.findByRole("textbox");
   await waitFor(() => expect(input).toHaveFocus());
   expect(dialog.getByRole("list")).toHaveTextContent(/^Solo Studio$/);
-  expect(
-    dialog.getByText(/Organizations with other members stay/),
-  ).toBeVisible();
+  expect(dialog.getByText(/Workspaces with other members stay/)).toBeVisible();
   const button = dialog.getByRole("button", { name: "Delete account" });
 
   await user.type(input, "alex{Enter}");
@@ -96,12 +94,14 @@ it("links to where a sole owner can solve it, and offers no deletion", async () 
   belongTo(acme, solo);
   const { user, router } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
-  expect(await dialog.findByRole("alert")).toHaveTextContent("only owner");
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace.",
+  );
   expect(screen.getByRole("dialog")).toHaveFocus(); // Not "Close"
   expect(dialog.queryByRole("textbox")).toBeNull();
   expect(dialog.queryByText("Solo Studio")).toBeNull();
   expect(
-    dialog.getByRole("link", { name: "Delete organization Acme Inc" }),
+    dialog.getByRole("link", { name: "Delete workspace Acme Inc" }),
   ).toHaveAttribute("href", "/acme/settings/general");
   await user.click(
     dialog.getByRole("link", { name: "Choose another owner of Acme Inc" }),
@@ -110,6 +110,35 @@ it("links to where a sole owner can solve it, and offers no deletion", async () 
     expect(router.state.location.pathname).toBe("/acme/settings/members"),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("tells apart workspaces of one name that others have joined meanwhile", async () => {
+  belongTo(acme, { ...northwind, name: acme.name, role: "owner" });
+  const joined = server.members;
+  server.members = Object.fromEntries(
+    Object.entries(joined).map(([id, members]) => [id, members.slice(0, 1)]),
+  );
+  const { user } = await renderApp("/settings/account");
+  const dialog = await openDialog(user);
+  await dialog.findByRole("textbox");
+  server.members = joined;
+  await confirm(user, dialog);
+  expect(
+    await dialog.findByText(/For each workspace listed below/),
+  ).toHaveTextContent("make someone else an owner or delete the workspace.");
+  for (const slug of ["acme", "northwind"]) {
+    const label = `Acme Inc (${slug})`;
+    expect(dialog.getByText(label)).toBeVisible();
+    for (const [name, page] of [
+      [`Choose another owner of ${label}`, "members"],
+      [`Delete workspace ${label}`, "general"],
+    ]) {
+      expect(dialog.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        `/${slug}/settings/${page}`,
+      );
+    }
+  }
 });
 
 it("shows what changed since the dialog was opened", async () => {
@@ -232,6 +261,23 @@ describe("with a live subscription", () => {
     await expectNeutral(await refuse({ cancelAt }));
   });
 
+  it.each([
+    ["is not on the list any more", { organizationId: "org_gone" }],
+    ["has no ID in the answer", {}],
+  ])("shows the API's reason if the workspace %s", async (_, extra) => {
+    const message =
+      "“Big Organization” (big): This workspace’s subscription must end first.";
+    const code = "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION";
+    const { user } = await renderApp("/settings/account");
+    const dialog = await openDialog(user);
+    server.override = (path) =>
+      path === "/delete-user"
+        ? Response.json({ code, message, ...extra }, { status: 400 })
+        : undefined;
+    await confirm(user, dialog);
+    expect((await dialog.findByRole("alert")).textContent).toBe(message);
+  });
+
   it("gives no date from an earlier visit to Billing", async () => {
     subscribe({ cancelAt });
     const { user, router } = await renderApp("/northwind/settings/billing");
@@ -248,7 +294,7 @@ describe("with a live subscription", () => {
   });
 });
 
-it("tells apart organizations with the same name", async () => {
+it("tells apart workspaces with the same name", async () => {
   belongTo(solo, { ...northwind, name: solo.name });
   const { user } = await renderApp("/settings/account");
   const dialog = await openDialog(user);
@@ -325,13 +371,13 @@ it("goes to the login page when only the answer was lost", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
 });
 
-it("retries when the organizations do not load", async () => {
+it("retries when the workspaces do not load", async () => {
   const { user } = await renderApp("/settings/account");
   server.override = (path) =>
     path === "/api/trpc/account.deletionPreview" ? failure(503) : undefined;
   const dialog = await openDialog(user);
   expect(await dialog.findByRole("alert")).toHaveTextContent(
-    "Couldn’t check your organizations",
+    "Couldn’t check your workspaces",
   );
   expect(dialog.queryByRole("textbox")).toBeNull();
   server.override = undefined;
@@ -358,12 +404,12 @@ it("offers to retry when offline, instead of loading forever", async () => {
   await dialog.findByRole("button", { name: "Retry" });
 });
 
-it("works from onboarding, after the last organization is gone", async () => {
+it("works from onboarding, after the last workspace is gone", async () => {
   belongTo();
   const { user } = await renderApp("/onboarding");
   const dialog = await openDialog(user);
   await confirm(user, dialog);
-  expect(dialog.queryByText(/Organizations with other members/)).toBeNull();
+  expect(dialog.queryByText(/Workspaces with other members/)).toBeNull();
   await waitFor(() =>
     expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
   );
