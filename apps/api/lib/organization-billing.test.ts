@@ -714,7 +714,8 @@ describe("upgrading or switching plans", () => {
       const stripe = stubStripe({});
       const upgrade = await setup();
       stripe.before["POST /checkout/sessions"] = async () => {
-        const { id } = (await (await upgrade()).json()) as { id: string };
+        const other = await upgrade({ plan: "starter" });
+        const { id } = (await other.json()) as { id: string };
         stripe.pay(id);
       };
       const response = await upgrade();
