@@ -305,6 +305,8 @@ describe("leaving", () => {
           String(input).includes(northwind.id),
       ),
     ).toEqual([]);
+    // The settings keep their own switcher until the dashboard renders
+    await screen.findByRole("navigation", { name: "Main" });
     await user.click(await findSwitcher("Acme Inc"));
     expect(screen.getAllByRole("menuitemradio")).toHaveLength(1);
   });

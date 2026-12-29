@@ -6,13 +6,13 @@ Implementation details for the Cloudflare Workers deployment. Read the [Architec
 
 Each worker has its own `wrangler.jsonc` in its workspace directory:
 
-| Worker | Config | `nodejs_compat` | Static assets | Service bindings |
+| Worker | Config | Needs Node.js compatibility | Static assets | Service bindings |
 | --- | --- | :-: | :-: | :-: |
 | site | `apps/site/wrangler.jsonc` | No | Marketing pages | APP_SERVICE, API_SERVICE |
 | app | `apps/app/wrangler.jsonc` | No | SPA bundle | – |
 | api | `apps/api/wrangler.jsonc` | Yes | – | – |
 
-The API worker enables `nodejs_compat` for packages that depend on Node.js built-ins (e.g. `pg`, `crypto`). The site and app workers don't need it – they only serve static assets and proxy requests.
+Node.js compatibility is on by default from compatibility date 2026-08-04. Only the API worker needs it, for packages such as `pg`, and sets `nodejs_compat` so that it also works with an older date. The site and app workers only serve static assets and proxy requests.
 
 ## Service Bindings
 

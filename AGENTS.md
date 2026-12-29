@@ -78,7 +78,7 @@ bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --a
 
 - The site worker is the only public one. It sends `/api/*` to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) and what can be an organization's URL (`/<slug>/…`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. Marketing pages and static files win over organization URLs.
 - It reaches the other two through service bindings, which every Wrangler environment declares itself.
-- Only the API worker has `nodejs_compat`.
+- Only the API worker needs Node.js compatibility.
 - `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/0008-workspace-layout.md`.
 - A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias.
 - A new workspace with TypeScript code goes in the root `tsconfig.json` references, or `bun typecheck` can miss it.
