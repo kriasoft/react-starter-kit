@@ -45,26 +45,26 @@ You need a Scalr account and [OpenTofu](https://opentofu.org/docs/intro/install/
 
 | Setting | Value | Otherwise |
 | --- | --- | --- |
-| Workspace type | **CLI** | A linked repository starts runs on its own |
+| Configuration source | **CLI** | A linked repository starts runs on its own |
 | IaC platform | **OpenTofu** | The default can be Terraform, at most 1.5 |
 | Version | An exact one, such as the one `tofu version` prints | `auto` can take a new release straight to production |
-| Working directory | `envs/staging` or `envs/production`, without `infra/` | The run cannot find `modules/`, or uploads nothing |
-| Execution mode | **Remote** | Scalr ignores the workspace variables below |
+| Working directory | `envs/staging` or `envs/production`, without `infra/` | The run fails: it cannot find `modules/`, or any configuration at all |
+| Execution mode | **Remote**, the default | With **State storage only**, runs ignore the workspace variables below |
 | Auto-apply | **Off** | A run can apply without asking |
 
-**2. Add the workspace's variables.** Set them on the workspace: a variable of the Scalr environment would reach both.
+**2. Add the workspace's variables.** Set them on the workspace: a variable of the Scalr environment would reach both. Scalr's **Terraform** type is for OpenTofu variables too.
 
 | Variable | Type | Value |
 | --- | --- | --- |
-| `cloudflare_account_id` | OpenTofu | Your Cloudflare account ID |
-| `project_slug` | OpenTofu | Worker name prefix in `apps/*/wrangler.jsonc`, e.g. `example` |
-| `database_host` | OpenTofu | Neon's **unpooled** host, the one without `-pooler` |
-| `database_name` | OpenTofu | Database name |
-| `database_user` | OpenTofu | The [app role](https://reactstarter.com/database/#database-roles), not the owner |
-| `database_password` | OpenTofu, **sensitive** | Its password as is, not the percent-encoded form in a connection URL |
+| `cloudflare_account_id` | Terraform | Your Cloudflare account ID |
+| `project_slug` | Terraform | Worker name prefix in `apps/*/wrangler.jsonc`, e.g. `example` |
+| `database_host` | Terraform | Neon's **unpooled** host, the one without `-pooler` |
+| `database_name` | Terraform | Database name |
+| `database_user` | Terraform | The [app role](https://reactstarter.com/database/#database-roles), not the owner |
+| `database_password` | Terraform, **sensitive** | Its password as is, not the percent-encoded form in a connection URL |
 | `CLOUDFLARE_API_TOKEN` | Shell, **sensitive** | [API token](https://dash.cloudflare.com/profile/api-tokens) with **Account → Hyperdrive → Edit**, plus **Workers R2 Storage → Edit** for uploads |
 
-Mark every OpenTofu variable **Final** too. Scalr then refuses a run that would override one (`declared as FINAL at a higher scope`): `unset` the `TF_VAR_*` exported in your shell. Without **Final**, the exported value wins.
+Mark every variable of the Terraform type **Final** too. Scalr then refuses a run that would override one (`declared as FINAL at a higher scope`): `unset` the `TF_VAR_*` exported in your shell. Without **Final**, the exported value wins.
 
 `origin_connection_limit` is optional. The default suits the Workers Free plan; raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) and your database's `max_connections`.
 
