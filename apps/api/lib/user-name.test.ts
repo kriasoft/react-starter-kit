@@ -47,8 +47,8 @@ const getCookie = (response: Response) =>
     .map((value) => value.split(";")[0])
     .join("; ");
 
-/** Signs up, or signs in, with an emailed code. */
-async function signIn(name: string) {
+/** Signs up, or signs in, with an emailed code. Returns a `/update-user` caller. */
+async function signInWithCode(name: string) {
   const response = await request(
     "/sign-in/email-otp",
     await getSignInBody(auth, "a@example.com", name),
@@ -90,9 +90,9 @@ async function signInWithGoogle(name: string) {
 const getName = async () => (await db.select().from(user))[0].name;
 
 it("takes a name of up to 100 characters", async () => {
-  const update = await signIn("a".repeat(100));
+  const updateUser = await signInWithCode("a".repeat(100));
   expect(await getName()).toBe("a".repeat(100));
-  expect((await update({ name: "b".repeat(100) })).status).toBe(200);
+  expect((await updateUser({ name: "b".repeat(100) })).status).toBe(200);
   expect(await getName()).toBe("b".repeat(100));
 });
 
@@ -102,15 +102,15 @@ it.each([
   ["array", ["a".repeat(101)]],
   ["object", { a: "a".repeat(101) }],
 ])("refuses to change the name to a longer %s", async (_, name) => {
-  const update = await signIn("Alex");
-  const response = await update({ name });
+  const updateUser = await signInWithCode("Alex");
+  const response = await updateUser({ name });
   expect(response.status).toBe(400);
   expect(await response.json()).toMatchObject({ code: "INVALID_USER_NAME" });
   expect(await getName()).toBe("Alex");
 });
 
 it("shortens a longer name on sign-up, when the code is already used up", async () => {
-  await signIn("a".repeat(101));
+  await signInWithCode("a".repeat(101));
   expect(await getName()).toBe("a".repeat(100));
 });
 
@@ -121,24 +121,24 @@ it("shortens a longer Google name between whole characters", async () => {
 });
 
 it("keeps a longer name from before the limit", async () => {
-  await signIn("Alex");
+  await signInWithCode("Alex");
   const name = "a".repeat(150);
   await db.update(user).set({ name });
 
-  const update = await signIn("Alex");
+  const updateUser = await signInWithCode("Alex");
   await signInWithGoogle("Alex");
   expect(await getName()).toBe(name);
 
-  expect((await update({ image: "https://example.com/a.png" })).status).toBe(
-    200,
-  );
+  expect(
+    (await updateUser({ image: "https://example.com/a.png" })).status,
+  ).toBe(200);
   // Onboarding sends the name even if it is unchanged, but trimmed
   await db.update(user).set({ name: ` ${name} ` });
-  expect((await update({ name })).status).toBe(200);
+  expect((await updateUser({ name })).status).toBe(200);
   expect(await getName()).toBe(name);
 
-  expect((await update({ name: "b".repeat(150) })).status).toBe(400);
-  expect((await update({ name: "a".repeat(149) })).status).toBe(400);
-  expect((await update({ name: "Alex" })).status).toBe(200);
+  expect((await updateUser({ name: "b".repeat(150) })).status).toBe(400);
+  expect((await updateUser({ name: "a".repeat(149) })).status).toBe(400);
+  expect((await updateUser({ name: "Alex" })).status).toBe(200);
   expect(await getName()).toBe("Alex");
 });

@@ -14,11 +14,10 @@ type UserHooks = NonNullable<
 /** Keeps whole characters, such as an emoji made of several code points. */
 function shorten(name: string) {
   if (name.length <= MAX_USER_NAME_LENGTH) return name;
-  // The character that crosses the limit
-  const next = new Intl.Segmenter()
+  const firstDropped = new Intl.Segmenter()
     .segment(name)
     .containing(MAX_USER_NAME_LENGTH);
-  return name.slice(0, next!.index);
+  return name.slice(0, firstDropped!.index);
 }
 
 export const userNameHooks = {
