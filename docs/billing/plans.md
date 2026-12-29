@@ -1,11 +1,11 @@
 # Plans & Pricing
 
-`packages/core/plans.ts`, shared by the API and the marketing site, defines what each plan includes and the length of the Pro trial. `apps/api/lib/stripe.ts` defines which plans are for sale, with their price IDs. The amounts are only in Stripe.
+`packages/shared/plans.ts`, shared by the API and the marketing site, defines what each plan includes and the length of the Pro trial. `apps/api/lib/stripe.ts` defines which plans are for sale, with their price IDs. The amounts are only in Stripe.
 
 ## Plan Limits
 
 ```ts
-// packages/core/plans.ts
+// packages/shared/plans.ts
 export const planLimits = {
   free: { members: 2 },
   starter: { members: 5 },
@@ -68,7 +68,7 @@ Turning on billing for a live app puts every organization on Free. Nobody loses 
 
 ## Adding or Modifying Plans
 
-1. **Limits** – edit `planLimits` in `packages/core/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
+1. **Limits** – edit `planLimits` in `packages/shared/plans.ts`. No plan can include more than `MAX_MEMBERS`, which the Members page loads at once: paginate it before raising that far
 2. **Stripe** – add the product and price in the Stripe Dashboard
 3. **Price ID** – add a `STRIPE_*_PRICE_ID` wherever `git grep STRIPE_STARTER_PRICE_ID` finds one, and to `.env.local` and the Cloudflare secrets. Tests and scripts that turn billing on need a made-up price, and `apps/app/playwright.config.ts`, which turns it off, an empty one
 4. **Offer it** – in `getStripeConfig()`, make the variable required and add the plan to `plans`

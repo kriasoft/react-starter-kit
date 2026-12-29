@@ -1,4 +1,3 @@
-import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
 import {
   OTPEmail,
   InvitationEmail,
@@ -6,6 +5,7 @@ import {
   renderEmail,
   type OTPEmailType,
 } from "@repo/email";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/shared";
 import { Resend } from "resend";
 import { z } from "zod";
 
@@ -21,7 +21,7 @@ export interface EmailOptions {
   headers?: Record<string, string>;
 }
 
-type EmailEnv = Pick<Env, "RESEND_API_KEY" | "RESEND_EMAIL_FROM">;
+type EmailEnv = Pick<Env, "RESEND_API_KEY" | "EMAIL_FROM">;
 
 type TemplateEnv = EmailEnv & Pick<Env, "APP_NAME" | "APP_ORIGIN">;
 
@@ -40,8 +40,8 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
     throw new Error("RESEND_API_KEY environment variable is required");
   }
 
-  if (!env.RESEND_EMAIL_FROM) {
-    throw new Error("RESEND_EMAIL_FROM environment variable is required");
+  if (!env.EMAIL_FROM) {
+    throw new Error("EMAIL_FROM environment variable is required");
   }
 
   // A fresh client per send: the Workers runtime reuses an isolate across
@@ -49,7 +49,7 @@ export async function sendEmail(env: EmailEnv, options: EmailOptions) {
   const resend = new Resend(env.RESEND_API_KEY);
 
   const { data, error } = await resend.emails.send({
-    from: options.from || env.RESEND_EMAIL_FROM,
+    from: options.from || env.EMAIL_FROM,
     to: options.to,
     subject: options.subject,
     html: options.html,

@@ -13,7 +13,7 @@
   "include": ["**/*.ts", "**/*.tsx", "**/*.json", "**/*.astro"],
   "exclude": ["**/dist/**/*", "**/node_modules/**/*"],
   "references": [
-    { "path": "../../packages/core" },
+    { "path": "../../packages/shared" },
     { "path": "../../packages/ui" }
   ]
 }

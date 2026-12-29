@@ -1,7 +1,7 @@
 import {
   EMAIL_OTP_ALLOWED_ATTEMPTS,
   EMAIL_OTP_EXPIRES_IN_SECONDS,
-} from "@repo/core";
+} from "@repo/shared";
 import { Button, cn, Input } from "@repo/ui";
 import type { SubmitEvent } from "react";
 import {

@@ -1,4 +1,4 @@
-import { planLimits } from "@repo/core";
+import { planLimits } from "@repo/shared";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 

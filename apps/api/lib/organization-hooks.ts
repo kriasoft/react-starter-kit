@@ -4,11 +4,11 @@
  * docs/adr/0020-organization-urls.md.
  */
 
+import { subscription, type Database } from "@repo/db";
 import {
   getOrganizationSlugError,
   MAX_ORGANIZATION_NAME_LENGTH,
-} from "@repo/core";
-import { subscription, type Database } from "@repo/db";
+} from "@repo/shared";
 import { APIError } from "better-auth/api";
 import type { OrganizationOptions } from "better-auth/plugins";
 import { eq } from "drizzle-orm";

@@ -49,7 +49,7 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 
 ```ts
 // apps/api/lib/email.ts
-import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/shared";
 import { getOTPEmailSubject, OTPEmail, renderEmail } from "@repo/email";
 
 const element = OTPEmail({
@@ -90,7 +90,7 @@ Unsubscribe link for user@example.com: /unsubscribe?token=9f2c…
 
 Without `RESEND_API_KEY`, both skip the email.
 
-To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender delivers only to your Resend account's address; to reach others, set `RESEND_EMAIL_FROM` to an address on a domain verified in Resend.
+To test delivery, set `RESEND_API_KEY` in `.env.local`. The default sender delivers only to your Resend account's address; to reach others, set `EMAIL_FROM` to a sender on a domain verified in Resend, such as `"Acme <hello@acme.dev>"`, with the quotes.
 
 ## Adding a Template
 
@@ -156,11 +156,11 @@ Do not rename a category: its old links would stop working, and its emails would
 | Variable | Required | Description |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Staging and production | Resend API key (`re_...`) |
-| `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
+| `EMAIL_FROM` | Yes | Sender: `hello@acme.dev`, or [with a name](./getting-started/environment-variables.md#email) `Acme <hello@acme.dev>` |
 | `APP_NAME` | Yes | Used in email subject lines and branding |
 | `APP_ORIGIN` | Yes | Used for invitation, unsubscribe and footer links |
 
-On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `RESEND_EMAIL_FROM` as a Wrangler variable. See [Environment Variables](./getting-started/environment-variables.md).
+On Cloudflare Workers, store `RESEND_API_KEY` as a secret and `EMAIL_FROM` as a Wrangler variable. See [Environment Variables](./getting-started/environment-variables.md).
 
 ## File Map
 

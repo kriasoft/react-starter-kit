@@ -190,7 +190,7 @@ jobs:
             --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" \
             --env RESEND_API_KEY=unused \
             --env RESEND_BASE_URL=http://localhost:8025 \
-            --env RESEND_EMAIL_FROM=test@example.com \
+            --env EMAIL_FROM="Example <test@example.com>" \
             --env DATABASE_URL \
             api:latest
           timeout 30 bash -c 'until curl -sf localhost:8080/api/health; do sleep 1; done'

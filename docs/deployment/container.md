@@ -21,7 +21,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   -e ENVIRONMENT=production \
   -e APP_NAME=Example \
   -e APP_ORIGIN=https://example.com \
-  -e RESEND_EMAIL_FROM=noreply@example.com \
+  -e EMAIL_FROM="Example <noreply@example.com>" \
   -e BETTER_AUTH_SECRET \
   -e RESEND_API_KEY \
   -e DATABASE_URL \
@@ -29,6 +29,8 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 ```
 
 `-e NAME` without a value passes the variable through from your shell, so secrets stay out of the command line and shell history. `BETTER_AUTH_SECRET` must be random, at least 32 characters, and the same across restarts and replicas, or every session is signed out; generate one with `openssl rand -base64 32`.
+
+The quotes around `EMAIL_FROM` are for the shell. In a file for `docker run --env-file`, leave them out: Docker would make them part of the value, and the server would refuse it.
 
 The variables are the worker's, plus the ones below (`serverEnvSchema` in `apps/api/lib/env.ts`):
 

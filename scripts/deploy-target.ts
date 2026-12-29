@@ -8,9 +8,9 @@
  * variables replace the values that identify a deployment, to keep deployment
  * targets in GitHub environment settings instead of the repository:
  *
- *   DEPLOY_APP_ORIGIN         API `APP_ORIGIN` and the site's custom domain
- *   DEPLOY_HYPERDRIVE_ID      API `HYPERDRIVE` binding
- *   DEPLOY_RESEND_EMAIL_FROM  API `RESEND_EMAIL_FROM`
+ *   DEPLOY_APP_ORIGIN     API `APP_ORIGIN` and the site's custom domain
+ *   DEPLOY_HYPERDRIVE_ID  API `HYPERDRIVE` binding
+ *   DEPLOY_EMAIL_FROM     API `EMAIL_FROM`
  *
  * Applying one rewrites `wrangler.jsonc` without its comments, so pass the flag
  * only on a disposable checkout. `--no-env-file` keeps local env files out.
@@ -22,6 +22,7 @@
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { getSenderAddress } from "@repo/shared";
 import { z } from "zod";
 
 export type Environment = "staging" | "production";
@@ -43,7 +44,7 @@ export type Configs = { api: Config; site: Config };
 const OVERRIDES = [
   "DEPLOY_APP_ORIGIN",
   "DEPLOY_HYPERDRIVE_ID",
-  "DEPLOY_RESEND_EMAIL_FROM",
+  "DEPLOY_EMAIL_FROM",
 ] as const;
 type Override = (typeof OVERRIDES)[number];
 
@@ -120,9 +121,10 @@ function isHostname(value: unknown): value is string {
 }
 
 /** The API's own rule, plus a domain check: Zod accepts `a@foo-.dev`. */
-function isEmailAddress(value: unknown): value is string {
-  const email = z.email().safeParse(value);
-  const domain = email.data?.split("@").at(-1)?.toLowerCase();
+function isEmailSender(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const address = z.email().safeParse(getSenderAddress(value));
+  const domain = address.data?.split("@").at(-1)?.toLowerCase();
   return isHostname(domain) && !isPlaceholder(domain);
 }
 
@@ -141,7 +143,7 @@ export function applyOverrides(
   const {
     DEPLOY_APP_ORIGIN: origin,
     DEPLOY_HYPERDRIVE_ID: hyperdriveId,
-    DEPLOY_RESEND_EMAIL_FROM: emailFrom,
+    DEPLOY_EMAIL_FROM: emailFrom,
   } = env;
 
   if (origin) {
@@ -159,7 +161,7 @@ export function applyOverrides(
     if (bindings.length === 1) bindings[0].id = hyperdriveId;
   }
   if (emailFrom && api) {
-    api.vars = { ...api.vars, RESEND_EMAIL_FROM: emailFrom };
+    api.vars = { ...api.vars, EMAIL_FROM: emailFrom };
   }
 
   return { configs: result, applied };
@@ -275,17 +277,19 @@ export function checkTarget(
       }
     }
 
-    const emailFrom = api.vars?.RESEND_EMAIL_FROM;
+    const emailFrom = api.vars?.EMAIL_FROM;
     const emailSource = source(
-      "DEPLOY_RESEND_EMAIL_FROM",
+      "DEPLOY_EMAIL_FROM",
       API_CONFIG,
-      "vars.RESEND_EMAIL_FROM",
+      "vars.EMAIL_FROM",
     );
-    if (!isEmailAddress(emailFrom)) {
+    if (!isEmailSender(emailFrom)) {
       errors.push(
-        `${emailSource} is ${quote(emailFrom)}. Use a bare address on a verified domain, such as noreply@acme.dev.`,
+        `${emailSource} is ${quote(emailFrom)}. Use an address on a verified domain, as in hello@acme.dev or Acme <hello@acme.dev>.`,
       );
-    } else if (emailFrom.toLowerCase() === "onboarding@resend.dev") {
+    } else if (
+      getSenderAddress(emailFrom).toLowerCase() === "onboarding@resend.dev"
+    ) {
       warnings.push(
         `${emailSource} is ${quote(emailFrom)}. Resend's test sender can deliver sign-in codes only to the account owner. Use a verified domain to send codes to other users.`,
       );

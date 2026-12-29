@@ -1,4 +1,3 @@
-import { planLimits, type PlanName } from "@repo/core";
 import {
   invitation,
   member,
@@ -8,6 +7,7 @@ import {
   user,
 } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
+import { planLimits, type PlanName } from "@repo/shared";
 import { and, eq, notLike, sql } from "drizzle-orm";
 import {
   afterAll,
@@ -67,7 +67,7 @@ const env: AuthEnv = {
   APP_ORIGIN: "https://example.com",
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
   RESEND_API_KEY: "re_test",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 };
 
 const billingEnv = {

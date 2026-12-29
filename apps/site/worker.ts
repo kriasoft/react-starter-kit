@@ -11,7 +11,7 @@
  * only the paths that have none, and those in `run_worker_first`.
  */
 
-import { getOrganizationSlugError } from "@repo/core";
+import { getOrganizationSlugError } from "@repo/shared";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 

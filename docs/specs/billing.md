@@ -38,7 +38,7 @@ Schema must match plugin expectations. After auth config changes, update the sch
 
 ## Plan Configuration
 
-`planLimits` in `packages/core/plans.ts` says what each plan includes. `getStripeConfig()` in `apps/api/lib/stripe.ts` lists the paid plans once, for both the plugin and the offers on the billing page. Price IDs come from environment variables (`STRIPE_*_PRICE_ID`).
+`planLimits` in `packages/shared/plans.ts` says what each plan includes. `getStripeConfig()` in `apps/api/lib/stripe.ts` lists the paid plans once, for both the plugin and the offers on the billing page. Price IDs come from environment variables (`STRIPE_*_PRICE_ID`).
 
 Config-as-code is the simplest correct approach – plans rarely change and this makes them testable and version-controlled.
 

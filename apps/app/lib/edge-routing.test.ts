@@ -12,7 +12,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-import { getOrganizationSlugError } from "@repo/core";
+import { getOrganizationSlugError } from "@repo/shared";
 import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
@@ -202,7 +202,7 @@ describe("edge routing", () => {
 
     expect(
       possibleSlugs,
-      `Add these to RESERVED_SLUGS in packages/core/organization-slug.ts, and check that no organization has one: ${possibleSlugs.join(", ")}`,
+      `Add these to RESERVED_SLUGS in packages/shared/organization-slug.ts, and check that no organization has one: ${possibleSlugs.join(", ")}`,
     ).toEqual([]);
   });
 

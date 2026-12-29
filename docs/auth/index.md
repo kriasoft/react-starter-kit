@@ -184,6 +184,6 @@ The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) o
 | `GOOGLE_CLIENT_ID` | No | Google OAuth client ID – set with the secret, or not at all |
 | `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
 | `RESEND_API_KEY` | Staging and production | API key for sending auth emails |
-| `RESEND_EMAIL_FROM` | Yes | Sender address for auth emails |
+| `EMAIL_FROM` | Yes | Sender of auth emails: `hello@acme.dev` or `Acme <hello@acme.dev>` |
 | `APP_NAME` | Yes | Display name (used in emails and passkey prompts) |
 | `APP_ORIGIN` | Yes | Full origin URL (e.g., `https://example.com`) |

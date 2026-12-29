@@ -44,7 +44,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 
 - [ ] Replace placeholder Worker names, domains, Hyperdrive IDs, database URLs, and application names.
 - [ ] Generate a unique `BETTER_AUTH_SECRET` for each environment and store it with Wrangler, never in a committed env file.
-- [ ] Set `RESEND_EMAIL_FROM` to a sender on a verified domain. The default `onboarding@resend.dev` cannot deliver OTPs to normal users.
+- [ ] Set `EMAIL_FROM` to a sender on a verified domain. The default `onboarding@resend.dev` cannot deliver OTPs to normal users.
 - [ ] Set Google credentials together, Stripe's four required values together, and leave unused optional integrations unset.
 - [ ] Confirm `APP_ORIGIN`, Google callback URLs, Stripe webhook URLs, and service-binding targets all use the intended environment.
 - [ ] Apply reviewed migrations with `db:migrate:staging` or `db:migrate:production`. `db:push` already refuses a non-local database, so treat reaching for `ALLOW_REMOTE_DB_PUSH=1` as the exception it is.

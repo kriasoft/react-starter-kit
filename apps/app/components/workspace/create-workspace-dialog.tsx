@@ -1,4 +1,4 @@
-import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/core";
+import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/shared";
 import {
   Button,
   Dialog,

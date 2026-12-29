@@ -48,15 +48,15 @@ See [Architecture: Edge](../architecture/edge.md) for details on the service bin
 
 Only the API worker has variables. `apps/api/wrangler.jsonc` declares them per environment:
 
-| Variable            | Description                                   |
-| ------------------- | --------------------------------------------- |
-| `ENVIRONMENT`       | `development`, `staging`, `production`        |
-| `APP_NAME`          | Display name in emails and passkey prompts    |
-| `APP_ORIGIN`        | Full origin URL (e.g., `https://example.com`) |
-| `RESEND_EMAIL_FROM` | Sender address for transactional emails       |
+| Variable | Description |
+| --- | --- |
+| `ENVIRONMENT` | `development`, `staging`, `production` |
+| `APP_NAME` | Display name in emails and passkey prompts |
+| `APP_ORIGIN` | Full origin URL (e.g., `https://example.com`) |
+| `EMAIL_FROM` | Sender of transactional emails: `hello@acme.dev` or `Acme <hello@acme.dev>` |
 
 > [!CAUTION]
-> Change `RESEND_EMAIL_FROM` before your first real users. Every environment ships with `onboarding@resend.dev`, Resend's shared testing sender. It only delivers to the address that owns your API key – any other recipient gets a `403`. A deploy that leaves it in place looks completely healthy while only you can receive a sign-in code. [Verify a domain](https://resend.com/domains), then set the sender to an address on it.
+> Change `EMAIL_FROM` before your first real users. Every environment ships with `onboarding@resend.dev`, Resend's shared testing sender. It only delivers to the address that owns your API key – any other recipient gets a `403`. A deploy that leaves it in place looks completely healthy while only you can receive a sign-in code. [Verify a domain](https://resend.com/domains), then set the sender to an address on it, with a name if you like: `"EMAIL_FROM": "Acme <hello@acme.dev>"`.
 
 There is no CORS configuration because there are no cross-origin requests: the browser only ever talks to the site worker, which reaches the API over a service binding. Sending no CORS headers is what keeps another origin from reading API responses – the browser's same-origin policy does the work.
 

@@ -78,7 +78,14 @@ See [Authentication](../auth/index.md) for provider setup details.
 | Variable | Required | Description |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Staging and production | [Resend](https://resend.com) API key for sending emails; in development, sign-in codes are printed to the terminal |
-| `RESEND_EMAIL_FROM` | Yes | Sender address (e.g., `noreply@example.com`) |
+| `EMAIL_FROM` | Yes | Sender: `hello@acme.dev`, or `Acme <hello@acme.dev>` for inboxes to show a name |
+
+In `.env.local` and in a shell, put quotes around a sender with a name. If the name has a comma, it needs double quotes of its own. A file for [`docker run --env-file`](../deployment/container.md#run) takes no outer quotes.
+
+```bash
+EMAIL_FROM="Acme <hello@acme.dev>"
+EMAIL_FROM='"Acme, Inc." <hello@acme.dev>'
+```
 
 ### Billing (Optional)
 

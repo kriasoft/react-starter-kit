@@ -3,7 +3,7 @@
  * hooks, which every sign-in method and endpoint passes.
  */
 
-import { MAX_USER_NAME_LENGTH } from "@repo/core";
+import { MAX_USER_NAME_LENGTH } from "@repo/shared";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 

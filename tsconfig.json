@@ -4,7 +4,7 @@
     { "path": "./apps/app" },
     { "path": "./apps/api" },
     { "path": "./apps/site" },
-    { "path": "./packages/core" },
+    { "path": "./packages/shared" },
     { "path": "./packages/db" },
     { "path": "./packages/email" },
     { "path": "./packages/ui" },

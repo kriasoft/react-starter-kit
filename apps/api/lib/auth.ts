@@ -1,15 +1,15 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { passkey } from "@better-auth/passkey";
 import {
-  EMAIL_OTP_ALLOWED_ATTEMPTS,
-  EMAIL_OTP_EXPIRES_IN_SECONDS,
-} from "@repo/core";
-import {
   schema as Db,
   newAuthId,
   type AuthModel,
   type Database,
 } from "@repo/db";
+import {
+  EMAIL_OTP_ALLOWED_ATTEMPTS,
+  EMAIL_OTP_EXPIRES_IN_SECONDS,
+} from "@repo/shared";
 import {
   BASE_ERROR_CODES,
   betterAuth,
@@ -75,7 +75,7 @@ export type AuthEnv = Pick<
   | "GOOGLE_CLIENT_ID"
   | "GOOGLE_CLIENT_SECRET"
   | "RESEND_API_KEY"
-  | "RESEND_EMAIL_FROM"
+  | "EMAIL_FROM"
 > &
   StripeEnv;
 

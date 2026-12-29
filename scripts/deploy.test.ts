@@ -43,7 +43,7 @@ beforeEach(() => {
           ENVIRONMENT: "staging",
           APP_NAME: "Acme",
           APP_ORIGIN: "https://staging.acme.dev",
-          RESEND_EMAIL_FROM: "noreply@acme.dev",
+          EMAIL_FROM: "noreply@acme.dev",
         },
         hyperdrive: [{ binding: "HYPERDRIVE", id: "a".repeat(32) }],
         secrets: { required: ["BETTER_AUTH_SECRET", "RESEND_API_KEY"] },

@@ -225,7 +225,7 @@ Commit your deployment targets to `wrangler.jsonc`, so that they are the same lo
 | --- | --- |
 | `DEPLOY_APP_ORIGIN` | `APP_ORIGIN` of the API, and the hostname of the site's only enabled custom domain |
 | `DEPLOY_HYPERDRIVE_ID` | The ID of the API's `HYPERDRIVE` binding |
-| `DEPLOY_RESEND_EMAIL_FROM` | `RESEND_EMAIL_FROM` of the API |
+| `DEPLOY_EMAIL_FROM` | `EMAIL_FROM` of the API, such as `Acme <hello@acme.dev>`, without quotes around it |
 
 Each is optional. An unset variable, or a misspelled name, keeps the committed value, so look for the `Applied` lines in the **Resolve deployment target** log.
 

@@ -19,14 +19,14 @@ Do not skip the last step: the app notices neither a price with the wrong amount
 
 | Feature | Implementation |
 | --- | --- |
-| Three-tier plans (Free / Starter / Pro) | Limits in `packages/core/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
+| Three-tier plans (Free / Starter / Pro) | Limits in `packages/shared/plans.ts`, paid plans in `apps/api/lib/stripe.ts` |
 | Stripe hosted checkout | `auth.subscription.upgrade()` client method |
 | Customer portal (cancel, change card, switch plan) | `auth.subscription.billingPortal()` |
 | Switch between plans, and between monthly and annual, once [the portal allows it](./checkout.md#switching-plans) | `auth.subscription.upgrade()` |
 | [End a canceled subscription early](./checkout.md#ending-a-subscription-early) | `billing.end` procedure |
 | Organization billing | Explicit, authorized `referenceId` |
 | Webhook-driven status sync | `apps/api/lib/subscription-sync.ts`, behind the plugin's endpoint |
-| 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/core/plans.ts` |
+| 14-day free trial on Pro, once per organization | `PRO_TRIAL_DAYS` in `packages/shared/plans.ts` |
 | Annual price for Pro, optional | `annualDiscountPriceId` on Pro plan |
 
 ## Architecture
@@ -99,7 +99,7 @@ Set in `.env.local` for development, Cloudflare secrets for staging/production. 
 | Layer | Files |
 | --- | --- |
 | Schema | `packages/db/schema/subscription.ts`, `stripeCustomerId` on the organization table (the plugin also declares it on `user`) |
-| Shared | `packages/core/plans.ts` (limits and the trial) |
+| Shared | `packages/shared/plans.ts` (limits and the trial) |
 | Server | `apps/api/lib/plans.ts` (entitlement), `apps/api/lib/stripe.ts` (paid plans, the plugin and the checkout rules), `apps/api/lib/subscription-sync.ts` (webhooks, and limits on the plugin's own writes), `apps/api/lib/end-subscription.ts` (ending early), `apps/api/lib/organization-hooks.ts` (billing when an organization is deleted) |
 | Router | `apps/api/routers/billing.ts` |
 | Client | `stripeClient` in `apps/app/lib/auth.ts`, `apps/app/lib/queries/billing.ts` |

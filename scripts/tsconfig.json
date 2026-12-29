@@ -6,5 +6,5 @@
     "tsBuildInfoFile": "../.cache/tsconfig/scripts.tsbuildinfo"
   },
   "include": ["**/*.ts"],
-  "references": [{ "path": "../packages/db" }]
+  "references": [{ "path": "../packages/shared" }, { "path": "../packages/db" }]
 }

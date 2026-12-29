@@ -1,4 +1,4 @@
-import { getOrganizationSlugError } from "@repo/core";
+import { getOrganizationSlugError } from "@repo/shared";
 
 /**
  * A slug to start from. It can be taken, which only the API knows. Empty for a name

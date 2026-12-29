@@ -21,7 +21,7 @@ const env: AuthEnv = {
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
   GOOGLE_CLIENT_ID: "google-client",
   GOOGLE_CLIENT_SECRET: "google-secret",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 };
 const auth = createAuth(db, env);
 const app = createApp(() => ({ db, auth }));

@@ -21,7 +21,7 @@ const env = {
   ENVIRONMENT: "development",
   APP_NAME: "Example",
   APP_ORIGIN: "http://localhost:5173",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 } as const;
 
 const message = {
@@ -53,6 +53,16 @@ describe("sendOTPEmail", () => {
 
     expect(log).toHaveBeenCalledWith("OTP code for user@example.com: 123456");
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("passes a named sender on unchanged", async () => {
+    const EMAIL_FROM = '"Zoë, Inc." <noreply@example.com>';
+    await sendOTPEmail(
+      { ...env, EMAIL_FROM, RESEND_API_KEY: "re_test" },
+      message,
+    );
+
+    expect(send.mock.calls[0][0].from).toBe(EMAIL_FROM);
   });
 
   it.each(["staging", "production"] as const)(

@@ -7,7 +7,7 @@
  * has left and cannot be cleared there.
  */
 
-import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/shared";
 import { z } from "zod";
 
 export const RESEND_COOLDOWN_SECONDS = 30;

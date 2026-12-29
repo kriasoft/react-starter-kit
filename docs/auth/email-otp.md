@@ -19,7 +19,7 @@ emailOTP({
 }),
 ```
 
-The two constants live in `packages/core`, because the code screen needs them too.
+The two constants live in `packages/shared`, because the code screen needs them too.
 
 Codes are stored encrypted in the `verification` table. A resend sends the same code again, renews its 5 minutes and keeps the count of wrong guesses, so it does not cancel an email that is still on its way. After 3 wrong guesses or once it has expired, the next request issues a new code. [ADR-0010](../adr/0010-auth-email-limit.md) has the trade-offs, and why the codes are not hashed.
 
