@@ -24,7 +24,9 @@ export const userNameHooks = {
   create: {
     // Not refused: by now an emailed code is used up, and a Google name cannot be
     // changed here
-    before: async ({ name }) => ({ data: { name: shorten(name) } }),
+    before: async (user) => ({
+      data: { ...user, name: shorten(user.name) },
+    }),
   },
   update: {
     before: async ({ name }, ctx) => {
