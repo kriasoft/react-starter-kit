@@ -95,7 +95,7 @@ export function OrganizationSwitcher({
           ref={triggerRef}
           variant="ghost"
           size="lg"
-          className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
+          className="w-full min-w-0 justify-start px-2 font-semibold hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
           aria-label={withInvitationCount(
             `Switch organization, current: ${labelOf(current)}`,
             receivedInvitations.length,

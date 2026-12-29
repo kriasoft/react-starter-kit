@@ -5,6 +5,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  cn,
 } from "@repo/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -196,7 +197,7 @@ function Invitation({
         You’re signed in as{" "}
         <span className="inline-block max-w-full">{userEmail}</span>.
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:flex-col">
         <Button
           size="lg"
           className="max-sm:h-11 aria-disabled:opacity-50"
@@ -278,7 +279,10 @@ function Notice({
   );
 }
 
-/** Leads to onboarding for a user without an organization. */
+/**
+ * Leads to onboarding for a user without an organization. Replaces the page, as
+ * accepting does, so that Back does not lead to an invitation that was answered.
+ */
 function ContinueLink({
   variant,
   label = "Continue",
@@ -293,9 +297,13 @@ function ContinueLink({
       asChild
       size="lg"
       variant={variant}
-      className="max-sm:h-11 aria-disabled:opacity-50"
+      className={cn(
+        "max-sm:h-11 aria-disabled:opacity-50",
+        // Or "Declining..." would push it to the next row
+        variant === "ghost" && "px-4",
+      )}
     >
-      <Link to="/" disabled={disabled}>
+      <Link to="/" replace disabled={disabled}>
         {label}
       </Link>
     </Button>

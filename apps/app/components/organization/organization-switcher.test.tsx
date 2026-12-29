@@ -272,7 +272,7 @@ describe("received invitations", () => {
 
   it("leads by keyboard to an invitation, which can wait or be accepted", async () => {
     server.received = [invitationTo(harbor)];
-    const { user, router } = await renderApp();
+    const { user, router } = await renderApp("/settings/account");
     const open = async () => {
       (await findSwitcher(switcherLabel)).focus();
       await user.keyboard("{Enter}");
@@ -293,6 +293,11 @@ describe("received invitations", () => {
 
     await open();
     await user.click(screen.getByRole("link", { name: "Not now" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme"));
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/account"),
+    );
     await open();
     await user.click(screen.getByRole("button", { name: "Accept invitation" }));
     await user.click(await findSwitcher("Harbor Co"));

@@ -1110,13 +1110,13 @@ describe("the invitation page", () => {
     await findSwitcher("Harbor Co");
   });
 
-  it("does not offer a declined invitation again on the way back", async () => {
+  it("does not offer a declined invitation again when its link is reopened", async () => {
     const { user, router } = await renderApp(link);
     await user.click(await screen.findByRole("button", { name: "Decline" }));
     await user.click(await screen.findByRole("link", { name: "Continue" }));
     await screen.findByRole("heading", { name: /^Welcome/ });
     const release = hold("/organization/get-invitation");
-    act(() => router.history.back());
+    act(() => router.history.push(link));
     await screen.findByText("Loading invitation...");
     release();
     await screen.findByRole("heading", {

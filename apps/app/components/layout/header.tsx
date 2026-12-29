@@ -48,7 +48,7 @@ export function Header({
       >
         <PanelLeftOpen />
         {receivedInvitations.length > 0 && (
-          <InvitationDot className="absolute top-2.5 right-2.5 md:top-1.5 md:right-1.5" />
+          <InvitationDot className="absolute top-2 right-2 ring-2 ring-background md:top-1 md:right-1" />
         )}
       </Button>
       {/* An organization's name here would claim the personal settings for it */}
