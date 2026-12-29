@@ -31,4 +31,4 @@ A remote run uploads the directory that remains once the workspace's working dir
 
 - Using `infra/` needs a Scalr account; the Free plan is enough. A `cloud` block cannot declare the platform, version, working directory or variables, so they live outside the repository. [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup) lists them.
 - Nothing enforces that an apply uses reviewed code: a run uploads the working copy. Applying production from a clean `main` is a convention.
-- Remote runs do not isolate inputs: OpenTofu sends a local `TF_VAR_*` along with the run, so an exported `TF_VAR_project_slug` could rename every resource. Marking the workspace variables **Final** is what stops it, and the plan is where to notice if one is not.
+- Remote runs do not isolate inputs: OpenTofu sends a local `TF_VAR_*` along with the run, so an exported `TF_VAR_project_slug` could rename every resource. Marking the workspace variables **Final** makes Scalr refuse such a run, and the plan is where to notice if one is not.

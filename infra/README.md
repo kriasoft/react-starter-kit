@@ -64,7 +64,7 @@ You need a Scalr account and [OpenTofu](https://opentofu.org/docs/intro/install/
 | `database_password` | OpenTofu, **sensitive** | Its password as is, not the percent-encoded form in a connection URL |
 | `CLOUDFLARE_API_TOKEN` | Shell, **sensitive** | [API token](https://dash.cloudflare.com/profile/api-tokens) with **Account → Hyperdrive → Edit**, plus **Workers R2 Storage → Edit** for uploads |
 
-Mark every OpenTofu variable **Final** too. Otherwise a `TF_VAR_*` exported in someone's shell overrides it.
+Mark every OpenTofu variable **Final** too. Scalr then refuses a run that would override one (`declared as FINAL at a higher scope`): `unset` the `TF_VAR_*` exported in your shell. Without **Final**, the exported value wins.
 
 `origin_connection_limit` is optional. The default suits the Workers Free plan; raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) and your database's `max_connections`.
 

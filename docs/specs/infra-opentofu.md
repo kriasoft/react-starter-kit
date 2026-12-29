@@ -67,7 +67,7 @@ Each workspace must also set its **working directory** to `envs/<env>`. A root r
 
 ## Credentials
 
-Runs execute in Scalr, which supplies these from the workspace. The two kinds behave differently under a CLI-driven run: a local `TF_VAR_*` overrides an OpenTofu variable for that run unless the workspace marks it **Final**, while no other environment variable reaches the run, so the provider token can only come from Scalr.
+Runs execute in Scalr, which supplies these from the workspace. The two kinds behave differently under a CLI-driven run: a local `TF_VAR_*` overrides an OpenTofu variable for that run unless the workspace marks it **Final**, in which case Scalr refuses the run, while no other environment variable reaches the run, so the provider token can only come from Scalr.
 
 | Kind                | Supplied as                                     |
 | ------------------- | ----------------------------------------------- |
