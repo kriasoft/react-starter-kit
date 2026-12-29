@@ -91,11 +91,13 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 ### Rate Limiting
 
-Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
+In staging and production, the API limits requests in two ways. Both count in the `rate_limit` table, so the limits hold across Worker isolates and container replicas. A window starts with the first counted request and has a fixed length. Past a limit, the API answers 429 with `Retry-After` and a message saying how many minutes to wait. If the count cannot be written, the request fails.
 
-Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](../security/checklist.md#edge-controls).
+**Per client**, on what anyone can do without an account: each endpoint in `CLIENT_LIMITED_PATHS` (`apps/api/lib/rate-limit.ts`) has its own counter and admits 60 requests per 10 minutes, enough for 30 people behind one address to sign in at once, with two tries each. Raise `CLIENT_LIMIT` if more of your users share one. Better Auth's own limiter is off, so its rules have no effect and nothing else is limited per client: add the endpoints that a new sign-in method brings. See [ADR-0029](../adr/0029-client-rate-limits.md).
 
-An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for emailed codes per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a verification code for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
+The client address comes from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it.
+
+**Per email address**, against an attacker who spreads requests across many IPs: 5 requests for emailed codes per hour and lowercased address, across all routes. A request counts even when no email is sent, such as a verification code for an unknown address, and the answer is the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. [Invitations](./organizations.md#invitations) have their own limits. See [ADR-0010](../adr/0010-auth-email-limit.md).
 
 ### Deleting an Account
 
@@ -171,7 +173,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | `invitation` | `invitation.ts` | Organization invitations, past ones included |
 | `passkey` | `passkey.ts` | WebAuthn credential store |
 | `subscription` | `subscription.ts` | Stripe subscription state |
-| `email_limit` | `email-limit.ts` | Email request counters by kind and subject ([Rate Limiting](#rate-limiting)) |
+| `rate_limit` | `rate-limit.ts` | Request counters per email address, inviter and client ([Rate Limiting](#rate-limiting)) |
 | `email_suppression` | `email-suppression.ts` | Optional emails an address has turned off, such as [invitations](./organizations.md#turning-off-invitation-emails) |
 
 ## Auth Hint Cookie

@@ -2,11 +2,11 @@
 
 ## Context
 
-Better Auth's rate limiter keys every counter on client IP and path, and keeps it in the memory of one Worker isolate. An attacker who spreads requests across IPs is not slowed, so they can flood an address with codes. And while Better Auth limits wrong guesses per code (`allowedAttempts: 3`), a send after the third one issues a new code with a fresh counter, so the codes issued, and with them the guesses, are unbounded.
+Limits per client ([ADR-0029](./0029-client-rate-limits.md)) count by IP address. An attacker who spreads requests across IPs is not slowed, so they can flood an address with codes. And while Better Auth limits wrong guesses per code (`allowedAttempts: 3`), a send after the third one issues a new code with a fresh counter, so the codes issued, and with them the guesses, are unbounded.
 
 ## Decision
 
-Count requests for auth emails per lowercased address: 5 per hour, in a fixed window anchored at the first counted request, in staging and production. See `apps/api/lib/email-limit.ts`.
+Count requests for auth emails per lowercased address: 5 per hour, in a fixed window anchored at the first counted request, in staging and production. See `apps/api/lib/rate-limit.ts`.
 
 - **Counters in Postgres**, one atomic upsert per request, timed by the database clock. Every isolate and instance sees the same count without new infrastructure. A database error during admission fails the request closed.
 - **Admission before issuance.** A Better Auth `hooks.before` middleware decides before the endpoint runs, because the endpoint renews the code, or issues one with fresh guesses, even when the email is never sent. A rejected request leaves any outstanding code untouched.
@@ -22,7 +22,6 @@ The window trades lockout against volume. Anyone can exhaust an address's limit:
 
 ## Alternatives
 
-- **Better Auth's limiter with `storage: "database"`** – shares the counters across isolates, but they are still keyed on IP and path.
 - **Captcha** – raises the cost per request but sets no ceiling per address, and needs a provider key and UI. It complements the cap.
 - **A new code for every send** – the plugin's default. Each code lives five minutes at most, but a resend cancels the one on its way, and people enter the first email that arrives.
 - **Counting in the email callback** – too late: the code has already been stored, and Better Auth swallows the callback's errors.

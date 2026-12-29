@@ -1,14 +1,14 @@
 import { planLimits, type PlanName } from "@repo/core";
 import {
-  emailLimit,
   invitation,
   member,
   organization,
+  rateLimit,
   subscription,
   user,
 } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, notLike, sql } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -22,9 +22,9 @@ import {
 import { createApp } from "./app";
 import { createAuth, type AuthEnv } from "./auth";
 import { sendInvitationEmail } from "./email";
-import { EMAIL_LIMITS } from "./email-limit";
 import { invitationHooks } from "./invitations";
 import { MAX_MEMBERS } from "./plans";
+import { EMAIL_LIMITS } from "./rate-limit";
 import { getSignInBody } from "./testing";
 
 // Better Auth turns a failed session read into `null`, so the hook can see a
@@ -77,9 +77,16 @@ const billingEnv = {
   STRIPE_PRO_PRICE_ID: "price_pro",
 };
 
-// Better Auth's per-IP limiter outlives a test. A new address per request keeps
-// it out of the way.
-let lastClient = 0;
+/** The counters of the email limits, without those per client. */
+const emailCounts = async () =>
+  Object.fromEntries(
+    (
+      await db
+        .select()
+        .from(rateLimit)
+        .where(notLike(rateLimit.key, "client:%"))
+    ).map(({ key, count }) => [key, count]),
+  );
 
 /** The parts of the responses that these tests read. */
 interface ApiResponse {
@@ -103,14 +110,13 @@ function client(overrides: Partial<AuthEnv> = {}) {
   let cookie = "";
 
   async function request(path: string, body?: object): Promise<ApiResponse> {
-    const n = ++lastClient;
     const response = await app.request(
       `${env.APP_ORIGIN}/api${path}`,
       {
         method: body ? "POST" : "GET",
         headers: {
           "content-type": "application/json",
-          "cf-connecting-ip": `10.1.${n >> 8}.${n & 255}`,
+          "cf-connecting-ip": "192.0.2.1",
           origin: env.APP_ORIGIN,
           cookie,
         },
@@ -252,7 +258,7 @@ describe("inviting", () => {
 
         expect(sendInvitationEmail).not.toHaveBeenCalled();
         expect(await db.select().from(invitation)).toEqual(before);
-        expect(await db.select().from(emailLimit)).toEqual([]);
+        expect(await emailCounts()).toEqual({});
         return response;
       }
 
@@ -968,14 +974,6 @@ describe("listing", () => {
 });
 
 describe("limits", () => {
-  const counts = async () =>
-    Object.fromEntries(
-      (await db.select().from(emailLimit)).map(({ key, count }) => [
-        key,
-        count,
-      ]),
-    );
-
   it("caps invitations and resends to one address, and leaves its sign-in codes alone", async () => {
     const { owner, invitee, orgId } = await setup({ ENVIRONMENT: "staging" });
 
@@ -1008,7 +1006,7 @@ describe("limits", () => {
     const { owner, orgId } = await setup({ ENVIRONMENT: "staging" });
     const otherOrgId = await createOrganization("other");
     await join(otherOrgId, owner.id, "owner");
-    await db.insert(emailLimit).values({
+    await db.insert(rateLimit).values({
       key: `invite-from:${owner.id}`,
       count: EMAIL_LIMITS["invite-from"] - 1,
       windowStart: sql`now()`,
@@ -1016,7 +1014,7 @@ describe("limits", () => {
 
     expect((await owner.invite(orgId, "a@example.com")).status).toBe(200);
     expect((await owner.invite(otherOrgId, "b@example.com")).status).toBe(429);
-    expect(Object.keys(await counts()).toSorted()).toEqual([
+    expect(Object.keys(await emailCounts()).toSorted()).toEqual([
       `invite-from:${owner.id}`,
       "invite-to:a@example.com",
     ]);
@@ -1027,7 +1025,7 @@ describe("limits", () => {
     for (const email of ["nope", `${"a".repeat(250)}@example.com`]) {
       expect((await owner.invite(orgId, email)).status).toBe(400);
     }
-    expect(await counts()).toEqual({});
+    expect(await emailCounts()).toEqual({});
   });
 });
 
@@ -1202,7 +1200,7 @@ describe("plan member limits", () => {
     const { owner, orgId } = await setupStarter({ ENVIRONMENT: "staging" });
     await fill(orgId, "starter");
     expect(await owner.invite(orgId, "new@example.com")).toMatchObject(FULL);
-    expect(await db.select().from(emailLimit)).toEqual([]);
+    expect(await emailCounts()).toEqual({});
   });
 
   it("does not tell an outsider or a plain member that it is full", async () => {

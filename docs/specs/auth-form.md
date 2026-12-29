@@ -51,7 +51,8 @@ Passkey completes outside this step sequence. A success guard runs the post-auth
 
 - Codes are six numeric digits, expire five minutes after the last send, and are invalidated after three failed attempts. A resend sends the same code again while it is valid.
 - The field uses `autocomplete="one-time-code"`, `inputmode="numeric"`, and autofocus.
-- Every failure stays on the step and is explained in the form's own words. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess leave only the explanation and **Get a new code**, without a wait unless the API asked for a longer one.
+- Every failure stays on the step and is explained there. `TOO_MANY_ATTEMPTS`, `OTP_EXPIRED` and the third wrong guess leave only the explanation and **Get a new code**, without a wait unless the API asked for a longer one.
+- After a 429 on checking, the code stays and the alert names the wait. If the code expires by then, it says when to request a new one instead, because waiting would lead to another failure.
 - The step says how long the code lasts and to check the spam folder.
 - The step does not claim an email was sent: the API reports success even when delivery fails, or is skipped in local development.
 - The resend button is disabled for 30 seconds after every send, the first included, and after a 429 for as long as the response asks. The alert then names no wait, because the countdown shows it. This is interface feedback, not abuse protection; see [Rate Limiting](../auth/index.md#rate-limiting) for the server side.
