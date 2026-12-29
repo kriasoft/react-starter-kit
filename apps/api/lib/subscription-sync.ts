@@ -188,14 +188,15 @@ export async function syncSubscription(
  *   once, `enforceSingleSubscription()` refuses the checkout of the other customer.
  *
  * Part of the plugin's own UPDATE, not a check before it, which would leave a gap as
- * well. If no row matches, the plugin moves on.
+ * well. Better Auth promises that a condition holds under concurrent writes only for
+ * `incrementOne()`, not for `update()`. If no row matches, the plugin moves on.
  */
 export function protectBillingWrites(
   createAdapter: (options: BetterAuthOptions) => DBAdapter<BetterAuthOptions>,
 ) {
   return (options: BetterAuthOptions): DBAdapter<BetterAuthOptions> => {
     const adapter = createAdapter(options);
-    const { update } = adapter;
+    const { incrementOne, update } = adapter;
     // In place: Better Auth finds its schema check by this object
     return Object.assign(adapter, {
       update: (data) => {
@@ -206,9 +207,11 @@ export function protectBillingWrites(
               ? "stripeCustomerId"
               : undefined;
         return guardedField
-          ? update({
-              ...data,
+          ? incrementOne({
+              model: data.model,
               where: [...data.where, { field: guardedField, value: null }],
+              increment: {},
+              set: data.update,
             })
           : update(data);
       },
