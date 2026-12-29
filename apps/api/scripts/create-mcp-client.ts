@@ -37,6 +37,9 @@ function fail(message: string): never {
  */
 function readTarget() {
   if (args.env === "development") {
+    if (args["app-origin"]) {
+      fail("--app-origin needs --env staging or --env production.");
+    }
     return {
       databaseUrl: process.env.DATABASE_URL,
       appOrigin: process.env.APP_ORIGIN,
@@ -57,7 +60,11 @@ if (!name || !redirectUris) fail("Pass --name and --redirect-uri.");
 const { databaseUrl, appOrigin } = readTarget();
 if (!databaseUrl) fail("DATABASE_URL is missing.");
 const origin = envSchema.shape.APP_ORIGIN.safeParse(appOrigin);
-if (!origin.success) {
+// The MCP endpoint needs HTTPS, except on this computer
+if (
+  !origin.success ||
+  (args.env !== "development" && !origin.data.startsWith("https://"))
+) {
   fail(
     "Pass the public origin of the app, as in --app-origin https://example.com",
   );
