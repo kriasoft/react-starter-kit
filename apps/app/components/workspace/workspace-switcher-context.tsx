@@ -27,9 +27,9 @@ type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 const SwitcherContext = createContext<SwitcherContextValue | null>(null);
 
 /** The switcher, the create dialog, and the received invitations. */
-export function useOrganizationSwitcher(): SwitcherContextValue {
+export function useWorkspaceSwitcher(): SwitcherContextValue {
   const context = use(SwitcherContext);
-  if (!context) throw new Error("OrganizationSwitcherProvider is missing");
+  if (!context) throw new Error("WorkspaceSwitcherProvider is missing");
   return context;
 }
 
@@ -39,7 +39,7 @@ interface ProviderProps {
   children: ReactNode;
 }
 
-export function OrganizationSwitcherProvider(props: ProviderProps) {
+export function WorkspaceSwitcherProvider(props: ProviderProps) {
   const { data: session } = useSessionQuery();
   const userId = session?.user.id;
 

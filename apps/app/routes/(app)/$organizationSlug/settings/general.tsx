@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import {
-  DeleteOrganizationCard,
-  OrganizationNameCard,
-  OrganizationSlugCard,
+  DeleteWorkspaceCard,
+  WorkspaceNameCard,
+  WorkspaceSlugCard,
   useTenantScope,
-} from "#components/organization";
+} from "#components/workspace";
 import { authConfig } from "#lib/auth-config";
 import { canManage, hasRole } from "#lib/member-roles";
 import {
@@ -37,8 +37,8 @@ function General() {
 
       {role === null ? (
         <p role="alert" className="text-sm text-destructive">
-          You don’t have access to this organization. Switch to another one in
-          the sidebar.
+          You don’t have access to this workspace. Switch to another one in the
+          sidebar.
         </p>
       ) : (
         error && (
@@ -53,9 +53,9 @@ function General() {
 
       {role && (
         <>
-          <OrganizationNameCard scope={scope} canRename={canManage(role)} />
-          <OrganizationSlugCard scope={scope} canChange={canManage(role)} />
-          {hasRole(role, "owner") && <DeleteOrganizationCard scope={scope} />}
+          <WorkspaceNameCard scope={scope} canRename={canManage(role)} />
+          <WorkspaceSlugCard scope={scope} canChange={canManage(role)} />
+          {hasRole(role, "owner") && <DeleteWorkspaceCard scope={scope} />}
         </>
       )}
     </div>

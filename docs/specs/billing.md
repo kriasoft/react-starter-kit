@@ -56,9 +56,9 @@ The plugin tests its own internals (checkout, portal, authorization). App tests 
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
 - **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, when a checkout is refused, that simultaneous upgrades leave one to pay, and that the portal confirms a switch
 - **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
-- **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/organization/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
+- **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/workspace/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
 - **Page** (`apps/app/components/billing.test.tsx`) – what it says and offers in each status, to managers and members, after a refused checkout, and when ending a subscription early
-- **Scope** (`apps/app/components/organization/organization-scope.test.tsx`) – the billing card when the user, the organization or access to it changes
+- **Scope** (`apps/app/components/workspace/organization-scope.test.tsx`) – the billing card when the user, the organization or access to it changes
 
 Checkout and webhook tests call the real endpoints with a stubbed Stripe client.

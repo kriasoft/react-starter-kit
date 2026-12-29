@@ -247,7 +247,7 @@ async function settleCheckout(
       throw new APIError("CONFLICT", {
         code: "SUBSCRIPTION_EXISTS",
         message:
-          "This organization already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.",
+          "This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.",
       });
     }
   }
@@ -346,7 +346,7 @@ export function requireOrganizationCustomer(ctx: GenericEndpointContext) {
   if (customerType !== "organization") {
     throw new APIError("BAD_REQUEST", {
       code: "ORGANIZATION_CUSTOMER_REQUIRED",
-      message: "Only organizations can have a subscription",
+      message: "Only workspaces can have a subscription",
     });
   }
 }

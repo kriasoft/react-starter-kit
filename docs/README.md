@@ -21,7 +21,7 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 
 - [What users can already do](./features/index.md)
 - [Accounts & Sign-in](./features/accounts.md)
-- [Organizations & Membership](./features/organizations.md)
+- [Workspaces & Membership](./features/organizations.md)
 
 ## Frontend
 

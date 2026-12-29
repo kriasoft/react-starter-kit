@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, cn } from "@repo/ui";
 import { getAvatarInitial } from "#lib/avatar-initial";
 
 /** Decorative: a name follows. */
-export function OrganizationAvatar({
+export function WorkspaceAvatar({
   name,
   isCurrent = false,
 }: {

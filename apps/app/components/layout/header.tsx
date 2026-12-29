@@ -6,10 +6,7 @@ import {
   InvitationDot,
   withInvitationCount,
 } from "#components/invitation-indicator";
-import {
-  CurrentOrganization,
-  useOrganizationSwitcher,
-} from "#components/organization";
+import { CurrentWorkspace, useWorkspaceSwitcher } from "#components/workspace";
 
 import { SIDEBAR_ID } from "./constants";
 import { useSettingsScope } from "./use-settings-scope";
@@ -27,7 +24,7 @@ export function Header({
   onSidebarOpen,
 }: HeaderProps) {
   const settingsScope = useSettingsScope();
-  const { receivedInvitations } = useOrganizationSwitcher();
+  const { receivedInvitations } = useWorkspaceSwitcher();
   const openLabel = withInvitationCount(
     "Open sidebar",
     receivedInvitations.length,
@@ -55,7 +52,7 @@ export function Header({
       {settingsScope === "personal" ? (
         <span className="text-sm font-semibold">Settings</span>
       ) : (
-        <CurrentOrganization />
+        <CurrentWorkspace />
       )}
       {settingsScope === "organization" && (
         <span className="shrink-0 text-sm text-muted-foreground">

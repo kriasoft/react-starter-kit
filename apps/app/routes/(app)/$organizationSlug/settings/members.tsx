@@ -1,10 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  Invitations,
-  MemberList,
-  useTenantScope,
-} from "#components/organization";
+import { Invitations, MemberList, useTenantScope } from "#components/workspace";
 import { useOrganizationLabel } from "#lib/queries/organization";
 import { useSessionQuery } from "#lib/queries/session";
 

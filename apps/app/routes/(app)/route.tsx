@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { AuthErrorBoundary, RouteError, SessionGate } from "#components/auth";
 import { Layout } from "#components/layout";
-import { MembershipGate } from "#components/organization";
+import { MembershipGate } from "#components/workspace";
 import { hasOrganization } from "#lib/guards";
 
 // Pages in the app shell, for users with an organization. A page for users without

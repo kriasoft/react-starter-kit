@@ -87,7 +87,7 @@ describe("on the Members page", () => {
     await user.type(input, "jane@example.com{Enter}");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "User is already invited to this organization",
+      "User is already invited to this workspace",
     );
     expect(input).toHaveValue("jane@example.com");
   });
@@ -202,7 +202,7 @@ describe("on the Members page", () => {
     ).toBeVisible();
   });
 
-  it("links to its own billing while another organization is opening", async () => {
+  it("links to its own billing while another workspace is opening", async () => {
     server.organizations = [northwind, { ...acme, plan: undefined }];
     const { router } = await renderApp();
     const link = await screen.findByRole("link", { name: "Go to billing" });
@@ -465,7 +465,7 @@ describe("on the Members page", () => {
         ? gate.promise
         : undefined;
     returnToTab();
-    await screen.findByText(/^You don’t have access to this organization/);
+    await screen.findByText(/^You don’t have access to this workspace/);
     expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument();
     gate.resolve(undefined);
   });
@@ -675,7 +675,7 @@ describe("the invitation page", () => {
   const findAccept = () =>
     screen.findByRole("button", { name: "Accept invitation" });
 
-  it("joins only on request, then shows the new organization everywhere", async () => {
+  it("joins only on request, then shows the new workspace everywhere", async () => {
     const { user, router } = await renderApp(link);
     await screen.findByRole("heading", { name: "Join Harbor Co" });
     expect(server.organizations).not.toContain(harbor);
@@ -713,7 +713,7 @@ describe("the invitation page", () => {
     expect(requestsTo("/get-invitation")).toHaveLength(1);
   });
 
-  it("opens the organization by its current slug", async () => {
+  it("opens the workspace by its current slug", async () => {
     const { user, router } = await renderApp(link);
     const accept = await findAccept();
     server.override = (path) => {
@@ -730,7 +730,7 @@ describe("the invitation page", () => {
     );
   });
 
-  it("names the new organization even if the list cannot be refreshed", async () => {
+  it("names the new workspace even if the list cannot be refreshed", async () => {
     const { user } = await renderApp(link);
     const accept = await findAccept();
     server.override = (path) =>
@@ -1094,8 +1094,8 @@ describe("the invitation page", () => {
     },
   );
 
-  it("keeps an invitation to a full organization, and accepts it later", async () => {
-    const message = "This organization has no room for new members right now.";
+  it("keeps an invitation to a full workspace, and accepts it later", async () => {
+    const message = "This workspace has no room for new members right now.";
     server.override = (path) =>
       path === "/organization/accept-invitation"
         ? failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", message)

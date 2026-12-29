@@ -44,12 +44,12 @@ const questions = [
   {
     question: "How do we upgrade?",
     answer:
-      "Every organization starts on Free. An owner or admin can upgrade it in the billing settings.",
+      "Every workspace starts on Free. An owner or admin can upgrade it in the billing settings.",
   },
   {
     question: "Who counts as a member?",
     answer:
-      "Everyone in your organization, you included. A pending invitation takes up a place until it is canceled or expires.",
+      "Everyone in your workspace, you included. A pending invitation takes up a place until it is canceled or expires.",
   },
   {
     question: "What if we downgrade?",
@@ -81,7 +81,7 @@ const questions = [
           </CardHeader>
           <CardContent className="space-y-1">
             <p class="text-lg font-semibold">Up to {members} members</p>
-            {/* Not "once per organization": switching from Starter starts no trial. */}
+            {/* Not "once per workspace": switching from Starter starts no trial. */}
             {trialDays && (
               <p class="text-sm text-muted-foreground">
                 Free for {trialDays} days on your first subscription

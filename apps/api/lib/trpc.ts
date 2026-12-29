@@ -67,7 +67,7 @@ export const organizationProcedure = protectedProcedure
     if (!memberRole) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Not a member of this organization",
+        message: "Not a member of this workspace",
       });
     }
     return next({

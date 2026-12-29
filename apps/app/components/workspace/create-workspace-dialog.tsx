@@ -20,12 +20,12 @@ import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { getSlugErrorMessage } from "#lib/queries/organization";
 import { usePathChange } from "#lib/use-path-change";
 
-import { OrganizationSlugField } from "./organization-slug-field";
-import { useOrganizationSwitcher } from "./organization-switcher-context";
+import { WorkspaceSlugField } from "./workspace-slug-field";
+import { useWorkspaceSwitcher } from "./workspace-switcher-context";
 
-export function CreateOrganizationDialog() {
+export function CreateWorkspaceDialog() {
   const { isCreateDialogOpen, closeCreateDialog, restoreFocus } =
-    useOrganizationSwitcher();
+    useWorkspaceSwitcher();
   const contentRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -42,26 +42,26 @@ export function CreateOrganizationDialog() {
         onCloseAutoFocus={restoreFocus}
       >
         <DialogHeader className="text-left">
-          <DialogTitle>Create organization</DialogTitle>
+          <DialogTitle>Create workspace</DialogTitle>
           <DialogDescription>
-            Each organization has its own members and data. You’ll be the owner
-            and switch to it right away.
+            Each workspace has its own members, data and billing. You’ll be the
+            owner and switch to it right away.
           </DialogDescription>
         </DialogHeader>
-        <CreateOrganizationForm contentRef={contentRef} />
+        <CreateWorkspaceForm contentRef={contentRef} />
       </DialogContent>
     </Dialog>
   );
 }
 
 // Mounted with the dialog content, so every opening starts with an empty name.
-function CreateOrganizationForm({
+function CreateWorkspaceForm({
   contentRef,
 }: {
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
   const { closeCreateDialog, creation, organizations, createOrganization } =
-    useOrganizationSwitcher();
+    useWorkspaceSwitcher();
   const [name, setName] = useState("");
   const [editedSlug, setEditedSlug] = useState<string>();
   const id = useId();
@@ -93,7 +93,7 @@ function CreateOrganizationForm({
 
   const hint =
     !isLocked && !isLimitReached && hasOrganizationNamed(trimmed, organizations)
-      ? "You already have an organization with this name."
+      ? "You already have a workspace with this name."
       : "";
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
@@ -117,7 +117,7 @@ function CreateOrganizationForm({
       }}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-name`}>Organization name</Label>
+        <Label htmlFor={`${id}-name`}>Workspace name</Label>
         <Input
           ref={inputRef}
           id={`${id}-name`}
@@ -142,7 +142,7 @@ function CreateOrganizationForm({
         </output>
       </div>
 
-      <OrganizationSlugField
+      <WorkspaceSlugField
         value={slug}
         onChange={setEditedSlug}
         submitted={submittedSlug}
@@ -153,7 +153,7 @@ function CreateOrganizationForm({
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {isLimitReached
-            ? "You have reached the maximum number of organizations."
+            ? "You have reached the maximum number of workspaces."
             : error.message || authConfig.errors.genericError}
         </p>
       )}
@@ -180,7 +180,7 @@ function CreateOrganizationForm({
             // Not for an empty field: the browser says which one is missing
             disabled={isLocked}
           >
-            {isLocked ? "Creating..." : "Create organization"}
+            {isLocked ? "Creating..." : "Create workspace"}
           </Button>
         )}
       </DialogFooter>

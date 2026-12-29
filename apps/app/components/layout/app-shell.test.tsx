@@ -12,7 +12,7 @@ import {
   hold,
   invitationTo,
   northwind,
-  pickOrganization,
+  pickWorkspace,
   renderApp,
   returnToTab,
   sam,
@@ -103,7 +103,7 @@ it("stays in the section when switching, with the billing link in place", async 
   const { user, router } = await renderApp("/acme/settings/billing");
   await screen.findByRole("link", { name: "Billing" });
   const release = hold("/api/trpc/billing.subscription");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await findSwitcher("Northwind Labs");
   expect(router.state.location.pathname).toBe("/northwind/settings/billing");
   expect(link("Billing")).toBeVisible();
@@ -326,7 +326,7 @@ it("closes only the menu, then the drawer, with Escape", async () => {
 
 it("closes the drawer on a switch, and says where the user is", async () => {
   const { user } = await renderWithOpenDrawer("/acme/settings/members");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
   await expectAnnouncement("Switched to Northwind Labs");
   expectDrawerOpen(false);
   // The switcher itself is out of reach
@@ -342,12 +342,10 @@ it("returns from the create dialog to the page, not to the closed drawer", async
   server.organizations = [acme, northwind];
   const { user } = await renderWithOpenDrawer("/");
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   await waitFor(() =>
     expect(
-      screen.getByRole("textbox", { name: "Organization name" }),
+      screen.getByRole("textbox", { name: "Workspace name" }),
     ).toHaveFocus(),
   );
   expectDrawerOpen(false);
@@ -536,10 +534,10 @@ it.each([
     await screen.findByRole("navigation", { name: "Settings" });
     await user.click(await findSwitcher("Acme Inc"));
     await user.click(
-      screen.getByRole("menuitem", { name: "Create organization" }),
+      screen.getByRole("menuitem", { name: "Create workspace" }),
     );
     const input = await screen.findByRole("textbox", {
-      name: "Organization name",
+      name: "Workspace name",
     });
     if (draft) await user.type(input, draft);
 
@@ -549,7 +547,7 @@ it.each([
     if (isKept) {
       // Queried again, because a removed input would keep its value
       expect(
-        screen.getByRole("textbox", { name: "Organization name" }),
+        screen.getByRole("textbox", { name: "Workspace name" }),
       ).toHaveValue(draft);
     } else {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

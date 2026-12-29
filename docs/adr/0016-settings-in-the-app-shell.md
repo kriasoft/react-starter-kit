@@ -8,7 +8,7 @@ A multi-tenant app has three kinds of pages: the product, the user's own account
 
 Settings are routes in the same shell as the product: `/settings/*` for the user, `/<slug>/settings/*` for an organization ([ADR-0020](./0020-organization-urls.md)). While one is open, `SettingsNav` replaces `ProductNav` in the sidebar, with **Back to app** on top. Both are in `apps/app/components/layout/sidebar-nav.tsx`.
 
-`SettingsNav` groups pages by whom they affect. **Personal** comes first and names no organization. **Organization** starts with the switcher, so it is visible which one its pages change, and switching stays on the same page. Over a personal page, whose URL names no organization, it shows the one used last. The header that stands in for a closed sidebar names the organization only over pages that belong to it.
+`SettingsNav` groups pages by whom they affect. **Personal** comes first and names no organization. **Workspace** starts with the switcher, so it is visible which one its pages change, and switching stays on the same page. Over a personal page, whose URL names no organization, it shows the one used last. The header that stands in for a closed sidebar names the organization only over pages that belong to it.
 
 A new page goes in `ProductNav` if people use it to do their work, and in `SettingsNav` if it configures the account or the organization.
 

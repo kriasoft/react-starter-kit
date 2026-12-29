@@ -97,7 +97,7 @@ export function organizationHooks(
         throw new APIError("BAD_REQUEST", {
           code: "BILLING_UNAVAILABLE",
           message:
-            "Billing is turned off, so the subscription of this organization cannot be checked. Contact support to delete the organization.",
+            "Billing is turned off, so the subscription of this workspace cannot be checked. Contact support to delete the workspace.",
         });
       }
     },

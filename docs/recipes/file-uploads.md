@@ -355,7 +355,7 @@ Wire it to a file input. Upload for the organization on the page:
 
 ```tsx
 import { UPLOAD_ACCEPT } from "@repo/core";
-import { useTenantScope } from "#components/organization";
+import { useTenantScope } from "#components/workspace";
 
 function FileUpload() {
   const scope = useTenantScope();

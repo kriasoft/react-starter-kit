@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { OrganizationGate } from "#components/organization";
+import { OrganizationGate } from "#components/workspace";
 import { loadOrganizations } from "#lib/guards";
 
 /**

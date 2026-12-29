@@ -4,10 +4,10 @@ import { ChevronRight, CreditCard, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
-  OrganizationAvatar,
-  useOrganizationSwitcher,
+  WorkspaceAvatar,
+  useWorkspaceSwitcher,
   useTenantScope,
-} from "#components/organization";
+} from "#components/workspace";
 import { getOrganizationLabel } from "#lib/organization-names";
 import {
   formatPlan,
@@ -56,8 +56,7 @@ function Dashboard() {
 
 /** Here too, because whoever has one organization rarely opens the switcher. */
 function ReceivedInvitations() {
-  const { receivedInvitations, listedOrganizations } =
-    useOrganizationSwitcher();
+  const { receivedInvitations, listedOrganizations } = useWorkspaceSwitcher();
   if (receivedInvitations.length === 0) return null;
 
   return (
@@ -68,7 +67,7 @@ function ReceivedInvitations() {
             key={id}
             to="/invite/$invitationId"
             params={{ invitationId: id }}
-            icon={<OrganizationAvatar name={organization.name} />}
+            icon={<WorkspaceAvatar name={organization.name} />}
             title={`Join ${getOrganizationLabel(organization, listedOrganizations)}`}
             value={<span className="text-sm font-medium">Review</span>}
             description="You’ve been invited"
