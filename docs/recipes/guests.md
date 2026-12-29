@@ -2,6 +2,8 @@
 
 Every session belongs to someone who proved an email address or used Google or a passkey ([ADR-0030](../adr/0030-no-guests-by-default.md)). This recipe adds guests, for a product that people should try before they sign up. It uses Better Auth's [anonymous plugin](https://www.better-auth.com/docs/plugins/anonymous): a guest is a `user` row with a session, deleted when they sign in for real.
 
+If a trial needs no identity on the server, keep drafts in the browser or show sample data instead. That leaves no accounts to limit or clean up.
+
 Guests stay out of `protectedProcedure` and the app's pages, except for what you open to them.
 
 ## 1. Turn it on in the API
@@ -46,6 +48,13 @@ In `apps/api/lib/rate-limit.ts`, add the endpoint to `CLIENT_LIMITED_PATHS`. Not
 ```diff
 +  "/sign-in/anonymous",
    "/sign-in/email-otp",
+```
+
+Add it to the table of limited endpoints in `apps/api/lib/client-limit.test.ts` too:
+
+```diff
++  ["POST", "/sign-in/anonymous"],
+   ["POST", "/sign-in/email-otp"],
 ```
 
 ## 2. Keep guests out by default
@@ -124,7 +133,7 @@ it("keeps guests out, and deletes them when they sign in", async () => {
 ## 3. Let guests work
 
 - **API:** use `guestProcedure` for what guests may do, and scope it by `ctx.user.id`. Organization data stays behind `organizationProcedure`.
-- **App:** put their page [outside an organization](./new-page.md#5-pages-outside-an-organization-optional), in `(auth)`. Pages in `(app)` and `(setup)` send guests to the login page. Read the session with `useSessionQuery()` and key queries by its user ID: `isValidSession()` is false for guests, and `useTenantScope()` needs an organization.
+- **App:** put their page [outside an organization](./new-page.md#5-pages-outside-an-organization-optional), in `(auth)`. A new top-level path needs the two entries described there: `APP_PATHS` in `apps/site/worker.ts`, without which it 404s on direct load, and `RESERVED_SLUGS`. Pages in `(app)` and `(setup)` send guests to the login page. Read the session with `useSessionQuery()` and key queries by its user ID: `isValidSession()` is false for guests, and `useTenantScope()` needs an organization.
 
 Create the guest when they start something, not on page load, or every visitor and crawler becomes a user. Check for a session first, because a guest session replaces that of a signed-in user:
 
