@@ -46,7 +46,7 @@
 - `lib/env.ts` exports the environment contract and inferred `Env` type. Only `server.ts` parses it, as `serverEnvSchema`, once at startup. `worker.ts` receives unparsed Cloudflare bindings through `c.env`, while `dev.ts` combines the Wrangler proxy with `process.env`.
 - `dev.ts` derives its generic local-env overlay from `envSchema`, excluding fields with special precedence. New schema fields therefore join the local merge automatically.
 - Do not add generated Wrangler types. They create a competing global `Env`, omit secrets not visible in `wrangler.jsonc`, and narrow placeholder vars to literals such as `APP_NAME: "Example"`. The local `CloudflareEnv` types combine the schema-derived `Env` with the Hyperdrive binding.
-- `nodejs_compat` compatibility flag required – site and app workers do NOT have it.
+- Keep the `nodejs_compat` flag: Node.js compatibility is on by default only from compatibility date 2026-08-04, and a project can have an older one.
 
 ## Entry Points
 

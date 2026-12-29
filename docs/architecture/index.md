@@ -34,7 +34,7 @@ sequenceDiagram
 
 ## Workers
 
-| Worker | Workspace | Purpose | Has `nodejs_compat` |
+| Worker | Workspace | Purpose | Needs Node.js compatibility |
 | --- | --- | --- | :-: |
 | **site** | `apps/site` | Marketing site + edge router – receives all traffic, routes to app/api | No |
 | **app** | `apps/app` | SPA static assets (React, TanStack Router) | No |
@@ -146,4 +146,4 @@ There is none: `packages/*` export TypeScript source, so each app's bundler comp
 - Only the **site worker** has public routes. App and API workers are accessed exclusively through service bindings.
 - **Service bindings are non-inheritable** – every Wrangler environment must declare its own bindings.
 - The auth hint cookie is a **routing optimization**, not a security mechanism.
-- The API worker is the only worker with `nodejs_compat` enabled.
+- The API worker is the only worker that needs Node.js compatibility.
