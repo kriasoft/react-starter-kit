@@ -28,6 +28,8 @@ export const envSchema = z.object({
   STRIPE_STARTER_PRICE_ID: z.string().startsWith("price_").optional(),
   STRIPE_PRO_PRICE_ID: z.string().startsWith("price_").optional(),
   STRIPE_PRO_ANNUAL_PRICE_ID: z.string().startsWith("price_").optional(),
+  // Lets AI assistants connect through MCP (optional – off without it, see mcp/)
+  MCP_ENABLED: z.enum(["true", "false"]).optional(),
 });
 
 /** Parsed once by the Bun server (`server.ts`). Workers bindings are not parsed. */

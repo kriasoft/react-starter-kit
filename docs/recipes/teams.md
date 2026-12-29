@@ -9,8 +9,8 @@ Better Auth generates the IDs of its own models, so add both prefixes to `AUTH_P
 ```typescript
 const AUTH_PREFIX = {
   // ...existing prefixes
-  team: "tea",
-  teamMember: "tmb",
+  team: "team",
+  teamMember: "teammember",
 } as const;
 ```
 
@@ -227,7 +227,7 @@ const { data: teams } = await auth.organization.listTeams({
 
 // Add a member to a team
 await auth.organization.addTeamMember({
-  teamId: "tea_...",
+  teamId: "team_...",
   userId: "usr_...",
   organizationId,
   fetchOptions,
@@ -235,7 +235,7 @@ await auth.organization.addTeamMember({
 
 // Remove a member from a team
 await auth.organization.removeTeamMember({
-  teamId: "tea_...",
+  teamId: "team_...",
   userId: "usr_...",
   organizationId,
   fetchOptions,

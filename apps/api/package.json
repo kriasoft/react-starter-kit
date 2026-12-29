@@ -9,14 +9,18 @@
   "scripts": {
     "dev": "bun --no-env-file ../../scripts/worktree.ts --strict && bun run --watch --env-file ../../.env --env-file ../../.env.local ./dev.ts",
     "build": "bun build server.ts --outdir dist --target bun --sourcemap=linked",
+    "mcp:client": "bun --no-env-file ../../scripts/worktree.ts --strict && bun --env-file ../../.env --env-file ../../.env.local scripts/create-mcp-client.ts",
+    "mcp:example": "bun --env-file ../../.env --env-file ../../.env.local scripts/mcp-example-client.ts",
     "test": "bun --bun vitest",
     "typecheck": "tsc --build"
   },
   "dependencies": {
     "@better-auth/core": "^1.7.32",
     "@better-auth/drizzle-adapter": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
     "@better-auth/passkey": "^1.7.32",
     "@better-auth/stripe": "^1.7.32",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@repo/core": "workspace:*",
     "@repo/db": "workspace:*",
     "@repo/email": "workspace:*",
@@ -31,6 +35,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",

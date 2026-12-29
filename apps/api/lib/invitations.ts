@@ -30,7 +30,7 @@ import {
   countMembers,
   findMemberRole,
 } from "./membership";
-import { findOrganizationPlan } from "./plans";
+import { findOrganizationPlan, MAX_MEMBERS } from "./plans";
 
 /** Creates invitations, and resends them with `resend: true`. */
 export const INVITE_MEMBER_PATH = "/organization/invite-member";
@@ -127,9 +127,39 @@ async function findMemberLimit(db: Database, organizationId: string) {
 }
 
 /**
- * Refuses an invite or resend that the plan has no place for. Members and usable
- * invitations each hold one. The recipient's own invitation is left out, so that a
- * resend needs no second place.
+ * How many places an organization has, and what holds them: members and usable
+ * invitations, one each. An invitation to `recipient` is left out. After a
+ * downgrade, more can be held than there are.
+ */
+export async function countPlaces(
+  db: Database,
+  organizationId: string,
+  {
+    enforcePlanLimits,
+    recipient,
+  }: { enforcePlanLimits: boolean; recipient?: string },
+) {
+  const limit = enforcePlanLimits
+    ? await findMemberLimit(db, organizationId)
+    : MAX_MEMBERS;
+  // Before the members, so that one who joins in between is counted twice, not missed.
+  // One whose invitation is claimed but not yet a member is missed, see ADR-0019.
+  const pendingInvitations = await db.$count(
+    invitation,
+    and(
+      eq(invitation.organizationId, organizationId),
+      eq(invitation.status, "pending"),
+      recipient === undefined ? undefined : ne(invitation.email, recipient),
+      not(unusableInvitationCondition(db)),
+    ),
+  );
+  const members = await countMembers(db, organizationId);
+  return { limit, members, pendingInvitations };
+}
+
+/**
+ * Refuses an invite or resend that the plan has no place for. The recipient's own
+ * invitation is left out, so that a resend needs no second place.
  *
  * Only after `authorizeInvite`: the refusal reveals the plan's limit.
  */
@@ -138,19 +168,12 @@ export async function requirePlaceForInvite(
   organizationId: string,
   email: string,
 ): Promise<void> {
-  const limit = await findMemberLimit(db, organizationId);
-  // Before the members, so that one who joins in between is counted twice, not missed.
-  // One whose invitation is claimed but not yet a member is missed, see ADR-0019.
-  const reserved = await db.$count(
-    invitation,
-    and(
-      eq(invitation.organizationId, organizationId),
-      eq(invitation.status, "pending"),
-      ne(invitation.email, email),
-      not(unusableInvitationCondition(db)),
-    ),
+  const { limit, members, pendingInvitations } = await countPlaces(
+    db,
+    organizationId,
+    { enforcePlanLimits: true, recipient: email },
   );
-  if (reserved + (await countMembers(db, organizationId)) < limit) return;
+  if (members + pendingInvitations < limit) return;
 
   throw new APIError("FORBIDDEN", {
     code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.code,

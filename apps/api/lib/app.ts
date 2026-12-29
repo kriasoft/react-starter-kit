@@ -11,11 +11,14 @@ import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { timing } from "hono/timing";
 
+import { handleMcpRequest } from "../mcp/endpoint.js";
+import { CONSENT_PATH, getConsentPageUrl, isMcpEnabled } from "../mcp/oauth.js";
 import { accountRouter } from "../routers/account.js";
 import { billingRouter } from "../routers/billing.js";
 import { configRouter } from "../routers/config.js";
 import { emailSuppressionRouter } from "../routers/email-suppression.js";
 import { invitationRouter } from "../routers/invitation.js";
+import { mcpRouter } from "../routers/mcp.js";
 import type { HonoEnv } from "./context.js";
 import type { Env } from "./env.js";
 import {
@@ -55,6 +58,7 @@ const appRouter = router({
   config: configRouter,
   emailSuppression: emailSuppressionRouter,
   invitation: invitationRouter,
+  mcp: mcpRouter,
 });
 
 // HTTP routes
@@ -94,6 +98,28 @@ routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
     return c.json({ code: answer.code, message: answer.message }, 400);
   }
 });
+
+// MCP endpoint, for AI assistants. A 404 unless it is enabled.
+routes.all("/mcp", handleMcpRequest);
+
+// Better Auth sends the browser here when an MCP client asks for access
+routes.get(CONSENT_PATH, (c) =>
+  isMcpEnabled(c.env)
+    ? c.redirect(getConsentPageUrl(new URL(c.req.url).search.slice(1)))
+    : c.notFound(),
+);
+
+// Where MCP clients find the authorization server. Better Auth serves these outside
+// its base path. The site worker and `vite.config.ts` forward the same ones.
+routes.get("/.well-known/oauth-protected-resource/mcp", serveOAuthMetadata);
+routes.get(
+  "/.well-known/oauth-authorization-server/api/auth",
+  serveOAuthMetadata,
+);
+
+function serveOAuthMetadata(c: Context<HonoEnv>) {
+  return isMcpEnabled(c.env) ? c.get("auth").handler(c.req.raw) : c.notFound();
+}
 
 // tRPC API routes
 routes.use("/api/trpc/*", (c) => {

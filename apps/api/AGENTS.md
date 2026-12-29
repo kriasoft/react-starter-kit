@@ -15,6 +15,13 @@
 - `billing.end` ends a paid subscription early, in `lib/end-subscription.ts`. It moves no money and refuses whatever is not settled in Stripe. See `docs/adr/0027-end-subscription-early.md`.
 - `syncSubscription()` (`lib/subscription-sync.ts`) writes the `subscription` table from Stripe's current state, never from what an event says. A failed webhook must throw, or Stripe does not send it again. The plugin's own webhook handlers and callbacks are off, and `protectSyncedSubscriptions()` wraps the adapter, so that a checkout, or the return from one, cannot overwrite the plan and status of a synced row (`docs/adr/0028-subscription-sync.md`).
 
+## MCP
+
+- `/mcp` (`mcp/`) is off unless `MCP_ENABLED` is `"true"`. To add a tool, follow `docs/recipes/mcp-server.md`. For the design, see `docs/adr/0031-mcp-server.md`.
+- A tool takes the organization and role only from its `McpGrant`, read from the database on each request, never from its input or a session. Wrap it in `hideErrors()`: the SDK sends the message of a thrown error, SQL included, to the model.
+- Keep `OAUTH_PATHS` minimal: some of the provider's other endpoints let any signed-in user manage clients.
+- Consents and refresh tokens reference the `member` row with a cascade, so that access ends with the membership. Do not point them at the organization.
+
 ## Database
 
 - `db` is the only client, and Hyperdrive's query cache is off. Do not add a cached client: the cache is not invalidated on write, so an auth, permission or billing check could read a stale row.

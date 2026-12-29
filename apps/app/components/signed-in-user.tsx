@@ -1,4 +1,5 @@
 import { Button, Skeleton } from "@repo/ui";
+import { useLocation } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 
 import { SignOutAlert } from "#components/sign-out-alert";
@@ -7,10 +8,12 @@ import { useSessionQuery, useSignOut } from "#lib/queries/session";
 
 /**
  * For the pages outside the app shell, which has `AccountMenu`. Signing out is one
- * click here: someone in the wrong account has nothing else to do on them.
+ * click here: someone in the wrong account has nothing else to do on them. The next
+ * sign-in leads back to the page, whose link they may not find again.
  */
 export function SignedInUser() {
   const { data: session, isPending } = useSessionQuery();
+  const { href } = useLocation();
   const signOut = useSignOut();
 
   if (isPending) {
@@ -36,7 +39,7 @@ export function SignedInUser() {
           variant="ghost"
           size="icon"
           className="max-sm:size-11"
-          onClick={() => signOut.mutate()}
+          onClick={() => signOut.mutate({ returnTo: href })}
           disabled={signOut.isPending}
           title="Sign out"
           aria-label="Sign out"

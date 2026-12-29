@@ -25,7 +25,7 @@ my-app/
 
 ### `apps/site` – Marketing Site and Edge Router
 
-Cloudflare Worker that serves as the public-facing entry point. Routes `/api/*` to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](../adr/0001-auth-hint-cookie.md) to decide whether `/` shows the app or the landing page.
+Cloudflare Worker that serves as the public-facing entry point. Routes API requests to the API worker and app routes (`/login`, `/settings`, etc.) to the app worker via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Also serves the Astro-built marketing pages. Uses an [auth hint cookie](../adr/0001-auth-hint-cookie.md) to decide whether `/` shows the app or the landing page.
 
 ### `apps/app` – Frontend SPA
 

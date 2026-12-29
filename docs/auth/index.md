@@ -168,6 +168,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | `invitation` | `invitation.ts` | Organization invitations, past ones included |
 | `passkey` | `passkey.ts` | WebAuthn credential store |
 | `subscription` | `subscription.ts` | Stripe subscription state |
+| `oauth_*`, `jwks` | `oauth.ts` | Applications connected through [MCP](../recipes/mcp-server.md), their tokens, and the signing keys |
 | `rate_limit` | `rate-limit.ts` | Request counters per email address, inviter and client ([Rate Limiting](#rate-limiting)) |
 | `email_suppression` | `email-suppression.ts` | Optional emails an address has turned off, such as [invitations](./organizations.md#turning-off-invitation-emails) |
 

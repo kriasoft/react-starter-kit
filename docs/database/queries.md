@@ -77,7 +77,7 @@ Every domain table should reference an organization with cascade delete:
 export const yourTable = snakeCase.table("your_table", {
   id: text()
     .primaryKey()
-    .$defaultFn(() => newId("xxx")),
+    .$defaultFn(() => newId("yourtable")),
   organizationId: text()
     .notNull()
     .references(() => organization.id, { onDelete: "cascade" }),

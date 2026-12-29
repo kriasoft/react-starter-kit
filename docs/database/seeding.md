@@ -60,13 +60,13 @@ export async function seedProducts(db: Database) {
   // Fixed IDs, so that a second run conflicts instead of adding copies
   const data = [
     {
-      id: "prd_starterguide0001",
+      id: "product_starterguide0001",
       name: "Starter Plan Guide",
       price: 0,
       ...owner,
     },
     {
-      id: "prd_proonboarding001",
+      id: "product_proonboarding001",
       name: "Pro Onboarding Kit",
       price: 4900,
       ...owner,
