@@ -16,6 +16,7 @@ import {
   requestsTo,
   userIdHeadersTo,
   returnToTab,
+  rosterOf,
   type FakeMember,
   server,
   settle,
@@ -206,6 +207,25 @@ describe("removing a member", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Team" })).toHaveFocus(),
     );
+  });
+
+  // They must stay text: see `jsonParser` in lib/auth.ts
+  it("removes a member where names look like dates", async () => {
+    const name = "2026-12-25T12:00:00Z";
+    server.user = { ...alex, name };
+    const org = { ...acme, name, colleague: name };
+    server.organizations = [org];
+    server.members[acme.id] = rosterOf(org);
+    const { user } = await renderApp();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: new RegExp(`^Remove ${name}`),
+      }),
+    );
+    await confirm(user, "Remove");
+
+    await waitFor(() => expect(server.members[acme.id]).toHaveLength(1));
   });
 
   it("takes the page down for a member removed in another tab", async () => {

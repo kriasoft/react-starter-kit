@@ -332,4 +332,4 @@ betterAuth({
 });
 ```
 
-Then [generate and apply migrations](./migrations.md) as usual.
+Then [generate and apply migrations](./migrations.md) as usual. The auth client recognizes a date field by its name, such as `approvedAt`: see [Client Configuration](../auth/index.md#client-configuration).

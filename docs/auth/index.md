@@ -123,6 +123,7 @@ import { createAuthClient } from "better-auth/react";
 
 export const auth = createAuthClient({
   baseURL: baseURL + "/api/auth",
+  fetchOptions: { jsonParser }, // See below
   plugins: [
     anonymousClient(),
     emailOTPClient(),
@@ -132,6 +133,8 @@ export const auth = createAuthClient({
   ],
 });
 ```
+
+By default, the client turns any text that is an ISO timestamp into a `Date`, even a user's name. The `jsonParser` does so only in fields whose names end in `At`, `Start` or `End`. If you add a date field with another name, such as `banExpires` from the admin plugin, add it there: its type says `Date`, but it would arrive as a string.
 
 > [!WARNING]
 > Do not use `auth.useSession()` directly. Session state is managed exclusively through TanStack Query – see [Sessions & Protected Routes](./sessions.md).
