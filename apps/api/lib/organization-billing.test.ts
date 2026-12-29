@@ -685,7 +685,7 @@ describe("upgrading or switching plans", () => {
       });
       expect(acme?.stripeCustomerId).toBe(payable[0]!.customer);
 
-      // Whoever was refused can go on
+      // Trying again replaces the other checkout
       const retry = await upgrade();
       expect(retry.status).toBe(200);
       expect(await findPayable([retry], stripe)).toHaveLength(1);

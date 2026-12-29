@@ -65,7 +65,7 @@ The cancellation creates no refund, credit or final invoice (`prorate: false`, `
 
 ## Deleting an Organization
 
-A live subscription blocks the [deletion of its organization](../auth/organizations.md#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. So does one that is `incomplete`, with `400 SUBSCRIPTION_PAYMENT_PENDING`: Billing does not show it, but its first payment can still succeed. A subscription canceled for the end of its period is live until then, unless it is [ended early](#ending-a-subscription-early).
+A live subscription blocks the [deletion of its organization](../auth/organizations.md#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. While billing is on, so does one that is `incomplete`, with `400 SUBSCRIPTION_PAYMENT_PENDING`: Billing does not show it, but its first payment can still succeed. A subscription canceled for the end of its period is live until then, unless it is [ended early](#ending-a-subscription-early).
 
 The API first expires open checkouts, so that nobody can pay for an organization that is gone. Then the plugin asks Stripe, so a stale row in the database does not block the deletion. While billing is off, the API goes by the database, because Stripe goes on charging. The same applies to organizations that go with a [deleted account](../auth/index.md#deleting-an-account). [ADR-0018](../adr/0018-organization-deletion.md) lists the rare cases that can still charge.
 

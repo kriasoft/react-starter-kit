@@ -196,8 +196,8 @@ function isCheckoutSession(value: unknown): value is Stripe.Checkout.Session {
 
 /**
  * Keeps an organization from paying twice. Of its checkouts, only the newest can be
- * paid, and only if Stripe has no other subscription. The plugin itself looks only for
- * active and trialing ones, and in the database, which can lag behind.
+ * paid, and only if all earlier subscriptions have ended in Stripe. The plugin itself
+ * looks only for active and trialing ones, and in the database, which can lag behind.
  *
  * Runs after the plugin has created the checkout, and before anyone gets its URL. A
  * check before that would let two requests at the same moment both pass. Here, the

@@ -10,8 +10,8 @@ The plugin offers no way to hold a lock from the check to the creation. One take
 
 **A checkout can only be paid by someone who has its URL, and the API holds that back until it has checked.** `settleCheckout()` in `apps/api/lib/stripe.ts` runs in an `after` hook of the upgrade endpoint:
 
-- **The newest open checkout wins, and expires the others.** Of two requests, the one whose checkout was created last sees the other's, and expires it or is refused. "Newest" is by time, then ID, so that all requests agree, also within one second.
-- **Then it looks for subscriptions**, because a checkout paid meanwhile is no longer open.
+- **Only the customer's newest open checkout goes on, and the others are expired.** Of two requests, the one whose checkout was created last sees the other's, and expires it or is refused. "Newest" is by time, then ID, so that all requests agree, also within one second.
+- **Then it looks for subscriptions**, because a checkout completed meanwhile is no longer open.
 - **On any refusal or error, the URL does not go out.** The checkout can stay open in Stripe, but nobody can pay it. There is no claim or lock to release, so a crash blocks nothing.
 - **An organization keeps its first Stripe customer.** `protectBillingWrites()` adds the condition to the plugin's own `UPDATE`. A checkout for another customer is refused.
 
@@ -23,7 +23,7 @@ The plugin offers no way to hold a lock from the check to the creation. One take
 
 ## Consequences
 
-A refused request can leave an open checkout in Stripe, until the next attempt or for a day, and the loser of two first upgrades also an unused customer. Neither can be charged. This holds only while the URL has no other way out: do not turn on Stripe's recovery emails for expired checkouts, or return a subscription checkout from another endpoint, without the same check.
+A refused checkout can stay open in Stripe for up to a day. Of two first upgrades at once, the refused one also leaves an unused customer. Neither can be charged. This holds only while the URL has no other way out: do not turn on Stripe's recovery emails for expired checkouts, or return a subscription checkout from another endpoint, without the same check.
 
 A checkout can be replaced just after its URL went out. Its page then says that it has expired.
 

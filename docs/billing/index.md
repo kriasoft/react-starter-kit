@@ -47,7 +47,7 @@ Do not skip the last step: the app notices neither a price with the wrong amount
 ```
 
 1. User clicks **Upgrade** – auth client calls `auth.subscription.upgrade()`
-2. Plugin creates a Stripe Checkout session – if [nothing speaks against it](./checkout.md#one-subscription-per-organization), the page opens its URL
+2. Plugin creates a Stripe Checkout session – the page opens its URL, once the API has [checked it](./checkout.md#one-subscription-per-organization)
 3. User completes payment – Stripe returns the browser through `/api/auth/subscription/success`, and sends a webhook to `/api/auth/stripe/webhook`
 4. Whichever arrives first activates the subscription in the `subscription` table, and later [webhooks](./webhooks.md) keep it in sync
 5. The billing page reads the new state via tRPC + TanStack Query
