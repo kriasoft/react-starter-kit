@@ -21,7 +21,7 @@ Outside development, count requests per client address and endpoint in Postgres,
 
 ## Consequences
 
-- Nothing else limits an endpoint per client, so those of a new sign-in method must be listed. A test catches a missing one only under `/sign-in` and `/sign-up`.
+- Nothing else limits an endpoint per client, so those of a new sign-in method must be listed. A test catches a missing one only under Better Auth's `/sign-in` and `/sign-up` paths, which are not the app's `/login` and `/signup` pages.
 - Each request to a listed endpoint costs a database write, even when refused.
 - The database holds IP addresses, for [about an hour](../security/personal-data.md).
 - Someone who shares an address with an attacker can be locked out until the window ends.

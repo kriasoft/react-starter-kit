@@ -39,10 +39,10 @@ export const CLIENT_LIMIT = 60;
 export const CLIENT_LIMIT_WINDOW_SECONDS = 10 * 60;
 
 /**
- * Better Auth endpoints that, without a session, send email, create accounts, check
- * a credential or write to the database. Add those of a new sign-in method: nothing
- * else limits them. Not `/callback/:id`, which needs the state that
- * `/sign-in/social` stores.
+ * Better Auth endpoints, as paths under `/api/auth`, that without a session send
+ * email, create accounts, check a credential or write to the database. Add those of
+ * a new sign-in method: nothing else limits them. Not `/callback/:id`, which needs
+ * the state that `/sign-in/social` stores.
  */
 export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
   "/email-otp/check-verification-otp",
