@@ -152,10 +152,11 @@ function SummaryRow({
   description: string;
 }) {
   return (
-    <li>
+    <li className="group/row">
       <Link
         {...link}
-        className="flex items-center gap-4 px-4 py-4 outline-hidden transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6"
+        // Rounded like the card, which would clip the focus ring
+        className="flex items-center gap-4 px-4 py-4 outline-hidden transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset group-first/row:rounded-t-xl group-last/row:rounded-b-xl sm:px-6"
       >
         {/* Centered in the width of an icon, so that the titles of all cards align */}
         <span className="flex w-4 shrink-0 justify-center text-muted-foreground">
