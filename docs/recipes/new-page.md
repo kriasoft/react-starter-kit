@@ -212,7 +212,7 @@ apps/app/routes/(auth)/welcome.tsx
 Neither renders the app shell layout. A new top-level path also needs two entries, though likely names are already reserved:
 
 - `APP_PATHS` in `apps/site/worker.ts`, or it works when you click a link but 404s on direct load or refresh, because client-side navigation never reaches the edge
-- `RESERVED_SLUGS` in `packages/core/organization-slug.ts`, so that no organization gets a URL that the page takes over. [Look for one that has it](../auth/organizations.md#slugs) first
+- `RESERVED_SLUGS` in `packages/shared/organization-slug.ts`, so that no organization gets a URL that the page takes over. [Look for one that has it](../auth/organizations.md#slugs) first
 
 The path must not collide with a marketing page in `apps/site/pages/`, which the site worker serves itself. `apps/app/lib/edge-routing.test.ts` fails on each of these mistakes.
 

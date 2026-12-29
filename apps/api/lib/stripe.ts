@@ -4,8 +4,8 @@
  */
 
 import { stripe, type StripePlan } from "@better-auth/stripe";
-import { type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
+import { type PlanName, PRO_TRIAL_DAYS } from "@repo/shared";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import Stripe from "stripe";

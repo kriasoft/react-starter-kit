@@ -1,4 +1,4 @@
-import { getOrganizationSlugError } from "@repo/core";
+import { getOrganizationSlugError } from "@repo/shared";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { canEnterApp, loadOrganizations } from "#lib/guards";

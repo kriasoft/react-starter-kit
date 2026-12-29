@@ -4,7 +4,7 @@
 - Auth hint cookie: set on a new session and cleared on sign-out or when `/get-session` finds none, in Better Auth's `after` hook. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
 - The app never sets `session.activeOrganizationId`, so an endpoint of the organization or Stripe plugin must get an organization ID. See `docs/adr/0020-organization-urls.md`.
 - `organizationHooks` are spread from two objects, `invitationHooks()` and `organizationHooks()`. A hook defined in both would silently win over the other.
-- Stripe config, the paid plans and the checkout rules live in `lib/stripe.ts`; limits in `packages/core/plans.ts`, entitlement in `lib/plans.ts`.
+- Stripe config, the paid plans and the checkout rules live in `lib/stripe.ts`; limits in `packages/shared/plans.ts`, entitlement in `lib/plans.ts`.
 - Only organizations are billed: `requireOrganizationCustomer()` refuses `/subscription/*` requests of any other customer type, for which the Stripe plugin can skip `authorizeReference` (`docs/adr/0013-every-user-has-an-organization.md`).
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
 - `hooks.before` limits the anonymous endpoints in `CLIENT_LIMITED_PATHS` per client (`lib/rate-limit.ts`, `docs/adr/0029-client-rate-limits.md`). Add the endpoints of a new sign-in method there: Better Auth's own limiter is off.

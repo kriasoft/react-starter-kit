@@ -108,10 +108,10 @@ bun add --filter @repo/api aws4fetch
 
 ## 3. Create the upload procedure
 
-The allowlist is enforced on the server but the file picker and the client call have to agree with it, so put it in `@repo/core` where both sides import the same list:
+The allowlist is enforced on the server but the file picker and the client call have to agree with it, so put it in `@repo/shared` where both sides import the same list:
 
 ```ts
-// packages/core/uploads.ts
+// packages/shared/uploads.ts
 export const UPLOAD_CONTENT_TYPES = [
   "image/jpeg",
   "image/png",
@@ -134,7 +134,7 @@ export function isUploadContentType(value: string): value is UploadContentType {
 Re-export it from the package entrypoint, after the lines that are there:
 
 ```ts
-// packages/core/index.ts
+// packages/shared/index.ts
 export * from "./uploads.js";
 ```
 
@@ -155,7 +155,7 @@ import {
   MAX_UPLOAD_SIZE_BYTES,
   UPLOAD_CONTENT_TYPES,
   type UploadContentType,
-} from "@repo/core";
+} from "@repo/shared";
 import { findMemberRole } from "../lib/membership.js";
 import {
   organizationProcedure,
@@ -315,7 +315,7 @@ const appRouter = router({
 ## 4. Upload from the frontend
 
 ```tsx
-import { isUploadContentType } from "@repo/core";
+import { isUploadContentType } from "@repo/shared";
 import type { TenantScope } from "#lib/queries/session";
 import { trpcClient } from "#lib/trpc";
 
@@ -354,7 +354,7 @@ async function uploadFile(file: File, scope: TenantScope) {
 Wire it to a file input. Upload for the organization on the page:
 
 ```tsx
-import { UPLOAD_ACCEPT } from "@repo/core";
+import { UPLOAD_ACCEPT } from "@repo/shared";
 import { useTenantScope } from "#components/workspace";
 
 function FileUpload() {

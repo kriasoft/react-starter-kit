@@ -1,7 +1,7 @@
 /** @file Which plan an organization is entitled to. */
 
-import { planLimits, type PlanName } from "@repo/core";
 import type { Database, Subscription } from "@repo/db";
+import { planLimits, type PlanName } from "@repo/shared";
 
 /**
  * Most members an organization can have, whatever its plan. The Members page loads

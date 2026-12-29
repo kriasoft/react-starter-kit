@@ -1,4 +1,3 @@
-import { planLimits, type PlanName } from "@repo/core";
 import {
   invitation,
   member,
@@ -8,6 +7,7 @@ import {
   user,
 } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
+import { planLimits, type PlanName } from "@repo/shared";
 import { and, eq, notLike, sql } from "drizzle-orm";
 import {
   afterAll,

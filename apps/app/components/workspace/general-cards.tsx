@@ -1,7 +1,7 @@
 import {
   getOrganizationSlugError,
   MAX_ORGANIZATION_NAME_LENGTH,
-} from "@repo/core";
+} from "@repo/shared";
 import {
   Button,
   Card,

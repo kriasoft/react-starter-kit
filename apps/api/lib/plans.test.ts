@@ -1,6 +1,6 @@
-import { planLimits } from "@repo/core";
 import { subscription, type NewSubscription } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
+import { planLimits } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 

@@ -1,4 +1,4 @@
-import { getOrganizationSlugError } from "@repo/core";
+import { getOrganizationSlugError } from "@repo/shared";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
   ArrowLeft,

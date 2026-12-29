@@ -5,8 +5,8 @@
  */
 
 import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
-import { planLimits } from "@repo/core";
 import { invitation, member, type Database } from "@repo/db";
+import { planLimits } from "@repo/shared";
 import { BASE_ERROR_CODES, type GenericEndpointContext } from "better-auth";
 import { APIError, getSessionFromCtx } from "better-auth/api";
 // Only the client entry exports the codes.

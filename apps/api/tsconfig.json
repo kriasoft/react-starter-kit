@@ -8,7 +8,7 @@
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "references": [
-    { "path": "../../packages/core" },
+    { "path": "../../packages/shared" },
     { "path": "../../packages/db" },
     { "path": "../../packages/email" }
   ]

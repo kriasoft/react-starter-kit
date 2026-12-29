@@ -1,4 +1,7 @@
-import { MAX_ORGANIZATION_NAME_LENGTH, MAX_USER_NAME_LENGTH } from "@repo/core";
+import {
+  MAX_ORGANIZATION_NAME_LENGTH,
+  MAX_USER_NAME_LENGTH,
+} from "@repo/shared";
 import {
   Button,
   Card,

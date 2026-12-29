@@ -22,7 +22,7 @@
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { getSenderAddress } from "@repo/core";
+import { getSenderAddress } from "@repo/shared";
 import { z } from "zod";
 
 export type Environment = "staging" | "production";

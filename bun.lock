@@ -25,9 +25,9 @@
         "@better-auth/passkey": "^1.7.32",
         "@better-auth/stripe": "^1.7.32",
         "@modelcontextprotocol/server": "^2.6.0",
-        "@repo/core": "workspace:*",
         "@repo/db": "workspace:*",
         "@repo/email": "workspace:*",
+        "@repo/shared": "workspace:*",
         "@trpc/server": "^11.37.2",
         "better-auth": "^1.7.32",
         "drizzle-orm": "1.0.0-rc.6",
@@ -54,7 +54,7 @@
       "dependencies": {
         "@better-auth/passkey": "^1.7.32",
         "@better-auth/stripe": "^1.7.32",
-        "@repo/core": "workspace:*",
+        "@repo/shared": "workspace:*",
         "@repo/ui": "workspace:*",
         "@tanstack/react-query": "^5.109.0",
         "@tanstack/react-router": "^1.172.1",
@@ -98,7 +98,7 @@
       "dependencies": {
         "@astrojs/react": "^7.1.11",
         "@astrojs/sitemap": "^3.7.8",
-        "@repo/core": "workspace:*",
+        "@repo/shared": "workspace:*",
         "@repo/ui": "workspace:*",
         "astro": "^7.5.3",
         "hono": "^5.0.6",
@@ -115,15 +115,6 @@
         "typescript": "~7.1.2",
         "vite": "~8.4.6",
         "vitest": "~5.1.2",
-      },
-    },
-    "packages/core": {
-      "name": "@repo/core",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@repo/typescript-config": "workspace:*",
-        "@types/bun": "^1.5.0",
-        "typescript": "~7.1.2",
       },
     },
     "packages/db": {
@@ -156,6 +147,15 @@
         "@react-email/ui": "^6.11.23",
         "@repo/typescript-config": "workspace:*",
         "@types/react": "^19.3.4",
+        "typescript": "~7.1.2",
+      },
+    },
+    "packages/shared": {
+      "name": "@repo/shared",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/bun": "^1.5.0",
         "typescript": "~7.1.2",
       },
     },
@@ -205,8 +205,8 @@
       "name": "@repo/scripts",
       "version": "0.0.0",
       "dependencies": {
-        "@repo/core": "workspace:*",
         "@repo/db": "workspace:*",
+        "@repo/shared": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -815,13 +815,13 @@
 
     "@repo/app": ["@repo/app@workspace:apps/app"],
 
-    "@repo/core": ["@repo/core@workspace:packages/core"],
-
     "@repo/db": ["@repo/db@workspace:packages/db"],
 
     "@repo/email": ["@repo/email@workspace:packages/email"],
 
     "@repo/scripts": ["@repo/scripts@workspace:scripts"],
+
+    "@repo/shared": ["@repo/shared@workspace:packages/shared"],
 
     "@repo/site": ["@repo/site@workspace:apps/site"],
 

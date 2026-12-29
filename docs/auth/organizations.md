@@ -107,7 +107,7 @@ The app does not use the session's `activeOrganizationId`. Better Auth still set
 
 ### Slugs
 
-A slug has 3 to 50 lowercase letters, digits and hyphens, with no hyphen at either end, and is no reserved word. `getOrganizationSlugError()` in `packages/core/organization-slug.ts` is the rule. `apps/api/lib/organization-hooks.ts` enforces it, and the site worker uses it to [route URLs](../architecture/edge.md#site-worker).
+A slug has 3 to 50 lowercase letters, digits and hyphens, with no hyphen at either end, and is no reserved word. `getOrganizationSlugError()` in `packages/shared/organization-slug.ts` is the rule. `apps/api/lib/organization-hooks.ts` enforces it, and the site worker uses it to [route URLs](../architecture/edge.md#site-worker).
 
 Reserved are the top-level routes of the app, the marketing pages, and names either is likely to get. `apps/app/lib/edge-routing.test.ts` fails when a new page is missing. Before you reserve another word, look for an organization that has it, because the page takes over its URL:
 

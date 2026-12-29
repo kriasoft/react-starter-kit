@@ -49,7 +49,7 @@ The API sends emails through helper functions in `apps/api/lib/email.ts`. Each h
 
 ```ts
 // apps/api/lib/email.ts
-import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/shared";
 import { getOTPEmailSubject, OTPEmail, renderEmail } from "@repo/email";
 
 const element = OTPEmail({

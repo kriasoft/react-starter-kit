@@ -32,7 +32,7 @@ Take what the request and the repository already answer, then ask for the rest i
 - Company, for the copyright line
 - Public contact email, and whether security and conduct reports may go there too
 - What the product does and for whom, plus any public links to show
-- Whether it will sell the plans in `packages/core/plans.ts`
+- Whether it will sell the plans in `packages/shared/plans.ts`
 
 Say that whatever they skip stays a placeholder, with two exceptions. Text that would be false or send people to Kriasoft, such as the kit's links and contact addresses, is neutralized or removed, and a policy without an address for reports is deleted. Then wait for the answer. If it leaves something open, report it instead of asking again or guessing.
 

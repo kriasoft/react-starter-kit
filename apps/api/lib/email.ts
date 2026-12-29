@@ -1,4 +1,3 @@
-import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/core";
 import {
   OTPEmail,
   InvitationEmail,
@@ -6,6 +5,7 @@ import {
   renderEmail,
   type OTPEmailType,
 } from "@repo/email";
+import { EMAIL_OTP_EXPIRES_IN_SECONDS } from "@repo/shared";
 import { Resend } from "resend";
 import { z } from "zod";
 

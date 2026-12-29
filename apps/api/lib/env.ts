@@ -1,4 +1,4 @@
-import { getSenderAddress } from "@repo/core";
+import { getSenderAddress } from "@repo/shared";
 import { z } from "zod";
 
 /** Environment contract and source for the inferred `Env` type. */

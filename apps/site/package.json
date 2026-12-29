@@ -15,7 +15,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "^3.7.8",
-    "@repo/core": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@repo/ui": "workspace:*",
     "astro": "^7.5.3",
     "hono": "^5.0.6",
