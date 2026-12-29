@@ -28,6 +28,7 @@ The auth-hint cookie is routing metadata, not authentication. A protected route 
 - [ ] Use `protectedProcedure` for signed-in operations and `organizationProcedure` for organization data.
 - [ ] Check ownership, organization membership, and role for the specific resource inside every protected read and mutation. Authentication alone is not authorization.
 - [ ] Treat Google and Stripe as complete sets: both Google credentials, or all four required Stripe values. Do not reintroduce silent partial setup.
+- [ ] In an [MCP tool](../recipes/mcp-server.md#add-a-tool), take the organization and role from the grant, never from the input.
 - [ ] Do not log OTPs, session cookies, authorization headers, API keys, full database URLs, or unnecessary personal data in production.
 
 ### Browser and API boundaries
@@ -68,7 +69,7 @@ Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `a
 ### Edge controls
 
 - [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script and Google Fonts need explicit handling.
-- [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints. Better Auth's [built-in limiter](../auth/index.md#rate-limiting) counts per Worker isolate, which only slows an attacker. A WAF rule counts per Cloudflare location; for a strict global limit, use Better Auth's [database storage](https://www.better-auth.com/docs/concepts/rate-limit#storage). Requests for auth emails are already capped per lowercased address in the database.
+- [ ] Configure Cloudflare rate limiting for authentication and other abuse-prone endpoints, including `/mcp` if it is on. Better Auth's [built-in limiter](../auth/index.md#rate-limiting) counts per Worker isolate, which only slows an attacker. A WAF rule counts per Cloudflare location; for a strict global limit, use Better Auth's [database storage](https://www.better-auth.com/docs/concepts/rate-limit#storage). Requests for auth emails are already capped per lowercased address in the database.
 - [ ] Verify headers on deployed site, app, and API responses rather than only in local builds.
 - [ ] Keep preview URLs disabled unless their authentication, service bindings, and data isolation have been reviewed.
 

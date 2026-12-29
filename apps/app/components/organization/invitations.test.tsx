@@ -307,7 +307,7 @@ describe("on the Members page", () => {
   it("does not show the form before it knows the limit", async () => {
     server.organizations = [{ ...acme, plan: undefined }];
     const release = hold("/api/trpc/billing.subscription");
-    const { queryClient, user } = await renderApp("/settings/account");
+    const { queryClient, user } = await renderApp("/acme/settings/general");
     await user.click(await screen.findByRole("link", { name: "Members" }));
     await screen.findByText("Priya Shah");
     await waitFor(() => expect(queryClient.isFetching()).toBe(1));

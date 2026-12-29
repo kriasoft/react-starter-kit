@@ -16,6 +16,7 @@ Hono + tRPC API server with Better Auth, Drizzle ORM, and Stripe billing. Runs o
 
 ```bash
 routers/          # tRPC routers organized by domain
+mcp/              # MCP server for AI assistants, with a file per tool in tools/
 lib/              # Context, middleware, auth config
 worker.ts         # Cloudflare Worker entry point
 server.ts         # Bun server entry point, for the container image

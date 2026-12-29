@@ -38,6 +38,7 @@ bun run format:check           # Oxfmt (bun run format writes)
 bun typecheck                  # tsc --build, .astro included
 bun docs:check                 # Dead links and anchors in docs/, ADR numbers
 bun infra:check                # Terraform fmt + validate, no credentials or state
+bun mcp:client                 # Register an MCP client (docs/recipes/mcp-server.md)
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
 bun deploy:{staging,production} # Build and deploy api → app → site; no migrations. --preflight only checks
 bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --apply creates them

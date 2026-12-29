@@ -12,7 +12,7 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 - Look in `docs/features/` and the code for something that already does this. If there is, say so instead of building a second one.
 - Settle the fields, who owns the data and who may change it. Take the simplest answer the request allows and name it in the report. Ask only if the answers lead to different tables or permissions.
 - Build only what was asked. Editing, deleting and pagination are features of their own, and seed data is optional.
-- The example is a pattern. Use the resource's own name throughout, with an ID prefix that is not taken.
+- The example is a pattern. Use the resource's own name throughout, with an ID prefix that is not taken and says what the row is, such as `invoice`.
 
 ## Boundaries
 

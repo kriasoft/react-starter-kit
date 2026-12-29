@@ -8,7 +8,8 @@
  */
 
 import { createTestDatabase } from "@repo/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -21,6 +22,7 @@ import {
   subscription,
   user,
 } from "./index";
+import * as schema from "./index";
 
 const { db, reset, close } = await createTestDatabase();
 
@@ -46,21 +48,49 @@ async function insertOrganization(slug = "acme") {
 }
 
 describe("prefixed IDs", () => {
-  // The prefix comes from `$defaultFn`, not from a column default, so it holds
-  // only for writes that go through Drizzle. Better Auth's adapter does.
-  // These three tables stand in for the rest; `schema/id.ts` owns the full map.
-  it("applies prefixed IDs through Drizzle defaults", async () => {
-    const owner = await insertUser();
-    const org = await insertOrganization();
+  // Table name to prefix, from what each table's `$defaultFn` returns. Leaves out
+  // tables with another kind of key, such as a UUID.
+  const prefixes = new Map(
+    Object.values(schema).flatMap((table) => {
+      if (!is(table, PgTable)) return [];
+      const { name, columns } = getTableConfig(table);
+      const id = columns.find((column) => column.name === "id")?.defaultFn?.();
+      const prefix =
+        typeof id === "string" && /^([a-z]+)_[a-z0-9]{16,}$/.exec(id)?.[1];
+      return prefix ? [[name, prefix] as const] : [];
+    }),
+  );
 
-    const [membership] = await db
-      .insert(member)
-      .values({ userId: owner.id, organizationId: org.id, role: "owner" })
-      .returning();
+  // Projects made from the kit have rows with these. They are written out, so that
+  // a changed or swapped prefix fails here. Add your own once their tables have rows.
+  it("keeps the released prefixes", () => {
+    expect(Object.fromEntries(prefixes)).toMatchObject({
+      user: "usr",
+      session: "ses",
+      account: "acc",
+      verification: "vfy",
+      organization: "org",
+      member: "mem",
+      invitation: "inv",
+      passkey: "pky",
+      subscription: "sub",
+    });
+  });
+
+  it("gives every table a prefix of its own", () => {
+    const shared = [...Map.groupBy(prefixes, ([, prefix]) => prefix)]
+      .filter(([, tables]) => tables.length > 1)
+      .map(([prefix, tables]) => [prefix, ...tables.map(([name]) => name)]);
+
+    expect(shared).toEqual([]);
+  });
+
+  // Better Auth passes IDs of its own, from `generateId` in `apps/api/lib/auth.ts`.
+  // The defaults are for direct inserts, as here and in most tests.
+  it("fills in the ID of a direct insert", async () => {
+    const owner = await insertUser();
 
     expect(owner.id).toMatch(/^usr_[a-z0-9]{16}$/);
-    expect(org.id).toMatch(/^org_[a-z0-9]{16}$/);
-    expect(membership.id).toMatch(/^mem_[a-z0-9]{16}$/);
   });
 });
 

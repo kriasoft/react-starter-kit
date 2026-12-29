@@ -21,6 +21,7 @@ import { Route as appOrganizationSlugIndexRouteImport } from './../routes/(app)/
 import { Route as appSettingsIndexRouteImport } from './../routes/(app)/settings/index'
 import { Route as appSettingsAccountRouteImport } from './../routes/(app)/settings/account'
 import { Route as setupInviteInvitationIdRouteImport } from './../routes/(setup)/invite.$invitationId'
+import { Route as setupOauthConsentRouteImport } from './../routes/(setup)/oauth.consent'
 import { Route as appOrganizationSlugSettingsIndexRouteImport } from './../routes/(app)/$organizationSlug/settings/index'
 import { Route as appOrganizationSlugSettingsBillingRouteImport } from './../routes/(app)/$organizationSlug/settings/billing'
 import { Route as appOrganizationSlugSettingsGeneralRouteImport } from './../routes/(app)/$organizationSlug/settings/general'
@@ -86,6 +87,11 @@ const setupInviteInvitationIdRoute = setupInviteInvitationIdRouteImport.update({
   path: '/invite/$invitationId',
   getParentRoute: () => setupRouteRoute,
 } as any)
+const setupOauthConsentRoute = setupOauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => setupRouteRoute,
+} as any)
 const appOrganizationSlugSettingsIndexRoute =
   appOrganizationSlugSettingsIndexRouteImport.update({
     id: '/settings/',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/oauth/consent': typeof setupOauthConsentRoute
   '/$organizationSlug/': typeof appOrganizationSlugIndexRoute
   '/settings/': typeof appSettingsIndexRoute
   '/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof setupOnboardingRoute
   '/settings/account': typeof appSettingsAccountRoute
   '/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/oauth/consent': typeof setupOauthConsentRoute
   '/$organizationSlug': typeof appOrganizationSlugIndexRoute
   '/settings': typeof appSettingsIndexRoute
   '/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/(app)/': typeof appIndexRoute
   '/(app)/settings/account': typeof appSettingsAccountRoute
   '/(setup)/invite/$invitationId': typeof setupInviteInvitationIdRoute
+  '/(setup)/oauth/consent': typeof setupOauthConsentRoute
   '/(app)/$organizationSlug/': typeof appOrganizationSlugIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
   '/(app)/$organizationSlug/settings/billing': typeof appOrganizationSlugSettingsBillingRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/settings/account'
     | '/invite/$invitationId'
+    | '/oauth/consent'
     | '/$organizationSlug/'
     | '/settings/'
     | '/$organizationSlug/settings/billing'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/settings/account'
     | '/invite/$invitationId'
+    | '/oauth/consent'
     | '/$organizationSlug'
     | '/settings'
     | '/$organizationSlug/settings/billing'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/(app)/'
     | '/(app)/settings/account'
     | '/(setup)/invite/$invitationId'
+    | '/(setup)/oauth/consent'
     | '/(app)/$organizationSlug/'
     | '/(app)/settings/'
     | '/(app)/$organizationSlug/settings/billing'
@@ -307,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof setupInviteInvitationIdRouteImport
       parentRoute: typeof setupRouteRoute
     }
+    '/(setup)/oauth/consent': {
+      id: '/(setup)/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof setupOauthConsentRouteImport
+      parentRoute: typeof setupRouteRoute
+    }
     '/(app)/$organizationSlug/settings/': {
       id: '/(app)/$organizationSlug/settings/'
       path: '/settings'
@@ -385,11 +404,13 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 interface setupRouteRouteChildren {
   setupOnboardingRoute: typeof setupOnboardingRoute
   setupInviteInvitationIdRoute: typeof setupInviteInvitationIdRoute
+  setupOauthConsentRoute: typeof setupOauthConsentRoute
 }
 
 const setupRouteRouteChildren: setupRouteRouteChildren = {
   setupOnboardingRoute: setupOnboardingRoute,
   setupInviteInvitationIdRoute: setupInviteInvitationIdRoute,
+  setupOauthConsentRoute: setupOauthConsentRoute,
 }
 
 const setupRouteRouteWithChildren = setupRouteRoute._addFileChildren(

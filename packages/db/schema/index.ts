@@ -2,6 +2,7 @@ export * from "./email-limit";
 export * from "./email-suppression";
 export * from "./id";
 export * from "./invitation";
+export * from "./oauth";
 export * from "./organization";
 export * from "./passkey";
 export * from "./subscription";

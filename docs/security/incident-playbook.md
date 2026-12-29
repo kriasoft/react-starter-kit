@@ -36,7 +36,7 @@ Choose the smallest action that stops further harm without destroying evidence:
 - Disable or restrict the affected route, integration, account, or Worker.
 - Add a temporary Cloudflare WAF rule when traffic can be identified safely.
 - Revoke exposed credentials at their issuing provider, then replace the Worker secret in every affected environment. Changing a secret creates a new Worker version; verify which version receives traffic.
-- Invalidate sessions or rotate `BETTER_AUTH_SECRET` only when the impact warrants signing everyone out. Rotation invalidates existing signed state.
+- Invalidate sessions or rotate `BETTER_AUTH_SECRET` only when the impact warrants signing everyone out. Rotation invalidates existing signed state. With MCP on, [delete the signing keys](../recipes/mcp-server.md#how-access-ends) too.
 - For database exposure, [rotate the app role's password](../deployment/production-database.md#rotate-the-password) in Postgres and Hyperdrive, and verify direct migration credentials separately.
 - For a malicious dependency or build credential, stop deployments until the build inputs and artifacts are trusted again.
 

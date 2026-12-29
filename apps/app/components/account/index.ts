@@ -1,5 +1,6 @@
 export {
   AppearanceCard,
+  ConnectedAssistantsCard,
   DeleteAccountCard,
   PasskeysCard,
   ProfileCard,

@@ -13,6 +13,13 @@
 - Deleting an organization expires its open checkouts before the Stripe plugin's check for a live subscription, and removes its `subscription` rows afterwards, in `lib/organization-hooks.ts` (`docs/adr/0018-organization-deletion.md`).
 - `billing.end` ends a paid subscription early, in `lib/end-subscription.ts`. It moves no money and refuses whatever is not settled in Stripe. `keepSubscriptionsEnded()` wraps the database adapter, so that a late webhook cannot bring an ended subscription back (`docs/adr/0027-end-subscription-early.md`).
 
+## MCP
+
+- `/mcp` is off unless `MCP_ENABLED` is `"true"`. All of it is in `mcp/`, with a file per tool in `tools/`, except the procedures in `routers/mcp.ts`. To add a tool, follow `docs/recipes/mcp-server.md`; for the design, see `docs/adr/0031-mcp-server.md`.
+- A tool takes the organization and role from its `McpGrant`, which `findMcpGrant()` reads for each request, never from its input, a session or the token's claims.
+- `OAUTH_PATHS` is an allowlist. Before adding a path, check who may call that endpoint of the provider.
+- Consents and refresh tokens refer to the `member` row and go with it. Keep that foreign key.
+
 ## Database
 
 - `db` is the only client, and Hyperdrive's query cache is off. Do not add a cached client: the cache is not invalidated on write, so an auth, permission or billing check could read a stale row.

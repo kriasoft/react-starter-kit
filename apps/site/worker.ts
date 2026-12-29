@@ -36,6 +36,7 @@ const APP_PATHS = [
   "_app", // Vite build output (JS, CSS, assets)
   "invite",
   "login",
+  "oauth",
   "onboarding",
   "settings",
   "signup",
@@ -47,6 +48,17 @@ const app = new Hono<{ Bindings: Env }>();
 // API proxy. Keep it a `fetch()` to the default entrypoint: Cloudflare ignores
 // the API's `placement` for RPC methods and named entrypoints.
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
+
+// The endpoint for AI assistants, and where they look for the metadata of it and of its
+// authorization server. The API answers 404 while MCP is off. Other well-known paths
+// are the site's.
+app.all("/mcp", (c) => c.env.API_SERVICE.fetch(c.req.raw));
+app.all("/.well-known/oauth-protected-resource/mcp", (c) =>
+  c.env.API_SERVICE.fetch(c.req.raw),
+);
+app.all("/.well-known/oauth-authorization-server/api/auth", (c) =>
+  c.env.API_SERVICE.fetch(c.req.raw),
+);
 
 // Match each exact path and its slash-delimited children. A bare `/${path}*`
 // also matches shared prefixes such as `/settings.php`, which would get the app's

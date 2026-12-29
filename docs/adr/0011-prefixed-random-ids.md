@@ -6,9 +6,9 @@ Every entity table needs a primary key that works before the row reaches the dat
 
 ## Decision
 
-Primary keys of entity tables are application-generated `text` IDs: a 3-letter lowercase prefix, `_`, and 16 random characters from `0-9a-z`, e.g. `usr_ght4k2jxm7pqbv01`. See `packages/db/schema/id.ts` and the [spec](../specs/prefixed-ids.md).
+Primary keys of entity tables are application-generated `text` IDs: a lowercase prefix of 3 to 12 letters, `_`, and 16 random characters from `0-9a-z`, e.g. `usr_ght4k2jxm7pqbv01`. See `packages/db/schema/id.ts` and the [spec](../specs/prefixed-ids.md).
 
-- **Prefix** – makes local entity types recognizable in logs and support tickets.
+- **Prefix** – makes local entity types recognizable in logs and support tickets. A short word, or an abbreviation that everyone knows. A prefix never changes once its table has rows, not even `sub`, which Stripe uses too: one entity with two prefixes is harder to recognize than a shared one.
 - **Lowercase alphanumeric body** – avoids hyphens that can interrupt double-click selection, keeps `_` as the only separator, and removes case distinctions when copying or dictating IDs.
 - **16 characters** – about 82.7 random bits, enough for a starter. A fork that expects billions of rows per type can lengthen the body.
 
@@ -18,7 +18,8 @@ Primary keys of entity tables are application-generated `text` IDs: a 3-letter l
 - **TypeID** – 30 characters and a second encoding to support.
 - **Nano ID's default alphabet** – `-` can interrupt double-click selection, and `_` in the body makes the separator non-unique.
 - **Base62** – mixed case, so IDs are harder to read aloud and compare.
-- **Per-entity lengths** – more rules to remember for little gain.
+- **Exactly three letters for every prefix** – IDs of one length, which nothing needs, but codes such as `ocr` and `ocn` that nobody recognizes.
+- **A body length per entity** – more rules to remember for little gain.
 - **Separate internal and public IDs** – two keys to keep in sync for every entity.
 
 ## Consequences

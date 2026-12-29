@@ -12,6 +12,7 @@ import {
 } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  Bot,
   KeyRound,
   type LucideIcon,
   MonitorSmartphone,
@@ -24,6 +25,12 @@ import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import { THEME_OPTIONS } from "#components/theme-options";
 import type { User } from "#lib/auth";
+import { getOrganizationLabel } from "#lib/organization-names";
+import {
+  useDisconnectAssistant,
+  useMcpConnectionsQuery,
+} from "#lib/queries/mcp";
+import { useOrganizationsQuery } from "#lib/queries/organization";
 import {
   isSessionNotFreshError,
   accessDenied,
@@ -347,6 +354,91 @@ export function SessionsCard({ user }: { user: User }) {
       <LiveStatus>
         {revoke.isSuccess ? "Other sessions are signed out." : ""}
       </LiveStatus>
+    </CardFrame>
+  );
+}
+
+/**
+ * AI assistants that the user has let into an organization. Hidden while there are
+ * none, which is always so in a deployment without MCP. Not when they fail to load,
+ * because this is where the user ends their access.
+ */
+export function ConnectedAssistantsCard({ user }: { user: User }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const { data: connections, error } = useMcpConnectionsQuery(user.id);
+  // All of them, so that a name is told apart from one that is not connected
+  const { data: organizations = [] } = useOrganizationsQuery(user.id);
+  const disconnect = useDisconnectAssistant(user.id);
+
+  // Stays after the last one is gone, to say so
+  if (!connections?.length && !announcement && !error) return null;
+
+  return (
+    <CardFrame
+      icon={Bot}
+      title="Connected assistants"
+      headingRef={headingRef}
+      description="Applications that can read data of an organization for you."
+    >
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          Could not load connected assistants.
+        </p>
+      )}
+      {connections?.length ? (
+        <ul role="list" className="divide-y">
+          {connections.map((connection) => {
+            const name = connection.clientName || "Unnamed application";
+            const label = getOrganizationLabel(
+              {
+                id: connection.organizationId,
+                name: connection.organizationName,
+                slug: connection.organizationSlug,
+              },
+              organizations,
+            );
+            return (
+              <li
+                key={connection.id}
+                className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0 sm:items-center"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-medium wrap-anywhere">{name}</p>
+                  <p className="text-xs wrap-anywhere text-muted-foreground">
+                    {label}, connected{" "}
+                    {new Date(connection.connectedAt).toLocaleDateString(
+                      undefined,
+                      { dateStyle: "medium" },
+                    )}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  className="text-destructive hover:bg-transparent hover:text-destructive dark:hover:bg-transparent max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  aria-label={`Disconnect ${name} from ${label}`}
+                  aria-disabled={disconnect.isPending} // Keeps the focus, unlike `disabled`
+                  onClick={() => {
+                    if (disconnect.isPending) return;
+                    setAnnouncement("");
+                    disconnect.mutate(connection.id, {
+                      onSuccess: () => {
+                        setAnnouncement(`${name} is disconnected.`);
+                        // The button went with its row
+                        headingRef.current?.focus();
+                      },
+                    });
+                  }}
+                >
+                  Disconnect
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {disconnect.error && <ErrorAlert error={disconnect.error} />}
+      <LiveStatus>{announcement}</LiveStatus>
     </CardFrame>
   );
 }

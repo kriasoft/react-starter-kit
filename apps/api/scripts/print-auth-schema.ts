@@ -11,7 +11,8 @@ import { getAuthTables } from "better-auth/db";
 
 import { createAuth } from "../lib/auth.js";
 
-// Building the auth instance issues no queries, so no database is needed.
+// Nothing here needs a database. Only the MCP plugin looks for its resource, and logs
+// to stderr that it cannot.
 const db = {} as Database;
 
 // Fixed placeholders, never Bun.env, so the output is the same on every machine.
@@ -31,6 +32,7 @@ const { options } = createAuth(db, {
   STRIPE_STARTER_PRICE_ID: "price_mock_starter",
   STRIPE_PRO_PRICE_ID: "price_mock_pro",
   STRIPE_PRO_ANNUAL_PRICE_ID: "price_mock_pro_annual",
+  MCP_ENABLED: "true",
 });
 
 const tables = Object.entries(getAuthTables(options)).map(([key, table]) => [

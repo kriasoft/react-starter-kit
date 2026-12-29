@@ -38,7 +38,7 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set(
 
     // Infrastructure and static files. Cloudflare answers /cdn-cgi/ itself.
     "api app assets cdn cdn-cgi css favicon files fonts graphql health images img index",
-    "mail manifest media public robots root sitemap static system trpc uploads",
+    "mail manifest mcp media public robots root sitemap static system trpc uploads",
     "webhook webhooks www",
 
     // What a bug puts in a URL

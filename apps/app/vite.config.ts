@@ -5,7 +5,7 @@ import { URL, fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { loadEnv } from "vite";
+import { loadEnv, type ProxyOptions } from "vite";
 import { defineProject } from "vitest/config";
 
 // Inlined into the client bundle, so nothing secret belongs here. Each entry is
@@ -82,27 +82,35 @@ export default defineProject(({ mode, command, isPreview }) => {
       // at APP_ORIGIN. A deployed origin has no port, so the default applies.
       port: Number(new URL(env.APP_ORIGIN).port) || undefined,
       strictPort: true,
-      proxy: {
-        // The paths the site worker forwards in production. A plain "/api" is a
-        // prefix and would also claim an app route such as /api-docs.
-        "^/api(/|\\?|$)": {
-          target: env.API_ORIGIN,
-          changeOrigin: true,
-          configure(proxy) {
-            proxy.on("proxyReq", (proxyReq, req) => {
-              // Forward the frontend's origin to the API server
-              // This allows the API to know the actual client origin for:
-              // - CORS configuration
-              // - Better Auth baseURL and trustedOrigins
-              // - Redirect URLs and callbacks
-              const proto = req.socket instanceof TLSSocket ? "https" : "http";
-              const host = req.headers.host || "";
-              const origin = req.headers.origin || `${proto}://${host}`;
-              proxyReq.setHeader("x-forwarded-origin", origin);
-            });
-          },
-        },
-      },
+      // The paths the site worker forwards in production. A plain "/api" is a
+      // prefix and would also claim an app route such as /api-docs.
+      proxy: Object.fromEntries(
+        [
+          "^/api(/|\\?|$)",
+          "^/mcp(\\?|$)",
+          "^/\\.well-known/oauth-(protected-resource/mcp|authorization-server/api/auth)$",
+        ].map((path) => [
+          path,
+          {
+            target: env.API_ORIGIN,
+            changeOrigin: true,
+            configure(proxy) {
+              proxy.on("proxyReq", (proxyReq, req) => {
+                // Forward the frontend's origin to the API server
+                // This allows the API to know the actual client origin for:
+                // - CORS configuration
+                // - Better Auth baseURL and trustedOrigins
+                // - Redirect URLs and callbacks
+                const proto =
+                  req.socket instanceof TLSSocket ? "https" : "http";
+                const host = req.headers.host || "";
+                const origin = req.headers.origin || `${proto}://${host}`;
+                proxyReq.setHeader("x-forwarded-origin", origin);
+              });
+            },
+          } satisfies ProxyOptions,
+        ]),
+      ),
     },
 
     test: {

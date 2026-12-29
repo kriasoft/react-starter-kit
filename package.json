@@ -34,6 +34,8 @@
     "api:dev": "bun --cwd apps/api dev",
     "api:build": "bun --cwd apps/api build",
     "api:build:docker": "docker build --tag api:latest -f ./apps/api/Dockerfile .",
+    "mcp:client": "bun --cwd apps/api mcp:client",
+    "mcp:example": "bun --cwd apps/api mcp:example",
     "api:test": "bun --cwd apps/api test",
     "ui:add": "bun --cwd packages/ui add",
     "ui:update": "bun --cwd packages/ui update",

@@ -4,21 +4,29 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 
 ## Conventions
 
-**Primary keys** – Entity tables use application-generated prefixed IDs (e.g., `usr_ght4k2jxm7pqbv01`). The 3-character prefix encodes the entity type for recognition in logs, URLs, and support tickets. The exceptions are `email_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category: nothing references their rows.
+**Primary keys** – Entity tables use application-generated prefixed IDs (e.g., `usr_ght4k2jxm7pqbv01`). The prefix encodes the entity type for recognition in logs, URLs, and support tickets. For a new table, choose 3 to 12 lowercase letters that no other table uses: a word such as `product`, or an abbreviation that everyone knows, such as `org`. Keep it once the table has rows. `email_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category, have natural keys instead, because no other table refers to their rows.
 
-| Model        | Prefix | Table          |
-| ------------ | ------ | -------------- |
-| user         | `usr`  | `user`         |
-| session      | `ses`  | `session`      |
-| account      | `acc`  | `account`      |
-| verification | `vfy`  | `verification` |
-| organization | `org`  | `organization` |
-| member       | `mem`  | `member`       |
-| invitation   | `inv`  | `invitation`   |
-| passkey      | `pky`  | `passkey`      |
-| subscription | `sub`  | `subscription` |
+| Model                | Prefix        | Table                    |
+| -------------------- | ------------- | ------------------------ |
+| user                 | `usr`         | `user`                   |
+| session              | `ses`         | `session`                |
+| account              | `acc`         | `account`                |
+| verification         | `vfy`         | `verification`           |
+| organization         | `org`         | `organization`           |
+| member               | `mem`         | `member`                 |
+| invitation           | `inv`         | `invitation`             |
+| passkey              | `pky`         | `passkey`                |
+| subscription         | `sub`         | `subscription`           |
+| jwks                 | `jwk`         | `jwks`                   |
+| oauthClient          | `oaclient`    | `oauth_client`           |
+| oauthResource        | `oaresource`  | `oauth_resource`         |
+| oauthClientResource  | `oalink`      | `oauth_client_resource`  |
+| oauthConsent         | `oaconsent`   | `oauth_consent`          |
+| oauthRefreshToken    | `oarefresh`   | `oauth_refresh_token`    |
+| oauthAccessToken     | `oaaccess`    | `oauth_access_token`     |
+| oauthClientAssertion | `oaassertion` | `oauth_client_assertion` |
 
-IDs are generated in the application via `$defaultFn()`, so inserts that bypass Drizzle must supply them. See `packages/db/schema/id.ts` for the implementation and [Prefixed Database IDs](../specs/prefixed-ids.md) for design rationale.
+IDs are generated in the application, by Better Auth's `generateId` or the column's `$defaultFn()`, so inserts that bypass both must supply them. See `packages/db/schema/id.ts` for the implementation and [Prefixed Database IDs](../specs/prefixed-ids.md) for design rationale.
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
@@ -220,6 +228,19 @@ Managed by the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/
 
 The `referenceId` column is an `organization.id`. It has no foreign key, because the plugin also allows user IDs, which the API refuses ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
 
+### OAuth Tables
+
+Managed by the [`@better-auth/mcp`](https://www.better-auth.com/docs/plugins/mcp) plugin for the [MCP server](../recipes/mcp-server.md). All are in `schema/oauth.ts`.
+
+| Table | Purpose |
+| --- | --- |
+| `jwks` | Keys that sign access tokens |
+| `oauth_client`, `oauth_resource`, `oauth_client_resource` | Registered applications, and what they may ask access to |
+| `oauth_consent`, `oauth_refresh_token` | What a user has granted, for one organization |
+| `oauth_access_token`, `oauth_client_assertion` | Required by the plugin, but unused: access tokens are signed, not stored, and clients have no keys |
+
+`reference_id` is the `member.id` that a grant belongs to. Its foreign key ends the grant with the membership ([ADR-0031](../adr/0031-mcp-server.md)).
+
 ## Extended Fields
 
 Several tables include columns beyond Better Auth's defaults:
@@ -249,7 +270,7 @@ export const product = snakeCase.table(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => newId("prd")),
+      .$defaultFn(() => newId("product")),
     name: text().notNull(),
     description: text(),
     price: integer().notNull(),

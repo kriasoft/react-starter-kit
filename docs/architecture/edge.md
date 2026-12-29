@@ -72,7 +72,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 }
 ```
 
-On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. `/mcp` and two `/.well-known/` paths go to the API, for [MCP clients](../recipes/mcp-server.md). The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
 
 Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 

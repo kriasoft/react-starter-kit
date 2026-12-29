@@ -141,6 +141,17 @@ export const server = {
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
   isBillingEnabled: true,
+  /** Assistants the user has connected through MCP */
+  connections: [] as {
+    id: string;
+    clientName: string | null;
+    organizationId: string;
+    organizationName: string;
+    organizationSlug: string;
+    connectedAt: string;
+  }[],
+  /** Where an answer on the consent page leads */
+  consentAnswer: "http://127.0.0.1:8090/callback?code=1",
   /** Answers instead of the server, by path; `undefined` falls through. */
   override: undefined as
     | ((path: string) => Response | undefined | Promise<Response | undefined>)
@@ -541,6 +552,19 @@ async function respond(
       }
       return Response.json({ invitation: { id: "inv_harbor" } });
     }
+    case "/oauth2/public-client":
+      return url.searchParams.get("client_id") === "client_1"
+        ? Response.json({ client_id: "client_1", client_name: "Helper" })
+        : failure(404);
+    case "/oauth2/consent":
+      return Response.json({ redirect: true, url: server.consentAnswer });
+    case "/api/trpc/mcp.listConnections":
+      return Response.json([{ result: { data: server.connections } }]);
+    case "/api/trpc/mcp.disconnect": {
+      const { id } = (body as { 0: { id: string } })[0];
+      server.connections = server.connections.filter((c) => c.id !== id);
+      return Response.json([{ result: {} }]);
+    }
     case "/api/trpc/config.socialProviders":
       return Response.json([{ result: { data: [] } }]);
     case "/email-otp/send-verification-otp":
@@ -668,6 +692,8 @@ beforeEach(() => {
     createFailsAt: undefined,
     ownerlessSlugs: [],
     isBillingEnabled: true,
+    connections: [],
+    consentAnswer: "http://127.0.0.1:8090/callback?code=1",
     override: undefined,
   });
   fetchMock.mockImplementation(async (input, init) => {
