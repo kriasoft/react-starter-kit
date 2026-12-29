@@ -85,6 +85,35 @@ it("keeps the choice while connecting, and can connect again after Back", async 
   expect(consentHeaders()).toEqual([northwind.id, northwind.id]);
 });
 
+it("does not connect another workspace once the picked one is gone", async () => {
+  const { user } = await renderApp(page);
+  await user.click(await screen.findByRole("radio", { name: acme.name }));
+  server.organizations = [northwind];
+  returnToTab();
+  await waitFor(() =>
+    expect(screen.queryByRole("radio", { name: acme.name })).toBeNull(),
+  );
+  expect(screen.getByRole("radio", { name: northwind.name })).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a workspace");
+  expect(requestsTo("/oauth2/consent")).toEqual([]);
+});
+
+it("does not retry with another workspace once the only one is gone", async () => {
+  server.organizations = [acme];
+  server.override = (path) => {
+    if (path !== "/oauth2/consent") return undefined;
+    server.organizations = [northwind];
+    return failure(403);
+  };
+  const { user } = await renderApp(page);
+  await user.click(await screen.findByRole("button", { name: "Connect" }));
+  const radio = await screen.findByRole("radio", { name: northwind.name });
+  expect(radio).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect(consentHeaders()).toEqual([acme.id]);
+});
+
 it("keeps the request unchanged through the login page", async () => {
   server.user = null;
   const { router } = await renderApp(page);
@@ -136,12 +165,13 @@ it("signs out for an app that wants a new login", async () => {
     .spyOn(window.location, "href", "set")
     .mockImplementation(() => {});
   server.organizations = [acme];
-  server.consentAnswer = `/api/oauth/consent?${request}`;
+  const signedAnew = request.replace("sig=", "sig=new");
+  server.consentAnswer = `/api/oauth/consent?${signedAnew}`;
   const { user } = await renderApp(page);
   await user.click(await screen.findByRole("button", { name: "Connect" }));
   await waitFor(() =>
     expect(setHref).toHaveBeenCalledWith(
-      `/login?returnTo=${encodeURIComponent(page)}`,
+      `/login?returnTo=${encodeURIComponent(`/oauth/consent?request=${encodeURIComponent(signedAnew)}`)}`,
     ),
   );
   expect(server.user).toBeNull();
@@ -182,8 +212,11 @@ it("explains a request that has expired", async () => {
   );
 });
 
-it("refuses a link without a request", async () => {
-  await renderApp("/oauth/consent");
+it.each([
+  "",
+  "?request=redirect_uri%3Dhttps%253A%252F%252Fexample.com%26sig%3D1",
+])("refuses an incomplete link (%s)", async (search) => {
+  await renderApp(`/oauth/consent${search}`);
   await screen.findByRole("heading", { name: "This link is not valid" });
 });
 

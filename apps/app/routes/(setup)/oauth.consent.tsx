@@ -97,6 +97,7 @@ function ConsentForm({
 
   if (
     !params.has("sig") ||
+    !params.get("client_id") ||
     !redirectHost ||
     getErrorStatus(client.error) === 404
   ) {
@@ -171,7 +172,11 @@ function ConsentForm({
       </Notice>
     );
   }
-  const only = list.length === 1 ? list[0] : undefined;
+  // Not in place of a pick that is gone, as after leaving that workspace elsewhere
+  const only =
+    list.length === 1 && (!picked || picked === list[0].id)
+      ? list[0]
+      : undefined;
   // No default among several, which would be easy to approve by mistake
   const organizationId = only?.id ?? list.find((o) => o.id === picked)?.id;
 
@@ -206,6 +211,7 @@ function ConsentForm({
             groupRef.current?.querySelector("button")?.focus();
             return;
           }
+          setPicked(organizationId); // An only one can be gone before a retry
           answer.mutate({ accept: true, organizationId });
         }}
       >
