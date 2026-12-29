@@ -114,7 +114,8 @@ export function ProfileCard({ user }: { user: User }) {
     },
   });
   // Saving an untouched name could undo a change this page has not loaded yet
-  const canSave = !save.isPending && (draft ?? user.name).trim() !== user.name;
+  const canSave =
+    !save.isPending && (draft ?? user.name).trim() !== user.name.trim();
 
   return (
     <CardFrame
