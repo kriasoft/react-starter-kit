@@ -21,7 +21,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { useTenantScope } from "#components/organization";
-import { useCreateProject, useProjectList } from "#lib/queries/project";
+import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
   staticData: { title: "Projects" }, // In the document title, before the organization
@@ -82,7 +82,7 @@ function CreateProjectForm() {
 }
 
 function ProjectList() {
-  const { data, isPending, error } = useProjectList(useTenantScope());
+  const { data, isPending, error } = useProjectsQuery(useTenantScope());
 
   if (error) {
     return (

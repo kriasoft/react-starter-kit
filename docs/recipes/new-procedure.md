@@ -87,7 +87,7 @@ async function insertUser(email: string) {
   return row.id;
 }
 
-async function insertOrganization(slug: string, userId: string) {
+async function insertOrganizationWithMember(slug: string, userId: string) {
   const [row] = await db
     .insert(organization)
     .values({ name: slug, slug })
@@ -102,8 +102,8 @@ async function insertOrganization(slug: string, userId: string) {
 describe("project", () => {
   it("keeps the projects of a member's organizations apart", async () => {
     const userId = await insertUser("jane@example.com");
-    const acme = await insertOrganization("acme", userId);
-    const globex = await insertOrganization("globex", userId);
+    const acme = await insertOrganizationWithMember("acme", userId);
+    const globex = await insertOrganizationWithMember("globex", userId);
     const caller = createCaller(createTestContext(db, userId));
 
     await caller.create({ organizationId: acme, name: "Roadmap" });
@@ -120,12 +120,12 @@ describe("project", () => {
   });
 
   it("refuses a non-member", async () => {
-    const acme = await insertOrganization(
+    const acme = await insertOrganizationWithMember(
       "acme",
       await insertUser("jane@example.com"),
     );
     const outsider = await insertUser("eve@example.com");
-    await insertOrganization("globex", outsider);
+    await insertOrganizationWithMember("globex", outsider);
     const caller = createCaller(createTestContext(db, outsider));
 
     await expect(caller.list({ organizationId: acme })).rejects.toMatchObject({
@@ -163,7 +163,7 @@ import { retryUnlessDenied } from "../errors";
 import { trpcClient } from "../trpc";
 import type { TenantScope } from "./session";
 
-export function projectListOptions({ userId, organizationId }: TenantScope) {
+export function projectsQueryOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
     queryKey: ["project", "list", { userId, organizationId }] as const,
     queryFn: () =>
@@ -176,8 +176,8 @@ export function projectListOptions({ userId, organizationId }: TenantScope) {
   });
 }
 
-export function useProjectList(scope: TenantScope) {
-  return useQuery(projectListOptions(scope));
+export function useProjectsQuery(scope: TenantScope) {
+  return useQuery(projectsQueryOptions(scope));
 }
 
 export function useCreateProject({ userId, organizationId }: TenantScope) {
@@ -190,7 +190,7 @@ export function useCreateProject({ userId, organizationId }: TenantScope) {
         { context: { userId } },
       ),
     onSuccess: async () => {
-      const { queryKey } = projectListOptions({ userId, organizationId });
+      const { queryKey } = projectsQueryOptions({ userId, organizationId });
       // A first load under way would be reused, and could miss the new project
       await queryClient.cancelQueries({ queryKey });
       return queryClient.invalidateQueries({ queryKey });

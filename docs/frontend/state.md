@@ -137,7 +137,7 @@ Invalidate by query key, or by a prefix of several, to refresh related data afte
 ```tsx
 // Invalidate one organization's projects. Cancel first after a create:
 // invalidating reuses a first load under way, which could miss the new row.
-const { queryKey } = projectListOptions({ userId, organizationId });
+const { queryKey } = projectsQueryOptions({ userId, organizationId });
 await queryClient.cancelQueries({ queryKey });
 await queryClient.invalidateQueries({ queryKey });
 
