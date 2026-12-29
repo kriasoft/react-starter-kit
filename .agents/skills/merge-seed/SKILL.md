@@ -122,7 +122,7 @@ Commit subject `chore: merge seed up to <short-sha>`, notable resolutions in the
 git switch main && git merge --ff-only <branch> && git branch -d <branch>
 ```
 
-If a key was renamed, tell the user to set the new name in every external place before the next deploy, and to remove the old one after it.
+If a key was renamed, tell the user to set the new name in every external place before anyone pushes `main`, which can deploy to staging, and to remove the old one once every environment is deployed.
 
 If `--ff-only` is refused, `main` advanced during the merge: integrate the new `main` into the branch and re-verify before landing.
 
