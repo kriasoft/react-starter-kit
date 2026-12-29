@@ -2,10 +2,10 @@
 #
 # This file fixes the environment and the workspace that holds its state. The
 # Cloudflare account and database come from that workspace's variables. See
-# docs/adr/0003-hcp-terraform.md.
+# docs/adr/0003-opentofu-scalr.md.
 
 terraform {
-  required_version = ">= 1.12, < 2.0"
+  required_version = ">= 1.13, < 2.0"
 
   required_providers {
     cloudflare = {
@@ -14,9 +14,10 @@ terraform {
     }
   }
 
-  # Replace the organization and the workspace name's `example` prefix.
+  # Replace `example` in all three. Scalr's CLI integration calls a Scalr
+  # environment, which groups workspaces, an organization.
   cloud {
-    hostname     = "app.terraform.io"
+    hostname     = "example.scalr.io"
     organization = "example"
 
     workspaces {
@@ -25,8 +26,8 @@ terraform {
   }
 }
 
-# Reads CLOUDFLARE_API_TOKEN from the workspace's environment variables. Runs
-# execute in HCP Terraform, which never receives a local one.
+# Reads CLOUDFLARE_API_TOKEN from the workspace's shell variables. Runs execute
+# in Scalr, which never receives a local one.
 provider "cloudflare" {}
 
 variable "cloudflare_account_id" {

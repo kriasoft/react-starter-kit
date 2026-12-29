@@ -48,7 +48,7 @@ updates:
 
   # Both roots in one pull request, so staging and production stay on the same
   # provider release.
-  - package-ecosystem: "terraform"
+  - package-ecosystem: "opentofu"
     directories:
       - "/infra/envs/staging"
       - "/infra/envs/production"
@@ -63,7 +63,7 @@ updates:
       prefix: "chore"
       include: "scope"
     groups:
-      terraform:
+      opentofu:
         patterns:
           - "*"
         applies-to: version-updates

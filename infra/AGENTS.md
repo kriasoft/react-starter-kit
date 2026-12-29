@@ -1,8 +1,8 @@
-Optional Terraform for the durable Cloudflare resources the Workers consume; by default a script and Wrangler commands create them. [`README.md`](./README.md) covers setup and usage, [ADR-0002](../docs/adr/0002-terraform-wrangler-boundary.md) the ownership decision, [ADR-0003](../docs/adr/0003-hcp-terraform.md) where runs and state live, and [`docs/specs/infra-terraform.md`](../docs/specs/infra-terraform.md) the full specification. This file lists only the constraints that matter while editing `infra/`.
+Optional OpenTofu for the durable Cloudflare resources the Workers consume; by default a script and Wrangler commands create them. [`README.md`](./README.md) covers setup and usage, [ADR-0002](../docs/adr/0002-opentofu-wrangler-boundary.md) the ownership decision, [ADR-0003](../docs/adr/0003-opentofu-scalr.md) where runs and state live, and [`docs/specs/infra-opentofu.md`](../docs/specs/infra-opentofu.md) the full specification. This file lists only the constraints that matter while editing `infra/`.
 
 ## Ownership Boundary
 
-- Terraform manages only what the Workers consume: one Hyperdrive configuration per environment and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – a `cloudflare_workers_*` or DNS resource here breaks the design, and nothing reports the conflict until a deploy overwrites something.
+- OpenTofu manages only what the Workers consume: one Hyperdrive configuration per environment and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – a `cloudflare_workers_*` or DNS resource here breaks the design, and nothing reports the conflict until a deploy overwrites something.
 - The module creates the same resources as `scripts/hyperdrive.ts` and the Wrangler commands in the [file uploads recipe](../docs/recipes/file-uploads.md). A changed name or setting belongs in both.
 - The handoff is manual and non-secret: the Hyperdrive ID and the R2 bucket name are pasted into `wrangler.jsonc` once per environment. A change to a handoff output is incomplete without the corresponding `wrangler.jsonc` update.
 
@@ -20,10 +20,10 @@ Optional Terraform for the durable Cloudflare resources the Workers consume; by 
 
 ## Variables and Outputs
 
-- Encode structural constraints in `validation` blocks so they fail the plan rather than the apply, and write the `error_message` as the fix rather than the rule – see `uploads_cors_origins`. Leave out what the provider already checks, and limits that depend on the Cloudflare plan. `bun infra:check` does not run them against real values, which live in HCP.
+- Encode structural constraints in `validation` blocks so they fail the plan rather than the apply, and write the `error_message` as the fix rather than the rule – see `uploads_cors_origins`. Leave out what the provider already checks, and limits that depend on the Cloudflare plan. `bun infra:check` does not run them against real values, which live in Scalr.
 - Inputs holding credentials are `sensitive = true` (`database_password`). Outputs are stable, non-secret identifiers only – they are committed to `wrangler.jsonc`.
 
-## Running Terraform
+## Running OpenTofu
 
 Validate locally with the same credential-free check CI runs:
 
@@ -31,5 +31,5 @@ Validate locally with the same credential-free check CI runs:
 bun infra:check
 ```
 
-- **Never run `plan`, `apply`, `destroy`, `import`, or any state mutation.** `plan` is not safe either: HCP Terraform executes the uploaded configuration with the workspace's real credentials and state. Use `bun infra:check`; a person runs the rest.
-- Never commit state, `.terraform/`, credentials, or `.tfvars` – state holds the database password. `infra/.gitignore` and, for remote runs, `infra/.terraformignore` exclude the usual files; do not narrow either.
+- **Never run `plan`, `apply`, `destroy`, `import`, or any state mutation.** `plan` is not safe either: Scalr executes the uploaded configuration with the workspace's real credentials and state. Use `bun infra:check`; a person runs the rest.
+- Never commit state, `.terraform/`, credentials, or `.tfvars` – state holds the database password. `infra/.gitignore` and, for remote runs, `infra/.terraformignore` exclude the usual files; do not narrow either. The `.terraformignore` at the repository root excludes everything on purpose, so that a workspace with the wrong working directory cannot upload the repository.

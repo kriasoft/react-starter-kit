@@ -1,6 +1,6 @@
 # Durable Cloudflare resources that the Workers consume. The Workers themselves
 # belong to Wrangler; managing them here too would make each tool undo the
-# other's changes. See docs/adr/0002-terraform-wrangler-boundary.md.
+# other's changes. See docs/adr/0002-opentofu-wrangler-boundary.md.
 
 terraform {
   required_providers {

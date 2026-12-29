@@ -90,7 +90,7 @@ variable "uploads_cors_origins" {
   default     = []
 
   # An empty list would deploy a bucket that rejects every browser upload, which
-  # surfaces as an opaque CORS failure rather than a Terraform error.
+  # surfaces as an opaque CORS failure rather than an OpenTofu error.
   validation {
     condition     = !var.uploads_enabled || length(var.uploads_cors_origins) > 0
     error_message = "Set uploads_cors_origins to your application origin(s) when uploads_enabled is true, or browsers cannot upload to the bucket."

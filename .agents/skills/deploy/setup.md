@@ -15,7 +15,7 @@ The user has to:
 You need to know:
 
 - The worker name prefix, the environment's hostname and the product name, if the files still have the kit's. Offer the `make-it-yours` skill for the whole rebrand; it is not needed for a staging trial.
-- Whether they manage Hyperdrive with Terraform. If so, `infra/README.md` replaces step 3. Do not suggest it otherwise.
+- Whether they manage Hyperdrive with OpenTofu. If so, `infra/README.md` replaces step 3. Do not suggest it otherwise.
 
 ## 2. Names
 

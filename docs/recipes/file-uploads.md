@@ -4,7 +4,7 @@ This recipe adds file uploads using [Cloudflare R2](https://developers.cloudflar
 
 ## 1. Create the R2 bucket
 
-First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account. If Terraform manages your infrastructure, [create the bucket with it](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) and go on with the next section. Otherwise create one for the environment you are working in, with your worker name prefix instead of `example`:
+First [enable R2](https://developers.cloudflare.com/r2/get-started/) on your Cloudflare account. If OpenTofu manages your infrastructure, [create the bucket with it](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) and go on with the next section. Otherwise create one for the environment you are working in, with your worker name prefix instead of `example`:
 
 ```bash
 bun wrangler r2 bucket create example-staging-uploads
@@ -458,7 +458,7 @@ Files are served at `/api/uploads/<key>`.
 1. Hide the upload UI in that environment, remove its bucket binding and the R2 names in its `vars` and `secrets.required`, and deploy. If this is the last bucket, remove the upload code from the app and the API instead of hiding it.
 2. Revoke the bucket's R2 API token. Wait for upload URLs already issued to expire and uploads in progress to finish.
 3. Copy out any files you need and verify the copy, then empty the bucket. Cloudflare does not delete one that has objects in it.
-4. Delete it with `bun wrangler r2 bucket delete example-staging-uploads`. If Terraform manages it, [retire it there](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) instead.
+4. Delete it with `bun wrangler r2 bucket delete example-staging-uploads`. If OpenTofu manages it, [retire it there](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#uploads-bucket) instead.
 
 ## Reference
 

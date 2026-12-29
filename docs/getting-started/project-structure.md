@@ -15,7 +15,7 @@ my-app/
 │   ├── core/          # Shared utilities
 │   ├── ws-protocol/   # WebSocket protocol template
 │   └── typescript-config/  # Shared tsconfig presets
-├── infra/             # Optional Terraform (Hyperdrive, R2)
+├── infra/             # Optional OpenTofu (Hyperdrive, R2)
 ├── docs/              # Documentation
 ├── scripts/           # Build and utility scripts
 └── package.json       # Monorepo root
@@ -52,7 +52,7 @@ Code packages export TypeScript source, so none has a build step. To use one, de
 
 | File | Purpose |
 | --- | --- |
-| `infra/` | Optional Terraform for Hyperdrive and R2 (not the workers) |
+| `infra/` | Optional OpenTofu for Hyperdrive and R2 (not the workers) |
 | `apps/*/wrangler.jsonc` | Cloudflare Worker configuration per app |
 | `packages/db/drizzle.config.ts` | Drizzle ORM migration configuration |
 | `.env` | Shared environment defaults (committed to git) |

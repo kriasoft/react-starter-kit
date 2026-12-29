@@ -1,33 +1,33 @@
 # Infrastructure
 
-**Optional.** Terraform for the durable Cloudflare resources the Workers depend on. By default you create them without it: [Hyperdrive](https://reactstarter.com/deployment/production-database#hyperdrive-configuration) with `bun hyperdrive:*`, and [an R2 bucket](https://reactstarter.com/recipes/file-uploads) for uploads. Until you choose Terraform, nothing here needs an edit or an account.
+**Optional.** [OpenTofu](https://opentofu.org) for the durable Cloudflare resources the Workers depend on. By default you create them without it: [Hyperdrive](https://reactstarter.com/deployment/production-database#hyperdrive-configuration) with `bun hyperdrive:*`, and [an R2 bucket](https://reactstarter.com/recipes/file-uploads) for uploads. Until you choose OpenTofu, nothing here needs an edit or an account.
 
 It is worth the setup when several people change infrastructure, or an audit asks who changed what:
 
-- **Drift detection.** A plan shows what someone changed in the dashboard.
+- **Drift detection.** A plan, or a scheduled check, shows what someone changed in the dashboard.
 - **Reviewable changes.** Settings are code, so a pull request shows a change before it applies. The name prefix and connection details are workspace variables.
 
-The cost is an HCP Terraform account, with a workspace and its variables per environment.
+The cost is a [Scalr](https://scalr.com) account, with a workspace and its variables per environment.
 
-[Specification](https://reactstarter.com/specs/infra-terraform)
+[Specification](https://reactstarter.com/specs/infra-opentofu)
 
-## What Terraform owns
+## What OpenTofu owns
 
-> **Terraform manages what the Workers consume. Wrangler owns the Workers.**
+> **OpenTofu manages what the Workers consume. Wrangler owns the Workers.**
 
-| Terraform | Wrangler (`apps/*/wrangler.jsonc`) |
+| OpenTofu | Wrangler (`apps/*/wrangler.jsonc`) |
 | --- | --- |
 | Hyperdrive configuration | Worker names, code, routes, custom domains |
 | R2 uploads bucket + CORS policy (opt-in) | Service bindings, Hyperdrive binding, vars, secrets, assets |
 
-You run Terraform from your terminal when infrastructure changes; application deploys never do.
+You run OpenTofu from your terminal when infrastructure changes; application deploys never do.
 
 ## Layout
 
 ```bash
 infra/
   modules/cloudflare/   # The resources
-  envs/staging/         # One root = one HCP Terraform workspace = one state
+  envs/staging/         # One root = one Scalr workspace = one state
   envs/production/
 ```
 
@@ -35,55 +35,61 @@ There is no `dev` root: local development needs only a Postgres database at `DAT
 
 ## Setup
 
-Runs and state live in [HCP Terraform](https://app.terraform.io); the Free tier is enough. [ADR-0003](https://reactstarter.com/adr/0003-hcp-terraform) explains why. Set up both environments together. If you already created a Hyperdrive configuration or a bucket, [adopt it](#adopting-existing-resources) in the first apply. Otherwise, [create the app role](https://reactstarter.com/database/#database-roles) for each first.
+Runs and state live in Scalr; [ADR-0003](https://reactstarter.com/adr/0003-opentofu-scalr) explains why. Its [Free plan](https://scalr.com/pricing) has 50 runs a month. A `plan` counts like an `apply`, so check edits with `bun infra:check` first, which runs locally.
 
-**1. Name the workspaces.** Create an HCP Terraform organization. In both `infra/envs/*/main.tf` files, set `organization` to its name and replace the `example` prefix of the workspace name, keeping `-staging` and `-production`. Commit both files.
+You need a Scalr account and [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or a later 1.x. Go through the steps for staging, and repeat them for production once staging works.
 
-**2. Create them.** You need Terraform 1.12 or later:
+[Create the app role](https://reactstarter.com/database/#database-roles) first: `app_staging` for staging, `app_production` for production, each with its own password. If `bun hyperdrive:*` already created it with a Hyperdrive configuration, read [Adopting existing resources](#adopting-existing-resources) before you start: it changes steps 2 and 5.
 
-```bash
-terraform login
-bun infra:staging init
-bun infra:production init
-```
-
-If you connect a workspace that already exists, check that it runs Terraform 1.12 or later and has no version control link, which would block applies from the CLI.
-
-**3. Configure each workspace** in HCP Terraform, under **Settings → General**:
+**1. Create a workspace** in Scalr, named `<project_slug>-staging` or `<project_slug>-production`. Both go in the same Scalr environment. Do not leave it to `tofu init`, which creates a workspace without these settings:
 
 | Setting | Value | Otherwise |
 | --- | --- | --- |
-| Execution Mode | **Remote** | Local mode ignores the workspace variables below |
-| Terraform Working Directory | `envs/staging` or `envs/production`, without `infra/` | The run cannot find `modules/`, or uploads too much |
+| Workspace type | **CLI** | A linked repository starts runs on its own |
+| IaC platform | **OpenTofu** | The default can be Terraform, at most 1.5 |
+| Version | An exact one, such as the one `tofu version` prints | `auto` can take a new release straight to production |
+| Working directory | `envs/staging` or `envs/production`, without `infra/` | The run cannot find `modules/`, or uploads nothing |
+| Execution mode | **Remote** | Scalr ignores the workspace variables below |
+| Auto-apply | **Off** | A run can apply without asking |
 
-> The working directory also decides what a run uploads: with `envs/staging`, that is `infra/`, minus what `.terraformignore` excludes. With `infra/envs/staging` it would be the whole repository, `.env.local` included. Check the setting before the first run, because Terraform uploads without asking.
+**2. Add the workspace's variables.** Set them on the workspace: a variable of the Scalr environment would reach both.
 
-**4. Add each workspace's variables**, in its **Variables** tab:
-
-| Variable | Category | Value |
+| Variable | Type | Value |
 | --- | --- | --- |
-| `cloudflare_account_id` | Terraform | Your Cloudflare account ID |
-| `project_slug` | Terraform | Worker name prefix in `apps/*/wrangler.jsonc`, e.g. `example` |
-| `database_host` | Terraform | Neon's **unpooled** host, the one without `-pooler` |
-| `database_name` | Terraform | Database name |
-| `database_user` | Terraform | The [app role](https://reactstarter.com/database/#database-roles), not the owner |
-| `database_password` | Terraform, **sensitive** | Its password as is, not the percent-encoded form in a connection URL |
-| `CLOUDFLARE_API_TOKEN` | Environment, **sensitive** | [API token](https://dash.cloudflare.com/profile/api-tokens) with **Account → Hyperdrive → Edit**, plus **Workers R2 Storage → Edit** for uploads |
+| `cloudflare_account_id` | OpenTofu | Your Cloudflare account ID |
+| `project_slug` | OpenTofu | Worker name prefix in `apps/*/wrangler.jsonc`, e.g. `example` |
+| `database_host` | OpenTofu | Neon's **unpooled** host, the one without `-pooler` |
+| `database_name` | OpenTofu | Database name |
+| `database_user` | OpenTofu | The [app role](https://reactstarter.com/database/#database-roles), not the owner |
+| `database_password` | OpenTofu, **sensitive** | Its password as is, not the percent-encoded form in a connection URL |
+| `CLOUDFLARE_API_TOKEN` | Shell, **sensitive** | [API token](https://dash.cloudflare.com/profile/api-tokens) with **Account → Hyperdrive → Edit**, plus **Workers R2 Storage → Edit** for uploads |
+
+Mark every OpenTofu variable **Final** too. Otherwise a `TF_VAR_*` exported in someone's shell overrides it.
 
 `origin_connection_limit` is optional. The default suits the Workers Free plan; raise it within [your plan's limit](https://developers.cloudflare.com/hyperdrive/platform/limits/) and your database's `max_connections`.
 
-**5. Apply both:**
+**3. Name the workspace in the code.** In the environment's `main.tf`, set `hostname` to `<account>.scalr.io`, `organization` to the Scalr environment, and `name` to the workspace. If the environment's name contains a space, use its ID. Commit the file.
+
+**4. Connect.** The login is needed only once per machine:
 
 ```bash
-bun infra:staging apply &&
-  bun infra:production apply
+tofu login <account>.scalr.io
+bun infra:staging init
 ```
 
-**6. Copy each `hyperdrive_id` output** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`, and commit them together. Staging's binding is under `env.staging`; production's is at the top level of the file.
+**5. Apply:**
+
+```bash
+bun infra:staging apply
+```
+
+**6. Copy the `hyperdrive_id` output** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`, and commit it. Staging's binding is under `env.staging`; production's is at the top level of the file. If the GitHub environment sets `DEPLOY_HYPERDRIVE_ID`, change that too, because it [overrides the file](https://reactstarter.com/deployment/ci-cd#deployment-overrides).
+
+After production, **schedule drift detection** in the Scalr environment's settings, weekly for example. These runs are free. Scalr pauses the schedule of a workspace after five results in a row that nobody acted on.
 
 ## Making changes
 
-`bun infra:<environment>` is shorthand for `terraform -chdir=infra/envs/<environment>`, so every subcommand works:
+`bun infra:<environment>` is shorthand for `tofu -chdir=infra/envs/<environment>`, so every subcommand works:
 
 ```bash
 bun infra:check             # Validate both roots; no credentials or state
@@ -92,13 +98,14 @@ bun infra:staging apply     # Shows the plan and asks before changing anything
 ```
 
 - **Run only code you trust, `plan` included.** Both upload your working copy, uncommitted edits included, and execute it with the workspace's credentials. Never plan an unreviewed pull request; apply production from an up-to-date, clean `main`.
-- **Read the plan.** A local `TF_VAR_*` overrides the workspace variable of the same name, so an unexpected rename usually means one is exported in your shell.
+- **Read the plan.** An unexpected rename usually means that a `TF_VAR_*` is exported in your shell and the workspace variable is not **Final**.
+- **Upgrade staging first.** Change the version in its workspace and apply, then do the same for production. `import` and `state` commands that write also need a local OpenTofu of the same minor version.
 
-To rotate the database password, update `database_password` in the workspace and start `apply`. When it asks for approval, change the password in Postgres from another terminal, then approve at once: in between, new Hyperdrive connections fail. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that Postgres and Hyperdrive differ.
+To rotate the database password, update `database_password` in the workspace and start `apply`. When it asks for approval, change the password in Postgres from another terminal, then approve at once: in between, new Hyperdrive connections fail. If the apply fails, run it again at once. Afterwards, sign in to the app to check that the API reaches its database; if it does not, rotate again with a new password. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that Postgres and Hyperdrive differ.
 
-`prevent_destroy` makes Terraform refuse any plan that would delete the Hyperdrive configuration, whose ID deployed Workers use, or the uploads bucket. Deleting the whole resource block removes the protection with it, so read the plan when you refactor. To retire a bucket on purpose, see [Uploads bucket](#uploads-bucket).
+`prevent_destroy` makes OpenTofu refuse any plan that would delete the Hyperdrive configuration, whose ID deployed Workers use, or the uploads bucket. Deleting the whole resource block removes the protection with it, so read the plan when you refactor. To retire a bucket on purpose, see [Uploads bucket](#uploads-bucket).
 
-The Cloudflare provider is large, and each root installs its own copy in every worktree that runs Terraform. To share one, set a [plugin cache](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-plugin-cache) in your shell profile. Do not run several `init`s at once against it, because Terraform does not lock the cache:
+The Cloudflare provider is large, and each root installs its own copy in every worktree that runs OpenTofu. To share one, set a [plugin cache](https://opentofu.org/docs/cli/config/config-file/#provider-plugin-cache) in your shell profile:
 
 ```bash
 export TF_PLUGIN_CACHE_DIR="$HOME/.terraform.d/plugin-cache"
@@ -107,11 +114,11 @@ mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
 ## Adopting existing resources
 
-A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Terraform adopts it, so nothing needs a deploy. Do this for each environment, instead of step 5 of the setup:
+A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when OpenTofu adopts it, so nothing needs a deploy. Do this for each environment. For step 2 of the setup, take the password from step 3 here, and do these steps instead of step 5:
 
 1. Check with `bun wrangler hyperdrive get <hyperdrive-id>` that the name is `<project_slug>-<environment>`, and that the workspace variables match the rest.
 
-2. Add an [`import` block](https://developer.hashicorp.com/terraform/language/import) to the environment's `main.tf`. The `terraform import` command would run locally, without the workspace's sensitive variables.
+2. Add an [`import` block](https://opentofu.org/docs/language/import/) to the environment's `main.tf`. The `tofu import` command would run locally, without the workspace's sensitive variables.
 
    ```hcl
    import {
@@ -138,9 +145,9 @@ A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Ter
    psql "$OWNER_URL" <<< "ALTER ROLE app_staging PASSWORD '${APP_PASSWORD:?is empty}'"
    ```
 
-   Use `app_production` for production, and approve the apply only if this prints `ALTER ROLE`. Once applied, remove the `import` block.
+   Use `app_production` for production, and approve the apply only if this prints `ALTER ROLE`. If the apply fails, run it again at once. Once applied, sign in to the app to check that the API reaches its database, and remove the `import` block.
 
-From then on, change the configuration only through Terraform, and do not run `bun hyperdrive:*`.
+From then on, change the configuration only through OpenTofu, and do not run `bun hyperdrive:*`.
 
 For an uploads bucket, turn it on as [below](#uploads-bucket) and import `module.edge.cloudflare_r2_bucket.uploads[0]` with the ID `<account-id>/<bucket-name>/default`. Its CORS policy has no import: the plan shows it as created, which is expected, and the apply replaces the existing one.
 
@@ -160,7 +167,7 @@ module "edge" {
 
 Apply it, and take the bucket name from `bun infra:staging output uploads_bucket_name`.
 
-Terraform then refuses to delete the bucket, so setting `uploads_enabled` back to `false` fails the plan. To retire it, first follow the [recipe](https://reactstarter.com/recipes/file-uploads#retire-the-bucket) until the bucket is empty. Then:
+OpenTofu then refuses to delete the bucket, so setting `uploads_enabled` back to `false` fails the plan. To retire it, first follow the [recipe](https://reactstarter.com/recipes/file-uploads#retire-the-bucket) until the bucket is empty. Then:
 
 1. Set `uploads_enabled = false` in the root, and remove the bucket's `prevent_destroy` in `modules/cloudflare/main.tf`.
 2. Apply once the plan destroys only that bucket and its CORS policy.
@@ -168,6 +175,6 @@ Terraform then refuses to delete the bucket, so setting `uploads_enabled` back t
 
 ## Secrets
 
-Hyperdrive stores the origin credentials as separate fields, so **state contains the database password**. `sensitive = true` only hides it from output. HCP Terraform encrypts state at rest; treat any copy of it as a credential.
+Hyperdrive stores the origin credentials as separate fields, so **state contains the database password**. `sensitive = true` only hides it from output. Scalr encrypts state at rest; treat any copy of it as a credential.
 
-Terraform's Cloudflare token stays in the HCP workspace and needs no Workers, route or DNS access. Deploys use [a separate one](https://reactstarter.com/deployment/ci-cd#environments). Application secrets never enter Terraform; set them with [`wrangler secret put`](https://reactstarter.com/deployment/cloudflare#secrets).
+OpenTofu's Cloudflare token stays in the Scalr workspace and needs no Workers, route or DNS access. Deploys use [a separate one](https://reactstarter.com/deployment/ci-cd#environments). Application secrets never enter OpenTofu; set them with [`wrangler secret put`](https://reactstarter.com/deployment/cloudflare#secrets).

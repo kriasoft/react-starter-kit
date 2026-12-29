@@ -131,10 +131,10 @@ Wrangler creates the DNS record and certificate on deploy. The pattern must be a
 > [!WARNING]
 > If the hostname has a conflicting DNS record or belongs to another worker, Wrangler asks before taking it over in a terminal, but does so without asking in CI. Check the existing records before the first deploy.
 
-To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-0002](../adr/0002-terraform-wrangler-boundary.md).
+To serve a second worker from a path on the same hostname, give that worker a route such as `example.com/blog/*` with `zone_name`. Routes run [in front of a custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), so `site` keeps the rest. See [ADR-0002](../adr/0002-opentofu-wrangler-boundary.md).
 
-## Infrastructure with Terraform
+## Infrastructure with OpenTofu
 
 Optional. A deployment needs one [Hyperdrive configuration](./production-database.md#hyperdrive-configuration) per environment, and an R2 bucket if you add [file uploads](../recipes/file-uploads.md). A few commands create both, and they rarely change.
 
-Terraform can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-terraform-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what those commands created.
+OpenTofu can manage them instead, but never the workers themselves ([ADR-0002](../adr/0002-opentofu-wrangler-boundary.md)). [`infra/README.md`](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md) says when that is worth it, and covers the setup and how to adopt what those commands created.

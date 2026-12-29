@@ -13,8 +13,8 @@
  * Cloudflare API gets it directly, since Wrangler accepts it only as an
  * argument, which other processes can see.
  *
- * The settings match `infra/modules/cloudflare`, so that Terraform can adopt the
- * configuration; change them together. See docs/adr/0002-terraform-wrangler-boundary.md.
+ * The settings match `infra/modules/cloudflare`, so that OpenTofu can adopt the
+ * configuration; change them together. See docs/adr/0002-opentofu-wrangler-boundary.md.
  */
 
 import { spawnSync } from "node:child_process";
@@ -432,15 +432,17 @@ if (import.meta.main) {
       );
     }
 
-    // Terraform's copy of the password would go out of date unnoticed. Not an
+    // OpenTofu's copy of the password would go out of date unnoticed. Not an
     // error, because a changed name does not prove that anything was applied.
     const rootFile = resolve(repoRoot, `infra/envs/${environment}/main.tf`);
     if (
       existsSync(rootFile) &&
-      !/organization\s*=\s*"example"/.test(readFileSync(rootFile, "utf8"))
+      !/hostname\s*=\s*"example\.scalr\.io"/.test(
+        readFileSync(rootFile, "utf8"),
+      )
     ) {
       console.warn(
-        `warning: infra/envs/${environment} names an HCP Terraform organization. If Terraform manages this configuration, stop and follow infra/README.md.\n`,
+        `warning: infra/envs/${environment} names a Scalr account. If OpenTofu manages this configuration, stop and follow infra/README.md.\n`,
       );
     }
 

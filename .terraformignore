@@ -1,0 +1,4 @@
+# Nothing outside `infra/` may reach Scalr. With `infra/envs/<env>` instead of
+# `envs/<env>` as the workspace's working directory, a run would upload from here,
+# `.env.*.local` included. See docs/adr/0003-opentofu-scalr.md.
+*
