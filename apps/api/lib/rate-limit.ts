@@ -65,8 +65,8 @@ export const AUTH_EMAIL_PATHS: ReadonlySet<string> = new Set([
  * Better Auth endpoints, as paths under `/api/auth`, that without a session send
  * email, create accounts, check a credential or write to the database. Add those of
  * a new sign-in method: nothing else limits them. Not `/callback/:id`, which needs
- * the state that `/sign-in/social` stores, and not `/oauth2/token`, which hosted
- * assistants call for many users from one address (ADR-0029).
+ * the state that `/sign-in/social` stores, and not the `/oauth2/*` endpoints, which
+ * hosted assistants call for many users from a few addresses (ADR-0029).
  */
 export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
   // Even those that are off: a request uses up the limit per email address
