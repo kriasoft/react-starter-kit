@@ -109,22 +109,24 @@ it("says how long to wait, and admits again after that", async () => {
   expect((await request(GUEST)).status).toBe(200);
 });
 
-it("limits every listed endpoint that is on", async () => {
-  const { disabledPaths = [] } = createAuth(db, env).options;
-  for (const path of CLIENT_LIMITED_PATHS) {
-    if (disabledPaths.includes(path)) continue;
-    await db.insert(rateLimit).values({
-      key: `client:${ip}:${path}`,
-      count: CLIENT_LIMIT,
-      windowStart: sql`now()`,
-    });
-    const method =
-      path === "/passkey/generate-authenticate-options" ? "GET" : "POST";
-    expect([path, (await request(path, { method })).status]).toEqual([
-      path,
-      429,
-    ]);
-  }
+// Named here, not read from the list, so that removing one fails
+it.each([
+  ["POST", "/email-otp/check-verification-otp"],
+  ["POST", "/email-otp/send-verification-otp"],
+  ["POST", "/email-otp/verify-email"],
+  ["GET", "/passkey/generate-authenticate-options"],
+  ["POST", "/passkey/verify-authentication"],
+  ["POST", "/sign-in/anonymous"],
+  ["POST", "/sign-in/email-otp"],
+  ["POST", "/sign-in/social"],
+] as const)("limits %s %s", async (method, path) => {
+  await db.insert(rateLimit).values({
+    key: `client:${ip}:${path}`,
+    count: CLIENT_LIMIT,
+    windowStart: sql`now()`,
+  });
+
+  expect((await request(path, { method })).status).toBe(429);
 });
 
 // Nothing else limits it, so a plugin that adds one must fail here

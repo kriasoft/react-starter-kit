@@ -16,12 +16,13 @@ Count requests per client address and endpoint, with the counter that already ca
 ## Alternatives
 
 - **Better Auth's `storage: "database"`** – its window restarts with every admitted request, and the count resets only after a full window without any. A limit of 30 per minute refuses the 31st request of an office that sends one every 40 seconds. It also needs a table of its own and two or three queries per request, and new clients never trigger its cleanup.
-- **Better Auth's `customStorage`** – would keep its limiter on top of our counter. But it counts every path that we don't exempt, and its 429 gives the wait only in `X-Retry-After`, not in the message that the forms show.
+- **Better Auth's `customStorage`** – would keep its limiter on top of our counter. But the counter, the cleanup and the list of endpoints would still be ours, and its 429 gives the wait only in `X-Retry-After`, not in `Retry-After` or in the message that the forms show.
 - **Workers rate limiting binding** – counts per Cloudflare location, approximately and for a minute at most, and does not exist in the container.
 - **Cloudflare WAF rule** – has to be set up by hand for every zone, and counts per data center. On the Free plan, that is one rule with a 10-second window. It is still worth adding against floods, because it stops them before they reach the Worker.
 
 ## Consequences
 
+- Without Better Auth's limiter, an isolate no longer stops short bursts: it allowed 3 sign-in requests per 10 seconds, and 100 on most other endpoints.
 - Each listed request costs one more write, also when it is refused. The first in a window also deletes expired rows.
 - IP addresses are stored for about an hour after the last try, or longer while nobody signs in.
 - Someone who shares an address with an attacker can be refused for up to 10 minutes.
