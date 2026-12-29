@@ -50,7 +50,7 @@ To delete someone on request, let them do it in the app. With SQL, nothing check
 | Google | That the person signs in to your app. It returns their name, email address and picture | Someone signs in with Google |
 | Stripe | Name and ID of the organization, user ID of whoever starts the checkout, and what the payer enters there | Someone starts a checkout, or renames the organization after one |
 
-An app that someone connects through [MCP](../recipes/mcp-server.md) receives the name of the organization they choose and, for owners and admins, its numbers of members and pending invitations. Its access token contains the IDs of the user and the membership. Its operator is chosen by the person, and registered by you.
+An app that someone connects through [MCP](../recipes/mcp-server.md) receives the name of the organization they choose and, for owners and admins, its numbers of members and pending invitations. Its access token contains the IDs of the user, their session and the connection. Its operator is chosen by the person, and registered by you.
 
 An invitation email also shows the inviter's email address to the recipient.
 

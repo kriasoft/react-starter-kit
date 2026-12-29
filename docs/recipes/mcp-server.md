@@ -163,7 +163,7 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 ## Limitations
 
 - Assistants that can only register themselves, or that identify themselves with the URL of a metadata document, cannot connect.
-- A connection covers one organization. Connecting to a second one adds a connection, and the client keeps the tokens of each apart. A client that lost the answer to a refresh can repeat it for 10 seconds. If it uses or revokes an old refresh token later, a sign of theft, it loses the refresh tokens of all its connections for that user, who then has to connect again.
+- A connection covers one organization. Connecting to a second one adds a connection, and the client keeps the tokens of each apart. A client that lost the answer to a refresh can repeat it for 10 seconds. If it uses an old refresh token after that, or revokes one, a sign of theft, it loses the refresh tokens of all its connections for that user, who then has to connect again.
 - Clients that run in a web page of another origin are refused.
 - The server metadata announces DPoP, which the kit does not test.
 - In development, Vite's proxy passes on the origin of the page, so the check of other origins does nothing there.

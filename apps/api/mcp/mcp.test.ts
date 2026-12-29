@@ -341,12 +341,14 @@ describe("registration", () => {
   it.each([
     ["javascript://localhost/%0aalert(1)"],
     ["https://localhost/callback"],
+    ["https://example.com/callback#done"],
+    ["https://user:password@example.com/callback"],
     ["http://example.com/callback"],
     [REDIRECT_URI, "https://example.com/callback"],
   ])("refuses the redirect URI %s", async (...redirectUris) => {
     await expect(
       createMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
-    ).rejects.toThrow("Redirect URIs must");
+    ).rejects.toThrow("Redirect URIs");
   });
 });
 
@@ -636,6 +638,20 @@ describe("consent", () => {
     ).toBe(0);
   });
 
+  it("refuses a request for no resource, whose tokens would skip the check", async () => {
+    const { person, organizationId } = await createMember();
+    const provider = new TestProvider(clientId);
+    await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+    const url = provider.authorizationUrl!;
+    url.searchParams.delete("resource");
+    const query = await openConsentPage(url, person);
+    const response = await answerConsent(query, person, organizationId);
+    expect(response.status).toBe(422);
+    expect(
+      await db.$count(oauthConsent, eq(oauthConsent.userId, person.id)),
+    ).toBe(0);
+  });
+
   it("asks again every time, and can be denied", async () => {
     const { person, organizationId } = await createMember();
     await authorize(person, organizationId);
@@ -669,9 +685,9 @@ describe("consent", () => {
     const redirected = await fetchApp(foreign, {
       headers: { cookie: person.cookie },
     });
-    expect(redirected.headers.get("location") ?? "").not.toMatch(
-      /^https:\/\/evil/,
-    );
+    const location = redirected.headers.get("location");
+    expect(location).toMatch(/error=invalid_redirect/);
+    expect(location).not.toMatch(/^https:\/\/evil/);
 
     const plain = new URL(url);
     plain.searchParams.delete("code_challenge");
@@ -716,7 +732,8 @@ describe("tokens", () => {
     expect(await status({ azp: undefined })).toBe(401);
     expect(await status({ azp: otherClientId })).toBe(401);
     expect(await status({ sub: stranger.id })).toBe(401);
-    expect(await status({ member_id: undefined })).toBe(401);
+    expect(await status({ consent_id: undefined })).toBe(401);
+    expect(await status({ consent_id: "oaconsent_unknown" })).toBe(401);
     expect((await post("not-a-token")).status).toBe(401);
     // A session is not a token
     expect((await post(undefined, { cookie: person.cookie })).status).toBe(401);
@@ -739,13 +756,13 @@ describe("tokens", () => {
   it("keeps the organization through a refresh, which can be retried briefly", async () => {
     const { person, organizationId } = await createMember();
     const provider = await authorize(person, organizationId);
-    const { member_id } = readClaims(provider);
+    const { consent_id } = readClaims(provider);
     const used = provider.savedTokens!.refresh_token;
 
     const response = await refresh(provider);
     expect(response.status).toBe(200);
     provider.savedTokens = (await response.json()) as OAuthTokens;
-    expect(readClaims(provider)).toMatchObject({ member_id });
+    expect(readClaims(provider)).toMatchObject({ consent_id });
     expect((await checkCapacity(provider)).structuredContent).toMatchObject({
       organizationName: "Acme",
     });
@@ -847,7 +864,6 @@ describe("the end of access", () => {
     expect((await post(other.savedTokens!.access_token)).status).toBe(200);
 
     // Connecting again does not revive the old token
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 2000 });
     const again = await authorize(person, organizationId);
     expect((await post(token)).status).toBe(401);
     expect((await post(again.savedTokens!.access_token)).status).toBe(200);

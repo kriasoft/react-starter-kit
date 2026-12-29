@@ -26,6 +26,13 @@ export async function createMcpClient(
   // The provider checks them only when it registers a client itself. The consent page
   // opens them, so a `javascript:` one would run in the app.
   const urls = redirectUris.map((uri) => new URL(uri));
+  if (
+    redirectUris.some((uri) => uri.includes("#")) ||
+    urls.some(({ username, password }) => username || password)
+  ) {
+    // The provider refuses them when the client connects
+    throw new Error("Redirect URIs cannot have a fragment or credentials");
+  }
   const isLoopback = ({ hostname }: URL) => LOOPBACK_HOSTS.includes(hostname);
   const isNative = urls.every(
     (url) => url.protocol === "http:" && isLoopback(url),

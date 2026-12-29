@@ -38,8 +38,8 @@ export const getConsentPageUrl = (query: string) =>
 /** Names the organization that the user picked on the consent page. */
 const ORGANIZATION_HEADER = "X-Organization-Id";
 
-/** Access token claim with the membership that the user approved. */
-export const MEMBER_CLAIM = "member_id";
+/** Access token claim with the consent it was issued under. */
+export const CONSENT_CLAIM = "consent_id";
 
 /**
  * The provider also has endpoints for managing clients, which any signed-in user
@@ -127,7 +127,7 @@ export function mcpPlugins(
             ctx.context.logger.error("Failed to prune refresh tokens", error);
           }),
         );
-        return { [MEMBER_CLAIM]: referenceId };
+        return { [CONSENT_CLAIM]: consent.id };
       },
     }),
   ];
@@ -150,6 +150,14 @@ async function findApprovedMember(
   if (!organizationId) {
     if (ctx.path !== "/oauth2/consent") return undefined;
     throw new APIError("BAD_REQUEST", { message: "Choose a workspace" });
+  }
+  // Without one, the provider issues tokens of another kind and does not ask
+  // `customAccessTokenClaims`. A client could then get a refresh token after the user
+  // has disconnected it. MCP requires it. The provider has checked the signature.
+  if (!new URLSearchParams(ctx.body?.oauth_query).has("resource")) {
+    throw new APIError("UNPROCESSABLE_ENTITY", {
+      message: "This app cannot connect, because its request is incomplete",
+    });
   }
   const membership = await db.query.member.findFirst({
     columns: { id: true },

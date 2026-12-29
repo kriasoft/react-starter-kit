@@ -12,9 +12,9 @@ import {
   user,
   type Database,
 } from "@repo/db";
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
-import { MEMBER_CLAIM } from "./oauth";
+import { CONSENT_CLAIM } from "./oauth";
 
 /** On whose behalf, and in which organization, an MCP client acts. */
 export interface McpGrant {
@@ -33,12 +33,11 @@ export async function findMcpGrant(
   db: Database,
   claims: Record<string, unknown>,
 ): Promise<McpGrant | undefined> {
-  const { sub, azp, iat, [MEMBER_CLAIM]: memberId } = claims;
+  const { sub, azp, [CONSENT_CLAIM]: consentId } = claims;
   if (
     typeof sub !== "string" ||
     typeof azp !== "string" ||
-    typeof iat !== "number" ||
-    typeof memberId !== "string"
+    typeof consentId !== "string"
   ) {
     return undefined;
   }
@@ -57,14 +56,12 @@ export async function findMcpGrant(
     .innerJoin(organization, eq(organization.id, member.organizationId))
     .where(
       and(
+        // Connecting again makes a new one, which must not revive an older token
+        eq(oauthConsent.id, consentId),
         eq(oauthConsent.clientId, azp),
         eq(oauthConsent.userId, sub),
-        eq(member.id, memberId),
         eq(member.userId, sub),
         eq(oauthClient.disabled, false),
-        // Connecting again must not revive a token from before disconnecting. Both
-        // times are in whole seconds.
-        lte(oauthConsent.createdAt, new Date(iat * 1000)),
       ),
     )
     .limit(1);
