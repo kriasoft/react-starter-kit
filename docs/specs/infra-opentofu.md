@@ -39,11 +39,6 @@ There is no `preview` root either. A single shared preview environment is not pe
 
 ## Versions
 
-| Component  | Constraint     |
-| ---------- | -------------- |
-| tofu       | `>= 1.13, < 2` |
-| cloudflare | `~> 5.0`       |
-
 Version constraints live in env roots; the module declares `source` only. Lock files are committed and cover linux, macOS and Windows.
 
 Each workspace pins an exact OpenTofu version, because Scalr's `auto` picks the newest release the constraint allows, and would try a new one on production without staging having run it.
@@ -60,7 +55,7 @@ The origin is four variables – `database_host`, `database_name`, `database_use
 
 ## Destroy protection
 
-`prevent_destroy` protects both stateful resources. A replaced Hyperdrive configuration gets a new ID, which breaks deployed Workers until they are redeployed with it; `create_before_destroy` would not help, because Wrangler deploys separately. Only a changed `account_id` replaces it – renames and credential changes update it in place. The bucket holds user data, and a changed name, account or location would replace it.
+`prevent_destroy` protects both stateful resources. A replaced Hyperdrive configuration gets a new ID, which breaks deployed Workers until they are redeployed with it; `create_before_destroy` would not help, because Wrangler deploys separately. Only a changed `account_id` replaces it – renames and credential changes update it in place. The bucket holds user data, and a changed name or account would replace it. A new location hint does nothing once the bucket exists.
 
 ## State
 

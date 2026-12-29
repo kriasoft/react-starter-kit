@@ -12,7 +12,7 @@ People run `plan` and `apply` from a terminal, and [Scalr](https://scalr.com) ex
 
 OpenTofu rather than Terraform, because Scalr runs no Terraform newer than 1.5, and because its license lets any host run it, so changing the host does not mean changing the tool.
 
-Each root commits a complete `cloud` block: hostname, organization and workspace name. OpenTofu refuses to run when `TF_WORKSPACE` disagrees with a committed name, and uses `TF_CLOUD_HOSTNAME` only when the hostname is omitted, so those variables cannot point a root at another environment. A check inside the configuration could not guarantee that, because `output`, `import` and the `state` subcommands skip output preconditions.
+Each root commits a complete `cloud` block: hostname, organization and workspace name. OpenTofu refuses to run when `TF_WORKSPACE` disagrees with a committed name, and uses `TF_CLOUD_HOSTNAME` only when the hostname is omitted, so those variables cannot point a root at another environment. A check inside the configuration could not guarantee that, because `output` and the `state` subcommands skip output preconditions.
 
 Both workspaces share one Scalr environment, and every variable is set on a workspace. A variable set on the environment would reach staging and production alike.
 

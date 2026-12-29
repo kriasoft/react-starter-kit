@@ -73,7 +73,7 @@ variable "uploads_enabled" {
 }
 
 variable "uploads_location_hint" {
-  description = "Optional R2 location hint (wnam, enam, weur, eeur, apac, oc). Null lets Cloudflare choose."
+  description = "Optional R2 location hint (wnam, enam, weur, eeur, apac, oc). Null lets Cloudflare choose. Ignored once the bucket exists."
   type        = string
   default     = null
 
