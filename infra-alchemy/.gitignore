@@ -1,0 +1,2 @@
+# Alchemy's state, which holds the database password, and its logs and caches.
+.alchemy/

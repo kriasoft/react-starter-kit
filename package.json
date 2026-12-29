@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "apps/*",
+    "infra-alchemy",
     "packages/*",
     "scripts"
   ],
@@ -56,7 +57,10 @@
     "db:check": "bun --cwd packages/db check",
     "infra:check": "tofu fmt -check -recursive infra/ && bun infra:staging init -backend=false -input=false -lockfile=readonly && bun infra:staging validate && bun infra:production init -backend=false -input=false -lockfile=readonly && bun infra:production validate",
     "infra:staging": "tofu -chdir=infra/envs/staging",
-    "infra:production": "tofu -chdir=infra/envs/production"
+    "infra:production": "tofu -chdir=infra/envs/production",
+    "infra-alchemy:check": "bun run test --run --project @repo/infra-alchemy",
+    "infra-alchemy:staging": "bun --no-env-file infra-alchemy/cli.ts staging",
+    "infra-alchemy:production": "bun --no-env-file infra-alchemy/cli.ts production"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "~5.1.2",
