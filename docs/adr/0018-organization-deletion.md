@@ -6,7 +6,7 @@ Better Auth deletes an organization with its members and invitations. Its Stripe
 
 - A checkout page can stay open for a day. Paid after the deletion, it charges for an organization that no longer exists. The plugin does not look at checkouts.
 - While billing is off, the plugin and its check are absent, but Stripe goes on charging.
-- `subscription` has no foreign key, because the plugin also allows user IDs in it, so its rows stay. A late webhook could then mark one as active.
+- `subscription` has no foreign key, because the plugin also allows user IDs in it, so its rows stay.
 
 ## Decision
 
@@ -16,7 +16,7 @@ Keep the plugin's endpoint and its check, and close the gaps around them in `app
 - **Stripe decides, not the database**, where a lost webhook leaves a stale row. So the page only warns, and still offers the deletion.
 - **While billing is off, the database decides.** A stale row then blocks the deletion until an operator corrects it.
 - **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The check then finds the subscription of a checkout that was paid earlier. One paid at that very moment cannot be expired. Like any error from Stripe, that stops the deletion, and a retry finds the subscription.
-- **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Later webhooks find nothing to update, and Stripe keeps the customer with its invoices.
+- **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Later webhooks find no organization and change nothing, and Stripe keeps the customer with its invoices.
 - **The deletion is final.** Typing the name guards against accidents.
 
 ## Alternatives

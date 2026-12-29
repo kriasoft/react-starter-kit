@@ -212,7 +212,7 @@ Key constraints:
 
 ### Billing Tables
 
-Managed by the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. Do not insert or update records manually – the plugin handles the subscription lifecycle via Stripe webhooks.
+Managed by the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. Do not insert or update records manually – [webhooks](../billing/webhooks.md) keep them as they are in Stripe.
 
 | Table | File | Purpose |
 | --- | --- | --- |

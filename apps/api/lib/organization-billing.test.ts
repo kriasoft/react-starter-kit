@@ -536,9 +536,14 @@ describe("upgrading or switching plans", () => {
       requests.indexOf("POST /checkout/sessions/cs_older/expire"),
     );
     // Resumed, not added
-    expect(await db.query.subscription.findMany()).toMatchObject([
-      { plan: "pro", status: "incomplete" },
-    ]);
+    const rows = await db.query.subscription.findMany();
+    expect(rows).toMatchObject([{ plan: "pro", status: "incomplete" }]);
+    // Webhooks find the organization and the row by these, see `subscription-sync.ts`
+    const params = lastPostParams("/checkout/sessions");
+    for (const metadata of ["metadata", "subscription_data[metadata]"]) {
+      expect(params.get(`${metadata}[referenceId]`)).toBe(rows[0]!.referenceId);
+      expect(params.get(`${metadata}[subscriptionId]`)).toBe(rows[0]!.id);
+    }
   });
 
   it("checks out the annual price", async () => {

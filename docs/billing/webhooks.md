@@ -1,17 +1,28 @@
 # Webhooks
 
-The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and handles signature verification, event parsing, and database updates automatically.
+The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and verifies the signature. `handleSubscriptionEvent()` in `apps/api/lib/subscription-sync.ts` then updates the `subscription` table.
 
 ## Events Handled
 
-| Stripe Event | Plugin Action |
+| Stripe Event | Sent when |
 | --- | --- |
-| `checkout.session.completed` | Activates the subscription |
-| `customer.subscription.created` | Records a new subscription |
-| `customer.subscription.updated` | Syncs plan, billing interval, status, period dates, cancellation scheduling |
-| `customer.subscription.deleted` | Marks the subscription as canceled |
+| `checkout.session.completed` | A checkout is completed |
+| `customer.subscription.created` | A subscription is created, by a checkout or in the Dashboard |
+| `customer.subscription.updated` | Its plan, billing interval, status, period or scheduled cancellation changes |
+| `customer.subscription.deleted` | It has ended |
 
-Stripe can deliver events out of order, and the plugin writes what they say, so an older `customer.subscription.updated` could bring back the plan of a subscription that has ended. `keepSubscriptionsEnded()` in `apps/api/lib/end-subscription.ts` prevents that: once the database has a subscription as `canceled`, an event that gives the same one another status changes nothing.
+An event only says which subscription to look at. The API asks Stripe for its current state and writes that, so events can arrive late, twice or in any order. See [ADR-0028](../adr/0028-subscription-sync.md).
+
+These events get a 200 and change nothing, so Stripe does not send them again:
+
+- when neither the metadata nor the Stripe customer leads to an organization, for example because it was deleted
+- for a new subscription that is `incomplete` or `incomplete_expired`: its first payment is due or has failed
+- for a new subscription to none of [your plans](./plans.md#paid-plans)
+
+A subscription that has a row already keeps its plan there if it changes to such a price, and the rest is updated. Either way, the API logs a warning, `its price is none of our plans`, because the price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update).
+
+> [!NOTE]
+> The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `handleSubscriptionEvent()` instead, and make them safe to repeat.
 
 ## Stripe Dashboard Configuration
 
@@ -50,6 +61,8 @@ After deploying, send a test event from the Stripe Dashboard to verify the endpo
 
 ## Recovering a Lost Update
 
-Plan and limits follow the `subscription` table, which webhooks keep up to date after checkout. The one other update comes from [ending a subscription early](./checkout.md#ending-a-subscription-early). If the database fails while the plugin handles an event, the plugin logs the error but still answers 200, so Stripe does not retry. An organization can then keep an old plan: one that upgraded still cannot invite, or one that canceled still can.
+An organization keeps its old plan until an update arrives. If the database or Stripe's API fails while the API handles an event, the endpoint answers 400, and Stripe [sends the event again](https://docs.stripe.com/webhooks#automatic-retries), for up to three days in live mode. The first delivery that succeeds brings the row up to date. The API log has the ID of the event and the reason, after `Stripe webhook failed`. A wrong `STRIPE_WEBHOOK_SECRET` gets a 400 too, but the log has only Stripe's message about the signature.
 
-Find the subscription in the Stripe Dashboard and [resend](https://docs.stripe.com/webhooks#manual-retries) its newest `customer.subscription.updated` or `customer.subscription.deleted` event. Not an older one: the plugin writes what these events say, not the current state. If there is neither, resend `checkout.session.completed`, for which the plugin fetches the current state. Resending `customer.subscription.created` does nothing after a checkout, which has already created the row.
+If an organization still has the wrong plan, start from its subscription in Stripe. **Event deliveries** of the endpoint and the API log show what happened to its events. One with a 200 can have been [ignored](#events-handled). Fix the cause, then [resend](https://docs.stripe.com/webhooks#manual-retries) one of them. After a longer outage, do so for each subscription with failed events. It does not matter which event, because the API writes the current state. Stripe allows this only for some weeks. After that, add a temporary metadata key to the subscription and check for a new `customer.subscription.updated` delivery. Leave `referenceId` and `subscriptionId` as they are.
+
+If the log says a subscription matches multiple organizations or already belongs to another organization, compare the Stripe customer, the subscription's `referenceId` metadata and its row in the database. Find out which organization paid before you correct anything. If you correct the metadata, check that a new event arrives. Do not resend an old one, which still has the old metadata.

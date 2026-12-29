@@ -144,7 +144,7 @@ export const billingRouter = router({
           message: "Billing is turned off",
         });
       }
-      await endSubscription(ctx.db, stripe.client, {
+      await endSubscription(ctx.db, stripe, {
         organizationId: ctx.organizationId,
         stripeSubscriptionId: input.stripeSubscriptionId,
         expectedCancelAt: input.expectedCancelAt,
