@@ -11,6 +11,7 @@ import {
   findSwitcher,
   harbor,
   hold,
+  invitationTo,
   renderApp,
   returnToTab,
   sam,
@@ -498,16 +499,11 @@ describe("onboarding, when a request fails or another tab interferes", () => {
 });
 
 describe("an invited user", () => {
-  const received = [
-    {
-      id: "inv_harbor",
-      organizationId: harbor.id,
-      organizationName: harbor.name,
-      organizationSlug: harbor.slug,
-    },
-  ];
   const invited = () =>
-    startWithoutOrganization({ received, invitedEmail: alex.email });
+    startWithoutOrganization({
+      received: [invitationTo(harbor)],
+      invitedEmail: alex.email,
+    });
 
   it("sees the invitation first, then the organization joined", async () => {
     invited();

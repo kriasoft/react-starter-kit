@@ -21,7 +21,10 @@ import {
   startOpeningMembers,
   userIdHeadersTo,
 } from "#components/test-app";
-import { invitationQueryOptions } from "#lib/queries/invitation";
+import {
+  invitationQueryOptions,
+  pendingInvitationsQueryKey,
+} from "#lib/queries/invitation";
 
 /** What the plan's limit is compared with, and the limit itself. */
 const limitSources = [
@@ -310,8 +313,11 @@ describe("on the Members page", () => {
     const { queryClient, user } = await renderApp("/settings/account");
     await user.click(await screen.findByRole("link", { name: "Members" }));
     await screen.findByText("Priya Shah");
-    // Billing, and the received invitations, which the sidebar requests with it
-    await waitFor(() => expect(queryClient.isFetching()).toBe(2));
+    await waitFor(() =>
+      expect(
+        queryClient.getQueriesData({ queryKey: pendingInvitationsQueryKey }),
+      ).toEqual([[expect.anything(), expect.anything()]]),
+    );
     await settle();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     release();
