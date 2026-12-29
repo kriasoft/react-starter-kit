@@ -2,37 +2,35 @@
 
 ## Context
 
-Plan and limits follow the `subscription` table, so a lost or wrong update leaves someone who paid on Free, or someone who canceled on Pro. The Stripe plugin's webhook handlers allow both:
+The `subscription` table decides an organization's plan and limits. The Stripe plugin's webhook handlers can leave it wrong for good:
 
 - They log their own errors and answer 200, so Stripe does not send the event again.
-- They write what the event says. Stripe delivers events out of order and repeats failed ones for days, so an old event can undo a newer one.
-- They can write to a row that belongs to another subscription: the one named in the metadata, which the plugin reuses after an abandoned checkout, or any row of the same customer.
+- They can write an old state over a newer one, because Stripe delivers events out of order and repeats failed ones for days.
+- They can write to the row of another subscription. The plugin reuses the row of an abandoned checkout, and a customer can have several subscriptions.
 
 ## Decision
 
-The plugin's endpoint only verifies the signature. `syncSubscription()` in `apps/api/lib/subscription-sync.ts` does the rest, for webhooks and for `billing.end`:
+The plugin's endpoint verifies the signature and turns an error into a 400, but its subscription handlers are off. `syncSubscription()` in `apps/api/lib/subscription-sync.ts` does their work, and `billing.end` uses it too.
 
-- **An event only names a subscription.** The state comes from Stripe, so every event, however old, leaves the row up to date.
-- **A failure is an error.** Stripe then sends the event again. What can never succeed gets a 200, or Stripe would repeat it for days and could turn the endpoint off: a deleted organization, another product's customer, a new subscription to none of our plans.
-- **The organization is the one that the metadata or the Stripe customer names.** A subscription from the Dashboard has only the customer. Of two checkouts started at once, one can have a customer that the organization did not keep, so only the metadata leads to it. The two never name different organizations: the plugin creates a customer for one organization, and writes that organization's random ID to the metadata. Only someone with access to the Stripe account could make them disagree.
-- **The organization's row is locked while asking Stripe.** Otherwise, of two calls at once, the one with the older answer could write last. The lock also keeps the organization from being deleted before the write. The request to Stripe has a short timeout and no retries, because others can be waiting for the lock.
-- **A row belongs to one Stripe subscription for good.** The row of a checkout is taken only while it has none; otherwise the subscription gets a row of its own. Neither happens while it is `incomplete` or `incomplete_expired`, so the row of an unpaid checkout stays free for the next one.
-- **A row that has a subscription follows it in every status, and with any price.** If the price is not one of our plans, such as a retired one, the row keeps its plan and the rest is updated. Ignoring the event would keep a plan after it was canceled. The dates of a trial are never cleared, because they show that it has been used.
+- **The event leads to the organization, by its metadata or its Stripe customer.** A subscription from the Dashboard can lack the metadata. Of two checkouts started at once, one can have a customer that the organization did not keep.
+- **A failure is an error, so that Stripe tries again.** Events that are not for us get a 200, or Stripe would repeat them for days and could turn the endpoint off. If several organizations match, or the subscription is recorded for another one, that is an error too: a guess could give the plan to the wrong organization, and a 200 would hide it.
+- **The organization's row is locked before asking Stripe.** Otherwise, of two calls at once, the one with the older answer could write last. The lock also keeps the organization from being deleted before the write.
+- **A row belongs to one Stripe subscription for good.** The row of a checkout is taken only while it has none; otherwise the subscription gets a row of its own. Neither happens for a price that is none of our plans, or while the subscription is `incomplete` or `incomplete_expired`, so the row of an unpaid checkout stays free for the next one.
+- **A row that has a subscription follows it in every status, and with any price.** With an unknown price it keeps its plan, but a cancellation must still arrive. Trial dates are never cleared, because they show that the trial has been used. `createdAt` is Stripe's, because the newest of two equal subscriptions decides the plan, and events can arrive in any order.
 - **The plugin writes a plan only to a row without a Stripe subscription.** It does so when someone starts a checkout or returns from one, and reads the row some time before. `protectSyncedSubscriptions()` adds the condition to the plugin's own `UPDATE`, because a check before it would leave a gap.
 
 ## Alternatives
 
-- **Make the plugin's handlers fail** – Stripe would repeat the event, and an old one would then overwrite newer state.
-- **Correct the row after the plugin's handlers** – they could already have written to the row of another subscription, which nothing would restore.
-- **Compare the time of the event with the row** – Stripe's times are in seconds, so two changes can have the same one, and an event does not say what came after it.
-- **Fetch before taking the lock** – shortens it, but needs a version number on the row, and a retry when it has changed.
+- **Make the plugin's handlers fail** – a repeated event could still overwrite newer state.
+- **Correct the row after the plugin's handlers** – nothing would restore the row of another subscription.
+- **Compare the time of the event with the row** – Stripe's times are in seconds, so two changes can have the same one.
 
 ## Consequences
 
-The plugin's webhook callbacks, such as `onSubscriptionUpdate`, never run. Side effects belong in `handleSubscriptionEvent()`, and must be safe to repeat.
+While Stripe answers, the sync holds a database connection, and other syncs, changes to members' roles, removals and the deletion of that organization wait. Keep the timeout of the request short.
 
-Fields that the plugin would write, such as seats of a plan with `seatPriceId`, are up to `syncSubscription()`. Extend it when a plan needs them.
+A late event can give the row of a checkout to an earlier subscription that started from it. Returning from the new checkout then activates nothing, and its plan waits for the webhook.
 
-Returning from a checkout activates it only while its row is free. A late event can give the row to an earlier subscription that started from it and has ended. The webhook of the new one then adds a row, and until it arrives the organization stays on Free.
+The plugin's webhook callbacks never run. Before using another of its features, check which fields `syncSubscription()` must write, and what the plugin writes itself.
 
-Each event costs a request to Stripe. While it runs, it holds a database connection, and other events, changes to the owners and the deletion of that organization wait.
+The plugin's handlers can come back once they report failures, keep the current state when events are late or simultaneous, and never write to the row of another subscription.

@@ -132,11 +132,13 @@ async function insertRow(values: Partial<NewSubscription> = {}) {
 const findRows = () =>
   db.select().from(subscription).orderBy(subscription.stripeSubscriptionId);
 
-type EventType =
-  | "checkout.session.completed"
-  | "customer.subscription.created"
-  | "customer.subscription.updated"
-  | "customer.subscription.deleted";
+const EVENT_TYPES = [
+  "checkout.session.completed",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+] as const;
+type EventType = (typeof EVENT_TYPES)[number];
 
 /** Sends a signed event to the endpoint, with the subscription as it was then. */
 async function deliver(type: EventType, sub: FakeSubscription) {
@@ -453,6 +455,41 @@ it("finds the organization by its customer if the metadata is not ours", async (
   expect(await findRows()).toMatchObject([{ status: "canceled" }]);
 });
 
+it("refuses to choose between the customer's organization and another named in metadata", async () => {
+  const [other] = await db
+    .insert(organization)
+    .values({ name: "Globex", slug: "globex" })
+    .returning();
+  const sub = addToStripe("sub_1");
+  sub.metadata.referenceId = other.id;
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  const response = await deliver("customer.subscription.created", sub);
+  log.mockRestore();
+  expect(response.status).toBe(400);
+  expect(await findRows()).toEqual([]);
+});
+
+it("rolls back a change to a subscription recorded for another organization", async () => {
+  const [other] = await db
+    .insert(organization)
+    .values({ name: "Globex", slug: "globex" })
+    .returning();
+  const row = await insertRow({
+    referenceId: other.id,
+    stripeSubscriptionId: "sub_1",
+    status: "active",
+  });
+  const sub = addToStripe("sub_1");
+  sub.status = "canceled";
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  const response = await deliver("customer.subscription.deleted", sub);
+  log.mockRestore();
+  expect(response.status).toBe(400);
+  expect(await findRows()).toEqual([row]);
+});
+
 it("keeps the plan if its price is no longer offered", async () => {
   await insertRow({ stripeSubscriptionId: "sub_1", plan: "starter" });
   const sub = addToStripe("sub_1");
@@ -470,15 +507,8 @@ it("keeps the plan if its price is no longer offered", async () => {
   warn.mockRestore();
 });
 
-const EVENT_TYPES: EventType[] = [
-  "checkout.session.completed",
-  "customer.subscription.created",
-  "customer.subscription.updated",
-  "customer.subscription.deleted",
-];
-
 it.each(EVENT_TYPES)(
-  "%s is accepted, and ignored, if it can never succeed",
+  "%s is accepted, and ignored, if it is not for us",
   async (type) => {
     const deleted = addToStripe("sub_1", "sub_row");
     deleted.metadata.referenceId = "org_deleted";

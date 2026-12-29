@@ -25,9 +25,9 @@ export async function handleSubscriptionEvent(
   let stripeSubscriptionId: string | undefined;
   switch (event.type) {
     case "checkout.session.completed": {
-      const { subscription } = event.data.object;
+      const purchased = event.data.object.subscription;
       stripeSubscriptionId =
-        typeof subscription === "string" ? subscription : subscription?.id;
+        typeof purchased === "string" ? purchased : purchased?.id;
       break;
     }
     case "customer.subscription.created":
@@ -64,7 +64,8 @@ export async function handleSubscriptionEvent(
 /**
  * Writes what Stripe says about a subscription now. Does nothing if
  * `organizationWhere` matches no organization: it was deleted, or the subscription is
- * for another product.
+ * for another product. Throws if several match, or if the subscription's row is another
+ * organization's: a guess could give the plan to one that did not pay.
  *
  * Asks Stripe while it holds the organization's row. Otherwise, of two calls at once,
  * the one with the older answer could write last. The lock also keeps the organization
@@ -77,17 +78,22 @@ export async function syncSubscription(
   organizationWhere: SQL,
 ) {
   await db.transaction(async (tx) => {
-    const [org] = await tx
+    const [org, other] = await tx
       .select({ id: organization.id })
       .from(organization)
       .where(organizationWhere)
       .for("no key update"); // Unlike "update", lets others add members meanwhile
     if (!org) return;
+    if (other) {
+      throw new Error(
+        `Subscription ${stripeSubscriptionId} matches multiple organizations`,
+      );
+    }
 
     const current = await client.subscriptions.retrieve(
       stripeSubscriptionId,
       {},
-      // Others can be waiting for the lock, and Stripe repeats the event anyway
+      // Others can be waiting for the lock, and Stripe or the user can try again
       { timeout: 5_000, maxNetworkRetries: 0 },
     );
 
@@ -156,8 +162,13 @@ export async function syncSubscription(
             : undefined,
         ),
       )
-      .returning({ id: subscription.id });
+      .returning({ referenceId: subscription.referenceId });
 
+    if (updated.some((row) => row.referenceId !== org.id)) {
+      throw new Error(
+        `Subscription ${stripeSubscriptionId} already belongs to another organization`,
+      );
+    }
     if (planIfStarted && updated.length === 0) {
       await tx.insert(subscription).values({
         ...values,
