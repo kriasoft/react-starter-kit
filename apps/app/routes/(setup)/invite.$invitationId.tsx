@@ -255,8 +255,8 @@ function Notice({
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
-  // The link that led here is gone, or the buttons of the previous notice, and the
-  // focus with them.
+  // The focus is lost with the link that led here, or with the previous notice's
+  // buttons.
   useLayoutEffect(() => {
     if (document.activeElement === document.body) titleRef.current?.focus();
   }, [title]);

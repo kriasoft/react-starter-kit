@@ -137,7 +137,7 @@ When a hidden browser tab becomes visible again, the session, the list, the rece
 
 ### Received Invitations
 
-The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). A dot marks the switcher while there are any, or the button that opens the sidebar while that is closed. Loading and failures do not show, so that they never get in the way of switching. A page that stays visible does not poll for new ones.
+The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). A dot marks the switcher while there are any, or the button that opens the sidebar while that is closed. Loading and failures do not show, so that they never get in the way of switching. There is no polling, so a page that stays visible does not notice new ones.
 
 ### Naming
 
@@ -195,7 +195,7 @@ Owners and admins invite from the Members page. The API requires a sender who is
 
 In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
-A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending recovers, unless the recipient has [turned these emails off](#turning-off-invitation-emails). Either way, they find the invitation [in the app](#received-invitations) once they sign in with that address.
+A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover, unless the recipient has [turned these emails off](#turning-off-invitation-emails). Without the email, they still find the invitation [in the app](#received-invitations), signed in with that address, which must be verified.
 
 The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 

@@ -318,7 +318,7 @@ describe("received invitations", () => {
       invitationTo({ ...harbor, name: "Acme Inc", slug: "acme-2" }),
     ];
     const { user } = await renderApp();
-    // The switcher names a membership, which nobody else's invitation changes
+    // No slug on the button: an invitation must not relabel the current organization
     await user.click(await findSwitcher(switcherLabel));
     expect(
       screen.getByRole("menuitemradio", { name: "Acme Inc acme" }),

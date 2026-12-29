@@ -106,7 +106,7 @@ function useSwitcherState(
 
   // Optional, so neither loading nor a failure shows
   const { data: received = [] } = useReceivedInvitationsQuery(userId);
-  // The two lists refresh separately, so this one can still have an accepted one
+  // The two lists refresh separately, so an accepted invitation can still be here
   const receivedInvitations = received.filter(({ organization }) =>
     organizations.every(({ id }) => id !== organization.id),
   );

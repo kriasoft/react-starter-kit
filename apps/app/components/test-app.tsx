@@ -116,7 +116,7 @@ export const harbor: Organization = {
   plan: "pro",
 };
 
-/** As `listReceived` returns it. The page of any but `harbor` does not exist. */
+/** As `listReceived` returns it. Only the one to `harbor` can be opened. */
 export const invitationTo = ({ id, name, slug }: Organization) => ({
   id: `inv_${slug}`,
   organizationId: id,
@@ -137,7 +137,7 @@ export const server = {
   /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
   invitedEmail: null as string | null,
   invitedRole: "member",
-  /** Invitations shown in onboarding and in the switcher */
+  /** Invitations the user can accept. See `invitationTo`. */
   received: [] as {
     id: string;
     organizationId: string;
