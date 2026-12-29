@@ -334,7 +334,7 @@ describe("received invitations", () => {
     );
   });
 
-  it("notices on return what another tab has answered, also before the list does", async () => {
+  it("drops on return an invitation accepted elsewhere, even if the refetch fails, or canceled", async () => {
     server.received = [
       invitationTo(harbor),
       invitationTo({

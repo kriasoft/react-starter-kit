@@ -105,7 +105,7 @@ function useSwitcherState(
     (userId ? findLastOrganization(userId, organizations) : undefined);
 
   // Optional, so neither loading nor a failure shows
-  const { data: received = [], refetch: refetchInvitations } =
+  const { data: received = [], refetch: refetchReceived } =
     useReceivedInvitationsQuery(userId);
   // The two lists refresh separately, so an accepted invitation can still be here
   const receivedInvitations = received.filter(({ organization }) =>
@@ -150,8 +150,8 @@ function useSwitcherState(
     triggerRef,
 
     /** For when the menu opens, because nothing polls. */
-    refreshInvitations() {
-      void refetchInvitations({ cancelRefetch: false });
+    refreshReceivedInvitations() {
+      void refetchReceived({ cancelRefetch: false });
     },
 
     openCreateDialog() {

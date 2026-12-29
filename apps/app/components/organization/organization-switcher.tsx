@@ -49,7 +49,7 @@ export function OrganizationSwitcher({
     labelOf,
     receivedInvitations,
     listedOrganizations,
-    refreshInvitations,
+    refreshReceivedInvitations,
     isCreateDialogOpen,
     triggerRef,
     openCreateDialog,
@@ -90,7 +90,7 @@ export function OrganizationSwitcher({
       open={isMenuOpen}
       onOpenChange={(isOpen) => {
         setIsMenuOpen(isOpen);
-        if (isOpen) refreshInvitations();
+        if (isOpen) refreshReceivedInvitations();
       }}
     >
       <DropdownMenuTrigger asChild>
