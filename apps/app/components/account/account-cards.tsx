@@ -12,11 +12,11 @@ import {
 } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Bot,
   KeyRound,
   type LucideIcon,
   MonitorSmartphone,
   Palette,
+  Plug,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -25,9 +25,12 @@ import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import { THEME_OPTIONS } from "#components/theme-options";
 import type { User } from "#lib/auth";
-import { getOrganizationLabel } from "#lib/organization-names";
 import {
-  useDisconnectAssistant,
+  getOrganizationLabel,
+  type Organization,
+} from "#lib/organization-names";
+import {
+  useDisconnectMcpConnection,
   useMcpConnectionsQuery,
 } from "#lib/queries/mcp";
 import { useOrganizationsQuery } from "#lib/queries/organization";
@@ -224,7 +227,7 @@ export function PasskeysCard({ user }: { user: User }) {
             return (
               <li
                 key={passkey.id}
-                className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0 sm:items-center"
+                className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium wrap-anywhere">{label}</p>
@@ -234,7 +237,7 @@ export function PasskeysCard({ user }: { user: User }) {
                 </div>
                 <Button
                   variant="ghost"
-                  className="text-destructive hover:bg-transparent hover:text-destructive dark:hover:bg-transparent max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  className="-mr-3 px-3 text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   // With the date, so that two passkeys with one name can be told apart
                   aria-label={`Remove ${label}, ${addedText}${isRemoving ? " (removing)" : ""}`}
                   aria-disabled={isBusy}
@@ -356,73 +359,96 @@ export function SessionsCard({ user }: { user: User }) {
 }
 
 /**
- * AI assistants that the user has let into an organization. Hidden while there are
- * none, which is always so in a deployment without MCP. Not when they fail to load,
- * because this is where the user ends their access.
+ * What the user has approved on the consent page, not who is online. Hidden while
+ * there is nothing, but not when it fails to load, because this is where the user
+ * ends access. Approvals outlast MCP being turned off, so it does not ask whether
+ * MCP is on.
  */
-export function ConnectedAssistantsCard({ user }: { user: User }) {
+export function ConnectedAppsCard({ user }: { user: User }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [announcement, setAnnouncement] = useState("");
+  /** The last success, with the connections there were at the time. */
+  const [ended, setEnded] = useState<{ text: string; ids: string[] }>();
   const { data: connections, error } = useMcpConnectionsQuery(user.id);
-  // All of them, so that a name is told apart from one that is not connected
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
-  const disconnect = useDisconnectAssistant(user.id);
+  const disconnect = useDisconnectMcpConnection(user.id);
 
-  // Stays after the last one is gone, to say so
-  if (!connections?.length && !announcement && !error) return null;
+  // Stays once the user has disconnected one: the last row going must not take the
+  // heading that gets the focus and the status that says so
+  if (!connections?.length && !error && disconnect.isIdle) return null;
+
+  // Also those that are not connected, to tell equal names apart. That list can be
+  // out of date, so the connected ones count by their own names too.
+  const namesakes = [
+    ...organizations,
+    ...(connections ?? []).map(toOrganization),
+  ];
+  // A new connection can be to the same app and workspace, which the message would
+  // then deny
+  const announcement =
+    ended && connections?.every(({ id }) => ended.ids.includes(id))
+      ? ended.text
+      : "";
 
   return (
     <CardFrame
-      icon={Bot}
-      title="Connected assistants"
+      icon={Plug}
+      title="Connected apps"
       headingRef={headingRef}
-      description="Applications that can act for you in one of your workspaces."
+      description="Apps you’ve given access to a workspace."
     >
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load connected assistants.
+          Could not load connected apps.
         </p>
       )}
       {connections?.length ? (
         <ul role="list" className="divide-y">
           {connections.map((connection) => {
-            const name = connection.clientName || "Unnamed application";
+            const name = connection.clientName || "Unnamed app";
             const label = getOrganizationLabel(
-              {
-                id: connection.organizationId,
-                name: connection.organizationName,
-                slug: connection.organizationSlug,
-              },
-              organizations,
+              toOrganization(connection),
+              namesakes,
             );
+            const isDisconnecting =
+              disconnect.isPending && disconnect.variables === connection.id;
             return (
               <li
                 key={connection.id}
-                className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0 sm:items-center"
+                className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium wrap-anywhere">{name}</p>
                   <p className="text-xs wrap-anywhere text-muted-foreground">
                     {label}, connected{" "}
-                    {new Date(connection.connectedAt).toLocaleDateString(
-                      undefined,
-                      { dateStyle: "medium" },
-                    )}
+                    <span className="whitespace-nowrap">
+                      {new Date(connection.connectedAt).toLocaleDateString(
+                        undefined,
+                        { dateStyle: "medium" },
+                      )}
+                    </span>
                   </p>
                 </div>
                 <Button
                   variant="ghost"
-                  className="text-destructive hover:bg-transparent hover:text-destructive dark:hover:bg-transparent max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                  aria-label={`Disconnect ${name} from ${label}`}
+                  className="-mr-3 px-3 text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  aria-label={`Disconnect ${name} from ${label}${isDisconnecting ? " (disconnecting)" : ""}`}
                   aria-disabled={disconnect.isPending} // Keeps the focus, unlike `disabled`
-                  onClick={() => {
+                  onClick={({ currentTarget }) => {
                     if (disconnect.isPending) return;
-                    setAnnouncement("");
+                    setEnded(undefined);
                     disconnect.mutate(connection.id, {
                       onSuccess: () => {
-                        setAnnouncement(`${name} is disconnected.`);
-                        // The button went with its row
-                        headingRef.current?.focus();
+                        setEnded({
+                          text: `Disconnected ${name} from ${label}.`,
+                          ids: connections.map(({ id }) => id),
+                        });
+                        // As for passkeys: the button goes with its row
+                        if (
+                          document.activeElement === currentTarget ||
+                          document.activeElement === document.body
+                        ) {
+                          headingRef.current?.focus();
+                        }
                       },
                     });
                   }}
@@ -439,6 +465,16 @@ export function ConnectedAssistantsCard({ user }: { user: User }) {
     </CardFrame>
   );
 }
+
+const toOrganization = (connection: {
+  organizationId: string;
+  organizationName: string;
+  organizationSlug: string;
+}): Organization => ({
+  id: connection.organizationId,
+  name: connection.organizationName,
+  slug: connection.organizationSlug,
+});
 
 export function AppearanceCard() {
   const { theme, setTheme } = useTheme();

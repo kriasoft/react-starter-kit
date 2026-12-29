@@ -101,9 +101,9 @@ apps/api/
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── mcp/                   # MCP server for AI assistants, off by default
 │   ├── tools/             # One file per tool
-│   ├── clients.ts         # Registering an assistant
+│   ├── clients.ts         # Registering a client
 │   ├── endpoint.ts        # The HTTP handler of /mcp
-│   ├── grants.ts          # What a user has allowed an assistant
+│   ├── grants.ts          # What a user has allowed a client
 │   └── oauth.ts           # Consent and tokens, through Better Auth
 ├── routers/
 │   ├── account.ts         # What goes with a deleted account
@@ -112,7 +112,7 @@ apps/api/
 │   ├── config.ts          # Public deployment capabilities
 │   ├── email-suppression.ts # Unsubscribe links
 │   ├── invitation.ts      # Invitation lists
-│   └── mcp.ts             # Connected assistants
+│   └── mcp.ts             # Connected apps
 └── wrangler.jsonc         # Cloudflare Workers config
 ```
 

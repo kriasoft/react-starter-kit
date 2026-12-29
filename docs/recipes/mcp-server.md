@@ -100,7 +100,7 @@ A client of your own needs `refresh_token` in the `grant_types` of its metadata,
 
 | Who | How | Takes effect |
 | --- | --- | --- |
-| User | **Settings → Account → Connected assistants** | At once |
+| User | **Settings → Account → Connected apps** | At once |
 | User, or an admin | The user leaves, or is removed from the organization | At once. Joining again does not bring it back |
 | Client | `/api/auth/oauth2/revoke` with its refresh token | Within an hour, when the access token expires |
 | Nobody | The client does not connect for 30 days | The refresh token expires |
@@ -171,7 +171,7 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 
 ## Remove it
 
-To turn it off, remove `MCP_ENABLED`. All of its endpoints answer 404 at once, and users can still disconnect assistants in their settings. Connections that they keep work again if you turn it back on, until the refresh tokens expire. To prevent that, run `delete from oauth_client;`.
+To turn it off, remove `MCP_ENABLED`. All of its endpoints answer 404 at once, and users can still disconnect apps in their settings. Connections that they keep work again if you turn it back on, until the refresh tokens expire. To prevent that, run `delete from oauth_client;`.
 
 To take the code out:
 
@@ -179,7 +179,7 @@ To take the code out:
    - in `apps/api`: the folder `mcp`, `routers/mcp.ts`, `scripts/create-mcp-client.ts` and `scripts/mcp-example-client.ts`
    - in `apps/app`: `routes/(setup)/oauth.consent.tsx`, `lib/queries/mcp.ts` and `components/oauth-consent.test.tsx`
    - `packages/db/schema/oauth.ts`, with its export in `schema/index.ts` and its prefixes in `schema/id.ts`
-2. Remove what no error points to, or what the next steps need gone: `MCP_ENABLED` from `apps/api/lib/env.ts`, `/token` from `disabledPaths` in `lib/auth.ts`, `ConnectedAssistantsCard` from the app, `/mcp`, the two `/.well-known/` routes and `oauth` in `apps/site/worker.ts`, the same routes in `apps/app/vite.config.ts`, `mcp` from the reserved slugs in `packages/core/organization-slug.ts` and from the two tests in `apps/app/lib/edge-routing.test.ts` that name it, and the MCP answers in `apps/app/components/test-app.tsx`.
+2. Remove what no error points to, or what the next steps need gone: `MCP_ENABLED` from `apps/api/lib/env.ts`, `/token` from `disabledPaths` in `lib/auth.ts`, `ConnectedAppsCard` from the app, the hint for `/oauth/consent` in `apps/app/components/auth/auth-form.tsx`, `/mcp`, the two `/.well-known/` routes and `oauth` in `apps/site/worker.ts`, the same routes in `apps/app/vite.config.ts`, `mcp` from the reserved slugs in `packages/core/organization-slug.ts` and from the two tests in `apps/app/lib/edge-routing.test.ts` that name it, and the MCP answers in `apps/app/components/test-app.tsx`.
 3. Remove the `mcp:*` scripts from both `package.json` files, and `@better-auth/mcp`, `@modelcontextprotocol/server` and `@modelcontextprotocol/client` from the API's. Run `bun install`.
 4. Run `bun app:build`, which updates `routeTree.gen.ts`, and `bun db:generate`, which writes a migration that drops the tables.
 5. Run `bun typecheck`, `bun lint` and `bun run test --run`, and remove what they report.

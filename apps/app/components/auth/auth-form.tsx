@@ -81,7 +81,7 @@ export function AuthForm({
   const hint = returnTo?.startsWith("/invite/")
     ? "Use the email address that received the invitation."
     : returnTo?.startsWith("/oauth/consent?")
-      ? "Next, you can connect the application."
+      ? "Next, you can connect the app."
       : undefined;
 
   return (

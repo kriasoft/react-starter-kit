@@ -149,7 +149,7 @@ export const server = {
   /** Slugs of organizations whose owner could not be added */
   ownerlessSlugs: [] as string[],
   isBillingEnabled: true,
-  /** Assistants the user has connected through MCP */
+  /** Apps the user has connected through MCP */
   connections: [] as {
     id: string;
     clientName: string | null;

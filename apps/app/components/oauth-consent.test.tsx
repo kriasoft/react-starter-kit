@@ -1,13 +1,15 @@
-/** @file The page where a user connects an AI assistant, and the list to end it. */
+/** @file The page where a user connects an app, and the list to disconnect it. */
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import {
   acme,
+  expectAnnouncement,
   failure,
   northwind,
   fetchMock,
+  hold,
   type Organization,
   renderApp,
   requestsTo,
@@ -67,7 +69,7 @@ it("keeps the request unchanged through the login page", async () => {
   const { router } = await renderApp(page);
   expect(router.state.location.pathname).toBe("/login");
   expect(router.state.location.search).toEqual({ returnTo: page });
-  await screen.findByText("Next, you can connect the application.");
+  await screen.findByText("Next, you can connect the app.");
 });
 
 it("cancels without a workspace", async () => {
@@ -81,7 +83,7 @@ it("cancels without a workspace", async () => {
   expect(consentHeaders()).toEqual([null]);
 });
 
-it("lets a user without a workspace go back to the application", async () => {
+it("lets a user without a workspace go back to the app", async () => {
   const assign = spyOnLeaving();
   server.organizations = [];
   const { user } = await renderApp(page);
@@ -108,7 +110,7 @@ it("comes back after signing out to use another account", async () => {
   );
 });
 
-it("signs out for an application that wants a new login", async () => {
+it("signs out for an app that wants a new login", async () => {
   const setHref = vi
     .spyOn(window.location, "href", "set")
     .mockImplementation(() => {});
@@ -124,7 +126,7 @@ it("signs out for an application that wants a new login", async () => {
   expect(server.user).toBeNull();
 });
 
-it("goes back to an application on the app's own origin", async () => {
+it("goes back to an app on our own origin", async () => {
   const assign = spyOnLeaving();
   server.consentAnswer = `${window.location.origin}/callback?code=1`;
   const { user } = await renderApp(page);
@@ -173,42 +175,101 @@ it("tells the workspace apart from one of the same name", async () => {
   });
 });
 
+it("tells two connected workspaces apart without the list of all", async () => {
+  // Renamed since the page loaded its list
+  server.connections = [
+    connectionTo(acme),
+    { ...connectionTo(northwind), organizationName: acme.name },
+  ];
+  await renderApp("/settings/account");
+  for (const { slug } of [acme, northwind]) {
+    await screen.findByRole("button", {
+      name: `Disconnect Helper from ${acme.name} (${slug})`,
+    });
+  }
+});
+
 it("says when connections fail to load, and keeps those it has", async () => {
   const fail = (path: string) =>
     path === "/api/trpc/mcp.listConnections" ? failure(500) : undefined;
   server.connections = [connectionTo(acme)];
   server.override = fail;
   await renderApp("/settings/account");
-  await screen.findByText("Could not load connected assistants.");
+  await screen.findByText("Could not load connected apps.");
 
   server.override = undefined;
   returnToTab();
   const name = `Disconnect Helper from ${acme.name}`;
   await screen.findByRole("button", { name });
-  expect(screen.queryByText("Could not load connected assistants.")).toBeNull();
+  expect(screen.queryByText("Could not load connected apps.")).toBeNull();
 
   server.override = fail;
   returnToTab();
-  await screen.findByText("Could not load connected assistants.");
+  await screen.findByText("Could not load connected apps.");
   expect(screen.getByRole("button", { name })).toBeVisible();
 });
 
-it("lists connections in the account settings, and ends one", async () => {
+const disconnectButton = ({ name }: Organization) => ({
+  name: `Disconnect Helper from ${name}`,
+});
+
+it("disconnects an app from one workspace at a time", async () => {
   server.connections = [acme, northwind].map(connectionTo);
   const { user } = await renderApp("/settings/account");
-  await user.click(
-    await screen.findByRole("button", {
-      name: `Disconnect Helper from ${acme.name}`,
-    }),
+  const button = await screen.findByRole("button", disconnectButton(acme));
+  const release = hold("/api/trpc/mcp.disconnect");
+  await user.click(button);
+  // Only the row that is going says so
+  await waitFor(() =>
+    expect(button).toHaveAccessibleName(
+      `${disconnectButton(acme).name} (disconnecting)`,
+    ),
   );
-  const heading = screen.getByRole("heading", { name: "Connected assistants" });
-  await waitFor(() => expect(heading).toHaveFocus());
-  expect(server.connections.map(({ id }) => id)).toEqual([
-    "oaconsent_northwind",
-  ]);
   expect(
-    within(screen.getByRole("main")).queryByRole("button", {
-      name: `Disconnect Helper from ${acme.name}`,
-    }),
-  ).toBeNull();
+    screen.getByRole("button", disconnectButton(northwind)),
+  ).toHaveAttribute("aria-disabled", "true");
+  release();
+
+  await expectAnnouncement(`Disconnected Helper from ${acme.name}.`);
+  const heading = screen.getByRole("heading", { name: "Connected apps" });
+  expect(heading).toHaveFocus();
+  expect(server.connections).toEqual([connectionTo(northwind)]);
+  expect(screen.queryByRole("button", disconnectButton(acme))).toBeNull();
+
+  // The last one leaves the card, with the focus and the message
+  await user.click(screen.getByRole("button", disconnectButton(northwind)));
+  await expectAnnouncement(`Disconnected Helper from ${northwind.name}.`);
+  expect(heading).toBeVisible();
+  expect(heading).toHaveFocus();
+  expect(server.connections).toEqual([]);
+});
+
+it("drops the message once the app is connected again", async () => {
+  server.connections = [connectionTo(acme)];
+  const { user } = await renderApp("/settings/account");
+  await user.click(await screen.findByRole("button", disconnectButton(acme)));
+  const message = `Disconnected Helper from ${acme.name}.`;
+  await expectAnnouncement(message);
+
+  server.connections = [{ ...connectionTo(acme), id: "oaconsent_new" }];
+  returnToTab();
+  await screen.findByRole("button", disconnectButton(acme));
+  expect(screen.queryByText(message)).toBeNull();
+});
+
+it("keeps the row and the focus when disconnecting fails", async () => {
+  server.connections = [connectionTo(acme)];
+  server.override = (path) =>
+    path === "/api/trpc/mcp.disconnect" ? failure(500) : undefined;
+  const { user } = await renderApp("/settings/account");
+  const button = await screen.findByRole("button", disconnectButton(acme));
+  await user.click(button);
+  await screen.findByRole("alert");
+  expect(button).toBeVisible();
+  expect(button).toHaveFocus();
+
+  server.override = undefined;
+  await user.click(button);
+  await expectAnnouncement(`Disconnected Helper from ${acme.name}.`);
+  expect(screen.queryByRole("alert")).toBeNull();
 });

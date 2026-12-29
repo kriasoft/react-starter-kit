@@ -1,4 +1,4 @@
-/** @file AI assistants that connect through MCP. See docs/adr/0031-mcp-server.md. */
+/** @file Apps that connect through MCP, such as AI assistants. See docs/adr/0031-mcp-server.md. */
 
 import {
   queryOptions,
@@ -18,31 +18,40 @@ import { useSignOut } from "./session";
 /** Where the API sends the browser to ask again. As in its `mcp/oauth.ts`. */
 const CONSENT_PATH = "/api/oauth/consent";
 
-const connectionsQueryKey = ["mcp", "connections"] as const;
-
-export function useMcpConnectionsQuery(userId: string) {
-  return useQuery({
-    queryKey: [...connectionsQueryKey, userId] as const,
+const mcpConnectionsQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["mcp", "connections", userId] as const,
     queryFn: () =>
       trpcClient.mcp.listConnections.query(undefined, { context: { userId } }),
     staleTime: 0, // Connecting happens on another page, often in another tab
     retry: retryUnlessDenied,
   });
-}
 
-export function useDisconnectAssistant(userId: string) {
+export const useMcpConnectionsQuery = (userId: string) =>
+  useQuery(mcpConnectionsQueryOptions(userId));
+
+/** Ends one approval. The app can have others, for other organizations. */
+export function useDisconnectMcpConnection(userId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: string) =>
       trpcClient.mcp.disconnect.mutate({ id }, { context: { userId } }),
-    // Awaited, so that the row is gone when the page says so
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: connectionsQueryKey }),
+    // Written into the cache, because a refetch can fail and then keep the row
+    onSuccess: (_, id) =>
+      queryClient.setQueryData(
+        mcpConnectionsQueryOptions(userId).queryKey,
+        (connections) =>
+          connections?.filter((connection) => connection.id !== id),
+      ),
+    // Not awaited, so that the caller can move focus at once
+    onSettled: () => {
+      void queryClient.invalidateQueries(mcpConnectionsQueryOptions(userId));
+    },
   });
 }
 
-/** The name an application was registered with. */
+/** The name an app was registered with. */
 export function useOAuthClientQuery(
   clientId: string | null,
   userId: string | undefined,
@@ -60,7 +69,7 @@ export function useOAuthClientQuery(
                 headers: forUser(userId),
               });
               if (error) throw error;
-              return { name: data.client_name || "Unnamed application" };
+              return { name: data.client_name || "Unnamed app" };
             }
           : skipToken,
       // A 404 is an answer too: there is no such client, or MCP is off
@@ -71,7 +80,7 @@ export function useOAuthClientQuery(
 }
 
 /**
- * Approves an application for one organization, or denies it, and goes back to it.
+ * Approves an app for one organization, or denies it, and goes back to it.
  * `request` is the signed query that the API passed to the page, unchanged.
  */
 export function useAnswerConsent(userId: string | undefined, request: string) {
@@ -108,7 +117,7 @@ export function useAnswerConsent(userId: string | undefined, request: string) {
         url.origin === window.location.origin &&
         url.pathname === CONSENT_PATH
       ) {
-        // The application wants a new login first. The query is signed anew.
+        // The app wants a new login first. The query is signed anew.
         const query = encodeURIComponent(url.search.slice(1));
         await signOut.mutateAsync({
           returnTo: `/oauth/consent?request=${query}`,

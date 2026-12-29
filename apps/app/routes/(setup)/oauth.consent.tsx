@@ -26,13 +26,13 @@ import { useSessionQuery } from "#lib/queries/session";
 const SCOPE_LABELS: Record<string, string> = {
   "invitations:read":
     "See whether you can invite people, and how many places are free",
-  offline_access: "Stay connected until you disconnect it",
+  offline_access: "Keep this access without asking you each time",
 };
 
-// Where the API sends the user of an AI assistant that wants to connect. Behind the
+// Where the API sends the user of an app that wants to connect, such as an assistant. Behind the
 // layout's guard, which leads through the login page and back.
 export const Route = createFileRoute("/(setup)/oauth/consent")({
-  staticData: { title: "Connect an application" },
+  staticData: { title: "Connect an app" },
   validateSearch: z.object({
     /** The signed query of the authorization request, as one opaque value */
     request: z.string().catch(""),
@@ -85,7 +85,7 @@ function ConsentForm({
     return (
       <Notice
         title="This link is not valid"
-        description="Go back to the application and connect again."
+        description="Go back to the app you came from and connect again."
       >
         <div className={actionsClass}>
           <Button asChild size="lg" className="max-sm:h-11">
@@ -101,7 +101,7 @@ function ConsentForm({
   if (!client.data || !organizations.data) {
     return (
       <>
-        <h1 className="sr-only">Connect an application</h1>
+        <h1 className="sr-only">Connect an app</h1>
         <p className="text-sm text-muted-foreground">Loading...</p>
       </>
     );
@@ -132,7 +132,7 @@ function ConsentForm({
   const answerError = answer.error && (
     <p role="alert" className="text-sm text-destructive">
       {isStale
-        ? "This request is no longer valid. Go back to the application and connect again."
+        ? "This request is no longer valid. Go back to the app you came from and connect again."
         : answer.error.message || "Something went wrong."}
     </p>
   );
@@ -162,11 +162,11 @@ function ConsentForm({
       title={`Connect ${client.data.name}`}
       description={
         <>
-          It will act for you,{" "}
+          You’re signed in as{" "}
           <Unbroken>
-            <Strong>{userEmail}</Strong>,
+            <Strong>{userEmail}</Strong>.
           </Unbroken>{" "}
-          in{" "}
+          The app gets access only to{" "}
           {only ? (
             <Strong>{getOrganizationLabel(only, list)}</Strong>
           ) : (
@@ -247,12 +247,12 @@ function ConsentForm({
           <Unbroken>
             <Strong>{redirectUri.host}</Strong>.
           </Unbroken>{" "}
-          You can disconnect it at any time under Connected assistants in your
-          account settings.
+          You can disconnect it at any time in Settings → Account → Connected
+          apps.
         </p>
         <p className="text-sm">
-          Connect it only if you started this. Another application could be
-          using its name.
+          Connect it only if you started this. Another app could be using its
+          name.
         </p>
 
         <div className={actionsClass}>

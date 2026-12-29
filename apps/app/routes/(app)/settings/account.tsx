@@ -3,7 +3,7 @@ import { Fragment } from "react";
 
 import {
   AppearanceCard,
-  ConnectedAssistantsCard,
+  ConnectedAppsCard,
   DeleteAccountCard,
   PasskeysCard,
   ProfileCard,
@@ -37,7 +37,7 @@ function Account() {
           <ProfileCard user={session.user} />
           <PasskeysCard user={session.user} />
           <SessionsCard user={session.user} />
-          <ConnectedAssistantsCard user={session.user} />
+          <ConnectedAppsCard user={session.user} />
         </Fragment>
       )}
       <AppearanceCard />

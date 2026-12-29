@@ -28,14 +28,15 @@
 - ✓ Workspaces that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) of any of them blocks the whole deletion
 - ○ Change email address
 
-## AI assistants
+## Connected apps
 
-Needs [MCP turned on](../recipes/mcp-server.md), and each assistant registered by you.
+- ✓ See the apps you’ve given access to a workspace in **Settings → Account → Connected apps**, and disconnect each from one workspace at once — also after MCP is turned off
 
-- ✓ Connect an assistant to one workspace, after choosing it and seeing what the assistant can read
-- ✓ Ask it whether you can invite a number of people — by your role and the free places, without changing anything
-- ✓ See connected assistants in **Settings → Account**, and disconnect one at once
-- ○ Assistants that register themselves
-- ○ Changing anything through an assistant
+Connecting and using an app, such as an AI assistant, needs [MCP turned on](../recipes/mcp-server.md), and each app registered by you.
+
+- ✓ Connect an app to one workspace, after choosing it and seeing what the app can read
+- ✓ Ask an assistant whether you can invite a number of people — by your role and the free places, without changing anything
+- ○ Apps that register themselves
+- ○ Changing anything through an app
 
 [Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md) · [Deleting an account](../auth/index.md#deleting-an-account) · [ADR-0025](../adr/0025-account-deletion.md) · [ADR-0031](../adr/0031-mcp-server.md)
