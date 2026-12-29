@@ -182,9 +182,11 @@ Validate query string parameters with Zod:
 ```tsx
 import { z } from "zod";
 
+// `catch` replaces a malformed value, which would show an error page. `default`
+// lets a link leave the param out.
 const searchSchema = z.object({
-  page: z.number().default(1),
-  q: z.string().optional(),
+  page: z.number().default(1).catch(1),
+  q: z.string().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
