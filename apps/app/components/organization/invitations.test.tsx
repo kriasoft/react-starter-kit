@@ -449,14 +449,18 @@ describe("on the Members page", () => {
     await renderApp();
     await screen.findByText("jane@example.com");
     server.organizations = [northwind];
-    // Or the whole page would go with it
-    const release = hold("/organization/list");
+    const gate = Promise.withResolvers<undefined>();
+    server.override = (path) =>
+      // Or the whole page would go with it
+      path === "/organization/list" ||
+      // The refusal of the member list is enough
+      path === "/api/trpc/invitation.listPending"
+        ? gate.promise
+        : undefined;
     returnToTab();
     await screen.findByText(/^You don’t have access to this organization/);
-    await waitFor(() =>
-      expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument(),
-    );
-    release();
+    expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument();
+    gate.resolve(undefined);
   });
 
   it("hides the invitations once another tab changed the account", async () => {

@@ -64,6 +64,8 @@ export function Invitations({
     };
   }, []);
 
+  // Lost access, which the member list explains and can learn of first
+  if (roster === null) return null;
   // Before the loaded data, which outlives a failed refetch: the user may have lost
   // access since, or canceled what it still shows.
   if (error) {
