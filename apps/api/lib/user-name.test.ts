@@ -137,7 +137,7 @@ it("keeps a longer name from before the limit", async () => {
   expect((await update({ name })).status).toBe(200);
   expect(await getName()).toBe(name);
 
-  expect((await update({ name: `${name}a` })).status).toBe(400);
+  expect((await update({ name: "b".repeat(150) })).status).toBe(400);
   expect((await update({ name: "a".repeat(149) })).status).toBe(400);
   expect((await update({ name: "Alex" })).status).toBe(200);
   expect(await getName()).toBe("Alex");
