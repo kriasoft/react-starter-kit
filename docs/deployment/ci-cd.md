@@ -49,11 +49,15 @@ steps:
 
   # Fails the run if a deployable `dist/index.html` is missing or empty
   - name: Verify frontend assets
+  # `wrangler deploy --dry-run` for each worker, staging and production
+  - name: Bundle Workers
   # Only on runs that can deploy
   - uses: actions/upload-artifact@...
 ```
 
 The artifact carries only what the deploy job needs: `apps/site/dist` and `apps/app/dist`. Wrangler bundles the worker scripts from source.
+
+The **Bundle Workers** step fails on an import that does not resolve, a missing entry point or assets directory, and an invalid `wrangler.jsonc`. It does not run the workers, and what Wrangler only warns about, such as an unknown key, passes.
 
 Verifying and uploading are separate on purpose. When deployment is enabled, the upload runs only on deploy-capable runs – a push to `main` or a production dispatch – while the artifact contract itself is checked on every run, so a pull request that breaks it fails there rather than at the next release.
 
