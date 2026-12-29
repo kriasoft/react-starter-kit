@@ -17,10 +17,10 @@
 
 ## MCP
 
-- `/mcp` is off unless `MCP_ENABLED` is `"true"`. All of it is in `mcp/`, with a file per tool in `tools/`, except the procedures in `routers/mcp.ts`. To add a tool, follow `docs/recipes/mcp-server.md`; for the design, see `docs/adr/0031-mcp-server.md`.
-- A tool takes the organization and role from its `McpGrant`, which `findMcpGrant()` reads for each request, never from its input, a session or the token's claims.
-- `OAUTH_PATHS` is an allowlist. Before adding a path, check who may call that endpoint of the provider.
-- Consents and refresh tokens refer to the `member` row and go with it. Keep that foreign key.
+- `/mcp` (`mcp/`) is off unless `MCP_ENABLED` is `"true"`. To add a tool, follow `docs/recipes/mcp-server.md`. For the design, see `docs/adr/0031-mcp-server.md`.
+- A tool takes the organization and role only from its `McpGrant`, read from the database on each request, never from its input or a session. Wrap it in `hideErrors()`: the SDK sends the message of a thrown error, SQL included, to the model.
+- Keep `OAUTH_PATHS` minimal: some of the provider's other endpoints let any signed-in user manage clients.
+- Consents and refresh tokens reference the `member` row with a cascade, so that access ends with the membership. Do not point them at the organization.
 
 ## Database
 
