@@ -4,6 +4,7 @@
 
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -116,14 +117,18 @@ export const oauthClientResource = snakeCase.table(
     clientId: text()
       .notNull()
       .references(() => oauthClient.clientId, { onDelete: "cascade" }),
-    resourceId: text()
-      .notNull()
-      .references(() => oauthResource.identifier, { onDelete: "cascade" }),
+    resourceId: text().notNull(),
     metadata: jsonb(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    // Named, because the default is too long for PostgreSQL and becomes a hash
+    foreignKey({
+      name: "oauth_client_resource_resource_id_fkey",
+      columns: [table.resourceId],
+      foreignColumns: [oauthResource.identifier],
+    }).onDelete("cascade"),
     unique("oauth_client_resource_client_id_resource_id_unique").on(
       table.clientId,
       table.resourceId,
@@ -158,6 +163,13 @@ export const oauthConsent = snakeCase.table(
     updatedAt: updatedAt(),
   },
   (table) => [
+    // Better Auth looks for a consent before it adds one, so two approvals at the same
+    // time could add two, and disconnecting would end only one of them.
+    unique("oauth_consent_client_id_user_id_reference_id_unique").on(
+      table.clientId,
+      table.userId,
+      table.referenceId,
+    ),
     index("oauth_consent_client_id_idx").on(table.clientId),
     index("oauth_consent_user_id_idx").on(table.userId),
     index("oauth_consent_reference_id_idx").on(table.referenceId),

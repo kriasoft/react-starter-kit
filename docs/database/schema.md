@@ -30,7 +30,7 @@ IDs are generated in the application, by Better Auth's `generateId` or the colum
 
 **Timestamps** – Every table has `createdAt` and `updatedAt` columns using `timestamp({ withTimezone: true, mode: "date" })`. `createdAt` defaults to `now()`; `updatedAt` auto-updates via `$onUpdate(() => new Date())`.
 
-**Foreign keys** – All FKs use `onDelete: "cascade"`. In your own tables, use `"set null"` for a reference to the `user` who created something that belongs to an organization, or [deleting their account](../auth/index.md#deleting-an-account) deletes it too. Every FK column gets a btree index named `{table}_{column}_idx`.
+**Foreign keys** – FKs use `onDelete: "cascade"`, except `session_id` of the [OAuth tokens](#oauth-tables), which uses `"set null"`: an assistant stays connected after sign-out. In your own tables, use `"set null"` for a reference to the `user` who created something that belongs to an organization, or [deleting their account](../auth/index.md#deleting-an-account) deletes it too. Every FK column gets a btree index named `{table}_{column}_idx`.
 
 **No enums** – `member.role` and `invitation.status` are plain `text` columns, not `pgEnum`. This avoids fragile coupling with Better Auth's role values.
 
@@ -239,7 +239,7 @@ Managed by the [`@better-auth/mcp`](https://www.better-auth.com/docs/plugins/mcp
 | `oauth_consent`, `oauth_refresh_token` | What a user has granted, for one organization |
 | `oauth_access_token`, `oauth_client_assertion` | Required by the plugin, but unused: access tokens are signed, not stored, and clients have no keys |
 
-`reference_id` is the `member.id` that a grant belongs to. Its foreign key ends the grant with the membership ([ADR-0031](../adr/0031-mcp-server.md)).
+`reference_id` is the `member.id` that a grant belongs to. Its foreign key ends the grant with the membership ([ADR-0031](../adr/0031-mcp-server.md)). `oauth_consent(client_id, user_id, reference_id)` is unique, so disconnecting ends the whole connection.
 
 ## Extended Fields
 

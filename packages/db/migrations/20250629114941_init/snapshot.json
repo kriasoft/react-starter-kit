@@ -215,7 +215,8 @@
         "e|tbl|public.oauth_consent",
         "n|rel|public.oauth_consent",
         "n|type|public.oauth_consent",
-        "n|rel|public.oauth_consent_pkey"
+        "n|rel|public.oauth_consent_pkey",
+        "n|rel|public.oauth_consent_client_id_user_id_reference_id_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -1346,10 +1347,10 @@
         "oauth_client_resource"
       ],
       "writes": [
-        "s|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
-        "n|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
-        "e|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
-        "n|con|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey"
+        "s|fk|public.oauth_client_resource.oauth_client_resource_resource_id_fkey",
+        "n|fk|public.oauth_client_resource.oauth_client_resource_resource_id_fkey",
+        "e|fk|public.oauth_client_resource.oauth_client_resource_resource_id_fkey",
+        "n|con|public.oauth_client_resource.oauth_client_resource_resource_id_fkey"
       ],
       "reads": [
         "n|tbl|public.oauth_client_resource",
@@ -5412,8 +5413,8 @@
     {
       "schema": "public",
       "table": "oauth_client_resource",
-      "name": "oauth_client_resource_dn2L1gs9Dolm_fkey",
-      "nameExplicit": false,
+      "name": "oauth_client_resource_resource_id_fkey",
+      "nameExplicit": true,
       "columns": [
         "resource_id"
       ],
@@ -5802,6 +5803,19 @@
       "columns": [
         "client_id",
         "resource_id"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "oauth_consent",
+      "name": "oauth_consent_client_id_user_id_reference_id_unique",
+      "nameExplicit": true,
+      "columns": [
+        "client_id",
+        "user_id",
+        "reference_id"
       ],
       "nullsNotDistinct": false,
       "entityType": "uniques"

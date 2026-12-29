@@ -16,6 +16,8 @@ import {
   account,
   invitation,
   member,
+  oauthClient,
+  oauthConsent,
   organization,
   passkey,
   session,
@@ -217,6 +219,34 @@ describe("uniqueness", () => {
 
     await expect(db.insert(invitation).values(values)).rejects.toMatchObject({
       cause: { constraint: "invitation_pending_org_email_unique" },
+    });
+  });
+
+  // Better Auth looks for a consent before it adds one, too. With a second row, a
+  // client would keep its access after the user has disconnected it.
+  it("rejects a second consent for the same client and membership", async () => {
+    const owner = await insertUser();
+    const org = await insertOrganization();
+    const [membership] = await db
+      .insert(member)
+      .values({ userId: owner.id, organizationId: org.id, role: "owner" })
+      .returning();
+    await db
+      .insert(oauthClient)
+      .values({ clientId: "assistant", redirectUris: [] });
+    const values = {
+      clientId: "assistant",
+      userId: owner.id,
+      referenceId: membership.id,
+      scopes: [],
+    };
+
+    await db.insert(oauthConsent).values(values);
+
+    await expect(db.insert(oauthConsent).values(values)).rejects.toMatchObject({
+      cause: {
+        constraint: "oauth_consent_client_id_user_id_reference_id_unique",
+      },
     });
   });
 
