@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
 import { findOrganizationPlan } from "./plans";
-import { expireSubscriptionCheckouts } from "./stripe";
+import { expireCheckouts, listOpenCheckouts } from "./stripe";
 
 type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
@@ -66,13 +66,28 @@ export function organizationHooks(
       assertValidName(organization.name);
       assertValidSlug(organization.slug);
     },
-    // The Stripe plugin runs this before its own check for a live subscription. A
-    // failure stops the deletion.
+    // The Stripe plugin runs this before its own check for a live subscription, which
+    // leaves out `incomplete`. A failure stops the deletion.
     beforeDeleteOrganization: async ({ organization }) => {
       if (stripeClient) {
         const customer: unknown = organization.stripeCustomerId;
         if (typeof customer === "string") {
-          await expireSubscriptionCheckouts(stripeClient, customer);
+          await expireCheckouts(
+            stripeClient,
+            await listOpenCheckouts(stripeClient, customer),
+          );
+          const { data: incomplete } = await stripeClient.subscriptions.list({
+            customer,
+            status: "incomplete",
+            limit: 1,
+          });
+          if (incomplete.length > 0) {
+            throw new APIError("BAD_REQUEST", {
+              code: "SUBSCRIPTION_PAYMENT_PENDING",
+              message:
+                "The first payment of a subscription is still pending. Try again once it has gone through or expired, usually within a day.",
+            });
+          }
         }
         return;
       }

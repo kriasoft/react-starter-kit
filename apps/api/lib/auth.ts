@@ -53,7 +53,7 @@ import {
   type StripeEnv,
   stripePlugin,
 } from "./stripe";
-import { protectSyncedSubscriptions } from "./subscription-sync";
+import { protectBillingWrites } from "./subscription-sync";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
@@ -210,7 +210,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     ],
     secret: env.BETTER_AUTH_SECRET,
     database: keepLastOwner(db, (connection) =>
-      protectSyncedSubscriptions(
+      protectBillingWrites(
         drizzleAdapter(connection, {
           provider: "pg",
 

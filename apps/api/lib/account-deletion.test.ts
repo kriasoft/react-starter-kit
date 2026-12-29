@@ -92,7 +92,9 @@ const stripe = {
 };
 
 const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
-  const { pathname } = new URL(input instanceof Request ? input.url : input);
+  const { pathname, searchParams } = new URL(
+    input instanceof Request ? input.url : input,
+  );
   stripe.calls.push(`${init?.method ?? "GET"} ${pathname}`);
   const { meanwhile } = stripe;
   stripe.meanwhile = undefined;
@@ -102,7 +104,13 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (pathname === "/v1/checkout/sessions") {
     return list(stripe.checkouts.map((id) => ({ id, mode: "subscription" })));
   }
-  if (pathname === "/v1/subscriptions") return list(stripe.subscriptions);
+  if (pathname === "/v1/subscriptions") {
+    return list(
+      stripe.subscriptions.filter(({ status }) =>
+        ["all", status].includes(searchParams.get("status")!),
+      ),
+    );
+  }
   if (pathname.endsWith("/expire")) return Response.json({});
   throw new Error(`Unexpected request: ${pathname}`);
 };
@@ -429,23 +437,27 @@ describe("billing", () => {
     expect(stripe.calls).toEqual([
       "GET /v1/checkout/sessions",
       "POST /v1/checkout/sessions/cs_1/expire",
-      "GET /v1/subscriptions",
+      "GET /v1/subscriptions", // Whether a first payment is pending
+      "GET /v1/subscriptions", // The Stripe plugin's check
     ]);
     expect(await db.select().from(subscription)).toEqual([]);
   });
 
-  it("refuses while a subscription is live, and names the organization", async () => {
-    stripe.subscriptions = [{ id: "sub_1", status: "past_due" }];
-    const { alex, solo } = await setUp();
-    const body = await expectRefusal(
-      await alex.deleteAccount([solo]),
-      "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-    );
-    expect(body).toMatchObject({ organizationId: solo });
-    expect(body.message).toContain("“Solo”");
-    expect(await hasUser(alex.id)).toBe(true);
-    expect(await organizationNames()).toEqual(["Solo"]);
-  });
+  it.each([
+    ["past_due", "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION"],
+    ["incomplete", "SUBSCRIPTION_PAYMENT_PENDING"],
+  ])(
+    "refuses while a subscription is %s, and names the organization",
+    async (status, code) => {
+      stripe.subscriptions = [{ id: "sub_1", status }];
+      const { alex, solo } = await setUp();
+      const body = await expectRefusal(await alex.deleteAccount([solo]), code);
+      expect(body).toMatchObject({ organizationId: solo });
+      expect(body.message).toContain("“Solo”");
+      expect(await hasUser(alex.id)).toBe(true);
+      expect(await organizationNames()).toEqual(["Solo"]);
+    },
+  );
 
   it("goes by Stripe, not by a row that missed the end of its subscription", async () => {
     stripe.subscriptions = [{ id: "sub_1", status: "canceled" }];

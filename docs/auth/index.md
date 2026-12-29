@@ -109,7 +109,7 @@ People delete their account in **Settings → Account**, or in onboarding while 
 | `CONFIRMATION_REQUIRED` | The `X-Confirmed-Organizations` header is missing. It lists the IDs of the organizations that the page named, separated by commas, and can be empty |
 | `SOLE_OWNER` | The user is the only owner of an organization that others belong to |
 | `ORGANIZATIONS_CHANGED` | An organization would be deleted that the header does not list, or that changed while the request ran |
-| `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION`, `BILLING_UNAVAILABLE` | As when [deleting an organization](../billing/checkout.md#deleting-an-organization) |
+| `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION`, `SUBSCRIPTION_PAYMENT_PENDING`, `BILLING_UNAVAILABLE` | As when [deleting an organization](../billing/checkout.md#deleting-an-organization) |
 
 To clean up data in other services, use Better Auth's [`afterDelete`](https://www.better-auth.com/docs/concepts/users-accounts#delete-user), and `afterDeleteOrganization` for organizations. `databaseHooks` for deleting a user, session or linked account do not run. [ADR-0025](../adr/0025-account-deletion.md) has the reasons, and [Personal Data](../security/personal-data.md#when-someone-deletes-their-account) what stays.
 

@@ -301,15 +301,44 @@ it.each([
 });
 
 describe("upgrading or switching plans", () => {
-  /** Stripe with one customer, answering what the endpoint asks for. */
-  function stubStripe(stripe: {
+  /** Stripe, whose customer `cus_1` starts with these subscriptions and checkouts. */
+  function stubStripe(initial: {
     subscriptions?: { id: string; status: string; price?: string }[];
     openSessions?: string[];
   }) {
     const requests: string[] = [];
-    let open = stripe.openSessions ?? [];
+    const subscriptions = (initial.subscriptions ?? []).map(
+      ({ price = "price_starter", ...subscription }) => ({
+        customer: "cus_1",
+        ...subscription,
+        items: { data: [{ id: "si_1", price: { id: price } }] },
+      }),
+    );
+    const newSession = (id: string, customer: string, created: number) => ({
+      object: "checkout.session",
+      id,
+      customer,
+      created,
+      mode: "subscription",
+      status: "open",
+      url: `https://stripe/checkout/${id}`,
+    });
+    const sessions: ReturnType<typeof newSession>[] = [];
+    const addSession = (...args: Parameters<typeof newSession>) => {
+      sessions.unshift(newSession(...args));
+      return sessions[0];
+    };
+    for (const id of initial.openSessions?.toReversed() ?? []) {
+      addSession(id, "cus_1", 1);
+    }
+    const customers: string[] = [];
+    /** Runs once, before Stripe handles the first such request. */
+    const before: Record<string, () => Promise<unknown>> = {};
+
     fetchMock.mockImplementation(async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input);
+      const customer = url.searchParams.get("customer");
+      const status = url.searchParams.get("status");
       // One item a page, as Stripe splits long lists
       const list = (data: { id: string }[]) => {
         const after = url.searchParams.get("starting_after");
@@ -323,55 +352,85 @@ describe("upgrading or switching plans", () => {
       };
       const request = `${init?.method} ${url.pathname.replace("/v1", "")}`;
       requests.push(request);
-      const expired = /^POST \/checkout\/sessions\/(\w+)\/expire$/.exec(
-        request,
-      );
-      if (expired) {
-        open = open.filter((id) => id !== expired[1]);
-        return Response.json({ id: expired[1] });
-      }
-      // Another customer's subscriptions and checkouts are not this one's
-      const isCustomer = url.searchParams.get("customer") === "cus_1";
+      const interrupt = before[request];
+      delete before[request];
+      await interrupt?.();
+
+      const body = new URLSearchParams(String(init?.body));
       switch (request) {
-        case "GET /subscriptions": {
-          if (!isCustomer) return list([]);
-          // Stripe leaves out canceled ones unless asked for
-          const asked = url.searchParams.get("status");
+        case "GET /customers/search":
+          // Takes up to a minute to find a new customer
+          return Response.json({ object: "search_result", data: [] });
+        case "POST /customers":
+          customers.push(`cus_new_${customers.length}`);
+          return Response.json({ id: customers.at(-1) });
+        case "GET /subscriptions":
           return list(
-            (stripe.subscriptions ?? [])
-              .filter(({ status }) =>
-                asked
-                  ? asked === "all" || asked === status
-                  : status !== "canceled",
-              )
-              .map(({ price = "price_starter", ...subscription }) => ({
-                ...subscription,
-                items: { data: [{ id: "si_1", price: { id: price } }] },
-              })),
+            subscriptions.filter(
+              (subscription) =>
+                subscription.customer === customer &&
+                // Stripe leaves out canceled ones unless asked for
+                (status
+                  ? status === "all" || status === subscription.status
+                  : subscription.status !== "canceled"),
+            ),
           );
-        }
         case "GET /checkout/sessions":
           return list(
-            isCustomer && url.searchParams.get("status") === "open"
-              ? open.map((id) => ({ id, mode: "subscription" }))
-              : [],
+            sessions.filter(
+              (session) =>
+                session.customer === customer && session.status === status,
+            ),
           );
         case "POST /checkout/sessions":
-          return Response.json({
-            id: "cs_new",
-            url: "https://stripe/checkout",
-          });
+          // All in the same second
+          return Response.json(
+            addSession(
+              `cs_new_${sessions.length}`,
+              body.get("customer")!,
+              1_000,
+            ),
+          );
         case "POST /billing_portal/sessions":
           return Response.json({ id: "bps_1", url: "https://stripe/portal" });
+      }
+      const [, sessionId, action] =
+        /^\w+ \/checkout\/sessions\/(\w+)(\/expire)?$/.exec(request) ?? [];
+      const session = sessions.find(({ id }) => id === sessionId);
+      if (session) {
+        if (action && session.status !== "open") {
+          return Response.json(
+            { error: { message: "Not in an expireable state" } },
+            { status: 400 },
+          );
+        }
+        if (action) session.status = "expired";
+        return Response.json(session);
       }
       const price = /^GET \/prices\/(\w+)$/.exec(request);
       if (price) return Response.json({ id: price[1], recurring: {} });
       throw new Error(`Unexpected request to Stripe: ${request}`);
     });
-    return requests;
+
+    /** As if the customer paid. */
+    const pay = (id: string) => {
+      const session = sessions.find((other) => other.id === id)!;
+      if (session.status !== "open") throw new Error(`${id} is not open`);
+      session.status = "complete";
+      subscriptions.push({
+        id: `sub_${id}`,
+        status: "active",
+        customer: session.customer,
+        items: { data: [{ id: "si_1", price: { id: "price_starter" } }] },
+      });
+    };
+    return { requests, sessions, before, pay };
   }
 
-  async function setup(rows: Partial<NewSubscription>[] = []) {
+  async function setup(
+    rows: Partial<NewSubscription>[] = [],
+    stripeCustomerId: string | null = "cus_1",
+  ) {
     const alex = await signUp();
     // Other customers before and after, for a lookup that takes any organization
     const insertOther = (slug: string) =>
@@ -382,7 +441,7 @@ describe("upgrading or switching plans", () => {
     const referenceId = await insertOrganizationWithMember(alex.id);
     await db
       .update(organization)
-      .set({ stripeCustomerId: "cus_1" })
+      .set({ stripeCustomerId })
       .where(eq(organization.id, referenceId));
     await insertOther("after");
     if (rows.length > 0) {
@@ -407,19 +466,20 @@ describe("upgrading or switching plans", () => {
   it.each(["active", "trialing", "past_due", "unpaid", "paused", "incomplete"])(
     "is refused while Stripe has a subscription that is %s, whatever is stored",
     async (status) => {
-      const requests = stubStripe({ subscriptions: [{ id: "sub_1", status }] });
+      stubStripe({ subscriptions: [{ id: "sub_1", status }] });
       const upgrade = await setup();
       const response = await upgrade();
       expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({
+      // Exactly, so that nobody learns the URL of the checkout
+      expect(await response.json()).toEqual({
         code: "SUBSCRIPTION_EXISTS",
+        message: expect.any(String),
       });
-      expect(requests).not.toContain("POST /checkout/sessions");
     },
   );
 
   it("is refused for a named subscription, also of an earlier customer", async () => {
-    const requests = stubStripe({});
+    const { requests } = stubStripe({});
     const upgrade = await setup([
       {
         stripeSubscriptionId: "sub_1",
@@ -491,7 +551,7 @@ describe("upgrading or switching plans", () => {
     ["list the subscriptions", "GET", "status=all"],
   ])("is refused when Stripe does not %s", async (_, method, url) => {
     const upgrade = await setup([{ status: "incomplete" }]);
-    const requests = stubStripe({ openSessions: ["cs_old"] });
+    stubStripe({ openSessions: ["cs_old"] });
     const answer = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) =>
       init?.method === method && String(input).includes(url)
@@ -500,7 +560,7 @@ describe("upgrading or switching plans", () => {
     );
     const response = await upgrade();
     expect(response.ok).toBe(false);
-    expect(requests).not.toContain("POST /checkout/sessions");
+    expect(await response.text()).not.toContain("https://stripe");
   });
 
   it("works after the previous subscriptions ended", async () => {
@@ -515,21 +575,21 @@ describe("upgrading or switching plans", () => {
     ]);
     const response = await upgrade();
     expect(await response.json()).toMatchObject({
-      url: "https://stripe/checkout",
+      url: expect.stringContaining("https://stripe/checkout"),
     });
   });
 
   it("replaces an abandoned checkout, which could otherwise still be paid", async () => {
-    const requests = stubStripe({ openSessions: ["cs_old", "cs_older"] });
+    const { requests } = stubStripe({ openSessions: ["cs_old", "cs_older"] });
     const upgrade = await setup([{ status: "incomplete" }]);
     const response = await upgrade();
     expect(await response.json()).toMatchObject({
-      url: "https://stripe/checkout",
+      url: expect.stringContaining("https://stripe/checkout"),
     });
     expect(requests.filter((request) => request.startsWith("POST"))).toEqual([
+      "POST /checkout/sessions",
       "POST /checkout/sessions/cs_old/expire",
       "POST /checkout/sessions/cs_older/expire",
-      "POST /checkout/sessions",
     ]);
     // After the last one expired, so that one paid just now is found
     expect(requests.lastIndexOf("GET /subscriptions")).toBeGreaterThan(
@@ -544,6 +604,133 @@ describe("upgrading or switching plans", () => {
       expect(params.get(`${metadata}[referenceId]`)).toBe(rows[0]!.referenceId);
       expect(params.get(`${metadata}[subscriptionId]`)).toBe(rows[0]!.id);
     }
+  });
+
+  describe("at the same moment", () => {
+    /** Holds these requests until `count` have arrived. */
+    function meet(count: number) {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      let arrived = 0;
+      return () => {
+        if (++arrived === count) resolve();
+        return promise;
+      };
+    }
+
+    /** The checkouts whose URL somebody has got, and that are still open. */
+    async function findPayable(
+      responses: Response[],
+      { sessions }: ReturnType<typeof stubStripe>,
+    ) {
+      const bodies = await Promise.all(responses.map((r) => r.text()));
+      return sessions.filter(
+        ({ status, url }) =>
+          status === "open" && bodies.some((body) => body.includes(url)),
+      );
+    }
+
+    it.each([
+      ["with the same plan", "cus_1", [{}, {}]],
+      [
+        "with different plans",
+        "cus_1",
+        [{ plan: "starter" }, { annual: true }],
+      ],
+      ["on a first upgrade", null, [{}, { plan: "starter" }]],
+    ])("two leave one checkout to pay, %s", async (_, customer, bodies) => {
+      const stripe = stubStripe({});
+      const upgrade = await setup([], customer);
+      const answer = fetchMock.getMockImplementation()!;
+      // Neither has seen the other's customer or checkout before creating its own
+      const barriers: Record<string, () => Promise<void>> = {
+        "GET /v1/customers/search": meet(2),
+        "POST /v1/checkout/sessions": meet(2),
+      };
+      fetchMock.mockImplementation(async (input, init) => {
+        const { pathname } = new URL(String(input));
+        await barriers[`${init?.method} ${pathname}`]?.();
+        return answer(input, init);
+      });
+
+      const responses = await Promise.all(bodies.map((body) => upgrade(body)));
+      expect(responses.map(({ status }) => status).toSorted()).toEqual([
+        200, 409,
+      ]);
+      const refused = responses.find(({ status }) => status === 409)!;
+      expect(await refused.clone().json()).toMatchObject({
+        code: "CHECKOUT_CONFLICT",
+      });
+      const payable = await findPayable(responses, stripe);
+      expect(payable).toHaveLength(1);
+      // The organization keeps the customer who can pay, or a deletion would not find
+      // the subscription
+      const acme = await db.query.organization.findFirst({
+        where: { slug: "acme" },
+      });
+      expect(acme?.stripeCustomerId).toBe(payable[0]!.customer);
+
+      // Whoever was refused can go on
+      const retry = await upgrade();
+      expect(retry.status).toBe(200);
+      expect(await findPayable([retry], stripe)).toHaveLength(1);
+      expect(payable[0]!.status).toBe("expired");
+    });
+
+    it.each([
+      ["looks for others", "cus_1", "GET /checkout/sessions"],
+      ["creates its own customer", null, "POST /customers"],
+    ])(
+      "refuses the slower one if the other is done before it %s",
+      async (_, customer, request) => {
+        const stripe = stubStripe({});
+        const upgrade = await setup([], customer);
+        const responses: Response[] = [];
+        stripe.before[request] = async () => {
+          responses.push(await upgrade());
+        };
+        responses.push(await upgrade());
+        expect(responses.map(({ status }) => status)).toEqual([200, 409]);
+        expect(await findPayable(responses, stripe)).toHaveLength(1);
+      },
+    );
+
+    it("refuses the slower one if the other's checkout is paid before it creates its own", async () => {
+      const stripe = stubStripe({});
+      const upgrade = await setup();
+      stripe.before["POST /checkout/sessions"] = async () => {
+        await upgrade();
+        stripe.pay("cs_new_0");
+      };
+      const response = await upgrade();
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        code: "SUBSCRIPTION_EXISTS",
+      });
+    });
+
+    it.each([
+      [
+        "expired",
+        200,
+        (stripe: ReturnType<typeof stubStripe>) =>
+          (stripe.sessions.find(({ id }) => id === "cs_old")!.status =
+            "expired"),
+      ],
+      [
+        "paid",
+        409,
+        (stripe: ReturnType<typeof stubStripe>) => stripe.pay("cs_old"),
+      ],
+    ])(
+      "an older checkout can be %s before this request expires it",
+      async (_, status, change) => {
+        const stripe = stubStripe({ openSessions: ["cs_old"] });
+        const upgrade = await setup();
+        stripe.before["POST /checkout/sessions/cs_old/expire"] = async () =>
+          change(stripe);
+        expect((await upgrade()).status).toBe(status);
+      },
+    );
   });
 
   it("checks out the annual price", async () => {
@@ -562,7 +749,7 @@ describe("upgrading or switching plans", () => {
   ])(
     "has the portal confirm a switch while %s on %s to %s",
     async (status, plan, price, body) => {
-      const requests = stubStripe({
+      const { requests } = stubStripe({
         subscriptions: [{ id: "sub_1", status, price: `price_${plan}` }],
       });
       const upgrade = await setup([
@@ -605,7 +792,7 @@ describe("upgrading or switching plans", () => {
   });
 
   it("refuses a switch scheduled for the end of the period", async () => {
-    const requests = stubStripe({
+    const { requests } = stubStripe({
       subscriptions: [{ id: "sub_1", status: "active" }],
     });
     const upgrade = await setup([

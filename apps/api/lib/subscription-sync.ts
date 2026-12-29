@@ -44,7 +44,7 @@ export async function handleSubscriptionEvent(
   const { customer, metadata } = event.data.object;
   const customerId = typeof customer === "string" ? customer : customer?.id;
   // Either can be missing: a subscription from the Dashboard names no organization, and
-  // of two checkouts started at once, only one has the customer the organization keeps
+  // an operator can have given the organization another customer
   const organizationWhere = or(
     metadata?.referenceId
       ? eq(organization.id, metadata.referenceId)
@@ -180,14 +180,17 @@ export async function syncSubscription(
 }
 
 /**
- * Lets the plugin set the plan only of a row without a Stripe subscription. It does so
- * when someone starts a checkout or returns from one. It reads first and writes later,
- * so it could undo what `syncSubscription()` has written since.
+ * The plugin reads first and writes later, so it could undo what another request has
+ * written since. This lets it set
+ * - the plan only of a row without a Stripe subscription, when someone starts a checkout
+ *   or returns from one, because `syncSubscription()` owns the row from then on
+ * - the Stripe customer only of an organization without one. After two first upgrades at
+ *   once, `settleCheckout()` refuses the checkout of the other customer.
  *
  * Part of the plugin's own UPDATE, not a check before it, which would leave a gap as
  * well. If no row matches, the plugin moves on.
  */
-export function protectSyncedSubscriptions(
+export function protectBillingWrites(
   createAdapter: (options: BetterAuthOptions) => DBAdapter<BetterAuthOptions>,
 ) {
   return (options: BetterAuthOptions): DBAdapter<BetterAuthOptions> => {
@@ -195,17 +198,20 @@ export function protectSyncedSubscriptions(
     const { update } = adapter;
     // In place: Better Auth finds its schema check by this object
     return Object.assign(adapter, {
-      update: (data) =>
-        // Both of these writes set the plan
-        data.model === "subscription" && "plan" in data.update
+      update: (data) => {
+        const mustBeNull =
+          data.model === "subscription" && "plan" in data.update
+            ? "stripeSubscriptionId"
+            : data.model === "organization" && "stripeCustomerId" in data.update
+              ? "stripeCustomerId"
+              : undefined;
+        return mustBeNull
           ? update({
               ...data,
-              where: [
-                ...data.where,
-                { field: "stripeSubscriptionId", value: null },
-              ],
+              where: [...data.where, { field: mustBeNull, value: null }],
             })
-          : update(data),
+          : update(data);
+      },
     } satisfies Pick<DBAdapter<BetterAuthOptions>, "update">);
   };
 }

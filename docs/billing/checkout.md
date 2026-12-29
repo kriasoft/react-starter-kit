@@ -30,17 +30,18 @@ Back from Stripe, the page can still show the old plan, with its switches, until
 
 ## One Subscription per Organization
 
-The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `refuseSecondSubscription()` in `apps/api/lib/stripe.ts` prevents that. It runs each time the plugin is about to open a checkout:
+The Stripe plugin looks only for `active` and `trialing` subscriptions, so it would open a checkout for a second one while the first is, for example, `past_due`. `settleCheckout()` in `apps/api/lib/stripe.ts` prevents that. It runs each time the plugin has created a checkout, before anyone gets its URL:
 
-1. It expires the organization's open checkouts, which could otherwise be paid after the new one. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
-2. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.
+1. It refuses with `409 CHECKOUT_CONFLICT` unless this is the newest open checkout of the organization's Stripe customer.
+2. It expires the organization's other open checkouts, which could otherwise be paid as well. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
+3. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.
+
+So of several upgrade requests at the same moment, at most one leaves a checkout that can be paid. Whoever is refused can try again, which replaces the other checkout. A request that fails halfway blocks nothing: nobody has the URL of its checkout, and the next attempt expires it. Only a subscription that is `incomplete` in Stripe makes everyone wait, until its first payment succeeds or [expires after 23 hours](https://docs.stripe.com/billing/subscriptions/overview#subscription-statuses). [ADR-0033](../adr/0033-settle-checkouts-after-creation.md) has the reasons.
 
 [Switching](#switching-plans) an active or trialing subscription opens no checkout, so it is not affected. A request that names a subscription in any other status by `subscriptionId` is refused with `400 SUBSCRIPTION_NOT_ACTIVE`.
 
 > [!WARNING]
-> Two upgrade requests at the same moment can still open one checkout each. If both are paid, cancel one of the subscriptions in Stripe: until then, a switch can change either.
->
-> Do not narrow that gap with Stripe's setting to [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions). It also goes by email address, so whoever pays for one organization could not use the same address to pay for another.
+> Do not turn on Stripe's setting to [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions). It also goes by email address, so whoever pays for one organization could not use the same address to pay for another.
 
 ## Customer Portal
 
@@ -64,7 +65,7 @@ The cancellation creates no refund, credit or final invoice (`prorate: false`, `
 
 ## Deleting an Organization
 
-A live subscription blocks the [deletion of its organization](../auth/organizations.md#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. Unlike for a new checkout, `incomplete` does not count. A subscription canceled for the end of its period is live until then, unless it is [ended early](#ending-a-subscription-early).
+A live subscription blocks the [deletion of its organization](../auth/organizations.md#deleting): one that is `active`, `trialing`, `past_due`, `unpaid` or `paused`. So does one that is `incomplete`, with `400 SUBSCRIPTION_PAYMENT_PENDING`: Billing does not show it, but its first payment can still succeed. A subscription canceled for the end of its period is live until then, unless it is [ended early](#ending-a-subscription-early).
 
 The API first expires open checkouts, so that nobody can pay for an organization that is gone. Then the plugin asks Stripe, so a stale row in the database does not block the deletion. While billing is off, the API goes by the database, because Stripe goes on charging. The same applies to organizations that go with a [deleted account](../auth/index.md#deleting-an-account). [ADR-0018](../adr/0018-organization-deletion.md) lists the rare cases that can still charge.
 
