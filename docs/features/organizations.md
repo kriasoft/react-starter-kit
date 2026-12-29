@@ -31,7 +31,7 @@
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
 - ✓ Accepting is not subject to the limit of five organizations
 - ✓ Recipients turn invitation emails from all organizations off or back on, through a link in each — no account needed, and the inviter is not told
-- ✓ Received invitations are listed in the organization switcher, with a dot on its button, and in onboarding — also when the email was lost or turned off
+- ✓ Received invitations are listed on the dashboard, in the organization switcher, with their number on its button, and in onboarding — also when the email was lost or turned off
 - ◐ Invitations grant only the member role — promote after joining
 
 ## Billing

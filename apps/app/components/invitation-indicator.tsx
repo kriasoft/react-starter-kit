@@ -14,6 +14,18 @@ export function InvitationDot({ className }: { className?: string }) {
   );
 }
 
-/** For the accessible name of the button with the dot. */
+/** The dot where there is room for the number. Decorative too. */
+export function InvitationCount({ count }: { count: number }) {
+  return (
+    <span
+      aria-hidden
+      className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums"
+    >
+      {count}
+    </span>
+  );
+}
+
+/** For the accessible name of a button with either. */
 export const withInvitationCount = (label: string, count: number) =>
   count > 0 ? `${label}, ${formatCount(count, "invitation")}` : label;

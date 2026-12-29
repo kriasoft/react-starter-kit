@@ -267,7 +267,7 @@ describe("received invitations", () => {
   const getInvitation = (name: string) =>
     within(screen.getByRole("group", { name: "Invitations" })).getByRole(
       "menuitem",
-      { name },
+      { name: `${name} Review` },
     );
 
   it("leads by keyboard to an invitation, which can wait or be accepted", async () => {
@@ -369,6 +369,39 @@ describe("received invitations", () => {
     server.received = [];
     returnToTab();
     await waitFor(() => expect(queryGroup()).toBeNull());
+  });
+
+  it("notices a new invitation when the menu opens", async () => {
+    const { user } = await renderApp();
+    const trigger = await findSwitcher("Acme Inc");
+    await settle();
+    server.received = [invitationTo(harbor)];
+    await user.click(trigger);
+    await waitFor(() => expect(getInvitation("Harbor Co")).toBeVisible());
+  });
+
+  it("shows them on the dashboard too, telling apart equal names", async () => {
+    server.received = [
+      invitationTo(harbor),
+      invitationTo({
+        ...harbor,
+        id: "org_2",
+        name: "Acme Inc",
+        slug: "acme-2",
+      }),
+    ];
+    const { user, router } = await renderApp("/acme");
+    const list = await screen.findByRole("list", { name: "Invitations" });
+    expect(
+      within(list).getByRole("link", { name: /^Join Acme Inc \(acme-2\)/ }),
+    ).toHaveAttribute("href", "/invite/acme-2");
+    await user.click(within(list).getByRole("link", { name: /^Join Harbor/ }));
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    server.received = [];
+    await user.click(await screen.findByRole("link", { name: "Continue" }));
+    await findSwitcher("Acme Inc");
+    expect(screen.queryByRole("list", { name: "Invitations" })).toBeNull();
+    expect(router.state.location.pathname).toBe("/acme");
   });
 
   it("does not show the next user the invitations of the previous one", async () => {

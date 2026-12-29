@@ -105,11 +105,17 @@ function useSwitcherState(
     (userId ? findLastOrganization(userId, organizations) : undefined);
 
   // Optional, so neither loading nor a failure shows
-  const { data: received = [] } = useReceivedInvitationsQuery(userId);
+  const { data: received = [], refetch: refetchInvitations } =
+    useReceivedInvitationsQuery(userId);
   // The two lists refresh separately, so an accepted invitation can still be here
   const receivedInvitations = received.filter(({ organization }) =>
     organizations.every(({ id }) => id !== organization.id),
   );
+
+  const listedOrganizations = [
+    ...organizations,
+    ...receivedInvitations.map(({ organization }) => organization),
+  ];
 
   const labelOf = (organization: Organization) =>
     getOrganizationLabel(organization, organizations);
@@ -130,6 +136,8 @@ function useSwitcherState(
     labelOf,
     /** Only to organizations the user is not in. */
     receivedInvitations,
+    /** Both, to tell apart equal names where invitations are listed. */
+    listedOrganizations,
     // Only the state of the mutation. Calling it directly would not open the
     // organization.
     creation: {
@@ -140,6 +148,11 @@ function useSwitcherState(
     },
     isCreateDialogOpen,
     triggerRef,
+
+    /** Instead of polling. */
+    refreshInvitations() {
+      void refetchInvitations({ cancelRefetch: false });
+    },
 
     openCreateDialog() {
       createMutation.reset();

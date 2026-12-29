@@ -137,7 +137,7 @@ When a hidden browser tab becomes visible again, the session, the list, the rece
 
 ### Received Invitations
 
-The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). A dot marks the switcher while there are any, or the button that opens the sidebar while that is closed. Loading and failures do not show, so that they never get in the way of switching. There is no polling, so a page that stays visible does not notice new ones.
+The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). The dashboard lists them too, because whoever has one organization rarely opens the menu. The switcher shows their number, and the button that opens a closed sidebar a dot. Loading and failures do not show, so that they never get in the way of switching. There is no polling: opening the menu also refetches the list, but a page left open does not notice new ones by itself.
 
 ### Naming
 

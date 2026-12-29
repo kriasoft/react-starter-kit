@@ -16,7 +16,7 @@ import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
 import { type FocusEvent, useId, useState } from "react";
 
 import {
-  InvitationDot,
+  InvitationCount,
   withInvitationCount,
 } from "#components/invitation-indicator";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
@@ -48,6 +48,8 @@ export function OrganizationSwitcher({
     current,
     labelOf,
     receivedInvitations,
+    listedOrganizations,
+    refreshInvitations,
     isCreateDialogOpen,
     triggerRef,
     openCreateDialog,
@@ -55,11 +57,6 @@ export function OrganizationSwitcher({
   } = useOrganizationSwitcher();
 
   const invitationsLabelId = useId();
-  // All that the menu names, to tell apart equal names
-  const listedOrganizations = [
-    ...organizations,
-    ...receivedInvitations.map(({ organization }) => organization),
-  ];
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   if (isMenuOpen && !isReachable) setIsMenuOpen(false);
@@ -89,7 +86,13 @@ export function OrganizationSwitcher({
   }
 
   return (
-    <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+    <DropdownMenu
+      open={isMenuOpen}
+      onOpenChange={(isOpen) => {
+        setIsMenuOpen(isOpen);
+        if (isOpen) refreshInvitations();
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           ref={triggerRef}
@@ -102,8 +105,10 @@ export function OrganizationSwitcher({
           )}
         >
           <OrganizationName />
-          <span className="ml-auto flex items-center gap-2">
-            {receivedInvitations.length > 0 && <InvitationDot />}
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {receivedInvitations.length > 0 && (
+              <InvitationCount count={receivedInvitations.length} />
+            )}
             <ChevronsUpDown className="text-muted-foreground" />
           </span>
         </Button>
@@ -203,6 +208,10 @@ export function OrganizationSwitcher({
                       organization={organization}
                       listedOrganizations={listedOrganizations}
                     />
+                    {/* Or it would look like an organization to switch to */}
+                    <span className="ml-auto shrink-0 text-xs opacity-70">
+                      Review
+                    </span>
                   </Link>
                 </DropdownMenuItem>
               ))}
