@@ -102,10 +102,7 @@ export type StripeSettings = NonNullable<
   ReturnType<typeof createStripeSettings>
 >;
 
-/**
- * The config with a Stripe client, or undefined while billing is off. Shared by the
- * plugin, `organizationHooks()` and `billing.end`.
- */
+/** The config with a Stripe client, or undefined while billing is off. */
 export function createStripeSettings(env: StripeEnv) {
   const config = getStripeConfig(env);
   return (
@@ -130,8 +127,8 @@ export function stripePlugin(
     stripeWebhookSecret: settings.webhookSecret,
   };
   // With `subscription`, the plugin's endpoint would also write what the event says,
-  // and answer 200 if that fails. This one only checks the signature. Callbacks such
-  // as `onSubscriptionUpdate` therefore never run. See ADR-0028.
+  // and answer 200 if that fails. This one checks the signature, and answers 400 if
+  // `onEvent` throws. Callbacks such as `onSubscriptionUpdate` never run. See ADR-0028.
   const { stripeWebhook } = stripe({
     ...credentials,
     onEvent: async (event) => {

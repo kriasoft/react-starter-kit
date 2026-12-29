@@ -1,6 +1,6 @@
 # Billing
 
-Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin. The auth system manages the full subscription lifecycle – customer creation, checkout, webhooks, and status tracking – so billing state lives alongside sessions and organizations in the same database.
+Stripe subscriptions are integrated via the [`@better-auth/stripe`](https://www.better-auth.com/docs/plugins/stripe) plugin, so billing state lives alongside sessions and organizations in the same database.
 
 Billing is **optional** – without the `STRIPE_*` environment variables the app works normally, plugin mutation endpoints return 404, the subscription query returns only `enabled: false`, and a production build has no link to the billing page. In development the link stays, and the page says how to set billing up. Configure all four required variables or none: a partial configuration throws when authentication initializes rather than silently disabling billing.
 

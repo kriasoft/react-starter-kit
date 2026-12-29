@@ -6,7 +6,7 @@ Better Auth deletes an organization with its members and invitations. Its Stripe
 
 - A checkout page can stay open for a day. Paid after the deletion, it charges for an organization that no longer exists. The plugin does not look at checkouts.
 - While billing is off, the plugin and its check are absent, but Stripe goes on charging.
-- `subscription` has no foreign key, because the plugin also allows user IDs in it, so its rows stay. A late webhook could then mark one as active.
+- `subscription` has no foreign key, because the plugin also allows user IDs in it, so its rows stay.
 
 ## Decision
 

@@ -2,15 +2,15 @@
 
 ## Overview
 
-Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with auth – customer lifecycle, subscription state, and webhook handling are managed by the same system that manages sessions and organizations.
+Stripe billing via `@better-auth/stripe` plugin. Billing is tightly coupled with auth: organizations are the customers, and their roles decide who can manage a subscription.
 
 **Non-goals:** Usage-based billing, metered pricing, one-time payments, invoicing, Stripe Elements/embedded checkout, tax calculation, multi-currency. These can be added incrementally.
 
 ## Decision Rationale
 
-**Better Auth plugin over raw Stripe SDK:** RSK already uses Better Auth for auth, organizations, and sessions. The plugin handles customer sync, subscription lifecycle, webhook verification, and org-level billing – eliminating significant glue code.
+**Better Auth plugin over raw Stripe SDK:** RSK already uses Better Auth for auth, organizations, and sessions. The plugin handles customers, checkout, the customer portal, webhook signatures, and org-level billing – eliminating significant glue code.
 
-**Our own subscription sync:** the plugin's webhook handlers hide failures from Stripe and write what an event says, even if it is old. See [ADR-0028](../adr/0028-subscription-sync.md).
+**Our own subscription sync:** the plugin's webhook handlers hide failures from Stripe, and can write old state over newer. See [ADR-0028](../adr/0028-subscription-sync.md).
 
 **Hosted Checkout over embedded Elements:** Stripe Checkout is PCI-compliant out of the box, requires no `@stripe/stripe-js` client dependency, and handles payment method selection, 3D Secure, and receipts. The upgrade path to embedded Elements exists but isn't needed initially.
 
