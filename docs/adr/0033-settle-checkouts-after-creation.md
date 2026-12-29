@@ -27,4 +27,4 @@ A refused request can leave an open checkout in Stripe, until the next attempt o
 
 A checkout can be replaced just after its URL went out. Its page then says that it has expired.
 
-The check relies on Stripe listing a new checkout at once, and the subscription of a paid one as soon as that is no longer open. Stripe [recommends its lists](https://docs.stripe.com/search#data-freshness) for reading what was just written, but promises neither in so many words.
+The check relies on Stripe listing a new checkout at once, and the subscription of a completed one as soon as that is no longer open, even while its payment is still processing. Stripe [recommends its lists](https://docs.stripe.com/search#data-freshness) for reading what was just written, but promises neither in so many words.
