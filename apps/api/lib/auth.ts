@@ -178,7 +178,7 @@ async function enforceClientLimit(db: Database, ctx: GenericEndpointContext) {
   const admission = await admitClient(db, client ?? "unknown", ctx.path);
   if (!client && admission.admitted && admission.windowOpened) {
     ctx.context.logger.warn(
-      "No client address in cf-connecting-ip, so all clients share one sign-in limit. See docs/deployment/container.md#client-ip",
+      "No client address in cf-connecting-ip, so all clients share one limit per endpoint. See docs/deployment/container.md#client-ip",
     );
   }
   await requireAdmission(db, ctx, admission);

@@ -22,7 +22,7 @@ Count requests per client address and endpoint, with the counter that already ca
 
 ## Consequences
 
-- Without Better Auth's limiter, an isolate no longer stops short bursts: it allowed 3 sign-in requests per 10 seconds, and 100 on most other endpoints.
+- Without Better Auth's limiter, an isolate no longer stops short bursts: it allowed 3 requests a minute for emailed codes, 3 per 10 seconds for other sign-in, and 100 per 10 seconds on most other endpoints.
 - Each listed request costs one more write, also when it is refused. The first in a window also deletes expired rows.
 - IP addresses are stored for about an hour after the last try, or longer while nobody signs in.
 - Someone who shares an address with an attacker can be refused for up to 10 minutes.

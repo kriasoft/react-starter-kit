@@ -129,8 +129,9 @@ it.each([
   expect((await request(path, { method })).status).toBe(429);
 });
 
-// Nothing else limits it, so a plugin that adds one must fail here
-it("lists every endpoint that signs in or up, or sends an email", async () => {
+// Nothing else limits it, so a plugin that adds a path under /sign-in or /sign-up
+// must fail here
+it("lists every endpoint that signs in or up, and those that email a code", async () => {
   const endpoints = Object.values(
     createAuth(db, env).api as unknown as Record<string, { path?: string }>,
   );

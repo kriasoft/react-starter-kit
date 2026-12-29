@@ -94,7 +94,7 @@ The code step explains failures in its own words, in place:
 | `INVALID_OTP` | Selects the code, to type over it |
 | `TOO_MANY_ATTEMPTS`, or the third `INVALID_OTP` | Only offers a new code |
 | `OTP_EXPIRED` | Only offers a new code |
-| 429 on verify | Keeps the code and shows the server's message, which names the wait |
+| 429 on verify | Keeps the code and shows the server's message, which names the wait. If the code expires by then, says when to request a new one instead |
 | 429 on resend | Keeps the code, Resend counts down |
 | 429 on the first send | Stays on the email step with the server's message, which names the wait |
 

@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, type Mock, vi } from "vitest";
 
 import type { OtpRequest } from "./otp-request";
 import { OtpVerification } from "./otp-verification";
@@ -29,13 +29,13 @@ afterEach(() => {
 
 const onLoadingChange = vi.fn<(loading: boolean) => void>();
 
-function setup({ resendInSeconds = 0 } = {}) {
+function setup({ resendInSeconds = 0, expiresInSeconds = 300 } = {}) {
   const onRequestChange = vi.fn();
   function Step() {
     const [request, setRequest] = useState<OtpRequest>({
       email: "user@example.com",
       resendAt: Date.now() + resendInSeconds * 1000,
-      expiresAt: Date.now() + 300_000,
+      expiresAt: Date.now() + expiresInSeconds * 1000,
       failedAttempts: 0,
     });
     onRequestChange.mockImplementation(setRequest);
@@ -90,7 +90,7 @@ async function clickResend(response: Response) {
 
 const rateLimited = (headers?: HeadersInit) =>
   Response.json(
-    { message: "Too many requests. Try again in 12 minutes." },
+    { message: "Too many requests. Try again in 1 minute." },
     { status: 429, headers },
   );
 
@@ -275,16 +275,53 @@ it("keeps the focus in the form when no new code can be had yet", async () => {
 });
 
 // The limit per client, whose answer has no code
-it("keeps the entry when checking is rate limited", async () => {
-  setup();
-  await submitCode(rateLimited({ "Retry-After": "720" }));
+it.each([
+  ["45", 300],
+  ["240", 300],
+  // Without a usable header, nothing says that the code won't last
+  [undefined, 10],
+  ["0", 10],
+  ["soon", 10],
+])(
+  "says to try again after a 429 with Retry-After %s and %i seconds left",
+  async (retryAfter, expiresInSeconds) => {
+    const { onRequestChange } = setup({ expiresInSeconds });
+    await submitCode(
+      rateLimited(retryAfter ? { "Retry-After": retryAfter } : undefined),
+    );
 
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Too many requests. Try again in 12 minutes.",
-  );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many requests. Try again in 1 minute.",
+    );
+    expectEntryKept(onRequestChange);
+  },
+);
+
+it.each([
+  ["480", 300, 0, "8 minutes"],
+  ["241", 300, 0, "5 minutes"], // Rounded up, when the code expires
+  ["45", 30, 0, "1 minute"],
+  ["480", 300, 1200, "20 minutes"], // Sending has a longer wait of its own
+])(
+  "says when to get a new code after a 429 with Retry-After %s, %i seconds left and a resend in %i",
+  async (retryAfter, expiresInSeconds, resendInSeconds, wait) => {
+    const { onRequestChange } = setup({ expiresInSeconds, resendInSeconds });
+    await submitCode(rateLimited({ "Retry-After": retryAfter }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `This code will expire before you can try again. Request a new code in ${wait}.`,
+    );
+    expectEntryKept(onRequestChange);
+  },
+);
+
+function expectEntryKept(onRequestChange: Mock) {
   expect(codeField()).toHaveValue("123456");
-  expect(codeField()).toHaveAttribute("aria-invalid", "false");
-});
+  expect(codeField()).toBeValid();
+  expect(codeField()).toHaveFocus();
+  // Neither counts as a guess nor delays a resend
+  expect(onRequestChange).not.toHaveBeenCalled();
+}
 
 it("leaves focus the user moved during verification", async () => {
   setup();

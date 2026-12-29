@@ -54,7 +54,7 @@ The image does not run migrations. Apply them first, as for the workers: see [Pr
 ## Client IP
 
 > [!WARNING]
-> The [sign-in limits](../auth/index.md#rate-limiting) read the client address only from `cf-connecting-ip` (`advanced.ipAddress` in `apps/api/lib/auth.ts`). Accept traffic only from a proxy that overwrites that header on every request, as Cloudflare does, or set `ipAddressHeaders` to a header your proxy overwrites. A client-supplied value that reaches the server lets the client pick its own limit. Without the header, all clients share one limit per endpoint, so 60 requests for a code in 10 minutes lock everyone else out of email sign-in. The API then logs `No client address in cf-connecting-ip`.
+> The [sign-in limits](../auth/index.md#rate-limiting) read the client address only from `cf-connecting-ip` (`advanced.ipAddress` in `apps/api/lib/auth.ts`). Accept traffic only from a proxy that overwrites that header on every request, as Cloudflare does, or set `ipAddressHeaders` to a header your proxy overwrites. A client-supplied value that reaches the server lets the client pick its own limit. Without the header, all clients share one limit per endpoint, so 60 requests for a code in 10 minutes lock everyone else out of email sign-in. The API logs `No client address in cf-connecting-ip` when it has to do that.
 
 ## CI
 
