@@ -97,6 +97,7 @@ apps/api/
 │   ├── organization-hooks.ts # Naming and deletion rules on top of Better Auth
 │   ├── plans.ts           # Which plan an organization has
 │   ├── stripe.ts          # Stripe config, paid plans and checkout rules
+│   ├── subscription-sync.ts # Subscriptions as Stripe has them, from webhooks
 │   └── trpc.ts            # tRPC init, procedures, error formatter
 ├── mcp/                   # MCP server for AI assistants, off by default
 │   ├── tools/             # One file per tool

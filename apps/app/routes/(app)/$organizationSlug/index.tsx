@@ -1,8 +1,14 @@
 import { Card } from "@repo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, CreditCard, type LucideIcon, Users } from "lucide-react";
+import { ChevronRight, CreditCard, Users } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { useTenantScope } from "#components/organization";
+import {
+  WorkspaceAvatar,
+  useWorkspaceSwitcher,
+  useTenantScope,
+} from "#components/workspace";
+import { getOrganizationLabel } from "#lib/organization-names";
 import {
   formatPlan,
   subscriptionStatusLabels,
@@ -34,6 +40,8 @@ function Dashboard() {
         </p>
       </div>
 
+      <ReceivedInvitations />
+
       {/* Each row owns its query so one failing request degrades a single row
           instead of the page. */}
       <Card className="overflow-hidden py-0">
@@ -46,7 +54,32 @@ function Dashboard() {
   );
 }
 
+/** Here too, because whoever has one organization rarely opens the switcher. */
+function ReceivedInvitations() {
+  const { receivedInvitations, listedOrganizations } = useWorkspaceSwitcher();
+  if (receivedInvitations.length === 0) return null;
+
+  return (
+    <Card className="overflow-hidden py-0">
+      <ul role="list" aria-label="Invitations" className="divide-y">
+        {receivedInvitations.map(({ id, organization }) => (
+          <SummaryRow
+            key={id}
+            to="/invite/$invitationId"
+            params={{ invitationId: id }}
+            icon={<WorkspaceAvatar name={organization.name} />}
+            title={`Join ${getOrganizationLabel(organization, listedOrganizations)}`}
+            value={<span className="text-sm font-medium">Review</span>}
+            description="You’ve been invited"
+          />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function MembersRow({ scope }: { scope: TenantScope }) {
+  const { organizationSlug } = Route.useParams();
   const { data: members, error } = useMembersQuery(scope);
   const organizationLabel = useOrganizationLabel(scope);
   const isUnavailable = error !== null || members === null;
@@ -54,7 +87,8 @@ function MembersRow({ scope }: { scope: TenantScope }) {
   return (
     <SummaryRow
       to="/$organizationSlug/settings/members"
-      icon={Users}
+      params={{ organizationSlug }}
+      icon={<Users className="size-4" />}
       title="Members"
       // A failed request must not read as a resolved count, so it says so
       // rather than reusing the pending placeholder.
@@ -69,6 +103,7 @@ function MembersRow({ scope }: { scope: TenantScope }) {
 }
 
 function PlanRow({ scope }: { scope: TenantScope }) {
+  const { organizationSlug } = Route.useParams();
   const { data: billing, error } = useBillingQuery(scope);
 
   // Off without `STRIPE_*`. Checked before the error, because a failed refetch does
@@ -78,7 +113,8 @@ function PlanRow({ scope }: { scope: TenantScope }) {
     return (
       <SummaryRow
         to="/$organizationSlug/settings/billing"
-        icon={CreditCard}
+        params={{ organizationSlug }}
+        icon={<CreditCard className="size-4" />}
         title="Plan"
         value="Unavailable"
         description="Could not load billing"
@@ -92,7 +128,8 @@ function PlanRow({ scope }: { scope: TenantScope }) {
   return (
     <SummaryRow
       to="/$organizationSlug/settings/billing"
-      icon={CreditCard}
+      params={{ organizationSlug }}
+      icon={<CreditCard className="size-4" />}
       title="Plan"
       value={formatPlan(billing.plan)}
       description={
@@ -104,33 +141,43 @@ function PlanRow({ scope }: { scope: TenantScope }) {
   );
 }
 
+/** Each destination with its own params, which `LinkProps` would not check. */
+type SummaryRowLink =
+  | {
+      to:
+        | "/$organizationSlug/settings/members"
+        | "/$organizationSlug/settings/billing";
+      params: { organizationSlug: string };
+    }
+  | { to: "/invite/$invitationId"; params: { invitationId: string } };
+
 function SummaryRow({
-  to,
-  icon: Icon,
+  icon,
   title,
   value,
   description,
-}: {
-  to:
-    | "/$organizationSlug/settings/members"
-    | "/$organizationSlug/settings/billing";
-  icon: LucideIcon;
+  ...link
+}: SummaryRowLink & {
+  icon: ReactNode;
   title: string;
-  value: string | number;
+  value: ReactNode;
   description: string;
 }) {
-  const { organizationSlug } = Route.useParams();
-
   return (
-    <li>
+    <li className="group/row">
       <Link
-        to={to}
-        params={{ organizationSlug }}
-        className="flex items-center gap-4 px-4 py-4 outline-hidden transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6"
+        {...link}
+        // Rounded like the card, which would clip the focus ring
+        className="flex items-center gap-4 px-4 py-4 outline-hidden transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset group-first/row:rounded-t-xl group-last/row:rounded-b-xl sm:px-6"
       >
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        {/* Centered in the width of an icon, so that the titles of all cards align */}
+        <span className="flex w-4 shrink-0 justify-center text-muted-foreground">
+          {icon}
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">{title}</span>
+          <span className="block text-sm font-medium wrap-anywhere">
+            {title}
+          </span>
           <span className="block text-sm wrap-anywhere text-muted-foreground">
             {description}
           </span>

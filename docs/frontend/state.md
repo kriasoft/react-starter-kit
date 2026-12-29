@@ -112,7 +112,7 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     return (
       <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another one in the sidebar."
+          ? "You don’t have access to this workspace. Switch to another one in the sidebar."
           : "Could not load billing."}
       </p>
     );
@@ -153,7 +153,7 @@ Data from the server is not client state: it stays in TanStack Query. For the re
 
 1. **Component state** – `useState` in the component that needs it, or in the closest parent of those that do, passed down as props. The sidebar's state is in `apps/app/components/layout/index.tsx`, because only that subtree reads it.
 2. **The URL** – when a reload, the Back button, or a shared link must keep it, such as a tab or a filter. Use a path or a [search param](https://tanstack.com/router/latest/docs/framework/react/guide/search-params).
-3. **Context** – when it would have to pass through components that do not use it, such as the state of the organization switcher in `apps/app/components/organization/organization-switcher-context.tsx`.
+3. **Context** – when it would have to pass through components that do not use it, such as the state of the workspace switcher in `apps/app/components/workspace/workspace-switcher-context.tsx`.
 4. **A store** – when it can change outside React, such as a saved setting that another tab can edit, or the status of a connection. A module variable and [`useSyncExternalStore`](https://react.dev/reference/react/useSyncExternalStore) are enough, as in `apps/app/lib/theme.tsx`. Add a library only when stores derive from each other, or when components need to follow parts of a large one.
 
 See [Forms & Validation](./forms.md) for mutation patterns in form submissions. For library reference, see the [TanStack Query docs](https://tanstack.com/query/latest/docs/framework/react/overview) and [tRPC docs](https://trpc.io/docs/client/react).

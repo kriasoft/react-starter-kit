@@ -2,6 +2,8 @@
 
 Organizations provide multi-tenant isolation. Each organization is a separate tenant with its own members, roles, and billing. Users can belong to multiple organizations, each with its own URLs: `/acme`, `/acme/settings/members`. The app requires at least one, because billing and application data belong to organizations, not to users ([ADR-0013](../adr/0013-every-user-has-an-organization.md)).
 
+Users read **workspace** for an organization, and the components and hooks that present it are named for it too. The two are the same thing, see [ADR-0032](../adr/0032-workspace-in-the-ui.md).
+
 ## Server Configuration
 
 The organization plugin is configured in `apps/api/lib/auth.ts`:
@@ -120,20 +122,24 @@ SELECT id, name FROM organization WHERE slug = 'reports';
 The pages in `(app)` require that the user belongs to an organization. `canEnterApp()` in `apps/app/lib/guards.ts` is that rule; there is no "onboarding completed" flag. The [route guard](./sessions.md#protected-route-guard) sends a user without one to `/onboarding`, which applies the same rule to let them back. The page offers, in this order:
 
 1. The [invitations](#invitations) they can accept, from `invitation.listReceived`, which returns none for an unverified address
-2. How to join an existing organization: ask to be invited, at the address they are signed in with. Someone who belongs to no organization and follows a colleague's link, or signs in with the wrong account, ends up here
-3. A form for their name and a new organization's name and URL
+2. How to join an existing workspace: ask to be invited, at the address they are signed in with. Someone who belongs to no workspace and follows a colleague's link, or signs in with the wrong account, ends up here
+3. A form for their name and a new workspace's name and URL
 
 It also offers to [delete the account](./index.md#deleting-an-account), because the settings need an organization. A guest session is asked to sign in instead.
 
-## Organization Switcher
+## Workspace Switcher
 
-The menu at the top of the sidebar, or above the organization's sections in Settings, lists the user's organizations sorted by name, with **Members** and **Create organization** below. It lives in `apps/app/components/organization/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
+The menu at the top of the sidebar, or above the workspace's sections in Settings, lists the user's workspaces sorted by name, with [received invitations](#received-invitations), **Members** and **Create workspace** below. It lives in `apps/app/components/workspace/`, on top of the queries and mutations in `apps/app/lib/queries/organization.ts`.
 
 ### Switching
 
-Each organization in the menu is a link to the same section of that organization, so Back returns to the previous one, and it can be opened in a new tab. Search params are dropped, and so are pages with further parameters, such as `/acme/projects/$id`: both can refer to the previous organization's data. From a personal page the link leads to the organization's settings.
+Each workspace in the menu is a link to the same section of that workspace, so Back returns to the previous one, and it can be opened in a new tab. Search params are dropped, and so are pages with further parameters, such as `/acme/projects/$id`: both can refer to the previous workspace's data. From a personal page the link leads to the workspace's settings.
 
-When a hidden browser tab becomes visible again, the session, the list, and any members and billing on the page are refetched, because another tab can join or leave an organization and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
+When a hidden browser tab becomes visible again, the session, the list, the received invitations, and any members and billing on the page are refetched, because another tab can join or leave an organization and an owner can remove the user. Moving the focus between two visible windows refetches nothing. Members and billing are also refetched whenever a page shows them.
+
+### Received Invitations
+
+The menu lists the invitations the user can accept, from `invitation.listReceived`, and each opens [its page](#the-invitation-link). The dashboard lists them too, because whoever has one workspace rarely opens the menu. The switcher shows how many there are, and a dot marks the button that opens a closed sidebar. Loading and failures do not show, so that they never get in the way of switching. Nothing polls for new ones, but opening the menu refetches the list.
 
 ### Naming
 
@@ -141,13 +147,13 @@ Names are not unique. `apps/app/lib/organization-names.ts` adds the slug to equa
 
 ### Creating
 
-**Create organization** opens a dialog mounted in the layout, and then the new organization. The URL is suggested from the name until the user edits it or submits the form. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
+**Create workspace** opens a dialog mounted in the layout, and then the new workspace. The URL is suggested from the name until the user edits it or submits the form. The server enforces `organizationLimit`; at the limit the dialog says so and can only be closed.
 
 A creation that reports a failure can have worked, because a response can get lost. `useCreateOrganization()` then looks for the slug in a fresh list, and [recognizes the new organization](../adr/0020-organization-urls.md#decision) by it. A slug that was sent therefore no longer follows the name, so that a retry with a corrected name still finds what the first attempt created. The [onboarding](#onboarding) form works the same way.
 
 ## General Page
 
-`apps/app/routes/(app)/$organizationSlug/settings/general.tsx` shows the organization's name and URL. Owners and admins can change them, and owners can delete the organization. The viewer's role comes from `useOwnRoleQuery()`, not from the roster, which stops at 100 members.
+`apps/app/routes/(app)/$organizationSlug/settings/general.tsx` shows the workspace's name and URL. Owners and admins can change them, and owners can delete the workspace. The viewer's role comes from `useOwnRoleQuery()`, not from the roster, which stops at 100 members.
 
 ### Renaming
 
@@ -155,13 +161,13 @@ A name has 1 to 100 characters and no spaces around it. The forms trim it, and `
 
 ### Changing the URL
 
-A new slug takes effect at once, and the old one is free for others. Links and bookmarks with it stop working, which the form says. Open pages of the organization move to the new URL when they next refetch the list, unless another of the user's organizations has the old slug by then: the URL wins, and the page shows that one.
+A new slug takes effect at once, and the old one is free for others. Links and bookmarks with it stop working, which the form says. Open pages of the workspace move to the new URL when they next refetch the list, unless another of the user's workspaces has the old slug by then: the URL wins, and the page shows that one.
 
 A stored slug can break the rule, for example when its word was reserved later. `/` and the switcher then open this page instead of the dashboard, and it asks for another URL.
 
 ### Deleting
 
-The owner types the organization's name to confirm. `useDeleteOrganization()` then opens `/`, which leads to another organization, or to [onboarding](#onboarding) if none is left. It does not move a user who has gone to a page outside the organization, such as Account. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open see "Page not found" after the next refetch, or onboarding if they have no organization left.
+The owner types the workspace's name to confirm. `useDeleteOrganization()` then opens `/`, which leads to another workspace, or to [onboarding](#onboarding) if none is left. It does not move a user who has gone to a page outside the workspace, such as Account. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open see "Page not found" after the next refetch, or onboarding if they have no workspace left.
 
 A [live subscription](../billing/checkout.md#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
 
@@ -171,7 +177,7 @@ Tables of your own need a foreign key to `organization.id` with `onDelete: "casc
 
 `apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. When the API says that the user is not a member, the query answers `null`, which replaces the cached roster. An error would leave the roster in the cache, and the next failed refresh could show it again. Owners and admins also get [invitations](#invitations) there.
 
-Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure that an owner stays, even if two leave or step down at the same moment. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
+Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure that an owner stays, even if two leave or step down at the same moment. `apps/app/components/workspace/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another workspace, or [onboarding](#onboarding) if there is none.
 
 ## Billing Integration
 
@@ -191,7 +197,7 @@ Owners and admins invite from the Members page. The API requires a sender who is
 
 In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 
-A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover, unless the recipient has [turned these emails off](#turning-off-invitation-emails).
+A successful invite means that the invitation exists, not that the email arrived: the plugin only logs a failed delivery. Resending is the way to recover, unless the recipient has [turned these emails off](#turning-off-invitation-emails). Without the email, they still find the invitation [in the app](#received-invitations), signed in with that address, which must be verified.
 
 The pending list comes from the `invitation.listPending` tRPC query, because the plugin's `listInvitations` mixes in past invitations and is capped. Owners and admins can resend or cancel each one, within the [member limit](#member-limit).
 
@@ -205,7 +211,7 @@ Once an invitation is canceled, declined or accepted, the API refuses to resend 
 
 ### The Invitation Link
 
-The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is in the `(setup)` group, which needs a session but no organization: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation** and **Decline**.
+The email links to `/invite/<id>`, where `<id>` is the invitation ID without its `inv_` prefix. The route adds the prefix back. The page is in the `(setup)` group, which needs a session but no organization: a signed-out recipient logs in or signs up first, and `returnTo` leads back. Both forms then ask for the address that received the invitation. The page offers **Accept invitation**, **Decline** and **Not now**, which keeps the invitation.
 
 | Problem | The page offers |
 | --- | --- |

@@ -19,7 +19,7 @@ import {
 } from "react";
 
 import { EndSubscription } from "#components/end-subscription";
-import { useTenantScope } from "#components/organization";
+import { useTenantScope } from "#components/workspace";
 import { getErrorStatus } from "#lib/errors";
 import { formatCount } from "#lib/format-count";
 import { formatDate } from "#lib/format-date";
@@ -174,7 +174,7 @@ function BillingCard({
     return (
       <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this organization. Switch to another one in the sidebar."
+          ? "You don’t have access to this workspace. Switch to another one in the sidebar."
           : end.isSuccess
             ? "The subscription has ended, but its new state could not be loaded. Reload the page."
             : "Could not load billing."}

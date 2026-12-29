@@ -306,7 +306,7 @@ export function invitationHooks(
           code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED
             .code,
           message:
-            "This organization has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again.",
+            "This workspace has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again.",
         });
       }
     },

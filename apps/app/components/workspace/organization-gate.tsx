@@ -1,7 +1,7 @@
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 
-import { useDocumentTitleOrganization } from "#components/document-title";
+import { useDocumentTitleWorkspace } from "#components/document-title";
 import { NotFound } from "#components/not-found";
 import { rememberOrganization } from "#lib/last-organization";
 import { getOrganizationLabel } from "#lib/organization-names";
@@ -43,7 +43,7 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
   const organizationId = organization?.id;
 
   // From here, because the shell's `current` also names one on personal pages
-  useDocumentTitleOrganization(
+  useDocumentTitleWorkspace(
     organization && getOrganizationLabel(organization, organizations),
   );
 

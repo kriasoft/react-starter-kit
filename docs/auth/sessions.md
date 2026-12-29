@@ -134,7 +134,7 @@ function SessionGate({ children }: { children: ReactNode }) {
 
 Because the gate withholds children until the session is known, pages below it read `useSessionQuery()` directly and never handle its pending or error state.
 
-Two more gates cover a refetch that finds that the user was removed. `MembershipGate` reruns the guard when no organization is left. `OrganizationGate`, in the `$organizationSlug` route, says "Page not found" when the one in the URL is gone. Pages under `$organizationSlug` call `useTenantScope()` from `#components/organization` for `{ userId, organizationId }`, both non-null.
+Two more gates cover a refetch that finds that the user was removed. `MembershipGate` reruns the guard when no organization is left. `OrganizationGate`, in the `$organizationSlug` route, says "Page not found" when the one in the URL is gone. Pages under `$organizationSlug` call `useTenantScope()` from `#components/workspace` for `{ userId, organizationId }`, both non-null.
 
 ## Login Page
 

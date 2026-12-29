@@ -116,6 +116,14 @@ export const harbor: Organization = {
   plan: "pro",
 };
 
+/** As `listReceived` returns it. Only the one to `harbor` can be opened. */
+export const invitationTo = ({ id, name, slug }: Organization) => ({
+  id: `inv_${slug}`,
+  organizationId: id,
+  organizationName: name,
+  organizationSlug: slug,
+});
+
 /** What the API keeps. */
 export const server = {
   user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
@@ -129,7 +137,7 @@ export const server = {
   /** Address that `/invite/harbor` was sent to, or `null` once it is used. */
   invitedEmail: null as string | null,
   invitedRole: "member",
-  /** Invitations shown on the onboarding page */
+  /** Invitations the user can accept. See `invitationTo`. */
   received: [] as {
     id: string;
     organizationId: string;
@@ -452,7 +460,7 @@ async function respond(
           : failure(
               400,
               "BILLING_UNAVAILABLE",
-              "Contact support to delete the organization.",
+              "Contact support to delete the workspace.",
             );
       }
       server.organizations = server.organizations.filter((o) => o !== found);
@@ -586,7 +594,7 @@ async function respond(
         return Response.json(
           {
             code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-            message: `“${paid.name}”: Cannot delete organization with active subscription`,
+            message: `“${paid.name}” (${paid.slug}): This workspace’s subscription must end first.`,
             organizationId: paid.id,
           },
           { status: 400 },
@@ -742,7 +750,7 @@ export async function renderApp(path = "/acme/settings/members") {
 
 export const findSwitcher = (current: string) =>
   screen.findByRole("button", {
-    name: `Switch organization, current: ${current}`,
+    name: `Switch workspace, current: ${current}`,
   });
 
 export const expectAnnouncement = (text: string) =>
@@ -793,7 +801,7 @@ export function startOpeningMembers(router: AnyRouter, { slug }: Organization) {
   return () => gate.resolve(undefined);
 }
 
-export async function pickOrganization(
+export async function pickWorkspace(
   user: ReturnType<typeof userEvent.setup>,
   current: string,
   item: string,

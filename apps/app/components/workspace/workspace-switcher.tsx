@@ -13,20 +13,25 @@ import {
 } from "@repo/ui";
 import { Link, type LinkProps, useMatches } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
-import { type FocusEvent, useState } from "react";
+import { type FocusEvent, useId, useState } from "react";
 
+import {
+  InvitationCount,
+  withInvitationCount,
+} from "#components/invitation-indicator";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
   getDistinguishingSlug,
+  type Organization,
   sortOrganizations,
 } from "#lib/organization-names";
 import { usePathChange } from "#lib/use-path-change";
 
-import { OrganizationAvatar } from "./organization-avatar";
-import { useOrganizationSwitcher } from "./organization-switcher-context";
+import { WorkspaceAvatar } from "./workspace-avatar";
+import { useWorkspaceSwitcher } from "./workspace-switcher-context";
 
-interface OrganizationSwitcherProps {
+interface WorkspaceSwitcherProps {
   /** False in a closed sidebar, which must not leave the open menu behind. */
   isReachable: boolean;
   /** Something was picked, as opposed to the menu being dismissed. */
@@ -34,19 +39,24 @@ interface OrganizationSwitcherProps {
 }
 
 /** Mount one at a time: its trigger is shared. */
-export function OrganizationSwitcher({
+export function WorkspaceSwitcher({
   isReachable,
   onPick,
-}: OrganizationSwitcherProps) {
+}: WorkspaceSwitcherProps) {
   const {
     organizations,
     current,
     labelOf,
+    receivedInvitations,
+    listedOrganizations,
+    refreshReceivedInvitations,
     isCreateDialogOpen,
     triggerRef,
     openCreateDialog,
     restoreFocus,
-  } = useOrganizationSwitcher();
+  } = useWorkspaceSwitcher();
+
+  const invitationsLabelId = useId();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   if (isMenuOpen && !isReachable) setIsMenuOpen(false);
@@ -76,17 +86,31 @@ export function OrganizationSwitcher({
   }
 
   return (
-    <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+    <DropdownMenu
+      open={isMenuOpen}
+      onOpenChange={(isOpen) => {
+        setIsMenuOpen(isOpen);
+        if (isOpen) refreshReceivedInvitations();
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           ref={triggerRef}
           variant="ghost"
           size="lg"
-          className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
-          aria-label={`Switch organization, current: ${labelOf(current)}`}
+          className="w-full min-w-0 justify-start px-2 font-semibold hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
+          aria-label={withInvitationCount(
+            `Switch workspace, current: ${labelOf(current)}`,
+            receivedInvitations.length,
+          )}
         >
-          <OrganizationName />
-          <ChevronsUpDown className="ml-auto text-muted-foreground" />
+          <WorkspaceName />
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {receivedInvitations.length > 0 && (
+              <InvitationCount count={receivedInvitations.length} />
+            )}
+            <ChevronsUpDown className="text-muted-foreground" />
+          </span>
         </Button>
       </DropdownMenuTrigger>
 
@@ -101,18 +125,17 @@ export function OrganizationSwitcher({
         }}
         // As wide as the sidebar inside its padding. The trigger can be narrower.
         className="w-68 max-w-(--radix-dropdown-menu-content-available-width) md:w-60"
-        // "Create organization" hands focus to the dialog instead.
+        // "Create workspace" hands focus to the dialog instead.
         onCloseAutoFocus={(event) =>
           isCreateDialogOpen ? event.preventDefault() : restoreFocus(event)
         }
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Organizations
+            Workspaces
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
             {sortOrganizations(organizations).map((organization) => {
-              const slug = getDistinguishingSlug(organization, organizations);
               const isCurrent = organization.id === current.id;
               return (
                 <DropdownMenuItem
@@ -142,16 +165,11 @@ export function OrganizationSwitcher({
                       if (navigatesInPlace(event)) onPick();
                     }}
                   >
-                    <OrganizationAvatar
-                      name={organization.name}
+                    <WorkspaceIdentity
+                      organization={organization}
+                      listedOrganizations={listedOrganizations}
                       isCurrent={isCurrent}
                     />
-                    <span className="grid min-w-0 leading-tight wrap-anywhere">
-                      <bdi dir="auto">{organization.name}</bdi>
-                      {slug && (
-                        <span className="text-xs opacity-70">{slug}</span>
-                      )}
-                    </span>
                     {isCurrent && <Check className="ml-auto" />}
                   </Link>
                 </DropdownMenuItem>
@@ -159,6 +177,47 @@ export function OrganizationSwitcher({
             })}
           </div>
         </DropdownMenuGroup>
+        {receivedInvitations.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup aria-labelledby={invitationsLabelId}>
+              <DropdownMenuLabel
+                id={invitationsLabelId}
+                className="text-xs text-muted-foreground"
+              >
+                Invitations
+              </DropdownMenuLabel>
+              {receivedInvitations.map(({ id, organization }) => (
+                <DropdownMenuItem
+                  key={id}
+                  asChild
+                  textValue={organization.name}
+                  className={cn(
+                    "group min-h-11 md:min-h-10",
+                    MENU_ITEM_FOCUS_RING,
+                  )}
+                >
+                  <Link
+                    to="/invite/$invitationId"
+                    params={{ invitationId: id }}
+                    onClick={(event) => {
+                      if (navigatesInPlace(event)) onPick();
+                    }}
+                  >
+                    <WorkspaceIdentity
+                      organization={organization}
+                      listedOrganizations={listedOrganizations}
+                    />
+                    {/* Or it would look like an organization to switch to */}
+                    <span className="ml-auto shrink-0 text-xs opacity-70">
+                      Review
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           asChild
@@ -187,33 +246,55 @@ export function OrganizationSwitcher({
           <span className="flex w-6 justify-center">
             <Plus />
           </span>
-          Create organization
+          Create workspace
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
+function WorkspaceIdentity({
+  organization,
+  listedOrganizations,
+  isCurrent,
+}: {
+  organization: Organization;
+  listedOrganizations: readonly Organization[];
+  isCurrent?: boolean;
+}) {
+  const slug = getDistinguishingSlug(organization, listedOrganizations);
+
+  return (
+    <>
+      <WorkspaceAvatar name={organization.name} isCurrent={isCurrent} />
+      <span className="grid min-w-0 leading-tight wrap-anywhere">
+        <bdi dir="auto">{organization.name}</bdi>
+        {slug && <span className="text-xs opacity-70">{slug}</span>}
+      </span>
+    </>
+  );
+}
+
 /** Where the user is, when the sidebar with the switcher is closed. */
-export function CurrentOrganization() {
-  const { current } = useOrganizationSwitcher();
+export function CurrentWorkspace() {
+  const { current } = useWorkspaceSwitcher();
   if (!current) return null;
 
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-      <OrganizationName />
+      <WorkspaceName />
     </span>
   );
 }
 
-function OrganizationName() {
-  const { current, organizations } = useOrganizationSwitcher();
+function WorkspaceName() {
+  const { current, organizations } = useWorkspaceSwitcher();
   if (!current) return null;
   const slug = getDistinguishingSlug(current, organizations);
 
   return (
     <>
-      <OrganizationAvatar name={current.name} isCurrent />
+      <WorkspaceAvatar name={current.name} isCurrent />
       <span className="grid min-w-0 text-left leading-tight">
         <bdi dir="auto" className="truncate" title={current.name}>
           {current.name}

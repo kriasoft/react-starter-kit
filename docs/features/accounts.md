@@ -14,7 +14,7 @@
 
 ## Account settings
 
-**Settings → Account** (`/settings/account`) is the same in every organization, but you need to belong to one. Without one, you can still delete your account from onboarding.
+**Settings → Account** (`/settings/account`) is the same in every workspace, but you need to belong to one. Without one, you can still delete your account from onboarding.
 
 - ✓ Change your name
 - ◐ Set a profile picture by URL — API only, and the app does not show it
@@ -23,8 +23,8 @@
 - ✓ Sign out, or sign out all other sessions at once
 - ◐ List sessions, or sign out one other session — API only
 - ✓ Light, dark or system theme — saved per browser
-- ✓ Delete your account, after a recent sign-in and typing your email address — not while you are the sole owner of an organization that others belong to
-- ✓ Organizations that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) of any of them blocks the whole deletion
+- ✓ Delete your account, after a recent sign-in and typing your email address — not while you are the sole owner of a workspace that others belong to
+- ✓ Workspaces that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) of any of them blocks the whole deletion
 - ○ Change email address
 
 ## AI assistants

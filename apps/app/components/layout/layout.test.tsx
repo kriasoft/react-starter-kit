@@ -7,15 +7,18 @@ import { Layout } from ".";
 
 // The sidebar alone is under test. `app-shell.test.tsx` has the whole app.
 vi.mock(
-  import("#components/organization"),
+  import("#components/workspace"),
   () =>
     ({
-      OrganizationSwitcherProvider: ({ children }: { children: ReactNode }) =>
+      WorkspaceSwitcherProvider: ({ children }: { children: ReactNode }) =>
         children,
-      CreateOrganizationDialog: () => null,
-      OrganizationSwitcher: () => null,
-      CurrentOrganization: () => null,
-      useOrganizationSwitcher: () => ({ current: { slug: "acme" } }),
+      CreateWorkspaceDialog: () => null,
+      WorkspaceSwitcher: () => null,
+      CurrentWorkspace: () => null,
+      useWorkspaceSwitcher: () => ({
+        current: { slug: "acme" },
+        receivedInvitations: [],
+      }),
     }) as never,
 );
 vi.mock(

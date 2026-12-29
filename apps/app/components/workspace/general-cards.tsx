@@ -35,9 +35,9 @@ import {
 } from "#lib/queries/organization";
 import type { TenantScope } from "#lib/queries/session";
 
-import { OrganizationSlugField } from "./organization-slug-field";
+import { WorkspaceSlugField } from "./workspace-slug-field";
 
-export function OrganizationNameCard({
+export function WorkspaceNameCard({
   scope,
   canRename,
 }: {
@@ -72,7 +72,7 @@ export function OrganizationNameCard({
         </CardTitle>
         <CardDescription>
           {canRename
-            ? "Shown to everyone in the organization, and in its invitations."
+            ? "Shown to everyone in the workspace, and in its invitations."
             : "Only owners and admins can change it."}
         </CardDescription>
       </CardHeader>
@@ -86,7 +86,7 @@ export function OrganizationNameCard({
               rename.mutate({ name: (draft ?? name).trim() });
             }}
           >
-            <Label htmlFor={`${id}-name`}>Organization name</Label>
+            <Label htmlFor={`${id}-name`}>Workspace name</Label>
             <div className="flex gap-2 max-md:flex-col">
               <Input
                 id={`${id}-name`}
@@ -133,7 +133,7 @@ export function OrganizationNameCard({
   );
 }
 
-export function OrganizationSlugCard({
+export function WorkspaceSlugCard({
   scope,
   canChange,
 }: {
@@ -165,7 +165,7 @@ export function OrganizationSlugCard({
         </CardTitle>
         <CardDescription>
           {canChange
-            ? "The address of the organization’s pages. If you change it, links and bookmarks to them stop working, and another organization can take the old address."
+            ? "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
             : "Only owners and admins can change it."}
         </CardDescription>
       </CardHeader>
@@ -187,7 +187,7 @@ export function OrganizationSlugCard({
               update.mutate({ slug: draft ?? slug });
             }}
           >
-            <OrganizationSlugField
+            <WorkspaceSlugField
               value={draft ?? slug}
               onChange={(value) => {
                 setDraft(value);
@@ -228,7 +228,7 @@ export function OrganizationSlugCard({
   );
 }
 
-export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
+export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
   const organization = useOrganization(scope);
   const label = useOrganizationLabel(scope);
   const billing = useBillingQuery(scope);
@@ -247,7 +247,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
     <Card className="border-destructive/50">
       <CardHeader>
         <CardTitle>
-          <h2>Delete organization</h2>
+          <h2>Delete workspace</h2>
         </CardTitle>
         <CardDescription className="wrap-anywhere">
           Permanently deletes {label} for everyone in it.
@@ -269,7 +269,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
               size="lg"
               className="max-md:w-full max-sm:h-11"
             >
-              Delete organization
+              Delete workspace
             </Button>
           </DialogTrigger>
           <DialogContent
@@ -282,23 +282,23 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
                 Delete {label}?
               </DialogTitle>
               <DialogDescription>
-                All its members lose access, and its data and pending
-                invitations are deleted. This cannot be undone.
+                All its members lose access but keep their accounts. Its data
+                and pending invitations are deleted. This cannot be undone.
               </DialogDescription>
             </DialogHeader>
             <DeleteForm
               confirmationText={organization.name}
-              submitLabel="Delete organization"
+              submitLabel="Delete workspace"
               contentRef={contentRef}
               isDeleting={isDeleting}
               error={
                 deletion.error &&
                 (isLiveSubscriptionError(deletion.error) ? (
                   <>
-                    Not deleted: Stripe still has a subscription for this
-                    organization, which has to end first. In <BillingLink />,
-                    you can cancel it or see when it ends. A new one can take a
-                    few minutes to appear there.
+                    Not deleted: this workspace’s Stripe subscription must end
+                    first. In <BillingLink />, you can cancel it or see when it
+                    ends. A new subscription can take a few minutes to appear
+                    there.
                   </>
                 ) : (
                   deletion.error.message || authConfig.errors.genericError
@@ -340,14 +340,14 @@ function SubscriptionNotice({
       {cancelAt ? (
         <>
           The subscription ends on {formatDate(cancelAt)}. You can delete the
-          organization after that
+          workspace after that
           {endNow ? ", or end the subscription now in " : ". See "}
           <BillingLink />.
         </>
       ) : (
         <>
-          The organization still has a subscription. Cancel it in{" "}
-          <BillingLink /> first, and delete the organization once it has ended.
+          The workspace still has a subscription. Cancel it in <BillingLink />{" "}
+          first, and delete the workspace once it has ended.
         </>
       )}
     </p>

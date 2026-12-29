@@ -11,6 +11,7 @@ import {
   findSwitcher,
   harbor,
   hold,
+  invitationTo,
   renderApp,
   returnToTab,
   sam,
@@ -30,9 +31,10 @@ function startWithoutOrganization(options: Partial<typeof server> = {}) {
 }
 
 const nameField = () => screen.findByRole("textbox", { name: "Your name" });
-const organizationField = () =>
-  screen.findByRole("textbox", { name: "Organization name" });
-const submitButton = () => screen.getByRole("button", { name: "Continue" });
+const workspaceNameField = () =>
+  screen.findByRole("textbox", { name: "Workspace name" });
+const submitButton = () =>
+  screen.getByRole("button", { name: "Create workspace" });
 
 const requestsTo = (path: string) =>
   fetchMock.mock.calls.filter(([input]) => String(input).includes(path));
@@ -50,7 +52,7 @@ describe("the guard", () => {
     },
   );
 
-  it("keeps users with an organization out of onboarding", async () => {
+  it("keeps users with a workspace out of onboarding", async () => {
     const { router } = await renderApp("/onboarding");
     await findSwitcher("Acme Inc");
     expect(router.state.location.href).toBe("/acme");
@@ -101,11 +103,11 @@ describe("a new user", () => {
     startWithoutOrganization();
     const { user, router } = await renderApp("/");
     await user.type(await nameField(), "Alex Kim");
-    expect(await organizationField()).toHaveValue("Alex Kim’s organization");
-    await user.clear(await organizationField());
+    expect(await workspaceNameField()).toHaveValue("Alex Kim’s workspace");
+    await user.clear(await workspaceNameField());
     // The dashboard has the name without it
     const release = hold("/get-session");
-    await user.type(await organizationField(), "Harbor{Enter}");
+    await user.type(await workspaceNameField(), "Harbor{Enter}");
 
     await findSwitcher("Harbor");
     expect(router.state.location.href).toBe("/harbor");
@@ -118,37 +120,37 @@ describe("a new user", () => {
     ]);
   });
 
-  it("is not offered an organization name that the API refuses as too long", async () => {
+  it("is not offered a workspace name that the API refuses as too long", async () => {
     startWithoutOrganization();
     const { user } = await renderApp("/");
     await user.click(await nameField());
-    await user.paste("x".repeat(85));
-    expect(await organizationField()).toHaveValue(
-      `${"x".repeat(85)}’s organization`,
+    await user.paste("x".repeat(88));
+    expect(await workspaceNameField()).toHaveValue(
+      `${"x".repeat(88)}’s workspace`,
     );
     await user.paste("x");
-    expect(await organizationField()).toHaveValue("");
+    expect(await workspaceNameField()).toHaveValue("");
   });
 
   it("suggests no URL from a name it cannot spell", async () => {
     startWithoutOrganization();
     const { user } = await renderApp("/");
     await user.type(await nameField(), "東京");
-    expect(await organizationField()).toHaveValue("東京’s organization");
-    const urlField = screen.getByRole("textbox", { name: "Organization URL" });
+    expect(await workspaceNameField()).toHaveValue("東京’s workspace");
+    const urlField = screen.getByRole("textbox", { name: "Workspace URL" });
     expect(urlField).toHaveValue("");
 
-    await user.clear(await organizationField());
-    await user.type(await organizationField(), "Tokyo Labs");
+    await user.clear(await workspaceNameField());
+    await user.type(await workspaceNameField(), "Tokyo Labs");
     expect(urlField).toHaveValue("tokyo-labs");
   });
 
   it.each(["click", "Tab"])(
-    "replaces the suggested organization name by typing after a %s, not a typed one",
+    "replaces the suggested workspace name by typing after a %s, not a typed one",
     async (how) => {
       startWithoutOrganization({ user: alex });
       const { user } = await renderApp("/");
-      const field = await organizationField();
+      const field = await workspaceNameField();
       const enter = async () => {
         await user.click(await nameField());
         await (how === "Tab" ? user.tab() : user.click(field));
@@ -169,7 +171,7 @@ describe("a new user", () => {
   it("keeps the selection of the first click, and lets the next place the caret", async () => {
     startWithoutOrganization({ user: alex });
     await renderApp("/");
-    const field = await organizationField();
+    const field = await workspaceNameField();
     const click = () => {
       fireEvent.mouseDown(field);
       field.focus();
@@ -184,8 +186,8 @@ describe("a new user", () => {
     const { user, router } = await renderApp("/");
     expect(await nameField()).toHaveValue("Alex Kim");
     await user.click(submitButton());
-    await findSwitcher("Alex Kim’s organization");
-    expect(router.state.location.href).toBe("/alex-kims-organization");
+    await findSwitcher("Alex Kim’s workspace");
+    expect(router.state.location.href).toBe("/alex-kims-workspace");
   });
 
   it.each(["hook", "response"] as const)(
@@ -203,12 +205,12 @@ describe("a new user", () => {
 
       // The URL sent first finds it, so it must not follow the name any more
       if (createFailsAt === "hook") {
-        await user.type(await organizationField(), " 2");
+        await user.type(await workspaceNameField(), " 2");
       }
       Object.assign(server, { override: undefined, createFailsAt: undefined });
       if (createFailsAt === "hook") await user.click(submitButton());
       else returnToTab(); // A refetch finds it
-      await findSwitcher("Alex’s organization");
+      await findSwitcher("Alex’s workspace");
       expect(server.organizations).toHaveLength(1);
     },
   );
@@ -226,7 +228,7 @@ describe("a new user", () => {
 
     server.override = undefined;
     await user.click(submitButton());
-    await findSwitcher("Alex Kim’s organization");
+    await findSwitcher("Alex Kim’s workspace");
   });
 
   it("does not show the next user the failed sign-out of the previous one", async () => {
@@ -245,7 +247,7 @@ describe("a new user", () => {
     expect(screen.queryByText(/^Could not sign out/)).toBeNull();
   });
 
-  it("does not create an organization when saving the name fails", async () => {
+  it("does not create a workspace when saving the name fails", async () => {
     startWithoutOrganization();
     const { user } = await renderApp("/");
     await user.type(await nameField(), "Alex Kim");
@@ -269,12 +271,12 @@ describe("a new user", () => {
         expect(requestsTo("/organization/create")).toHaveLength(attempt),
       );
       await screen.findByText("Server error");
-      await screen.findByRole("button", { name: "Continue" });
+      await screen.findByRole("button", { name: "Create workspace" });
     }
 
     Object.assign(server, { override: undefined, createFailsAt: undefined });
     await user.click(submitButton());
-    await findSwitcher("Alex Kim’s organization");
+    await findSwitcher("Alex Kim’s workspace");
     expect(server.organizations).toHaveLength(1);
   });
 
@@ -295,7 +297,7 @@ describe("a new user", () => {
     server.override = undefined;
     await user.type(await nameField(), "{Backspace}{Backspace}{Backspace}");
     await user.click(submitButton());
-    await findSwitcher("Alex Kim’s organization");
+    await findSwitcher("Alex Kim’s workspace");
     expect(server.user?.name).toBe("Alex Kim");
   });
 
@@ -309,11 +311,11 @@ describe("a new user", () => {
     await user.click(submitButton()); // The slug is taken
     await screen.findByText(/is already taken/);
     await user.type(
-      screen.getByRole("textbox", { name: "Organization URL" }),
+      screen.getByRole("textbox", { name: "Workspace URL" }),
       "-2",
     );
     await user.click(submitButton());
-    await findSwitcher("Alex Kim’s organization");
+    await findSwitcher("Alex Kim’s workspace");
   });
 
   it("does not accept blank names", async () => {
@@ -348,11 +350,11 @@ describe("a new user", () => {
     expect(name).toHaveValue("Alex Kimx");
   });
 
-  it("says how to join an existing organization, and with which address", async () => {
+  it("says how to join an existing workspace, and with which address", async () => {
     startWithoutOrganization({ user: alex });
     await renderApp("/acme/settings/members");
     await screen.findByText(
-      `To join an existing organization, ask to be invited as ${alex.email}, the address you’re signed in with.`,
+      `To join an existing workspace, ask to be invited as ${alex.email}, the address you’re signed in with.`,
     );
   });
 
@@ -367,7 +369,7 @@ describe("a new user", () => {
     );
     expect(requestsTo("/organization/create")).toHaveLength(1);
     release();
-    await findSwitcher("Alex Kim’s organization");
+    await findSwitcher("Alex Kim’s workspace");
   });
 });
 
@@ -415,7 +417,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
     expect(await nameField()).toHaveValue("Alex");
     server.override = undefined;
     await user.click(
-      screen.getByRole("button", { name: "Retry loading organizations" }),
+      screen.getByRole("button", { name: "Retry loading workspaces" }),
     );
     await findSwitcher("Acme Inc");
   });
@@ -429,7 +431,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
       path === "/get-session" ? failure(503) : undefined;
     returnToTab();
     const retry = await screen.findByRole("button", {
-      name: "Retry loading organizations",
+      name: "Retry loading workspaces",
     });
     await settle();
     server.override = undefined;
@@ -453,7 +455,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
     await screen.findByText(sam.email);
     await nameField();
     await user.click(submitButton());
-    await findSwitcher("Sam Lee’s organization");
+    await findSwitcher("Sam Lee’s workspace");
     release();
     await settle();
     expect(server.organizations).toHaveLength(1);
@@ -467,7 +469,7 @@ describe("onboarding, when a request fails or another tab interferes", () => {
       path === "/organization/list" ? failure(503) : undefined;
     returnToTab();
     const retry = await screen.findByRole("button", {
-      name: "Retry loading organizations",
+      name: "Retry loading workspaces",
     });
     server.override = undefined;
     await user.click(retry);
@@ -498,26 +500,19 @@ describe("onboarding, when a request fails or another tab interferes", () => {
 });
 
 describe("an invited user", () => {
-  const received = [
-    {
-      id: "inv_harbor",
-      organizationId: harbor.id,
-      organizationName: harbor.name,
-      organizationSlug: harbor.slug,
-    },
-  ];
   const invited = () =>
-    startWithoutOrganization({ received, invitedEmail: alex.email });
+    startWithoutOrganization({
+      received: [invitationTo(harbor)],
+      invitedEmail: alex.email,
+    });
 
-  it("sees the invitation first, then the organization joined", async () => {
+  it("sees the invitation first, then the workspace joined", async () => {
     invited();
     const { user, router } = await renderApp("/");
     await screen.findByRole("heading", { name: "You’re invited" });
+    expect(screen.getByText(/^To join another workspace, ask/)).toBeVisible();
     expect(
-      screen.getByText(/^To join another organization, ask/),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("textbox", { name: "Organization name" }),
+      screen.queryByRole("textbox", { name: "Workspace name" }),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Harbor Co" }));
@@ -531,12 +526,13 @@ describe("an invited user", () => {
   it("opens an invitation link without passing through onboarding", async () => {
     startWithoutOrganization({ invitedEmail: alex.email });
     const { user, router } = await renderApp("/invite/harbor");
-    await user.click(
-      await screen.findByRole("button", { name: "Accept invitation" }),
-    );
+    const accept = await screen.findByRole("button", {
+      name: "Accept invitation",
+    });
+    expect(requestsTo("invitation.listReceived")).toHaveLength(0);
+    await user.click(accept);
     await findSwitcher("Harbor Co");
     expect(router.state.location.href).toBe("/harbor/settings/members");
-    expect(requestsTo("invitation.listReceived")).toHaveLength(0);
   });
 
   it("gets the form after declining", async () => {
@@ -548,22 +544,22 @@ describe("an invited user", () => {
     await user.type(await nameField(), "Alex");
     expect(screen.queryByText("Harbor Co")).not.toBeInTheDocument();
     await user.click(submitButton());
-    await findSwitcher("Alex’s organization");
+    await findSwitcher("Alex’s workspace");
   });
 
-  it("can create an organization instead, and starts in the form", async () => {
+  it("can create a workspace instead, and starts in the form", async () => {
     invited();
     const { user } = await renderApp("/");
     await user.click(
-      await screen.findByRole("button", { name: "Create a new organization" }),
+      await screen.findByRole("button", { name: "Create a new workspace" }),
     );
     expect(await nameField()).toHaveFocus();
     await user.keyboard("Alex{Enter}");
-    await findSwitcher("Alex’s organization");
+    await findSwitcher("Alex’s workspace, 1 invitation");
   });
 
   it.each(["/organization/list", "/organization/accept-invitation"])(
-    "opens the organization after signing in again when the session ends during %s",
+    "opens the workspace after signing in again when the session ends during %s",
     async (path) => {
       invited();
       const { user, router } = await renderApp("/invite/harbor");
@@ -635,7 +631,7 @@ describe("an invited user", () => {
     expect(await nameField()).toBeVisible();
   });
 
-  it("can create an organization when the invitation is not valid", async () => {
+  it("can create a workspace when the invitation is not valid", async () => {
     startWithoutOrganization();
     const { user } = await renderApp("/invite/harbor");
     await screen.findByRole("heading", {
@@ -645,7 +641,7 @@ describe("an invited user", () => {
     expect(await nameField()).toBeVisible();
   });
 
-  it("can create an organization when the invitations do not load", async () => {
+  it("can create a workspace when the invitations do not load", async () => {
     invited();
     server.override = (path) =>
       path === "/api/trpc/invitation.listReceived" ? failure(503) : undefined;
@@ -661,7 +657,7 @@ describe("an invited user", () => {
     // What was typed stays
     expect(await nameField()).toHaveValue("Alex");
     await user.click(submitButton());
-    await findSwitcher("Alex’s organization");
+    await findSwitcher("Alex’s workspace, 1 invitation");
   });
 });
 

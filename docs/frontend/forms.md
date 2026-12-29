@@ -34,7 +34,7 @@ const createProject = useCreateProject(useTenantScope());
 </form>;
 ```
 
-The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create dialog in `apps/app/components/organization/create-organization-dialog.tsx`.
+The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create dialog in `apps/app/components/workspace/create-workspace-dialog.tsx`.
 
 ## Zod Schema Sharing
 

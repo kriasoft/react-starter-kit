@@ -83,6 +83,7 @@ bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --a
 - `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/0008-workspace-layout.md`.
 - A workspace declares every `@repo/*` it imports, and only what a package lists in `exports` is public – do not bypass it with a relative import or a `tsconfig` path alias.
 - A new workspace with TypeScript code goes in the root `tsconfig.json` references, or `bun typecheck` can miss it.
+- An organization is a "workspace" in everything the app's users read and in the names of components and hooks that present it, and an organization in the rest of the code, APIs, the database and technical docs. They are one and the same (`docs/adr/0032-workspace-in-the-ui.md`). Here, "workspace" alone can also mean a package of this repository.
 
 ## Agent Tooling
 

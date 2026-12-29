@@ -2,7 +2,7 @@ import { Input, Label } from "@repo/ui";
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 
 /** The first segment of the organization's URLs. */
-export function OrganizationSlugField({
+export function WorkspaceSlugField({
   value,
   onChange,
   submitted,
@@ -43,7 +43,7 @@ export function OrganizationSlugField({
 
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>Organization URL</Label>
+      <Label htmlFor={id}>Workspace URL</Label>
       <div className="flex">
         <span
           id={`${id}-host`}

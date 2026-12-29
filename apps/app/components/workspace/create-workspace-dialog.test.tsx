@@ -28,25 +28,23 @@ import {
   type Organization,
 } from "#components/test-app";
 
-it("creates an organization from the menu and focuses the switcher", async () => {
+it("creates a workspace from the menu and focuses the switcher", async () => {
   const { user, router } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
 
   const dialog = await screen.findByRole("dialog");
   const input = within(dialog).getByRole("textbox", {
-    name: "Organization name",
+    name: "Workspace name",
   });
   await waitFor(() => expect(input).toHaveFocus());
   const submit = within(dialog).getByRole("button", {
-    name: "Create organization",
+    name: "Create workspace",
   });
 
   await user.type(input, "acme inc");
   expect(dialog).toHaveTextContent(
-    "You already have an organization with this name.",
+    "You already have a workspace with this name.",
   );
   await user.clear(input);
   await user.type(input, " Harbor Studio ");
@@ -77,7 +75,7 @@ it("returns focus to the switcher on cancel and on success", async () => {
   const open = async () => {
     await user.click(trigger);
     await user.click(
-      screen.getByRole("menuitem", { name: "Create organization" }),
+      screen.getByRole("menuitem", { name: "Create workspace" }),
     );
   };
 
@@ -92,48 +90,44 @@ it("returns focus to the switcher on cancel and on success", async () => {
 
   await open();
   await user.type(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
     "Harbor Studio{Enter}",
   );
   expect(await findSwitcher("Harbor Studio")).toHaveFocus();
 });
 
-it("only lets the user close the dialog at the organization limit", async () => {
+it("only lets the user close the dialog at the workspace limit", async () => {
   server.organizations = Array.from({ length: 5 }, (_, index) => ({
     id: `org_${index}`,
-    name: `Organization ${index}`,
+    name: `Workspace ${index}`,
     slug: `organization-${index}`,
     role: "owner",
   }));
   const { user } = await renderApp("/organization-0");
-  await user.click(await findSwitcher("Organization 0"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(await findSwitcher("Workspace 0"));
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   const input = await screen.findByRole("textbox", {
-    name: "Organization name",
+    name: "Workspace name",
   });
   await user.type(input, "Harbor Studio{Enter}");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "You have reached the maximum number of organizations.",
+    "You have reached the maximum number of workspaces.",
   );
   expect(input).toBeDisabled();
   expect(
-    screen.queryByRole("button", { name: "Create organization" }),
+    screen.queryByRole("button", { name: "Create workspace" }),
   ).not.toBeInTheDocument();
   const close = screen.getByRole("button", { name: "Close" });
   expect(close).toHaveFocus();
 
   // A fresh attempt starts clean
   await user.click(close);
-  expect(await findSwitcher("Organization 0")).toHaveFocus();
-  await user.click(await findSwitcher("Organization 0"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  expect(await findSwitcher("Workspace 0")).toHaveFocus();
+  await user.click(await findSwitcher("Workspace 0"));
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   expect(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
   ).toHaveValue("");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
@@ -141,13 +135,11 @@ it("only lets the user close the dialog at the organization limit", async () => 
 it("keeps the name for another try when creating fails", async () => {
   const { user } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   server.override = (path) =>
     path === "/organization/create" ? failure(500) : undefined;
   const input = await screen.findByRole("textbox", {
-    name: "Organization name",
+    name: "Workspace name",
   });
   await user.type(input, "Harbor Studio{Enter}");
 
@@ -168,11 +160,9 @@ async function submitCreateDialog(
   name: string,
 ) {
   await user.click(await findSwitcher(current));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   await user.type(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
     `${name}{Enter}`,
   );
 }
@@ -221,11 +211,9 @@ it.each([
     // A refetch finds the created organization
     server.override = undefined;
     returnToTab();
-    await screen.findByText("You already have an organization with this name.");
+    await screen.findByText("You already have a workspace with this name.");
 
-    await user.click(
-      screen.getByRole("textbox", { name: "Organization name" }),
-    );
+    await user.click(screen.getByRole("textbox", { name: "Workspace name" }));
     await user.keyboard("{Enter}");
     expect(await findSwitcher("Harbor Studio")).toHaveFocus();
     expect(countNamed("Harbor Studio")).toBe(1);
@@ -252,7 +240,7 @@ it("is not stuck with an organization that got no owner", async () => {
   await user.keyboard("{Enter}");
   await screen.findByText(/^“harbor-studio” is already taken/);
 
-  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  const slug = screen.getByRole("textbox", { name: "Workspace URL" });
   expect(slug).toHaveFocus();
   await user.type(slug, "-2{Enter}");
   await findSwitcher("Harbor Studio");
@@ -262,13 +250,11 @@ it("is not stuck with an organization that got no owner", async () => {
 it("suggests a URL from the name until the user edits it", async () => {
   const { user, router } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   const name = await screen.findByRole("textbox", {
-    name: "Organization name",
+    name: "Workspace name",
   });
-  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  const slug = screen.getByRole("textbox", { name: "Workspace URL" });
   await user.type(name, "Zoë’s Café");
   expect(slug).toHaveValue("zoes-cafe");
   await user.clear(slug);
@@ -282,14 +268,12 @@ it("suggests a URL from the name until the user edits it", async () => {
 it("does not take an organization the user already had for the new one", async () => {
   const { user, router } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
-  await user.click(
-    screen.getByRole("menuitem", { name: "Create organization" }),
-  );
+  await user.click(screen.getByRole("menuitem", { name: "Create workspace" }));
   await user.type(
-    await screen.findByRole("textbox", { name: "Organization name" }),
+    await screen.findByRole("textbox", { name: "Workspace name" }),
     "Northwind{Enter}",
   );
-  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  const slug = screen.getByRole("textbox", { name: "Workspace URL" });
   await waitFor(() =>
     expect(slug).toHaveAccessibleDescription(
       /“northwind” is already taken. Try adding a word/,
@@ -339,7 +323,7 @@ it.each([
   },
 );
 
-it("opens the new organization when another one had its URL before", async () => {
+it("opens the new workspace when another one had its URL before", async () => {
   const { user, router } = await renderApp();
   // Another admin renames it, and this tab still has the old slug
   server.organizations = server.organizations.map((organization) =>
@@ -359,7 +343,7 @@ it("does not take an organization joined in another tab for the new one", async 
   const { user } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
   await user.click(
-    await screen.findByRole("menuitem", { name: "Create organization" }),
+    await screen.findByRole("menuitem", { name: "Create workspace" }),
   );
   server.organizations = [
     ...server.organizations,
@@ -367,7 +351,7 @@ it("does not take an organization joined in another tab for the new one", async 
   ];
   await returnToTab();
   await settle();
-  await user.type(screen.getByLabelText("Organization name"), "Harbor{Enter}");
+  await user.type(screen.getByLabelText("Workspace name"), "Harbor{Enter}");
   expect(await screen.findByText(/is already taken/)).toBeInTheDocument();
 });
 
@@ -381,7 +365,7 @@ it("does not take one joined after a refused URL for the new one", async () => {
   ];
   returnToTab();
   await settle();
-  const slug = screen.getByLabelText("Organization URL");
+  const slug = screen.getByLabelText("Workspace URL");
   await user.clear(slug);
   await user.type(slug, "harbor{Enter}");
   await screen.findByText(/“harbor” is already taken/);
@@ -393,11 +377,11 @@ it("keeps a refused URL, and the focus, while the user edits the name", async ()
   const { user } = await renderApp();
   await submitCreateDialog(user, "Acme Inc", "Harbor");
   await screen.findByText(/is already taken/);
-  const nameInput = screen.getByLabelText("Organization name");
+  const nameInput = screen.getByLabelText("Workspace name");
   await user.clear(nameInput);
   await user.type(nameInput, "Harbor Two");
   expect(nameInput).toHaveValue("Harbor Two");
-  expect(screen.getByLabelText("Organization URL")).toHaveValue("harbor");
+  expect(screen.getByLabelText("Workspace URL")).toHaveValue("harbor");
   expect(nameInput).toHaveFocus();
 });
 
@@ -415,15 +399,13 @@ it("says at the field why the API refuses a URL", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "“login” is reserved.",
   );
-  expect(
-    screen.getByRole("textbox", { name: "Organization URL" }),
-  ).toHaveFocus();
+  expect(screen.getByRole("textbox", { name: "Workspace URL" })).toHaveFocus();
 });
 
 it("asks for a URL when the name suggests none", async () => {
   const { user, router } = await renderApp();
   await submitCreateDialog(user, "Acme Inc", "東京");
-  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  const slug = screen.getByRole("textbox", { name: "Workspace URL" });
   expect(slug).toHaveValue("");
   // The button stays enabled, so that the browser says what is missing
   expect(slug).toBeInvalid();
@@ -433,7 +415,7 @@ it("asks for a URL when the name suggests none", async () => {
   expect(router.state.location.pathname).toBe("/tokyo");
 });
 
-it("does not duplicate an organization when the user tries another name in between", async () => {
+it("does not duplicate a workspace when the user tries another name in between", async () => {
   const { user } = await renderApp();
   server.createFailsAt = "hook";
   server.override = (path) =>
@@ -441,7 +423,7 @@ it("does not duplicate an organization when the user tries another name in betwe
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
   await screen.findByRole("alert");
 
-  const input = screen.getByRole("textbox", { name: "Organization name" });
+  const input = screen.getByRole("textbox", { name: "Workspace name" });
   server.override = () => failure(503, undefined, "Unavailable");
   await user.clear(input);
   await user.type(input, "Port Studio{Enter}");
@@ -511,9 +493,9 @@ it("submits neither a blank name nor a second time", async () => {
       String(input).endsWith("/organization/create"),
     ).length;
   await submitCreateDialog(user, "Acme Inc", "   ");
-  const input = screen.getByRole("textbox", { name: "Organization name" });
+  const input = screen.getByRole("textbox", { name: "Workspace name" });
   const form = input.closest("form")!;
-  const slug = screen.getByRole("textbox", { name: "Organization URL" });
+  const slug = screen.getByRole("textbox", { name: "Workspace URL" });
   await user.type(slug, "harbor-studio"); // Or an empty one would stop it
   fireEvent.submit(form);
   await settle();
@@ -532,7 +514,7 @@ it("submits neither a blank name nor a second time", async () => {
   await findSwitcher("Harbor Studio");
 });
 
-it("names a new organization when the list cannot be refetched", async () => {
+it("names a new workspace when the list cannot be refetched", async () => {
   const { user } = await renderApp();
   await findSwitcher("Acme Inc");
   server.override = (path) =>

@@ -31,7 +31,6 @@ import {
   pruneEmailLimits,
 } from "./email-limit";
 import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
-import { keepSubscriptionsEnded } from "./end-subscription";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
 import {
@@ -55,6 +54,7 @@ import {
   type StripeEnv,
   stripePlugin,
 } from "./stripe";
+import { protectSyncedSubscriptions } from "./subscription-sync";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
@@ -215,7 +215,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     ],
     secret: env.BETTER_AUTH_SECRET,
     database: keepLastOwner(db, (connection) =>
-      keepSubscriptionsEnded(
+      protectSyncedSubscriptions(
         drizzleAdapter(connection, {
           provider: "pg",
 

@@ -183,15 +183,14 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
       title="Invitation emails are off"
       description={
         <>
-          {address} no longer gets invitation emails from any organization on{" "}
+          {address} no longer gets invitation emails from any workspace on{" "}
           {APP_NAME}.
         </>
       }
       note={
         <>
-          People can still invite you, and are not told about this. If you
-          already belong to an organization, you will not see those invitations
-          in {APP_NAME} either.
+          People can still invite you, and are not told about this. To see their
+          invitations, sign in to {APP_NAME} with this address.
           {isSavedHere && " The link you used also turns the emails back on."}
         </>
       }
@@ -204,8 +203,8 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
       title="Invitation emails are on"
       description={
         <>
-          {address} gets an email again when someone invites you to an
-          organization on {APP_NAME}.
+          {address} gets an email again when someone invites you to a workspace
+          on {APP_NAME}.
         </>
       }
     >
@@ -217,7 +216,7 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
       title="Stop all invitation emails?"
       description={
         <>
-          This stops invitation emails to {address} from every organization on{" "}
+          This stops invitation emails to {address} from every workspace on{" "}
           {APP_NAME}.
         </>
       }

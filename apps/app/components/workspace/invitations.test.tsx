@@ -21,7 +21,10 @@ import {
   startOpeningMembers,
   userIdHeadersTo,
 } from "#components/test-app";
-import { invitationQueryOptions } from "#lib/queries/invitation";
+import {
+  invitationQueryOptions,
+  pendingInvitationsQueryKey,
+} from "#lib/queries/invitation";
 
 /** What the plan's limit is compared with, and the limit itself. */
 const limitSources = [
@@ -84,7 +87,7 @@ describe("on the Members page", () => {
     await user.type(input, "jane@example.com{Enter}");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "User is already invited to this organization",
+      "User is already invited to this workspace",
     );
     expect(input).toHaveValue("jane@example.com");
   });
@@ -199,7 +202,7 @@ describe("on the Members page", () => {
     ).toBeVisible();
   });
 
-  it("links to its own billing while another organization is opening", async () => {
+  it("links to its own billing while another workspace is opening", async () => {
     server.organizations = [northwind, { ...acme, plan: undefined }];
     const { router } = await renderApp();
     const link = await screen.findByRole("link", { name: "Go to billing" });
@@ -310,7 +313,11 @@ describe("on the Members page", () => {
     const { queryClient, user } = await renderApp("/acme/settings/general");
     await user.click(await screen.findByRole("link", { name: "Members" }));
     await screen.findByText("Priya Shah");
-    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    await waitFor(() =>
+      expect(
+        queryClient.getQueriesData({ queryKey: pendingInvitationsQueryKey }),
+      ).toEqual([[expect.anything(), expect.anything()]]),
+    );
     await settle();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     release();
@@ -458,7 +465,7 @@ describe("on the Members page", () => {
         ? gate.promise
         : undefined;
     returnToTab();
-    await screen.findByText(/^You don’t have access to this organization/);
+    await screen.findByText(/^You don’t have access to this workspace/);
     expect(screen.queryByText("jane@example.com")).not.toBeInTheDocument();
     gate.resolve(undefined);
   });
@@ -668,7 +675,7 @@ describe("the invitation page", () => {
   const findAccept = () =>
     screen.findByRole("button", { name: "Accept invitation" });
 
-  it("joins only on request, then shows the new organization everywhere", async () => {
+  it("joins only on request, then shows the new workspace everywhere", async () => {
     const { user, router } = await renderApp(link);
     await screen.findByRole("heading", { name: "Join Harbor Co" });
     expect(server.organizations).not.toContain(harbor);
@@ -696,12 +703,17 @@ describe("the invitation page", () => {
     returnToTab();
     await settle();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+    // Leaving would not stop the acceptance
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     release();
     await findSwitcher("Harbor Co");
     expect(requestsTo("/get-invitation")).toHaveLength(1);
   });
 
-  it("opens the organization by its current slug", async () => {
+  it("opens the workspace by its current slug", async () => {
     const { user, router } = await renderApp(link);
     const accept = await findAccept();
     server.override = (path) => {
@@ -718,7 +730,7 @@ describe("the invitation page", () => {
     );
   });
 
-  it("names the new organization even if the list cannot be refreshed", async () => {
+  it("names the new workspace even if the list cannot be refreshed", async () => {
     const { user } = await renderApp(link);
     const accept = await findAccept();
     server.override = (path) =>
@@ -1082,8 +1094,8 @@ describe("the invitation page", () => {
     },
   );
 
-  it("keeps an invitation to a full organization, and accepts it later", async () => {
-    const message = "This organization has no room for new members right now.";
+  it("keeps an invitation to a full workspace, and accepts it later", async () => {
+    const message = "This workspace has no room for new members right now.";
     server.override = (path) =>
       path === "/organization/accept-invitation"
         ? failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", message)
@@ -1092,22 +1104,23 @@ describe("the invitation page", () => {
     await user.click(await findAccept());
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     // Declining is not the only way out
-    expect(
-      screen.getByRole("link", { name: "Leave invitation page" }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "href",
+      "/",
+    );
 
     server.override = undefined;
     await user.click(await findAccept());
     await findSwitcher("Harbor Co");
   });
 
-  it("does not offer a declined invitation again on the way back", async () => {
+  it("does not offer a declined invitation again when its link is reopened", async () => {
     const { user, router } = await renderApp(link);
     await user.click(await screen.findByRole("button", { name: "Decline" }));
     await user.click(await screen.findByRole("link", { name: "Continue" }));
     await screen.findByRole("heading", { name: /^Welcome/ });
     const release = hold("/organization/get-invitation");
-    act(() => router.history.back());
+    act(() => router.history.push(link));
     await screen.findByText("Loading invitation...");
     release();
     await screen.findByRole("heading", {

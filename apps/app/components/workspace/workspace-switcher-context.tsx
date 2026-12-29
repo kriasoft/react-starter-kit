@@ -14,6 +14,7 @@ import {
   getOrganizationLabel,
   type Organization,
 } from "#lib/organization-names";
+import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
   type CreateOrganizationInput,
   useCreateOrganization,
@@ -25,10 +26,10 @@ type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 
 const SwitcherContext = createContext<SwitcherContextValue | null>(null);
 
-/** The switcher and the create dialog. */
-export function useOrganizationSwitcher(): SwitcherContextValue {
+/** The switcher, the create dialog, and the received invitations. */
+export function useWorkspaceSwitcher(): SwitcherContextValue {
   const context = use(SwitcherContext);
-  if (!context) throw new Error("OrganizationSwitcherProvider is missing");
+  if (!context) throw new Error("WorkspaceSwitcherProvider is missing");
   return context;
 }
 
@@ -38,7 +39,7 @@ interface ProviderProps {
   children: ReactNode;
 }
 
-export function OrganizationSwitcherProvider(props: ProviderProps) {
+export function WorkspaceSwitcherProvider(props: ProviderProps) {
   const { data: session } = useSessionQuery();
   const userId = session?.user.id;
 
@@ -103,6 +104,19 @@ function useSwitcherState(
     organizations.find(({ slug }) => slug === organizationSlug) ??
     (userId ? findLastOrganization(userId, organizations) : undefined);
 
+  // Optional, so neither loading nor a failure shows
+  const { data: received = [], refetch: refetchReceived } =
+    useReceivedInvitationsQuery(userId);
+  // The two lists refresh separately, so an accepted invitation can still be here
+  const receivedInvitations = received.filter(({ organization }) =>
+    organizations.every(({ id }) => id !== organization.id),
+  );
+
+  const listedOrganizations = [
+    ...organizations,
+    ...receivedInvitations.map(({ organization }) => organization),
+  ];
+
   const labelOf = (organization: Organization) =>
     getOrganizationLabel(organization, organizations);
 
@@ -120,6 +134,10 @@ function useSwitcherState(
      */
     scope: userId && current ? { userId, organizationId: current.id } : null,
     labelOf,
+    /** Only to organizations the user is not in. */
+    receivedInvitations,
+    /** The user's and those of the invitations, to tell apart equal names. */
+    listedOrganizations,
     // Only the state of the mutation. Calling it directly would not open the
     // organization.
     creation: {
@@ -130,6 +148,11 @@ function useSwitcherState(
     },
     isCreateDialogOpen,
     triggerRef,
+
+    /** For when the menu opens, because nothing polls. */
+    refreshReceivedInvitations() {
+      void refetchReceived({ cancelRefetch: false });
+    },
 
     openCreateDialog() {
       createMutation.reset();

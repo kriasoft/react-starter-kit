@@ -5,10 +5,10 @@ import { suggestOrganizationSlug } from "./organization-slug";
 
 it.each([
   { name: "Acme Inc.", slug: "acme-inc" },
-  { name: "Alex Kim’s organization", slug: "alex-kims-organization" },
+  { name: "Alex Kim’s workspace", slug: "alex-kims-workspace" },
   { name: " Café Größe & Söhne ", slug: "cafe-gro-e-sohne" },
-  { name: "HP", slug: "hp-org" },
-  { name: "Support", slug: "support-org" },
+  { name: "HP", slug: "hp-workspace" },
+  { name: "Support", slug: "support-workspace" },
   { name: `${"a".repeat(49)} b`, slug: "a".repeat(49) },
 ])("suggests $slug for $name", ({ name, slug }) => {
   expect(suggestOrganizationSlug(name)).toBe(slug);

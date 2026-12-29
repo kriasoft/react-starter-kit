@@ -6,17 +6,17 @@
 
 </div>
 
-A full-stack React template for multi-tenant SaaS with sign-in, organizations, and Stripe subscriptions. It is built with TypeScript, tRPC, Drizzle ORM, PostgreSQL, and shadcn/ui, and runs on Cloudflare Workers. Each Git worktree gets [its own database and ports](https://reactstarter.com/getting-started/worktrees), so you can run AI coding agents in parallel. See the [live demo](https://demo.reactstarter.com).
+A full-stack React template for multi-tenant SaaS with sign-in, team workspaces, and Stripe subscriptions. It is built with TypeScript, tRPC, Drizzle ORM, PostgreSQL, and shadcn/ui, and runs on Cloudflare Workers. Each Git worktree gets [its own database and ports](https://reactstarter.com/getting-started/worktrees), so you can run AI coding agents in parallel. See the [live demo](https://demo.reactstarter.com).
 
 ## Highlights
 
 - **Sign-in** – Email codes, passkeys, and Google OAuth through Better Auth
-- **Organizations** – Switch between organizations, invite members by email, and manage owner, admin, and member roles
-- **Billing** – Free, Starter, and Pro plans per organization, with Stripe Checkout and the customer portal
+- **Workspaces** – Switch between workspaces (organizations in the code), invite members by email, and manage owner, admin, and member roles
+- **Billing** – Free, Starter, and Pro plans per workspace, with Stripe Checkout and the customer portal
 - **Typed end to end** – Drizzle types the database queries, and the React app infers its API types from the tRPC router, with no client to generate
 - **One domain** – A single public Worker serves the Astro marketing site and routes to the app and API
 - **Parallel development** – Each worktree also keeps its own sign-in sessions, and [`AGENTS.md`](./AGENTS.md) gives coding agents the project's commands and conventions
-- **Tests and CI** – Database tests run on in-process PostgreSQL, and GitHub Actions runs the sign-up, organization, and invitation flows in a real browser
+- **Tests and CI** – Database tests run on in-process PostgreSQL, and GitHub Actions runs the sign-up, workspace, and invitation flows in a real browser
 
 React Starter Kit is proudly supported by these amazing sponsors:
 

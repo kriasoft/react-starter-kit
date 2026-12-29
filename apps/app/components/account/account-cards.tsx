@@ -128,7 +128,7 @@ export function ProfileCard({ user }: { user: User }) {
     <CardFrame
       icon={UserRound}
       title="Profile"
-      description="The name shown to people in your organizations."
+      description="The name shown to people in your workspaces."
     >
       <form
         className="grid gap-1.5"
@@ -504,7 +504,7 @@ export function DeleteAccountCard({ user }: { user: User }) {
     <CardFrame
       icon={Trash2}
       title="Delete account"
-      description="Permanently deletes your account, and the organizations that only you belong to."
+      description="Permanently deletes your account, and the workspaces that only you belong to."
       className="border-destructive/50"
     >
       <DeleteAccountDialog user={user}>

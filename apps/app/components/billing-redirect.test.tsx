@@ -7,7 +7,7 @@ import {
   acme,
   failure,
   northwind,
-  pickOrganization,
+  pickWorkspace,
   renderApp,
   requestsTo,
   server,
@@ -123,7 +123,7 @@ describe.each([
         await user.click(screen.getByRole("link", { name: "Members" }));
         await screen.findByRole("heading", { name: "Members" });
       } else {
-        await pickOrganization(user, "Acme Inc", "Northwind Labs");
+        await pickWorkspace(user, "Acme Inc", "Northwind Labs");
         await screen.findByText("Only owners and admins can manage billing.");
       }
       release();

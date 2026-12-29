@@ -50,7 +50,7 @@ it("asks a signed-out visitor first, and can be undone", async () => {
   expect(screen.getByText("Email preferences")).toBeVisible();
   expect(document.title).toContain("Email preferences");
   expect(screen.getByText("jane@example.com")).toBeVisible();
-  expect(screen.getByText(/from every organization/)).toBeVisible();
+  expect(screen.getByText(/from every workspace/)).toBeVisible();
   expect(screen.getByText(/does not decline any invitation/)).toBeVisible();
   expect(screen.getByText(/still get sign-in codes/)).toBeVisible();
   expect(changes()).toEqual([]);

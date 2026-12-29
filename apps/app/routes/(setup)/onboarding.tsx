@@ -28,7 +28,7 @@ import {
 
 import { DeleteAccountDialog } from "#components/account";
 import { SignInAgain } from "#components/auth";
-import { OrganizationSlugField } from "#components/organization";
+import { WorkspaceSlugField } from "#components/workspace";
 import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
 import { canEnterApp, hasOrganization } from "#lib/guards";
@@ -82,14 +82,7 @@ function Onboarding() {
 function OnboardingOptions({ user }: { user: User }) {
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
   const organizationsQuery = useOrganizationsQuery(user.id);
-  const invitations = (invitationsQuery.data ?? []).map((invitation) => ({
-    id: invitation.id,
-    organization: {
-      id: invitation.organizationId,
-      name: invitation.organizationName,
-      slug: invitation.organizationSlug,
-    },
-  }));
+  const invitations = invitationsQuery.data ?? [];
   // All that are named here, to tell apart equal names
   const invitedOrganizations = invitations.map((i) => i.organization);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -125,17 +118,17 @@ function OnboardingOptions({ user }: { user: User }) {
       {organizationsQuery.isError && (
         <RetryNotice
           query={organizationsQuery}
-          label="Retry loading organizations"
+          label="Retry loading workspaces"
           headingRef={headingRef}
         >
-          Couldn’t refresh your organizations.
+          Couldn’t refresh your workspaces.
         </RetryNotice>
       )}
 
       {invitations.length > 0 && (
         <Section
           title="You’re invited"
-          description="Open an invitation to join its organization."
+          description="Open an invitation to join its workspace."
         >
           <ul className="space-y-2">
             {invitations.map(({ id, organization }) => (
@@ -162,9 +155,8 @@ function OnboardingOptions({ user }: { user: User }) {
 
       {/* For whoever followed a colleague's link, or signed in to the wrong account */}
       <p className="px-3 text-center text-sm wrap-anywhere text-muted-foreground">
-        To join {invitations.length > 0 ? "another" : "an existing"}{" "}
-        organization, ask to be invited as {user.email}, the address you’re
-        signed in with.
+        To join {invitations.length > 0 ? "another" : "an existing"} workspace,
+        ask to be invited as {user.email}, the address you’re signed in with.
       </p>
 
       {form === "closed" ? (
@@ -174,7 +166,7 @@ function OnboardingOptions({ user }: { user: User }) {
           className="w-full max-sm:h-11"
           onClick={() => setForm("requested")}
         >
-          Create a new organization
+          Create a new workspace
         </Button>
       ) : (
         <CreateForm
@@ -209,15 +201,15 @@ function CreateForm({
   const [name, setName] = useState(user.name.trim());
   // Follows the user's name until edited.
   const [editedOrganizationName, setOrganizationName] = useState<string>();
-  const suggestion = name.trim() && `${name.trim()}’s organization`;
+  const suggestion = name.trim() && `${name.trim()}’s workspace`;
   // `maxLength` limits only typing. Left empty rather than cut off.
   const organizationName =
     editedOrganizationName ??
     (suggestion.length > MAX_ORGANIZATION_NAME_LENGTH ? "" : suggestion);
   // Follows the organization's name until edited or sent.
   const [editedSlug, setEditedSlug] = useState<string>();
-  // Nothing to suggest from "東京’s organization", or everyone whose name has no
-  // Latin letters would start from "s-organization".
+  // Nothing to suggest from "東京’s workspace", or everyone whose name has no
+  // Latin letters would start from "s-workspace".
   const canSuggestSlug =
     editedOrganizationName !== undefined ||
     suggestOrganizationSlug(name) !== "";
@@ -252,8 +244,8 @@ function CreateForm({
 
   return (
     <Section
-      title="Set up your organization"
-      description="Your work and billing belong to an organization. You can invite people to it later."
+      title="Create your workspace"
+      description="Start on your own or invite others to work with you. Your work and billing belong to the workspace."
     >
       <form
         className="grid gap-4"
@@ -283,9 +275,9 @@ function CreateForm({
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-organization`}>Organization name</Label>
+          <Label htmlFor={`${id}-workspace`}>Workspace name</Label>
           <Input
-            id={`${id}-organization`}
+            id={`${id}-workspace`}
             className="h-11 sm:h-10"
             value={organizationName}
             onChange={(event) => setOrganizationName(event.target.value)}
@@ -315,7 +307,7 @@ function CreateForm({
             {...notBlank}
           />
         </div>
-        <OrganizationSlugField
+        <WorkspaceSlugField
           value={slug}
           onChange={setEditedSlug}
           submitted={submit.variables?.slug}
@@ -329,7 +321,7 @@ function CreateForm({
           className="max-sm:h-11 aria-disabled:opacity-50"
           aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
         >
-          {isLocked ? "Creating..." : "Continue"}
+          {isLocked ? "Creating..." : "Create workspace"}
         </Button>
       </form>
     </Section>
@@ -365,7 +357,7 @@ function GuestNotice() {
     <Section
       titleAs="h1"
       title="Create an account to continue"
-      description="You’re using a guest session, which can’t have an organization."
+      description="You’re using a guest session, which can’t have a workspace."
     >
       <SignInAgain label="Log in or sign up" />
     </Section>
