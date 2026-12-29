@@ -467,7 +467,7 @@ describe("billing", () => {
     );
     expect(body).toMatchObject({ organizationId: solo });
     expect(body.message).toBe(
-      "“Big Organization”: This workspace’s subscription must end first.",
+      "“Big Organization” (solo): This workspace’s subscription must end first.",
     );
     expect(await hasUser(alex.id)).toBe(true);
     expect(await organizationNames()).toEqual([name]);
@@ -503,7 +503,7 @@ describe("billing", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       ...refusal.body,
-      message: `“Solo”: ${refusal.shown}`,
+      message: `“Solo” (solo): ${refusal.shown}`,
       organizationId: solo,
     });
     expect(await hasUser(alex.id)).toBe(true);

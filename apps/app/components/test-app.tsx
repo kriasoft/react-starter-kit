@@ -570,7 +570,7 @@ async function respond(
         return Response.json(
           {
             code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-            message: `“${paid.name}”: This workspace’s subscription must end first.`,
+            message: `“${paid.name}” (${paid.slug}): This workspace’s subscription must end first.`,
             organizationId: paid.id,
           },
           { status: 400 },

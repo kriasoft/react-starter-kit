@@ -266,7 +266,7 @@ describe("with a live subscription", () => {
     ["has no ID in the answer", {}],
   ])("shows the API's reason if the workspace %s", async (_, extra) => {
     const message =
-      "“Big Organization”: This workspace’s subscription must end first.";
+      "“Big Organization” (big): This workspace’s subscription must end first.";
     const code = "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION";
     const { user } = await renderApp("/settings/account");
     const dialog = await openDialog(user);

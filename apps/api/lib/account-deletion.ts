@@ -61,12 +61,12 @@ export async function findOrganizationsForDeletion(
   };
 }
 
+/** With the slug, because names are not unique. */
+const describe = ({ name, slug }: Organization) => `“${name}” (${slug})`;
+
 function refuseSoleOwner(blocking: Organization[]) {
   if (blocking.length === 0) return;
-  // With the slug, because names are not unique
-  const names = blocking
-    .map(({ name, slug }) => `“${name}” (${slug})`)
-    .join(", ");
+  const names = blocking.map(describe).join(", ");
   throw new APIError("BAD_REQUEST", {
     code: "SOLE_OWNER",
     message: `You are the only owner of ${names}. ${
@@ -137,7 +137,7 @@ export async function deleteAccount(
           : message;
       throw new APIError(error.status, {
         ...error.body,
-        message: `“${org.name}”: ${reason}`,
+        message: `${describe(org)}: ${reason}`,
         organizationId: org.id,
       });
     }
