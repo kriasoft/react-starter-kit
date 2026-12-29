@@ -33,6 +33,20 @@ export default defineProject(({ mode, command, isPreview }) => {
     process.env[`VITE_${key}`] = env[key];
   });
 
+  const apiProxy: ProxyOptions = {
+    target: env.API_ORIGIN,
+    changeOrigin: true,
+    configure(proxy) {
+      proxy.on("proxyReq", (proxyReq, req) => {
+        // Where the browser has the app open. `apps/api/dev.ts` uses it as `APP_ORIGIN`.
+        const proto = req.socket instanceof TLSSocket ? "https" : "http";
+        const host = req.headers.host || "";
+        const origin = req.headers.origin || `${proto}://${host}`;
+        proxyReq.setHeader("x-forwarded-origin", origin);
+      });
+    },
+  };
+
   return {
     cacheDir: fileURLToPath(new URL("../../.cache/vite-app", import.meta.url)),
 
@@ -84,33 +98,12 @@ export default defineProject(({ mode, command, isPreview }) => {
       strictPort: true,
       // The paths the site worker forwards in production. A plain "/api" is a
       // prefix and would also claim an app route such as /api-docs.
-      proxy: Object.fromEntries(
-        [
-          "^/api(/|\\?|$)",
-          "^/mcp(\\?|$)",
-          "^/\\.well-known/oauth-(protected-resource/mcp|authorization-server/api/auth)(\\?|$)",
-        ].map((path) => [
-          path,
-          {
-            target: env.API_ORIGIN,
-            changeOrigin: true,
-            configure(proxy) {
-              proxy.on("proxyReq", (proxyReq, req) => {
-                // Forward the frontend's origin to the API server
-                // This allows the API to know the actual client origin for:
-                // - CORS configuration
-                // - Better Auth baseURL and trustedOrigins
-                // - Redirect URLs and callbacks
-                const proto =
-                  req.socket instanceof TLSSocket ? "https" : "http";
-                const host = req.headers.host || "";
-                const origin = req.headers.origin || `${proto}://${host}`;
-                proxyReq.setHeader("x-forwarded-origin", origin);
-              });
-            },
-          } satisfies ProxyOptions,
-        ]),
-      ),
+      proxy: {
+        "^/api(/|\\?|$)": apiProxy,
+        "^/mcp(\\?|$)": apiProxy,
+        "^/\\.well-known/oauth-(protected-resource/mcp|authorization-server/api/auth)(\\?|$)":
+          apiProxy,
+      },
     },
 
     test: {

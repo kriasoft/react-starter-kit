@@ -148,4 +148,4 @@ Worker names come from `wrangler.jsonc` alone: the top-level config deploys prod
 
 These are the defaults; you can [change them](../getting-started/environment-variables.md#application) in `.env.local`.
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
+The deployed service-binding topology is not reproduced locally. Vite proxies the API's paths, such as `/api/*` and `/mcp`, to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
