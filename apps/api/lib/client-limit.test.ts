@@ -8,7 +8,6 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createAuth, type AuthEnv } from "./auth";
 import {
-  AUTH_EMAIL_PATHS,
   CLIENT_LIMIT,
   CLIENT_LIMIT_WINDOW_SECONDS,
   CLIENT_LIMITED_PATHS,
@@ -131,7 +130,7 @@ it.each([
 
 // Nothing else limits it, so a plugin that adds a path under /sign-in or /sign-up
 // must fail here
-it("lists every endpoint that signs in or up, and those that email a code", async () => {
+it("lists every endpoint that signs in or up", async () => {
   const endpoints = Object.values(
     createAuth(db, env).api as unknown as Record<string, { path?: string }>,
   );
@@ -140,11 +139,7 @@ it("lists every endpoint that signs in or up, and those that email a code", asyn
   );
 
   expect(paths).toContain(GUEST);
-  expect(
-    [...paths, ...AUTH_EMAIL_PATHS].filter(
-      (path) => !CLIENT_LIMITED_PATHS.has(path),
-    ),
-  ).toEqual([]);
+  expect(paths.filter((path) => !CLIENT_LIMITED_PATHS.has(path))).toEqual([]);
 });
 
 it("does not count anything else", async () => {

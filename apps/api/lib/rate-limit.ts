@@ -39,32 +39,6 @@ export const CLIENT_LIMIT = 60;
 export const CLIENT_LIMIT_WINDOW_SECONDS = 10 * 60;
 
 /**
- * Better Auth endpoints, as paths under `/api/auth`, that without a session send
- * email, create accounts, check a credential or write to the database. Add those of
- * a new sign-in method: nothing else limits them. Not `/callback/:id`, which needs
- * the state that `/sign-in/social` stores.
- */
-export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
-  "/email-otp/check-verification-otp",
-  "/email-otp/send-verification-otp",
-  "/email-otp/verify-email",
-  "/passkey/generate-authenticate-options",
-  "/passkey/verify-authentication",
-  "/sign-in/anonymous",
-  "/sign-in/email-otp",
-  "/sign-in/social",
-  // For passwords and verification links. Off, but turning one on must not leave it
-  // open, and some use up the limit per email address even while off.
-  "/email-otp/request-password-reset",
-  "/email-otp/reset-password",
-  "/forget-password/email-otp",
-  "/request-password-reset",
-  "/send-verification-email",
-  "/sign-in/email",
-  "/sign-up/email",
-]);
-
-/**
  * Better Auth endpoints that email a code or link to `body.email`. The ones for
  * passwords and verification links are off, but turning one on must not escape
  * the cap.
@@ -85,6 +59,28 @@ export const AUTH_EMAIL_PATHS: ReadonlySet<string> = new Set([
   "/forget-password/email-otp",
   "/request-password-reset",
   "/send-verification-email",
+]);
+
+/**
+ * Better Auth endpoints, as paths under `/api/auth`, that without a session send
+ * email, create accounts, check a credential or write to the database. Add those of
+ * a new sign-in method: nothing else limits them. Not `/callback/:id`, which needs
+ * the state that `/sign-in/social` stores.
+ */
+export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
+  // Even those that are off: a request uses up the limit per email address
+  ...AUTH_EMAIL_PATHS,
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/passkey/generate-authenticate-options",
+  "/passkey/verify-authentication",
+  "/sign-in/anonymous",
+  "/sign-in/email-otp",
+  "/sign-in/social",
+  // For passwords. Off, but turning them on must not leave these open.
+  "/email-otp/reset-password",
+  "/sign-in/email",
+  "/sign-up/email",
 ]);
 
 export type Admission =
@@ -177,7 +173,9 @@ export const RATE_LIMIT_PRUNE_BATCH = 100;
 export async function pruneRateLimits(db: Database): Promise<void> {
   const isExpired = lt(
     rateLimit.windowStart,
-    windowCutoff(EMAIL_LIMIT_WINDOW_SECONDS),
+    windowCutoff(
+      Math.max(EMAIL_LIMIT_WINDOW_SECONDS, CLIENT_LIMIT_WINDOW_SECONDS),
+    ),
   );
   const expired = db
     .select({ key: rateLimit.key })
