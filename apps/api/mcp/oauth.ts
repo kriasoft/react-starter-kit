@@ -56,7 +56,8 @@ const OAUTH_PATHS = new Set([
 
 /** For `hooks.before`. */
 export function refuseUnusedOAuthEndpoint({ path }: { path: string }) {
-  if (path.startsWith("/oauth2/") && !OAUTH_PATHS.has(path)) {
+  // Also those under `/admin/oauth2/`
+  if (path.includes("/oauth2/") && !OAUTH_PATHS.has(path)) {
     throw new APIError("NOT_FOUND");
   }
 }
@@ -117,7 +118,7 @@ export function mcpPlugins(
         if (!consent) {
           throw new APIError("BAD_REQUEST", {
             error: "invalid_grant",
-            error_description: "The user has ended this connection",
+            error_description: "This connection has ended",
           });
         }
         // Here, because it runs once for each token issued

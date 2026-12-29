@@ -91,12 +91,12 @@ export async function handleMcpRequest(c: Context<HonoEnv>): Promise<Response> {
 
 /**
  * The answer to a token that is genuine, but whose grant is gone: the user has
- * disconnected the client or left the organization. A client that gets it asks for
- * a new token, and then the user.
+ * disconnected the client or is no longer a member, or an operator has disabled the
+ * client. A client that gets it asks for a new token, and then the user.
  */
 function refuseEndedGrant(resource: string): Response {
   const { origin, pathname } = new URL(resource);
-  const message = "The user has ended this connection";
+  const message = "This connection has ended";
   return Response.json(
     { jsonrpc: "2.0", error: { code: -32000, message }, id: null },
     {

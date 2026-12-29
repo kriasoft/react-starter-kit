@@ -37,7 +37,7 @@ Client ID:  29e8ddf2-f851-4673-91f9-f4e5707edf74
 MCP server: http://localhost:5173/mcp
 ```
 
-Users see the name when they connect. Redirect URIs are either all on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://`. There is no client secret, because the client proves itself with PKCE.
+Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret, because the client proves itself with PKCE.
 
 For a deployed environment, the command reads `DATABASE_URL` from `.env.staging.local` or `.env.production.local`, and writes to that database:
 

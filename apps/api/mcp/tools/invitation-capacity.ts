@@ -45,7 +45,7 @@ const invitationCapacityOutput = z.strictObject({
 
 type InvitationCapacity = z.infer<typeof invitationCapacityOutput>;
 
-/** Answers "Can I invite three more people?" by the rules of `authorizeInvite()`. */
+/** By the rules of `authorizeInvite()`. */
 async function getInvitationCapacity(
   { db, grant, enforcePlanLimits }: ToolContext,
   requestedCount: number,

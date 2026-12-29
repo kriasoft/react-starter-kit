@@ -23,13 +23,19 @@ export async function createMcpClient(
   appOrigin: string,
   { name, redirectUris }: { name: string; redirectUris: string[] },
 ): Promise<string> {
+  // The provider checks them only when it registers a client itself. The consent page
+  // opens them, so a `javascript:` one would run in the app.
   const urls = redirectUris.map((uri) => new URL(uri));
-  const isNative = urls.every(({ hostname }) =>
-    LOOPBACK_HOSTS.includes(hostname),
+  const isLoopback = ({ hostname }: URL) => LOOPBACK_HOSTS.includes(hostname);
+  const isNative = urls.every(
+    (url) => url.protocol === "http:" && isLoopback(url),
   );
-  if (!isNative && urls.some(({ protocol }) => protocol !== "https:")) {
+  const isWeb = urls.every(
+    (url) => url.protocol === "https:" && !isLoopback(url),
+  );
+  if (!isNative && !isWeb) {
     throw new Error(
-      "Redirect URIs must all be on this computer, or all start with https://",
+      "Redirect URIs must all be http:// on this computer, or all https:// on another host",
     );
   }
 

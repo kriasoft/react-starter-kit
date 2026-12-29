@@ -337,6 +337,19 @@ describe("when it is off", () => {
   });
 });
 
+describe("registration", () => {
+  it.each([
+    ["javascript://localhost/%0aalert(1)"],
+    ["https://localhost/callback"],
+    ["http://example.com/callback"],
+    [REDIRECT_URI, "https://example.com/callback"],
+  ])("refuses the redirect URI %s", async (...redirectUris) => {
+    await expect(
+      createMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
+    ).rejects.toThrow("Redirect URIs must");
+  });
+});
+
 describe("discovery", () => {
   it("leads from the challenge to the endpoints on the public origin", async () => {
     const response = await post();
@@ -893,7 +906,7 @@ describe("the end of access", () => {
     ).rejects.toThrow();
     expect(answers[0]).toMatchObject({
       error: "invalid_grant",
-      error_description: "The user has ended this connection",
+      error_description: "This connection has ended",
     });
     expect(
       await db.$count(
