@@ -4,7 +4,7 @@ The database schema lives in `packages/db/schema/`, with one file per entity gro
 
 ## Conventions
 
-**Primary keys** – Entity tables use application-generated prefixed IDs (e.g., `usr_ght4k2jxm7pqbv01`). The prefix encodes the entity type for recognition in logs, URLs, and support tickets. For a new table, choose 3 to 12 lowercase letters that no other table uses: a word such as `product`, or an abbreviation that everyone knows, such as `org`. Keep it once the table has rows. `email_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category, have natural keys instead, because no other table refers to their rows.
+**Primary keys** – Entity tables use application-generated prefixed IDs (e.g., `usr_ght4k2jxm7pqbv01`). The prefix encodes the entity type for recognition in logs, URLs, and support tickets. For a new table, choose 3 to 12 lowercase letters that no other table uses: a word such as `product`, or an abbreviation that everyone knows, such as `org`. Keep it once the table has rows. `rate_limit`, keyed by what it counts, and `email_suppression`, keyed by address and category, have natural keys instead, because no other table refers to their rows.
 
 | Model                | Prefix        | Table                    |
 | -------------------- | ------------- | ------------------------ |
@@ -53,7 +53,6 @@ erDiagram
         text email UK
         boolean email_verified
         text image
-        boolean is_anonymous
         text stripe_customer_id
     }
 
@@ -167,7 +166,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | `verification` | `schema/user.ts` | Emailed codes and OAuth state |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |
 
-`email_limit` (`schema/email-limit.ts`) is not a Better Auth table: it counts requests for auth and invitation emails, keyed by kind and subject – see [Rate Limiting](../auth/index.md#rate-limiting). Neither is `email_suppression` (`schema/email-suppression.ts`), the optional emails that an address has turned off, by category – see [ADR-0024](../adr/0024-email-suppression.md).
+`rate_limit` (`schema/rate-limit.ts`) is not a Better Auth table: it holds the request counters behind the API's limits – see [Rate Limiting](../auth/index.md#rate-limiting). Neither is `email_suppression` (`schema/email-suppression.ts`), the optional emails that an address has turned off, by category – see [ADR-0024](../adr/0024-email-suppression.md).
 
 An account is keyed on `(providerId, accountId)`, enforced by the `account_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. `accountId` alone is not the key: one person can hold the same subject identifier at two providers.
 
@@ -187,7 +186,6 @@ export const user = snakeCase.table("user", {
   email: text().notNull().unique("user_email_unique"),
   emailVerified: boolean().default(false).notNull(),
   image: text(),
-  isAnonymous: boolean().default(false).notNull(),
   stripeCustomerId: text(),
   createdAt: timestamp({ withTimezone: true, mode: "date" })
     .defaultNow()

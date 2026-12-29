@@ -82,6 +82,7 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 - [Add a tRPC Procedure](./recipes/new-procedure.md)
 - [Add a Page](./recipes/new-page.md)
 - [Add Password Sign-in](./recipes/password-sign-in.md)
+- [Add Guest Sessions](./recipes/guests.md)
 - [Add Teams](./recipes/teams.md)
 - [WebSockets](./recipes/websockets.md)
 - [File Uploads](./recipes/file-uploads.md)

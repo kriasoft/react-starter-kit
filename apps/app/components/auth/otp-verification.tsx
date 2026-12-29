@@ -28,13 +28,13 @@ interface OtpError {
   isInputInvalid?: boolean;
 }
 
-// The per-address limit sends Retry-After, Better Auth sends X-Retry-After.
+/**
+ * 0 if the header is missing or malformed. Call it in `onError`, because
+ * `result.error` has no headers.
+ */
 function getRetryAfterSeconds(headers: Headers): number {
-  const value = headers.get("Retry-After") ?? headers.get("X-Retry-After");
-  const seconds = Number(value);
-  return Number.isFinite(seconds) && seconds > 0
-    ? Math.ceil(seconds)
-    : RESEND_COOLDOWN_SECONDS;
+  const seconds = Number(headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
 }
 
 function formatCountdown(seconds: number): string {
@@ -125,10 +125,15 @@ export function OtpVerification({
       setLoading(true);
       setError(null);
 
-      const result = await auth.signIn.emailOtp({
-        email,
-        otp,
-      });
+      let retryAfterSeconds = 0;
+      const result = await auth.signIn.emailOtp(
+        { email, otp },
+        {
+          onError({ response }) {
+            retryAfterSeconds = getRetryAfterSeconds(response.headers);
+          },
+        },
+      );
 
       if (result.data) {
         onSuccess();
@@ -156,9 +161,26 @@ export function OtpVerification({
           isInputInvalid: true,
         });
       } else if (result.error.status === 429) {
-        setError({
-          message: "Too many attempts. Wait a minute, then try again.",
-        });
+        const now = Date.now();
+        // In whole minutes, like the server's message: people wait as long as it says
+        const retryAt = now + Math.ceil(retryAfterSeconds / 60) * 60_000;
+        if (retryAfterSeconds > 0 && retryAt >= request.expiresAt) {
+          // A resend before then renews this code, but maybe not for long enough
+          const newOtpAt = Math.max(retryAt, request.resendAt);
+          const minutes = Math.ceil((newOtpAt - now) / 60_000);
+          setError({
+            message: `This code will expire before you can try again. Request a new code in ${minutes} ${
+              minutes === 1 ? "minute" : "minutes"
+            }.`,
+          });
+        } else {
+          // The server's message names the wait
+          setError({
+            message:
+              result.error.message ||
+              "Too many attempts. Please try again later.",
+          });
+        }
       } else {
         setError({ message: "Couldn’t check the code. Please try again." });
       }
@@ -177,8 +199,7 @@ export function OtpVerification({
       setLoading(true);
       setError(null);
 
-      // Read in a hook, because `result.error` has no headers
-      let retryAfterSeconds = RESEND_COOLDOWN_SECONDS;
+      let retryAfterSeconds = 0;
 
       // "sign-in" type handles both login and signup (creates user if needed)
       const result = await auth.emailOtp.sendVerificationOtp(
@@ -193,7 +214,8 @@ export function OtpVerification({
       if (result.error?.status === 429) {
         onRequestChange({
           ...request,
-          resendAt: Date.now() + retryAfterSeconds * 1000,
+          resendAt:
+            Date.now() + (retryAfterSeconds || RESEND_COOLDOWN_SECONDS) * 1000,
         });
         // The server's message may name a wait, which would go stale beside
         // the countdown

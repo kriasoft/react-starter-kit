@@ -22,7 +22,7 @@ Deployed to Cloudflare, add `"MCP_ENABLED": "true"` to the `vars` of each enviro
 
 The database needs the `oauth_*` and `jwks` tables, which are part of the kit's migrations.
 
-The server is then at `<APP_ORIGIN>/mcp`. Add a Cloudflare [rate limiting rule](../security/checklist.md#edge-controls) for that path, which has no limit of its own.
+The server is then at `<APP_ORIGIN>/mcp`. Add a Cloudflare [rate limiting rule](../security/checklist.md#edge-controls) for that path, which has [no limit of its own](#limitations).
 
 ## 2. Register a client
 
@@ -167,7 +167,7 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 - Clients that run in a web page of another origin are refused.
 - The server metadata announces DPoP, which the kit does not test.
 - In development, Vite's proxy passes on the origin of the page, so the check of other origins does nothing there.
-- The limits on `/api/auth/oauth2/*` count per Worker isolate, like [those for signing in](../auth/index.md#rate-limiting).
+- The kit does not limit requests to `/mcp` or `/api/auth/oauth2/*` ([ADR-0029](../adr/0029-client-rate-limits.md)). In a Cloudflare rule against floods, leave room for hosted assistants, which send the requests of all their users from a few addresses.
 
 ## Remove it
 

@@ -3,7 +3,7 @@
 import { requireScopes, type McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { countPlaces, hasOwnEmail } from "../../lib/invitations";
+import { countPlaces } from "../../lib/invitations";
 import { canManageInvitations } from "../../lib/membership";
 import { MAX_MEMBERS } from "../../lib/plans";
 import { INVITATIONS_READ_SCOPE } from "../oauth";
@@ -70,7 +70,7 @@ async function getInvitationCapacity(
     0,
     places.limit - places.members - places.pendingInvitations,
   );
-  const permission = hasOwnEmail(grant) ? "allowed" : "email_not_verified";
+  const permission = grant.emailVerified ? "allowed" : "email_not_verified";
   return {
     organizationName,
     requestedCount,

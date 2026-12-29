@@ -1,6 +1,6 @@
-import { emailLimit, user, verification } from "@repo/db";
+import { rateLimit, user, verification } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
-import { eq, sql } from "drizzle-orm";
+import { eq, notLike, sql } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -15,11 +15,11 @@ import { createAuth, type AuthEnv } from "./auth";
 import { sendOTPEmail } from "./email";
 import {
   EMAIL_LIMITS,
-  EMAIL_LIMIT_PRUNE_BATCH,
+  RATE_LIMIT_PRUNE_BATCH,
   EMAIL_LIMIT_WINDOW_SECONDS,
   admitEmail,
-  pruneEmailLimits,
-} from "./email-limit";
+  pruneRateLimits,
+} from "./rate-limit";
 
 // No delivery: the limit is decided before any email would be sent.
 vi.mock("./email", () => ({
@@ -29,12 +29,12 @@ vi.mock("./email", () => ({
 
 // Real implementations, wrapped so a test can make one fail: a real database
 // cannot fail on demand.
-vi.mock("./email-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./email-limit")>();
+vi.mock("./rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./rate-limit")>();
   return {
     ...actual,
     admitEmail: vi.fn(actual.admitEmail),
-    pruneEmailLimits: vi.fn(actual.pruneEmailLimits),
+    pruneRateLimits: vi.fn(actual.pruneRateLimits),
   };
 });
 
@@ -52,9 +52,9 @@ afterEach(() => {
 /** Backdates a row's window by `seconds`, as the database clock sees it. */
 async function backdateWindow(email: string, seconds: number) {
   await db
-    .update(emailLimit)
+    .update(rateLimit)
     .set({ windowStart: sql`now() - make_interval(secs => ${seconds})` })
-    .where(eq(emailLimit.key, `auth:${email}`));
+    .where(eq(rateLimit.key, `auth:${email}`));
 }
 
 const expireWindow = (email: string) =>
@@ -92,10 +92,10 @@ describe("admitEmail", () => {
   // window, or a flood would keep the address locked out indefinitely.
   it("saturates the count and keeps the window on rejection", async () => {
     await admitTimes("a@example.com", EMAIL_LIMITS.auth);
-    const [before] = await db.select().from(emailLimit);
+    const [before] = await db.select().from(rateLimit);
 
     await admitTimes("a@example.com", 10);
-    const [after] = await db.select().from(emailLimit);
+    const [after] = await db.select().from(rateLimit);
 
     expect(after.count).toBe(EMAIL_LIMITS.auth + 1);
     expect(after.windowStart).toEqual(before.windowStart);
@@ -109,14 +109,14 @@ describe("admitEmail", () => {
       admitted: true,
       windowOpened: true,
     });
-    const [row] = await db.select().from(emailLimit);
+    const [row] = await db.select().from(rateLimit);
     expect(row.count).toBe(1);
   });
 
   // `now()` is fixed for a transaction, so the remaining time is exact here.
   it("rounds the retry delay up to whole seconds", async () => {
     await db.transaction(async (tx) => {
-      await tx.insert(emailLimit).values({
+      await tx.insert(rateLimit).values({
         key: "auth:a@example.com",
         count: EMAIL_LIMITS.auth,
         windowStart: sql`now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS - 90.25})`,
@@ -131,7 +131,7 @@ describe("admitEmail", () => {
 
   it("opens a new window exactly when the previous one ends", async () => {
     await db.transaction(async (tx) => {
-      await tx.insert(emailLimit).values({
+      await tx.insert(rateLimit).values({
         key: "auth:a@example.com",
         count: EMAIL_LIMITS.auth + 1,
         windowStart: sql`now() - make_interval(secs => ${EMAIL_LIMIT_WINDOW_SECONDS})`,
@@ -160,10 +160,10 @@ describe("admitEmail", () => {
   });
 });
 
-describe("pruneEmailLimits", () => {
+describe("pruneRateLimits", () => {
   it("deletes one bounded batch of expired rows, and only those", async () => {
-    const expiredCount = EMAIL_LIMIT_PRUNE_BATCH + 5;
-    await db.insert(emailLimit).values(
+    const expiredCount = RATE_LIMIT_PRUNE_BATCH + 5;
+    await db.insert(rateLimit).values(
       Array.from({ length: expiredCount }, (_, i) => ({
         key: `auth:stale${i}@example.com`,
         count: 1,
@@ -172,10 +172,10 @@ describe("pruneEmailLimits", () => {
     );
     await admitEmail(db, "auth", "current@example.com");
 
-    await pruneEmailLimits(db);
+    await pruneRateLimits(db);
 
-    const rows = await db.select().from(emailLimit);
-    expect(rows).toHaveLength(expiredCount - EMAIL_LIMIT_PRUNE_BATCH + 1);
+    const rows = await db.select().from(rateLimit);
+    expect(rows).toHaveLength(expiredCount - RATE_LIMIT_PRUNE_BATCH + 1);
     expect(rows.map((row) => row.key)).toContain("auth:current@example.com");
   });
 });
@@ -190,14 +190,6 @@ describe("auth email limit", () => {
     RESEND_EMAIL_FROM: "noreply@example.com",
   };
 
-  // A new client address per request keeps Better Auth's per-IP limiter,
-  // whose counters outlive a test, out of the way.
-  let lastClient = 0;
-  const newClientIp = () => {
-    const n = ++lastClient;
-    return `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
-  };
-
   async function post(
     path: string,
     body: Record<string, string>,
@@ -209,12 +201,15 @@ describe("auth email limit", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "cf-connecting-ip": newClientIp(),
+          "cf-connecting-ip": "192.0.2.1",
         },
         body: JSON.stringify(body),
       }),
     );
   }
+
+  const emailCounters = () =>
+    db.select().from(rateLimit).where(notLike(rateLimit.key, "client:%"));
 
   const sendOtp = (email: string, overrides?: Partial<AuthEnv>) =>
     post(
@@ -255,7 +250,7 @@ describe("auth email limit", () => {
       expect(retryAfter).toBeGreaterThanOrEqual(secondsLeft - 5);
       expect(retryAfter).toBeLessThanOrEqual(secondsLeft);
       expect(await rejected.json()).toMatchObject({
-        message: `Too many email requests. Try again in ${wait}.`,
+        message: `Too many requests. Try again in ${wait}.`,
       });
       expect(sendOTPEmail).toHaveBeenCalledTimes(EMAIL_LIMITS.auth);
     },
@@ -267,7 +262,7 @@ describe("auth email limit", () => {
 
     expect((await sendOtp("a@example.com")).status).toBe(200);
 
-    const rows = await db.select().from(emailLimit);
+    const rows = await emailCounters();
     expect(rows.map((row) => row.key)).toEqual(["auth:a@example.com"]);
   });
 
@@ -280,7 +275,7 @@ describe("auth email limit", () => {
     const response = await sendOtp(email);
 
     expect(response.status).toBe(400);
-    expect(await db.select().from(emailLimit)).toEqual([]);
+    expect(await emailCounters()).toEqual([]);
     expect(await db.select().from(verification)).toEqual([]);
     expect(sendOTPEmail).not.toHaveBeenCalled();
   });
@@ -356,24 +351,23 @@ describe("auth email limit", () => {
 
     // The app's error handler answers with a 500.
     await expect(sendOtp("a@example.com")).rejects.toThrow("db down");
-    expect(pruneEmailLimits).not.toHaveBeenCalled();
     expect(await db.select().from(verification)).toEqual([]);
     expect(sendOTPEmail).not.toHaveBeenCalled();
   });
 
   it("still sends the email when cleanup fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(pruneEmailLimits).mockRejectedValueOnce(new Error("db down"));
+    vi.mocked(pruneRateLimits).mockRejectedValueOnce(new Error("db down"));
 
     expect((await sendOtp("a@example.com")).status).toBe(200);
     expect(log).toHaveBeenCalledWith(
       "[Better Auth]",
-      "Failed to prune email_limit",
+      "Failed to prune rate_limit",
       expect.stringContaining("db down"),
     );
     expect(sendOTPEmail).toHaveBeenCalledOnce();
     expect(await db.select().from(verification)).toHaveLength(1);
-    expect(await db.select().from(emailLimit)).toMatchObject([
+    expect(await emailCounters()).toMatchObject([
       { key: "auth:a@example.com", count: 1 },
     ]);
   });
@@ -386,6 +380,6 @@ describe("auth email limit", () => {
       expect(response.status).toBe(200);
     }
 
-    expect(await db.select().from(emailLimit)).toEqual([]);
+    expect(await emailCounters()).toEqual([]);
   });
 });

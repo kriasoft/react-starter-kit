@@ -13,7 +13,6 @@ import {
 const runId = randomUUID().slice(0, 12);
 const ownerEmail = `owner-${runId}@example.com`;
 const recipientEmail = `recipient-${runId}@example.com`;
-// Not "guest": in this app a guest is an anonymous session, which this is not.
 const pendingEmail = `pending-${runId}@example.com`;
 const acmeName = `Acme ${runId}`;
 const betaName = `Beta ${runId}`;

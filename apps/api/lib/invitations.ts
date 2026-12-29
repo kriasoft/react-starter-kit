@@ -70,15 +70,6 @@ export function unusableInvitationCondition(db: Database, at = new Date()) {
 }
 
 /**
- * Whether the user may invite as far as their address goes. An unverified one may be
- * someone else's. Anonymous users get a placeholder.
- */
-export const hasOwnEmail = (user: {
-  emailVerified: boolean;
-  isAnonymous?: boolean | null;
-}) => user.emailVerified && !user.isAnonymous;
-
-/**
  * Refuses callers and roles that must not invite, and returns what the limits
  * count. Runs in `hooks.before` rather than in the plugin's
  * `beforeCreateInvitation`, which a resend skips.
@@ -95,7 +86,8 @@ export async function authorizeInvite(
     throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
   }
 
-  if (!hasOwnEmail(session.user)) {
+  // An unverified address may be someone else's.
+  if (!session.user.emailVerified) {
     throw new APIError("FORBIDDEN", {
       code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
       message: "Verify your email address to invite people",

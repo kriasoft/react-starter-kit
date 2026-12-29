@@ -15,14 +15,6 @@ CREATE TABLE "account" (
 	CONSTRAINT "account_provider_account_unique" UNIQUE("provider_id","account_id")
 );
 --> statement-breakpoint
-CREATE TABLE "email_limit" (
-	"key" text PRIMARY KEY,
-	"count" integer NOT NULL,
-	"window_start" timestamp with time zone NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE "email_suppression" (
 	"email" text,
 	"category" text,
@@ -223,6 +215,14 @@ CREATE TABLE "passkey" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "rate_limit" (
+	"key" text PRIMARY KEY,
+	"count" integer NOT NULL,
+	"window_start" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "session" (
 	"id" text PRIMARY KEY,
 	"expires_at" timestamp with time zone NOT NULL,
@@ -263,7 +263,6 @@ CREATE TABLE "user" (
 	"email" text NOT NULL CONSTRAINT "user_email_unique" UNIQUE,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"image" text,
-	"is_anonymous" boolean DEFAULT false NOT NULL,
 	"stripe_customer_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -280,7 +279,6 @@ CREATE TABLE "verification" (
 );
 --> statement-breakpoint
 CREATE INDEX "account_user_id_idx" ON "account" ("user_id");--> statement-breakpoint
-CREATE INDEX "email_limit_window_start_idx" ON "email_limit" ("window_start");--> statement-breakpoint
 CREATE UNIQUE INDEX "invitation_pending_org_email_unique" ON "invitation" ("organization_id","email") WHERE "invitation"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "invitation_email_idx" ON "invitation" ("email");--> statement-breakpoint
 CREATE INDEX "invitation_inviter_id_idx" ON "invitation" ("inviter_id");--> statement-breakpoint
@@ -306,6 +304,7 @@ CREATE INDEX "oauth_refresh_token_reference_id_idx" ON "oauth_refresh_token" ("r
 CREATE INDEX "oauth_refresh_token_authorization_code_id_idx" ON "oauth_refresh_token" ("authorization_code_id");--> statement-breakpoint
 CREATE INDEX "oauth_refresh_token_expires_at_idx" ON "oauth_refresh_token" ("expires_at");--> statement-breakpoint
 CREATE INDEX "passkey_user_id_idx" ON "passkey" ("user_id");--> statement-breakpoint
+CREATE INDEX "rate_limit_window_start_idx" ON "rate_limit" ("window_start");--> statement-breakpoint
 CREATE INDEX "session_user_id_idx" ON "session" ("user_id");--> statement-breakpoint
 CREATE INDEX "session_active_org_id_idx" ON "session" ("active_organization_id");--> statement-breakpoint
 CREATE INDEX "subscription_reference_id_idx" ON "subscription" ("reference_id");--> statement-breakpoint

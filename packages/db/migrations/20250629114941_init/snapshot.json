@@ -32,25 +32,6 @@
       "statementTarget": [
         "table",
         "public",
-        "email_limit"
-      ],
-      "writes": [
-        "s|tbl|public.email_limit",
-        "n|tbl|public.email_limit",
-        "e|tbl|public.email_limit",
-        "n|rel|public.email_limit",
-        "n|type|public.email_limit",
-        "n|rel|public.email_limit_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
         "email_suppression"
       ],
       "writes": [
@@ -307,6 +288,25 @@
       "statementTarget": [
         "table",
         "public",
+        "rate_limit"
+      ],
+      "writes": [
+        "s|tbl|public.rate_limit",
+        "n|tbl|public.rate_limit",
+        "e|tbl|public.rate_limit",
+        "n|rel|public.rate_limit",
+        "n|type|public.rate_limit",
+        "n|rel|public.rate_limit_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
         "session"
       ],
       "writes": [
@@ -400,26 +400,6 @@
         "n|tbl|public.account",
         "n|sch|public",
         "n|col|public.account.user_id"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "email_limit",
-        "email_limit_window_start_idx"
-      ],
-      "writes": [
-        "s|idx|public.email_limit_window_start_idx",
-        "n|idx|public.email_limit_window_start_idx",
-        "e|idx|public.email_limit_window_start_idx",
-        "n|rel|public.email_limit_window_start_idx"
-      ],
-      "reads": [
-        "n|tbl|public.email_limit",
-        "n|sch|public",
-        "n|col|public.email_limit.window_start"
       ]
     },
     {
@@ -921,6 +901,26 @@
         "n|tbl|public.passkey",
         "n|sch|public",
         "n|col|public.passkey.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "rate_limit",
+        "rate_limit_window_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.rate_limit_window_start_idx",
+        "n|idx|public.rate_limit_window_start_idx",
+        "e|idx|public.rate_limit_window_start_idx",
+        "n|rel|public.rate_limit_window_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.rate_limit",
+        "n|sch|public",
+        "n|col|public.rate_limit.window_start"
       ]
     },
     {
@@ -1579,12 +1579,6 @@
     },
     {
       "schema": "public",
-      "name": "email_limit",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
       "name": "email_suppression",
       "isRlsEnabled": false,
       "entityType": "tables"
@@ -1658,6 +1652,12 @@
     {
       "schema": "public",
       "name": "passkey",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "rate_limit",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
@@ -1844,71 +1844,6 @@
     {
       "schema": "public",
       "table": "account",
-      "name": "updated_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "key",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "count",
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "window_start",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "created_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
       "name": "updated_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
@@ -3962,6 +3897,71 @@
     },
     {
       "schema": "public",
+      "table": "rate_limit",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "count",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "window_start",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "session",
       "name": "id",
       "type": "text",
@@ -4392,19 +4392,6 @@
     {
       "schema": "public",
       "table": "user",
-      "name": "is_anonymous",
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "user",
       "name": "stripe_customer_id",
       "type": "text",
       "typeSchema": null,
@@ -4527,26 +4514,6 @@
       "columns": [
         {
           "value": "user_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "entityType": "indexes"
-    },
-    {
-      "schema": "public",
-      "table": "email_limit",
-      "name": "email_limit_window_start_idx",
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "window_start",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -5054,6 +5021,26 @@
       "columns": [
         {
           "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "rate_limit_window_start_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "window_start",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -5603,16 +5590,6 @@
     },
     {
       "schema": "public",
-      "table": "email_limit",
-      "name": "email_limit_pkey",
-      "columns": [
-        "key"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "schema": "public",
       "table": "invitation",
       "name": "invitation_pkey",
       "columns": [
@@ -5727,6 +5704,16 @@
       "name": "passkey_pkey",
       "columns": [
         "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "rate_limit",
+      "name": "rate_limit_pkey",
+      "columns": [
+        "key"
       ],
       "nameExplicit": false,
       "entityType": "pks"

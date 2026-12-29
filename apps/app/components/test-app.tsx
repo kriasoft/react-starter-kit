@@ -126,7 +126,7 @@ export const invitationTo = ({ id, name, slug }: Organization) => ({
 
 /** What the API keeps. */
 export const server = {
-  user: alex as (typeof alex & { isAnonymous?: boolean }) | null,
+  user: alex as typeof alex | null,
   /** The session's active organization, which the app has to ignore */
   activeId: null as string | null,
   organizations: [] as Organization[],

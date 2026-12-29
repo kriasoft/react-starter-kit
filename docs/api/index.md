@@ -86,7 +86,6 @@ apps/api/
 │   ├── context.ts         # TRPCContext and HonoEnv types
 │   ├── db.ts              # Drizzle ORM database factory
 │   ├── email.ts           # Resend email utilities
-│   ├── email-limit.ts     # Caps on request-triggered emails
 │   ├── email-suppression.ts # Optional emails turned off by category
 │   ├── end-subscription.ts # Ending a subscription early
 │   ├── env.ts             # Environment contract and inferred type
@@ -96,6 +95,7 @@ apps/api/
 │   ├── middleware.ts      # Error and 404 handlers, request ID, access log
 │   ├── organization-hooks.ts # Naming and deletion rules on top of Better Auth
 │   ├── plans.ts           # Which plan an organization has
+│   ├── rate-limit.ts      # Limits on emails and anonymous auth requests
 │   ├── stripe.ts          # Stripe config, paid plans and checkout rules
 │   ├── subscription-sync.ts # Subscriptions as Stripe has them, from webhooks
 │   └── trpc.ts            # tRPC init, procedures, error formatter

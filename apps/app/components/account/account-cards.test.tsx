@@ -37,7 +37,6 @@ const alex: User = {
   name: "Alex Kim",
   email: "alex@example.com",
   emailVerified: true,
-  isAnonymous: false,
   createdAt: new Date("2026-01-05T12:00:00.000Z"),
   updatedAt: new Date("2026-01-05T12:00:00.000Z"),
 };
@@ -254,20 +253,6 @@ it("does not refetch the list after the check refuses access", async () => {
   // The mount and the check only: a refetch would repeat the refusal
   expect(auth.passkey.listUserPasskeys).toHaveBeenCalledTimes(2);
   expect(auth.passkey.addPasskey).not.toHaveBeenCalled();
-});
-
-it("tells a guest with an old session to sign in with an account, without a log-in button", async () => {
-  auth.passkey.addPasskey.mockResolvedValue(
-    refusal("Session is not fresh", "SESSION_NOT_FRESH"),
-  );
-  const { user } = renderCard(
-    <PasskeysCard user={{ ...alex, isAnonymous: true }} />,
-  );
-
-  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("guest session");
-  expect(screen.queryByRole("button", { name: "Log in again" })).toBeNull();
 });
 
 it("shows only the last failure", async () => {

@@ -100,7 +100,7 @@ export function Invitations({
         };
   const isFull = usage !== undefined && usage.placesLeft <= 0;
 
-  const canInvite = user.emailVerified && !user.isAnonymous;
+  const canInvite = user.emailVerified;
 
   // Shown with `aria-disabled`, because `disabled` would drop the focus.
   const isBusy = invite.isPending || cancel.isPending;
@@ -170,9 +170,7 @@ export function Invitations({
                     ? ` ${usage.placesLeft} of ${formatCount(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
                     : ""
                 }`
-            : user.isAnonymous
-              ? "Guests cannot invite people."
-              : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
+            : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -220,10 +218,7 @@ export function Invitations({
             </div>
           </form>
         )}
-        {/* Not for a guest, who could not sign back in. */}
-        {!canInvite && !user.isAnonymous && (
-          <SignInAgain label="Log in again" />
-        )}
+        {!canInvite && <SignInAgain label="Log in again" />}
 
         {/* Outside the form, which is gone if the refusal was for the last place. */}
         {formError && (

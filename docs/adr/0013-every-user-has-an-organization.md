@@ -13,7 +13,6 @@ Tenant data and subscriptions belong to an organization, always. `organizationId
 - **Onboarding offers invitations first, then the form.** Pages that must work without an organization, `/onboarding` and `/invite/<id>`, are in the `(setup)` route group. A page in `(app)` is guarded by default.
 - **The user names the organization.** It is not created silently at sign-up, or invited users would get one they never use, which counts toward `organizationLimit`.
 - **The API refuses to bill users.** Without `customerType: "organization"`, the Stripe plugin bills a user, and does not ask `authorizeReference` if the reference is missing or the caller's own ID. `requireOrganizationCustomer()` in `apps/api/lib/stripe.ts` refuses such requests on every `/subscription/*` endpoint except `/subscription/success`. Stripe returns there after checkout, with a URL that has no customer type. It starts no subscription, but can update the stored one from Stripe.
-- **Guests cannot create organizations.** Signing in for real deletes the guest, and would leave the organization without an owner.
 
 ## Alternatives
 

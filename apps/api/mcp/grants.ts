@@ -22,7 +22,6 @@ export interface McpGrant {
   organizationName: string;
   role: string;
   emailVerified: boolean;
-  isAnonymous: boolean;
 }
 
 /**
@@ -50,7 +49,6 @@ export async function findMcpGrant(
       organizationName: organization.name,
       role: member.role,
       emailVerified: user.emailVerified,
-      isAnonymous: user.isAnonymous,
     })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))

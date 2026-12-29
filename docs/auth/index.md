@@ -9,9 +9,8 @@ Authentication is handled by [Better Auth](https://www.better-auth.com/) – a T
 | [Email & OTP](./email-otp.md) | Passwordless 6-digit code via email |
 | [Google OAuth](./social-providers.md) | Social login with redirect flow (optional) |
 | [Passkeys](./passkeys.md) | WebAuthn biometric / security key |
-| Anonymous | Server/client capability for guest sessions; no guest-session control ships in the starter UI |
 
-All methods produce the same session format, and one user can have several. Passwords are off ([ADR-0023](../adr/0023-passwordless-by-default.md)); [a recipe](../recipes/password-sign-in.md) adds them.
+All methods produce the same session format, and one user can have several. Passwords are off ([ADR-0023](../adr/0023-passwordless-by-default.md)); [a recipe](../recipes/password-sign-in.md) adds them. So are guest sessions ([ADR-0030](../adr/0030-no-guests-by-default.md)), with [their own recipe](../recipes/guests.md).
 
 ## Plugins
 
@@ -22,7 +21,6 @@ Better Auth's functionality is extended through plugins. The server and client m
 | `emailOTP` | `emailOTP()` | `emailOTPClient()` | Passwordless OTP sign-in |
 | `organization` | `organization()` | `organizationClient()` | Multi-tenant orgs and roles |
 | `passkey` | `passkey()` | `passkeyClient()` | WebAuthn authentication |
-| `anonymous` | `anonymous()` | `anonymousClient()` | Guest sessions |
 | `stripe` | `stripe()` | `stripeClient()` | Subscription billing |
 
 The Stripe plugin is conditionally loaded – it activates only when all four required `STRIPE_*` variables are set. With none of them the app works normally, the protected `billing.subscription` query reports the integration disabled, and Stripe mutation endpoints return 404. With some of them `createAuth` throws, so a half-configured deployment fails loudly instead of looking like a missing feature.
@@ -47,9 +45,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     socialProviders: googleProvider(env),
 
     plugins: [
-      anonymous(),
       organization({
-        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Invitation options and hooks: see Organizations & Roles
@@ -91,11 +87,13 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 ### Rate Limiting
 
-Better Auth's [built-in limiter](https://www.better-auth.com/docs/concepts/rate-limit) is on in staging and production, with its default limits. They are tightest on `/sign-in/*` and the email OTP endpoints, which respond with 429 after a few attempts. The limiter counts per path and client address, taken from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range.
+In staging and production, the API limits requests in two ways. Both count in the `rate_limit` table, so the limits hold across Worker isolates and container replicas. A window starts with the first counted request and has a fixed length. Past a limit, the API answers 429 with `Retry-After` and a message saying how many minutes to wait. If the count cannot be written, the request fails.
 
-Counters live in the memory of each Worker isolate, so this slows an attacker but is not a global limit. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it. Add a Cloudflare rule before launch – see the [security checklist](../security/checklist.md#edge-controls).
+**Per client**, on what anyone can do without an account: each endpoint in `CLIENT_LIMITED_PATHS` (`apps/api/lib/rate-limit.ts`) has its own counter and admits 60 requests per 10 minutes, enough for 30 people behind one address to sign in at once, with two tries each. Raise `CLIENT_LIMIT` if more of your users share one. Better Auth's own limiter is off, so its rules have no effect and nothing else is limited per client: add the endpoints that a new sign-in method brings. See [ADR-0029](../adr/0029-client-rate-limits.md).
 
-An attacker spreading requests across many IPs gets around that limiter, so in staging and production the API also caps requests for emailed codes per lowercased email address: 5 per hour across all routes, in a fixed window starting with the first counted request. A request counts even when no email is sent, such as a verification code for an unknown address. Counts live in the `email_limit` table, keyed by kind and subject, such as `auth:jane@example.com`; if the count cannot be written, the request fails. [Invitations](./organizations.md#invitations) are counted there too, against their own limits. Past the cap, the API answers 429 with `Retry-After` and a message saying how many minutes to wait, the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. See [ADR-0010](../adr/0010-auth-email-limit.md).
+The client address comes from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it.
+
+**Per email address**, against an attacker who spreads requests across many IPs: 5 requests for emailed codes per hour and lowercased address, across all routes. A request counts even when no email is sent, such as a verification code for an unknown address, and the answer is the same whether or not the address has an account. The cap is per address, not per mailbox: aliases and forwarding can lead several addresses to one inbox. [Invitations](./organizations.md#invitations) have their own limits. See [ADR-0010](../adr/0010-auth-email-limit.md).
 
 ### Deleting an Account
 
@@ -125,7 +123,6 @@ export const auth = createAuthClient({
   baseURL: baseURL + "/api/auth",
   fetchOptions: { jsonParser }, // See below
   plugins: [
-    anonymousClient(),
     emailOTPClient(),
     organizationClient(),
     passkeyClient(),
@@ -144,7 +141,7 @@ By default, the client turns any ISO timestamp into a `Date`, even a user's name
 Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Hono app alongside tRPC:
 
 ```
-/api/auth/sign-in/*        Sign-in endpoints (code, social, guest)
+/api/auth/sign-in/*        Sign-in endpoints (code, social)
 /api/auth/sign-out         Session termination
 /api/auth/delete-user      Account deletion
 /api/auth/get-session      Current session data
@@ -172,7 +169,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 | `passkey` | `passkey.ts` | WebAuthn credential store |
 | `subscription` | `subscription.ts` | Stripe subscription state |
 | `oauth_*`, `jwks` | `oauth.ts` | Applications connected through [MCP](../recipes/mcp-server.md), their tokens, and the signing keys |
-| `email_limit` | `email-limit.ts` | Email request counters by kind and subject ([Rate Limiting](#rate-limiting)) |
+| `rate_limit` | `rate-limit.ts` | Request counters per email address, inviter and client ([Rate Limiting](#rate-limiting)) |
 | `email_suppression` | `email-suppression.ts` | Optional emails an address has turned off, such as [invitations](./organizations.md#turning-off-invitation-emails) |
 
 ## Auth Hint Cookie

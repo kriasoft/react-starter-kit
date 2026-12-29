@@ -16,20 +16,14 @@ import {
   type BetterAuthOptions,
   type GenericEndpointContext,
 } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
-import { anonymous, organization } from "better-auth/plugins";
+import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
+import { organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
 
 import { mcpPlugins, refuseUnusedOAuthEndpoint } from "../mcp/oauth";
 import { deleteAccount } from "./account-deletion";
 import { sendInvitationEmail, sendOTPEmail } from "./email";
-import {
-  admitEmail,
-  AUTH_EMAIL_PATHS,
-  type EmailLimitKind,
-  pruneEmailLimits,
-} from "./email-limit";
 import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
 import type { Env } from "./env";
 import { formatError, redactSqlParams } from "./format-error";
@@ -46,6 +40,15 @@ import {
 import { keepLastOwner } from "./last-owner";
 import { organizationHooks } from "./organization-hooks";
 import { MAX_MEMBERS } from "./plans";
+import {
+  type Admission,
+  admitClient,
+  admitEmail,
+  AUTH_EMAIL_PATHS,
+  CLIENT_LIMITED_PATHS,
+  type EmailLimitKind,
+  pruneRateLimits,
+} from "./rate-limit";
 import {
   createStripeSettings,
   refuseScheduledSwitch,
@@ -127,14 +130,12 @@ function getRecipient(ctx: GenericEndpointContext): string | undefined {
   return email;
 }
 
-/** Counts one email request against a limit (`./email-limit`), or refuses it. */
-async function enforceEmailLimit(
+/** Refuses the request if a limit (`./rate-limit`) did not admit it. */
+async function requireAdmission(
   db: Database,
   ctx: GenericEndpointContext,
-  kind: EmailLimitKind,
-  subject: string,
+  admission: Admission,
 ) {
-  const admission = await admitEmail(db, kind, subject);
   if (!admission.admitted) {
     // Does not say whether the address is registered or whose limit it is. Forms
     // show the message as is, so it carries the wait.
@@ -142,7 +143,7 @@ async function enforceEmailLimit(
     throw new APIError(
       "TOO_MANY_REQUESTS",
       {
-        message: `Too many email requests. Try again in ${minutes} ${
+        message: `Too many requests. Try again in ${minutes} ${
           minutes === 1 ? "minute" : "minutes"
         }.`,
       },
@@ -150,16 +151,39 @@ async function enforceEmailLimit(
     );
   }
 
-  // Best effort: a failed cleanup must not cost an admitted request its
-  // email. The batch bounds rows, not latency: this is awaited and can wait
-  // on locks, unless `advanced.backgroundTasks.handler` is set.
+  // Best effort: a failed cleanup must not fail an admitted request. The batch
+  // bounds rows, not latency: this is awaited and can wait on locks, unless
+  // `advanced.backgroundTasks.handler` is set.
   if (admission.windowOpened) {
     await ctx.context.runInBackgroundOrAwait(
-      pruneEmailLimits(db).catch((error: unknown) => {
-        ctx.context.logger.error("Failed to prune email_limit", error);
+      pruneRateLimits(db).catch((error: unknown) => {
+        ctx.context.logger.error("Failed to prune rate_limit", error);
       }),
     );
   }
+}
+
+/** Counts one email request against a limit, or refuses it. */
+const enforceEmailLimit = async (
+  db: Database,
+  ctx: GenericEndpointContext,
+  kind: EmailLimitKind,
+  subject: string,
+) => requireAdmission(db, ctx, await admitEmail(db, kind, subject));
+
+/** Limits what one client can do without an account, see ADR-0029. */
+async function enforceClientLimit(db: Database, ctx: GenericEndpointContext) {
+  // Without a request, our own code is calling
+  if (!CLIENT_LIMITED_PATHS.has(ctx.path) || !ctx.request) return;
+  // IPv6 as its /64 network, which one client usually controls
+  const client = getIP(ctx.request, ctx.context.options);
+  const admission = await admitClient(db, client ?? "unknown", ctx.path);
+  if (!client && admission.admitted && admission.windowOpened) {
+    ctx.context.logger.warn(
+      "No client address, so all clients share one limit per endpoint. See docs/deployment/container.md#client-ip",
+    );
+  }
+  await requireAdmission(db, ctx, admission);
 }
 
 /**
@@ -253,11 +277,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     socialProviders: googleProvider(env),
 
     plugins: [
-      anonymous(),
+      // Not `anonymous()`: a session has to prove who someone is (ADR-0030). To add
+      // guests, see docs/recipes/guests.md.
       organization({
-        // Signing in for real deletes the guest, which would leave the
-        // organization without an owner.
-        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Explicit because the default depends on the ID generator. Accepting an
@@ -349,15 +371,14 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       ...mcpPlugins(db, env),
     ],
 
-    // Explicit because the default depends on NODE_ENV, which Workers don't set.
-    // Counters are per isolate, so this slows an attacker but is no substitute
-    // for a Cloudflare rule.
-    rateLimit: { enabled: enforceRateLimits },
+    // `enforceClientLimit` instead: isolates don't share this one's memory, and its
+    // database storage refuses steady traffic within the limit (ADR-0029).
+    rateLimit: { enabled: false },
 
     advanced: {
       // Not the default X-Forwarded-For, which Workers don't receive. Cloudflare
       // overwrites this header; elsewhere only a proxy that does the same may
-      // reach the API. Without an address, clients share one limit per path.
+      // reach the API. Without an address, clients share their limits.
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Browsers share cookies across ports, so under the default name two local
       // checkouts would sign each other out. Deployed origins have no port.
@@ -376,6 +397,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         refuseUnusedOAuthEndpoint(ctx);
         requireOrganizationCustomer(ctx);
         refuseScheduledSwitch(ctx);
+        // Before the limit per email address, which a refused client must not use up
+        if (enforceRateLimits) await enforceClientLimit(db, ctx);
 
         if (ctx.path === INVITE_MEMBER_PATH) {
           const invite = await authorizeInvite(db, ctx);
