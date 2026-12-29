@@ -26,7 +26,7 @@ type SwitcherContextValue = ReturnType<typeof useSwitcherState>;
 
 const SwitcherContext = createContext<SwitcherContextValue | null>(null);
 
-/** The switcher and the create dialog. */
+/** The switcher, the create dialog, and the received invitations. */
 export function useOrganizationSwitcher(): SwitcherContextValue {
   const context = use(SwitcherContext);
   if (!context) throw new Error("OrganizationSwitcherProvider is missing");
@@ -136,7 +136,7 @@ function useSwitcherState(
     labelOf,
     /** Only to organizations the user is not in. */
     receivedInvitations,
-    /** Both, to tell apart equal names where invitations are listed. */
+    /** The user's and those of the invitations, to tell apart equal names. */
     listedOrganizations,
     // Only the state of the mutation. Calling it directly would not open the
     // organization.
@@ -149,7 +149,7 @@ function useSwitcherState(
     isCreateDialogOpen,
     triggerRef,
 
-    /** Instead of polling. */
+    /** For when the menu opens, because nothing polls. */
     refreshInvitations() {
       void refetchInvitations({ cancelRefetch: false });
     },

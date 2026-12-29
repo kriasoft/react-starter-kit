@@ -699,7 +699,7 @@ describe("the invitation page", () => {
     returnToTab();
     await settle();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
-    // Leaving would not stop it
+    // Leaving would not stop the acceptance
     expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
       "aria-disabled",
       "true",

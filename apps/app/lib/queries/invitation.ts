@@ -202,7 +202,7 @@ export function invitationQueryOptions(
 }
 
 /**
- * Drops an answered invitation right away, or going back would offer it again.
+ * Drops an answered invitation right away, or the lists would offer it until refetched.
  * Keeps the rest, because a mounted onboarding page can hold a draft.
  */
 async function removeReceivedInvitation(
@@ -366,7 +366,7 @@ export function useRejectInvitation(
       });
       if (error) throw error;
     },
-    // Not only refetched, or going back meanwhile would offer it again
+    // Not only refetched, or its reopened link would offer it again meanwhile
     onSuccess: async () => {
       await removeReceivedInvitation(queryClient, userId, invitationId);
       return queryClient.resetQueries({
