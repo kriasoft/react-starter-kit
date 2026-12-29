@@ -465,6 +465,7 @@ describe("upgrading or switching plans", () => {
         plan: "pro",
         customerType: "organization",
         referenceId,
+        disableRedirect: true, // As the app does
         ...body,
       });
   }
