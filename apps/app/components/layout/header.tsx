@@ -5,7 +5,7 @@ import type { Ref } from "react";
 import {
   InvitationDot,
   withInvitationCount,
-} from "#components/invitation-hint";
+} from "#components/invitation-indicator";
 import {
   CurrentOrganization,
   useOrganizationSwitcher,
@@ -27,8 +27,11 @@ export function Header({
   onSidebarOpen,
 }: HeaderProps) {
   const settingsScope = useSettingsScope();
-  const { invitations } = useOrganizationSwitcher();
-  const openLabel = withInvitationCount("Open sidebar", invitations.length);
+  const { receivedInvitations } = useOrganizationSwitcher();
+  const openLabel = withInvitationCount(
+    "Open sidebar",
+    receivedInvitations.length,
+  );
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:h-12">
@@ -44,7 +47,7 @@ export function Header({
         aria-controls={SIDEBAR_ID}
       >
         <PanelLeftOpen />
-        {invitations.length > 0 && (
+        {receivedInvitations.length > 0 && (
           <InvitationDot className="absolute top-2.5 right-2.5 md:top-1.5 md:right-1.5" />
         )}
       </Button>

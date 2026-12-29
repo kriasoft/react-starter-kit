@@ -18,7 +18,7 @@ import { type FocusEvent, useId, useState } from "react";
 import {
   InvitationDot,
   withInvitationCount,
-} from "#components/invitation-hint";
+} from "#components/invitation-indicator";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
@@ -47,7 +47,7 @@ export function OrganizationSwitcher({
     organizations,
     current,
     labelOf,
-    invitations,
+    receivedInvitations,
     isCreateDialogOpen,
     triggerRef,
     openCreateDialog,
@@ -56,9 +56,9 @@ export function OrganizationSwitcher({
 
   const invitationsLabelId = useId();
   // All that the menu names, to tell apart equal names
-  const listed = [
+  const listedOrganizations = [
     ...organizations,
-    ...invitations.map(({ organization }) => organization),
+    ...receivedInvitations.map(({ organization }) => organization),
   ];
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -98,12 +98,12 @@ export function OrganizationSwitcher({
           className="w-full min-w-0 justify-start px-2 font-semibold has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
           aria-label={withInvitationCount(
             `Switch organization, current: ${labelOf(current)}`,
-            invitations.length,
+            receivedInvitations.length,
           )}
         >
           <OrganizationName />
           <span className="ml-auto flex items-center gap-2">
-            {invitations.length > 0 && <InvitationDot />}
+            {receivedInvitations.length > 0 && <InvitationDot />}
             <ChevronsUpDown className="text-muted-foreground" />
           </span>
         </Button>
@@ -160,9 +160,9 @@ export function OrganizationSwitcher({
                       if (navigatesInPlace(event)) onPick();
                     }}
                   >
-                    <ListedOrganization
+                    <OrganizationIdentity
                       organization={organization}
-                      listed={listed}
+                      listedOrganizations={listedOrganizations}
                       isCurrent={isCurrent}
                     />
                     {isCurrent && <Check className="ml-auto" />}
@@ -172,7 +172,7 @@ export function OrganizationSwitcher({
             })}
           </div>
         </DropdownMenuGroup>
-        {invitations.length > 0 && (
+        {receivedInvitations.length > 0 && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup aria-labelledby={invitationsLabelId}>
@@ -182,7 +182,7 @@ export function OrganizationSwitcher({
               >
                 Invitations
               </DropdownMenuLabel>
-              {invitations.map(({ id, organization }) => (
+              {receivedInvitations.map(({ id, organization }) => (
                 <DropdownMenuItem
                   key={id}
                   asChild
@@ -199,9 +199,9 @@ export function OrganizationSwitcher({
                       if (navigatesInPlace(event)) onPick();
                     }}
                   >
-                    <ListedOrganization
+                    <OrganizationIdentity
                       organization={organization}
-                      listed={listed}
+                      listedOrganizations={listedOrganizations}
                     />
                   </Link>
                 </DropdownMenuItem>
@@ -244,16 +244,16 @@ export function OrganizationSwitcher({
   );
 }
 
-function ListedOrganization({
+function OrganizationIdentity({
   organization,
-  listed,
+  listedOrganizations,
   isCurrent,
 }: {
   organization: Organization;
-  listed: readonly Organization[];
+  listedOrganizations: readonly Organization[];
   isCurrent?: boolean;
 }) {
-  const slug = getDistinguishingSlug(organization, listed);
+  const slug = getDistinguishingSlug(organization, listedOrganizations);
 
   return (
     <>

@@ -262,9 +262,9 @@ it("shows no organization once the user turns out to be signed out", async () =>
 });
 
 describe("received invitations", () => {
-  const invited = "Acme Inc, 1 invitation";
+  const switcherLabel = "Acme Inc, 1 invitation";
   const queryGroup = () => screen.queryByRole("group", { name: "Invitations" });
-  const findInvitation = (name: string) =>
+  const getInvitation = (name: string) =>
     within(screen.getByRole("group", { name: "Invitations" })).getByRole(
       "menuitem",
       { name },
@@ -274,7 +274,7 @@ describe("received invitations", () => {
     server.received = [invitationTo(harbor)];
     const { user, router } = await renderApp();
     const open = async () => {
-      (await findSwitcher(invited)).focus();
+      (await findSwitcher(switcherLabel)).focus();
       await user.keyboard("{Enter}");
       await waitFor(() =>
         expect(
@@ -282,7 +282,7 @@ describe("received invitations", () => {
         ).toHaveFocus(),
       );
       await user.keyboard("harb");
-      await waitFor(() => expect(findInvitation("Harbor Co")).toHaveFocus());
+      await waitFor(() => expect(getInvitation("Harbor Co")).toHaveFocus());
       await user.keyboard("{Enter}");
       const heading = await screen.findByRole("heading", {
         name: "Join Harbor Co",
@@ -319,11 +319,11 @@ describe("received invitations", () => {
     ];
     const { user } = await renderApp();
     // The switcher names a membership, which nobody else's invitation changes
-    await user.click(await findSwitcher(invited));
+    await user.click(await findSwitcher(switcherLabel));
     expect(
       screen.getByRole("menuitemradio", { name: "Acme Inc acme" }),
     ).toBeVisible();
-    expect(findInvitation("Acme Inc acme-2")).toHaveAttribute(
+    expect(getInvitation("Acme Inc acme-2")).toHaveAttribute(
       "href",
       "/invite/acme-2",
     );
@@ -341,7 +341,7 @@ describe("received invitations", () => {
     ];
     const { user } = await renderApp();
     await user.click(await findSwitcher("Acme Inc, 2 invitations"));
-    act(() => findInvitation("Harbor Co").focus());
+    act(() => getInvitation("Harbor Co").focus());
 
     // Accepted there, while the list of invitations here fails to refresh
     server.organizations = [...server.organizations, harbor];
@@ -351,7 +351,7 @@ describe("received invitations", () => {
     expect(
       await screen.findByRole("menuitemradio", { name: "Harbor Co" }),
     ).toBeVisible();
-    expect(findInvitation("Studio")).toBeVisible();
+    expect(getInvitation("Studio")).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Harbor Co" })).toBeNull();
     await waitFor(() =>
       expect(screen.getByRole("menu")).toContainElement(
@@ -369,7 +369,7 @@ describe("received invitations", () => {
   it("does not show the next user the invitations of the previous one", async () => {
     server.received = [invitationTo(harbor)];
     await renderApp();
-    await findSwitcher(invited);
+    await findSwitcher(switcherLabel);
     server.user = sam;
     server.override = (path) =>
       path.includes("listReceived") ? new Promise(() => {}) : undefined;

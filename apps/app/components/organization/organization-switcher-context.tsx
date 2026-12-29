@@ -107,7 +107,7 @@ function useSwitcherState(
   // Optional, so neither loading nor a failure shows
   const { data: received = [] } = useReceivedInvitationsQuery(userId);
   // The two lists refresh separately, so this one can still have an accepted one
-  const invitations = received.filter(({ organization }) =>
+  const receivedInvitations = received.filter(({ organization }) =>
     organizations.every(({ id }) => id !== organization.id),
   );
 
@@ -128,8 +128,8 @@ function useSwitcherState(
      */
     scope: userId && current ? { userId, organizationId: current.id } : null,
     labelOf,
-    /** Received, to organizations the user is not in. */
-    invitations,
+    /** Only to organizations the user is not in. */
+    receivedInvitations,
     // Only the state of the mutation. Calling it directly would not open the
     // organization.
     creation: {
