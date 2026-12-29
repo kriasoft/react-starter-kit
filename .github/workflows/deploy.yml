@@ -72,7 +72,7 @@ jobs:
           DEPLOY_ENV: ${{ inputs.environment }}
           DEPLOY_APP_ORIGIN: ${{ vars.DEPLOY_APP_ORIGIN }}
           DEPLOY_HYPERDRIVE_ID: ${{ vars.DEPLOY_HYPERDRIVE_ID }}
-          DEPLOY_RESEND_EMAIL_FROM: ${{ vars.DEPLOY_RESEND_EMAIL_FROM }}
+          DEPLOY_EMAIL_FROM: ${{ vars.DEPLOY_EMAIL_FROM }}
         run: bun --no-env-file scripts/deploy-target.ts "$DEPLOY_ENV" --apply-overrides
 
       # The migration below is the point of no return, so a missing credential

@@ -58,7 +58,7 @@ const env: AuthEnv = {
   APP_NAME: "Example",
   APP_ORIGIN: "https://example.com",
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
   STRIPE_SECRET_KEY: "sk_test",
   STRIPE_WEBHOOK_SECRET: "whsec_test",
   STRIPE_STARTER_PRICE_ID: "price_starter",

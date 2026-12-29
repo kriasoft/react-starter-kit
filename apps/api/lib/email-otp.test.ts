@@ -20,7 +20,7 @@ const auth = createAuth(db, {
   APP_NAME: "Example",
   APP_ORIGIN: "http://localhost:5173",
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 });
 const email = "a@example.com";
 

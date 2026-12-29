@@ -75,6 +75,7 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 
 - **Infra, Wrangler, OpenTofu** — keep local names, hostnames, zones, routes, IDs, and values; adopt upstream compatibility dates, new bindings, and newly required variables, then fill in local values. If a root in `infra/envs/` is applied, keep its `cloud` or `backend` block even when upstream moves to another host, and report it: `init` against a new host does not move the state.
 - **Env files** — union: keep local values and project-only keys, add new upstream keys, and drop upstream-deleted keys only when the mechanism behind them is also gone.
+- **Renamed keys** — a key that upstream drops while adding another for the same setting is renamed: read the commit behind it. Move the local value to the new name everywhere tracked, project-only files included, and keep no alias. Git does not carry the rename to ignored env files, GitHub variables and secrets, Worker secrets or container hosts. Do not read or change those. List each old and new name for the user, with where it may be set. An old name can fail silently, by falling back to a committed default.
 - **Manifests** — adopt upstream versions and upstream's own scripts; keep project-only dependencies and scripts still in use; drop local entries an upstream migration made obsolete.
 - **Lockfile** — never hand-merge: resolve every manifest first, take upstream's lockfile, then `bun install` and stage the regenerated result.
 - **Product copy — marketing pages, docs** — local copy and positioning are authoritative; port only technical changes.
@@ -108,7 +109,7 @@ Then confirm:
 - no leftover conflict markers: `git diff --check main..HEAD | grep 'conflict marker'` — they survive in files no build step reads, such as env and docs
 - no upstream branding, placeholder values, or template copy in changed files
 - no local config or key silently dropped by an upstream refactor
-- no stale paths or call sites left by an upstream rename
+- no stale paths, call sites or variable names left by an upstream rename
 - every ADR reference, code comments included, names an existing record and the intended one: `git grep -nE 'ADR-[0-9]+|adr/[0-9]+'`
 - `AGENTS.md` invariants still hold
 - nothing unexpected in files that auto-merged (`git diff main..HEAD --stat`)
@@ -120,6 +121,8 @@ Commit subject `chore: merge seed up to <short-sha>`, notable resolutions in the
 ```bash
 git switch main && git merge --ff-only <branch> && git branch -d <branch>
 ```
+
+If a key was renamed, tell the user to set the new name in every external place before the next deploy, and to remove the old one after it.
 
 If `--ff-only` is refused, `main` advanced during the merge: integrate the new `main` into the branch and re-verify before landing.
 

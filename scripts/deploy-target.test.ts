@@ -23,7 +23,7 @@ const HYPERDRIVE_ID = "0123456789abcdef0123456789ABCDEF";
 const VALID_OVERRIDES = {
   DEPLOY_APP_ORIGIN: "https://app.acme.dev",
   DEPLOY_HYPERDRIVE_ID: HYPERDRIVE_ID,
-  DEPLOY_RESEND_EMAIL_FROM: "noreply@acme.dev",
+  DEPLOY_EMAIL_FROM: "Acme <noreply@acme.dev>",
 };
 
 // A fresh copy per call, because tests edit it. `unknown` where one puts a value
@@ -34,7 +34,7 @@ function apiBlock(ENVIRONMENT: string, host: string, id: string) {
     ENVIRONMENT,
     APP_NAME: "Acme",
     APP_ORIGIN: `https://${host}`,
-    RESEND_EMAIL_FROM: "onboarding@resend.dev",
+    EMAIL_FROM: "onboarding@resend.dev",
   };
   const secrets = { required: [`${ENVIRONMENT}_SECRET`] };
   return { vars, hyperdrive: [binding] as unknown, secrets };
@@ -71,7 +71,7 @@ function validStaging() {
   const binding = { binding: "HYPERDRIVE", id: HYPERDRIVE_ID };
   const domain = customDomain("app.acme.dev");
   api.vars.APP_ORIGIN = "https://app.acme.dev";
-  api.vars.RESEND_EMAIL_FROM = "noreply@acme.dev";
+  api.vars.EMAIL_FROM = "noreply@acme.dev";
   api.hyperdrive = [binding];
   site.routes = [domain];
   return { configs, api, site, binding, domain };
@@ -314,8 +314,26 @@ describe("checkTarget", () => {
     },
   );
 
+  test.each(["Acme <noreply@acme.dev>", '"Acme, Inc." <noreply@acme.dev>'])(
+    "accepts the sender %j",
+    (sender) => {
+      const { configs, api } = validStaging();
+      api.vars.EMAIL_FROM = sender;
+      expect(checkTarget("staging", configs)).toMatchObject({
+        errors: [],
+        warnings: [],
+      });
+    },
+  );
+
   test.each([
-    "Acme <noreply@acme.dev>",
+    "Acme noreply@acme.dev",
+    "Acme, Inc. <noreply@acme.dev>",
+    "Acme\n<noreply@acme.dev>",
+    '"Acme <noreply@acme.dev>"',
+    "Acme <noreply@foo-.dev>",
+    "Acme <noreply@example.com>",
+    "Acme <noreply@mail.Example.com>",
     "mail@acme.dev,",
     "mail,other@acme.dev",
     "mail@acme..dev",
@@ -326,18 +344,24 @@ describe("checkTarget", () => {
     "noreply@example.com",
   ])("rejects the sender %j", (sender) => {
     const { configs, api } = validStaging();
-    api.vars.RESEND_EMAIL_FROM = sender;
+    api.vars.EMAIL_FROM = sender;
     expect(errorsOf(configs)).toEqual([
-      expect.stringContaining("vars.RESEND_EMAIL_FROM"),
+      expect.stringMatching(
+        /vars\.EMAIL_FROM.*hello@acme\.dev.*Acme <hello@acme\.dev>/,
+      ),
     ]);
   });
 
-  test("warns about Resend's test sender", () => {
+  test.each([
+    "onboarding@resend.dev",
+    "Acme <onboarding@resend.dev>",
+    "Acme <Onboarding@Resend.DEV>",
+  ])("warns about Resend's test sender: %s", (sender) => {
     const { configs, api } = validStaging();
-    api.vars.RESEND_EMAIL_FROM = "onboarding@resend.dev";
+    api.vars.EMAIL_FROM = sender;
     expect(checkTarget("staging", configs)).toMatchObject({
       errors: [],
-      warnings: [expect.stringContaining("vars.RESEND_EMAIL_FROM")],
+      warnings: [expect.stringContaining("vars.EMAIL_FROM")],
     });
   });
 
@@ -345,7 +369,7 @@ describe("checkTarget", () => {
   test("reports values of the wrong type instead of throwing", () => {
     const { configs, api, site, binding } = validStaging();
     delete api.vars.APP_ORIGIN;
-    api.vars.RESEND_EMAIL_FROM = ["noreply@acme.dev"];
+    api.vars.EMAIL_FROM = ["noreply@acme.dev"];
     api.hyperdrive = [null, { ...binding, id: [HYPERDRIVE_ID] }];
     site.routes = [null];
     expect(errorsOf(configs)).toEqual([
@@ -353,7 +377,7 @@ describe("checkTarget", () => {
         "vars.APP_ORIGIN in apps/api/wrangler.jsonc is missing",
       ),
       expect.stringContaining("hyperdrive binding HYPERDRIVE (id)"),
-      expect.stringContaining("vars.RESEND_EMAIL_FROM"),
+      expect.stringContaining("vars.EMAIL_FROM"),
       expect.stringContaining("has no enabled custom domain."),
     ]);
 
@@ -404,7 +428,7 @@ describe("applyOverrides", () => {
               ENVIRONMENT: "staging",
               APP_NAME: "Acme",
               APP_ORIGIN: VALID_OVERRIDES.DEPLOY_APP_ORIGIN,
-              RESEND_EMAIL_FROM: VALID_OVERRIDES.DEPLOY_RESEND_EMAIL_FROM,
+              EMAIL_FROM: VALID_OVERRIDES.DEPLOY_EMAIL_FROM,
             },
             hyperdrive: [other, { binding: "HYPERDRIVE", id: HYPERDRIVE_ID }],
             secrets: api.secrets,
@@ -452,7 +476,7 @@ describe("applyOverrides", () => {
     ["DEPLOY_APP_ORIGIN", "app.acme.dev"],
     ["DEPLOY_APP_ORIGIN", "https://www.example.com"],
     ["DEPLOY_HYPERDRIVE_ID", "not-an-id"],
-    ["DEPLOY_RESEND_EMAIL_FROM", "Acme <noreply@acme.dev>"],
+    ["DEPLOY_EMAIL_FROM", "Acme <noreply@example.com>"],
   ])("reports an invalid %s once, by name: %s", (name, value) => {
     const { configs, applied } = applyOverrides("staging", shippedConfigs(), {
       ...VALID_OVERRIDES,

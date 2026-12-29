@@ -75,7 +75,7 @@ export type AuthEnv = Pick<
   | "GOOGLE_CLIENT_ID"
   | "GOOGLE_CLIENT_SECRET"
   | "RESEND_API_KEY"
-  | "RESEND_EMAIL_FROM"
+  | "EMAIL_FROM"
 > &
   StripeEnv;
 

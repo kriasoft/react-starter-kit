@@ -26,7 +26,7 @@ const { options } = createAuth(db, {
   GOOGLE_CLIENT_ID: "mock-client-id",
   GOOGLE_CLIENT_SECRET: "mock-client-secret",
   RESEND_API_KEY: "mock-key",
-  RESEND_EMAIL_FROM: "onboarding@resend.dev",
+  EMAIL_FROM: "onboarding@resend.dev",
   STRIPE_SECRET_KEY: "sk_test_mock",
   STRIPE_WEBHOOK_SECRET: "whsec_mock",
   STRIPE_STARTER_PRICE_ID: "price_mock_starter",

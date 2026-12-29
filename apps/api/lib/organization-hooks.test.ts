@@ -146,7 +146,7 @@ const env: AuthEnv = {
   APP_NAME: "Example",
   APP_ORIGIN: "https://example.com",
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 };
 const billingEnv: AuthEnv = {
   ...env,

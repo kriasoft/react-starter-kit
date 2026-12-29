@@ -1,3 +1,4 @@
+import { getSenderAddress } from "@repo/core";
 import { z } from "zod";
 
 /** Environment contract and source for the inferred `Env` type. */
@@ -17,7 +18,12 @@ export const envSchema = z.object({
   // Optional for local sign-in, which prints its codes. Wrangler and
   // `serverEnvSchema` require it in staging and production.
   RESEND_API_KEY: z.string().min(1).optional(),
-  RESEND_EMAIL_FROM: z.email(),
+  // No `RESEND_` prefix: the sender is the app's, only the key is the provider's.
+  EMAIL_FROM: z
+    .string()
+    .refine((from) => z.email().safeParse(getSenderAddress(from)).success, {
+      error: "Expected hello@acme.dev or Acme <hello@acme.dev>",
+    }),
   // Google OAuth (optional – both or neither; see `googleProvider` in auth.ts).
   // Without them sign-in still works through email OTP and passkeys.
   GOOGLE_CLIENT_ID: z.string().optional(),

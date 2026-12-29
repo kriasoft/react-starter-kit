@@ -53,7 +53,7 @@ const env = {
   APP_NAME: "Example",
   APP_ORIGIN: ORIGIN,
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
   MCP_ENABLED: "true",
 } as const satisfies AuthEnv;
 

@@ -14,7 +14,7 @@
   // [ENV:PRODUCTION]
   // Command: bun wrangler deploy --env=""
   //
-  // Replace RESEND_EMAIL_FROM before going live. `onboarding@resend.dev` is
+  // Replace EMAIL_FROM before going live. `onboarding@resend.dev` is
   // Resend's shared testing sender: it can only deliver to the address that
   // owns the API key, and every other recipient gets a 403. Until then,
   // only that address can receive a sign-in code.
@@ -22,7 +22,7 @@
     "ENVIRONMENT": "production",
     "APP_NAME": "Example",
     "APP_ORIGIN": "https://example.com",
-    "RESEND_EMAIL_FROM": "onboarding@resend.dev"
+    "EMAIL_FROM": "onboarding@resend.dev"
   },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id-here" }],
   // Optional: runs the API near the database, which can also slow requests down,
@@ -55,7 +55,7 @@
         "ENVIRONMENT": "development",
         "APP_NAME": "Example",
         "APP_ORIGIN": "http://localhost:5173",
-        "RESEND_EMAIL_FROM": "onboarding@resend.dev"
+        "EMAIL_FROM": "onboarding@resend.dev"
       },
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "local-dev-placeholder" }
@@ -72,7 +72,7 @@
         "ENVIRONMENT": "staging",
         "APP_NAME": "Example",
         "APP_ORIGIN": "https://staging.example.com",
-        "RESEND_EMAIL_FROM": "onboarding@resend.dev"
+        "EMAIL_FROM": "onboarding@resend.dev"
       },
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "your-staging-hyperdrive-id-here" }

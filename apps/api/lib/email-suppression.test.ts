@@ -31,7 +31,7 @@ const env: AuthEnv = {
   APP_ORIGIN: "https://example.com",
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-123",
   RESEND_API_KEY: "re_test",
-  RESEND_EMAIL_FROM: "noreply@example.com",
+  EMAIL_FROM: "noreply@example.com",
 };
 const recipient = "jane@example.com";
 const suppressionKey = { email: recipient, category: "invitation" } as const;
