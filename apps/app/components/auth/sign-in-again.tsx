@@ -21,7 +21,7 @@ export function SignInAgain({
   const signOut = useSignOut();
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 max-sm:flex-col">
       <Button
         size="lg"
         className="max-sm:h-11 aria-disabled:opacity-50"

@@ -113,6 +113,8 @@ export function ProfileCard({ user }: { user: User }) {
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
     },
   });
+  // Saving an untouched name could undo a change this page has not loaded yet
+  const canSave = !save.isPending && (draft ?? user.name).trim() !== user.name;
 
   return (
     <CardFrame
@@ -124,7 +126,7 @@ export function ProfileCard({ user }: { user: User }) {
         className="grid gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (save.isPending) return;
+          if (!canSave) return;
           save.mutate((draft ?? user.name).trim(), {
             onSuccess: () => setDraft(undefined),
           });
@@ -151,7 +153,7 @@ export function ProfileCard({ user }: { user: User }) {
             type="submit"
             size="lg"
             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            aria-disabled={save.isPending} // Keeps the focus, unlike `disabled`
+            aria-disabled={!canSave} // Keeps the focus, unlike `disabled`
           >
             {save.isPending ? "Saving..." : "Save name"}
           </Button>
@@ -334,8 +336,9 @@ export function SessionsCard({ user }: { user: User }) {
     >
       <Button
         variant="outline"
+        size="lg"
         // Full width below md, like the forms, and its own width above
-        className="max-md:h-11 md:self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        className="max-sm:h-11 md:self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         aria-disabled={revoke.isPending} // Keeps the focus, unlike `disabled`
         onClick={() => {
           if (!revoke.isPending) revoke.mutate();
@@ -415,7 +418,7 @@ export function DeleteAccountCard({ user }: { user: User }) {
         <Button
           variant="destructive"
           size="lg"
-          className="self-start max-sm:h-11"
+          className="max-sm:h-11 md:self-start"
         >
           Delete account
         </Button>
