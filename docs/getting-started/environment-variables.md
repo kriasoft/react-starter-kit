@@ -94,6 +94,12 @@ Stripe billing is optional – with none of these set the app works normally, th
 
 See [Billing](../billing/index.md) for Stripe configuration.
 
+### AI Assistants (Optional)
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `MCP_ENABLED` | No | `true` turns on the [MCP server](../recipes/mcp-server.md) at `/mcp`. Otherwise its endpoints answer 404 |
+
 ### Cloudflare
 
 | Variable                | Required    | Description                        |

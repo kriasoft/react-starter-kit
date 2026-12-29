@@ -639,8 +639,19 @@ describe("the plugin's own writes", () => {
       const url = String(input);
       if (url.includes("/v1/prices/"))
         return Response.json({ id: "price_pro" });
-      if (url.includes("/v1/checkout/sessions?")) {
-        return Response.json({ object: "list", data: [], has_more: false });
+      if (url.includes("/v1/checkout/sessions")) {
+        const checkout = {
+          object: "checkout.session",
+          id: "cs_new",
+          customer: sub.customer,
+          client_reference_id: organizationId,
+          mode: "subscription",
+        };
+        return Response.json(
+          init?.method === "POST"
+            ? checkout
+            : { object: "list", data: [checkout], has_more: false },
+        );
       }
       if (!url.includes("/v1/subscriptions?")) return answer(input, init);
       // The plugin asks once it has read the row, and before it writes

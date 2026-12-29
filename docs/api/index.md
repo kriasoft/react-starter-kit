@@ -99,13 +99,20 @@ apps/api/
 │   ├── stripe.ts          # Stripe config, paid plans and checkout rules
 │   ├── subscription-sync.ts # Subscriptions as Stripe has them, from webhooks
 │   └── trpc.ts            # tRPC init, procedures, error formatter
+├── mcp/                   # MCP server for AI assistants, off by default
+│   ├── tools/             # One file per tool
+│   ├── clients.ts         # Registering a client
+│   ├── endpoint.ts        # The HTTP handler of /mcp
+│   ├── grants.ts          # What a user has allowed a client
+│   └── oauth.ts           # Consent and tokens, through Better Auth
 ├── routers/
 │   ├── account.ts         # What goes with a deleted account
 │   ├── billing.ts         # Subscriptions
 │   ├── billing.test.ts    # Billing router tests
 │   ├── config.ts          # Public deployment capabilities
 │   ├── email-suppression.ts # Unsubscribe links
-│   └── invitation.ts      # Invitation lists
+│   ├── invitation.ts      # Invitation lists
+│   └── mcp.ts             # Connected apps
 └── wrangler.jsonc         # Cloudflare Workers config
 ```
 

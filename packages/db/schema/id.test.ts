@@ -7,10 +7,14 @@ describe("newId", () => {
     expect(newId("upl")).toMatch(/^upl_[a-z0-9]{16}$/);
   });
 
-  it.each(["up", "upld", "UPL", "u_l"])(
+  it("accepts a prefix of up to 12 letters", () => {
+    expect(newId("organization")).toMatch(/^organization_[a-z0-9]{16}$/);
+  });
+
+  it.each(["", "up", "organizations", "UPL", "u_l", "upl1"])(
     "rejects the invalid prefix %j",
     (prefix) => {
-      expect(() => newId(prefix)).toThrow(/3 lowercase letters/);
+      expect(() => newId(prefix)).toThrow(/3 to 12 lowercase letters/);
     },
   );
 });

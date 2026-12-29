@@ -7,7 +7,7 @@ import { stripe, type StripePlan } from "@better-auth/stripe";
 import { type PlanName, PRO_TRIAL_DAYS } from "@repo/core";
 import type { Database } from "@repo/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
-import { APIError, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
@@ -149,57 +149,92 @@ export function stripePlugin(
       // Called only for organizations, see `requireOrganizationCustomer()`.
       authorizeReference: async ({ user, referenceId }) =>
         canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
-      // Runs after authorization, and only when the plugin is about to open a
-      // new checkout: changing the plan of a subscription returns earlier.
-      getCheckoutSessionParams: async ({ subscription }, _, ctx) => {
-        // The plugin changes the plan of an active or trialing subscription
-        // before this point. Any other named one can belong to an earlier
-        // Stripe customer, which the check below would miss.
+      // Runs only when the plugin is about to open a new checkout, so not for a change
+      // to an active or trialing subscription. Any other named one can belong to an
+      // earlier Stripe customer, which `enforceSingleSubscription()` would miss.
+      getCheckoutSessionParams: async (_data, _request, ctx) => {
         if (ctx.body.subscriptionId) {
           throw new APIError("BAD_REQUEST", {
             code: "SUBSCRIPTION_NOT_ACTIVE",
             message: "Only an active subscription can change its plan",
           });
         }
-        await refuseSecondSubscription(
-          db,
-          settings.client,
-          subscription.referenceId,
-        );
         return {};
       },
     },
     organization: { enabled: true },
   });
-  return [{ ...plugin, endpoints: { ...plugin.endpoints, stripeWebhook } }];
+  return [
+    {
+      ...plugin,
+      endpoints: { ...plugin.endpoints, stripeWebhook },
+      hooks: {
+        after: [
+          {
+            matcher: ({ path }) => path === "/subscription/upgrade",
+            handler: createAuthMiddleware(async (ctx) => {
+              const { returned } = ctx.context;
+              // Otherwise an error, or a page of the portal
+              if (isCheckoutSession(returned)) {
+                await enforceSingleSubscription(db, settings.client, returned);
+              }
+            }),
+          },
+        ],
+      },
+    },
+  ];
+}
+
+function isCheckoutSession(value: unknown): value is Stripe.Checkout.Session {
+  return (
+    value instanceof Object &&
+    "object" in value &&
+    value.object === "checkout.session"
+  );
 }
 
 /**
- * Keeps an organization from paying twice. The plugin opens a second checkout if
- * the existing subscription is neither active nor trialing, or if its webhook has
- * not arrived. This function therefore asks Stripe, and a failed request aborts
- * the checkout.
+ * Keeps an organization from paying twice. Of its checkouts, only the newest can be
+ * paid, and only if all earlier subscriptions have ended in Stripe. The plugin itself
+ * looks only for active and trialing ones, and in the database, which can lag behind.
  *
- * Two requests at the same moment can still open one checkout each, see
- * docs/billing/checkout.md.
+ * Runs after the plugin has created the checkout, and before anyone gets its URL. A
+ * check before that would let two requests at the same moment both pass. See ADR-0033.
  */
-async function refuseSecondSubscription(
+async function enforceSingleSubscription(
   db: Database,
   stripeClient: Stripe,
-  organizationId: string,
+  { id, customer, client_reference_id }: Stripe.Checkout.Session,
 ) {
-  // The checkout is for the organization's customer. The subscription row can
-  // name an older one, because the plugin reuses the row of an abandoned checkout.
+  if (typeof customer !== "string" || !client_reference_id) {
+    throw new Error(`Checkout ${id} without a customer or an organization`);
+  }
+  // Two first upgrades can create a customer each, of which the organization keeps
+  // one, see `protectBillingWrites()`
   const organization = await db.query.organization.findFirst({
-    columns: { stripeCustomerId: true },
-    where: { id: organizationId },
+    columns: { id: true },
+    where: { id: client_reference_id, stripeCustomerId: customer },
   });
-  const customer = organization?.stripeCustomerId;
-  if (!customer) throw new Error("Checkout without a Stripe customer");
+  const open = await listOpenSubscriptionCheckouts(stripeClient, customer);
+  // Not Stripe's order, which is undocumented for checkouts of the same second: all
+  // requests have to agree on the newest
+  const newest = open.toSorted(
+    (a, b) => b.created - a.created || (a.id < b.id ? 1 : -1),
+  )[0];
+  if (!organization || newest?.id !== id) {
+    throw new APIError("CONFLICT", {
+      code: "CHECKOUT_CONFLICT",
+      message:
+        "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it.",
+    });
+  }
 
   // Before the list, or a checkout paid in between would be missed
-  await expireSubscriptionCheckouts(stripeClient, customer);
-
+  await expireCheckouts(
+    stripeClient,
+    open.filter((session) => session.id !== id),
+  );
   for await (const { status } of stripeClient.subscriptions.list({
     customer,
     status: "all",
@@ -216,22 +251,36 @@ async function refuseSecondSubscription(
   }
 }
 
-/**
- * Expires the subscription checkouts a customer could still pay: each stays open
- * for a day, even after a newer one. Call it before looking for subscriptions, or
- * one paid in between is missed. Throws if one is paid before it can be expired.
- */
-export async function expireSubscriptionCheckouts(
+/** The customer's open subscription checkouts. Each stays open for up to a day. */
+export async function listOpenSubscriptionCheckouts(
   stripeClient: Stripe,
   customer: string,
 ) {
-  for await (const { id, mode } of stripeClient.checkout.sessions.list({
-    customer,
-    status: "open",
-    limit: 100,
-  })) {
-    if (mode === "subscription") {
+  const sessions = await Array.fromAsync(
+    stripeClient.checkout.sessions.list({
+      customer,
+      status: "open",
+      limit: 100,
+    }),
+  );
+  return sessions.filter(({ mode }) => mode === "subscription");
+}
+
+/**
+ * Makes sure that nobody can pay these checkouts any more. One can have been paid by
+ * now, so look for subscriptions afterwards.
+ */
+export async function expireCheckouts(
+  stripeClient: Stripe,
+  sessions: Stripe.Checkout.Session[],
+) {
+  for (const { id } of sessions) {
+    try {
       await stripeClient.checkout.sessions.expire(id);
+    } catch (error) {
+      // Stripe refuses if it was paid, or expired by another request
+      const { status } = await stripeClient.checkout.sessions.retrieve(id);
+      if (status !== "complete" && status !== "expired") throw error;
     }
   }
 }

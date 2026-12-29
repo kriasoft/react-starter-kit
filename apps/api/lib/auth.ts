@@ -21,6 +21,7 @@ import { organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
 
+import { mcpPlugins, refuseUnusedOAuthEndpoint } from "../mcp/oauth";
 import { deleteAccount } from "./account-deletion";
 import { sendInvitationEmail, sendOTPEmail } from "./email";
 import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
@@ -56,7 +57,7 @@ import {
   type StripeEnv,
   stripePlugin,
 } from "./stripe";
-import { protectSyncedSubscriptions } from "./subscription-sync";
+import { protectBillingWrites } from "./subscription-sync";
 import { userNameHooks } from "./user-name";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
@@ -69,6 +70,7 @@ export type AuthEnv = Pick<
   | "ENVIRONMENT"
   | "APP_NAME"
   | "APP_ORIGIN"
+  | "MCP_ENABLED"
   | "BETTER_AUTH_SECRET"
   | "GOOGLE_CLIENT_ID"
   | "GOOGLE_CLIENT_SECRET"
@@ -232,17 +234,28 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       "/email-otp/request-password-reset",
       "/email-otp/reset-password",
       "/forget-password/email-otp",
+      // Of the `jwt` plugin, which MCP needs: it would turn a session into a JWT
+      // that outlives it
+      "/token",
     ],
     secret: env.BETTER_AUTH_SECRET,
     database: keepLastOwner(db, (connection) =>
-      protectSyncedSubscriptions(
+      protectBillingWrites(
         drizzleAdapter(connection, {
           provider: "pg",
 
           schema: {
             account: Db.account,
             invitation: Db.invitation,
+            jwks: Db.jwks,
             member: Db.member,
+            oauthAccessToken: Db.oauthAccessToken,
+            oauthClient: Db.oauthClient,
+            oauthClientAssertion: Db.oauthClientAssertion,
+            oauthClientResource: Db.oauthClientResource,
+            oauthConsent: Db.oauthConsent,
+            oauthRefreshToken: Db.oauthRefreshToken,
+            oauthResource: Db.oauthResource,
             organization: Db.organization,
             passkey: Db.passkey,
             session: Db.session,
@@ -358,6 +371,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         storeOTP: "encrypted",
       }),
       ...stripePlugin(db, stripeSettings),
+      ...mcpPlugins(db, env),
     ],
 
     // `enforceClientLimit` instead: isolates don't share this one's memory, and its
@@ -383,6 +397,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        refuseUnusedOAuthEndpoint(ctx);
         requireOrganizationCustomer(ctx);
         refuseScheduledSwitch(ctx);
         // Before the limit per email address, which a refused client must not use up

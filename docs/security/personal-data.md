@@ -10,22 +10,23 @@ What the starter stores about people, who else receives it, and what stays in th
 | ID and tokens of a linked Google account | `account` | The user is deleted |
 | Public key, credential ID, authenticator model and name of each passkey | `passkey` | The passkey is removed, or the user is deleted |
 | IP address and browser (user agent) of each session | `session` | The person signs out, it expires, or the user is deleted |
-| Email address and encrypted code of a sign-in by email. State of a Google sign-in, or of adding or using a passkey | `verification` | Used or expired |
+| Email address and encrypted code of a sign-in by email. State of a Google sign-in, or of adding or using a passkey. An app's authorization that is still to be completed, with the user ID | `verification` | Used or expired |
 | Organization membership and role | `member` | The member leaves or is removed, or the organization or user is deleted |
 | Name, slug and logo of an organization, which can name a person | `organization` | The organization is deleted |
 | Email address of everyone invited, with or without an account, the inviter, the organization and the outcome | `invitation` | The organization or the inviter is deleted, or the invited person [deletes their account](#when-someone-deletes-their-account), not when the invitation expires |
 | Email address that a code or an invitation was requested for, or user ID of the inviter, for the [limits](../auth/index.md#rate-limiting) | `rate_limit` | About an hour |
 | IP address, or IPv6 network, of everyone who tries to sign in, for the same limits | `rate_limit` | About an hour |
 | Email address and the kind of [optional email](../email.md#optional-emails) it turned off | `email_suppression` | The person undoes it |
+| Which [apps](../recipes/mcp-server.md), such as AI assistants, someone has connected, to which organization, hashes of their refresh tokens, and the answer to each refresh, encrypted | `oauth_consent`, `oauth_refresh_token` | The person disconnects the app or leaves the organization, or the user is deleted. Refresh tokens and answers also once they expire, after 30 days |
 | Plan and Stripe IDs of an organization | `subscription` | The organization is deleted |
 
-No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `rate_limit` go as other people sign in or send invitations, and an expired session when its browser next opens the app.
+No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `rate_limit` go as other people sign in or send invitations, those in `oauth_refresh_token` as connected apps get new tokens, and an expired session when its browser next opens the app.
 
 The app cannot export someone's data, so handle such requests yourself or build it.
 
 ## When Someone Deletes Their Account
 
-People can [delete their account](../auth/index.md#deleting-an-account) themselves. That removes their row in `user` and, with it, their linked accounts, passkeys, sessions and memberships, the invitations they sent, and those sent to their address if it is verified. Organizations that nobody else belongs to go too, with everything in them.
+People can [delete their account](../auth/index.md#deleting-an-account) themselves. That removes their row in `user` and, with it, their linked accounts, passkeys, sessions, memberships and connected apps, the invitations they sent, and those sent to their address if it is verified. Organizations that nobody else belongs to go too, with everything in them.
 
 These stay:
 
@@ -48,6 +49,8 @@ To delete someone on request, let them do it in the app. With SQL, nothing check
 | Google Fonts | IP address and browser of everyone who opens the app | Always. Host the font yourself to stop it |
 | Google | That the person signs in to your app. It returns their name, email address and picture | Someone signs in with Google |
 | Stripe | Name and ID of the organization, user ID of whoever starts the checkout, and what the payer enters there | Someone starts a checkout, or renames the organization after one |
+
+An app that someone connects through [MCP](../recipes/mcp-server.md) receives the name of the organization they choose and, for owners and admins, its numbers of members and pending invitations. Its access token contains the IDs of the user, their session and the connection. Its operator is chosen by the person, and registered by you.
 
 An invitation email also shows the inviter's email address to the recipient.
 

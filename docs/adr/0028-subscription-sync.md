@@ -12,12 +12,12 @@ The `subscription` table decides an organization's plan and limits. The Stripe p
 
 The plugin's endpoint verifies the signature and turns an error into a 400, but its subscription handlers are off. `syncSubscription()` in `apps/api/lib/subscription-sync.ts` does their work, and `billing.end` uses it too.
 
-- **The event leads to the organization, by its metadata or its Stripe customer.** A subscription from the Dashboard can lack the metadata. Of two checkouts started at once, one can have a customer that the organization did not keep.
+- **The event leads to the organization, by its metadata or its Stripe customer.** A subscription from the Dashboard can lack the metadata. An operator can have given the organization another customer.
 - **A failure is an error, so that Stripe tries again.** Events that are not for us get a 200, or Stripe would repeat them for days and could turn the endpoint off. If several organizations match, or the subscription is recorded for another one, that is an error too: a guess could give the plan to the wrong organization, and a 200 would hide it.
 - **The organization's row is locked before asking Stripe.** Otherwise, of two calls at once, the one with the older answer could write last. The lock also keeps the organization from being deleted before the write.
 - **A row belongs to one Stripe subscription for good.** The row of a checkout is taken only while it has none; otherwise the subscription gets a row of its own. Neither happens for a price that is none of our plans, or while the subscription is `incomplete` or `incomplete_expired`, so the row of an unpaid checkout stays free for the next one.
 - **A row that has a subscription follows it in every status, and with any price.** With an unknown price it keeps its plan, but a cancellation must still arrive. Trial dates are never cleared, because they show that the trial has been used. `createdAt` is Stripe's, because the newest of two equal subscriptions decides the plan, and events can arrive in any order.
-- **The plugin writes a plan only to a row without a Stripe subscription.** It does so when someone starts a checkout or returns from one, and reads the row some time before. `protectSyncedSubscriptions()` adds the condition to the plugin's own `UPDATE`, because a check before it would leave a gap.
+- **The plugin writes a plan only to a row without a Stripe subscription.** It does so when someone starts a checkout or returns from one, and reads the row some time before. `protectBillingWrites()` adds the condition to the plugin's own `UPDATE`, because a check before it would leave a gap.
 
 ## Alternatives
 

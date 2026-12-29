@@ -94,7 +94,9 @@ const stripe = {
 };
 
 const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
-  const { pathname } = new URL(input instanceof Request ? input.url : input);
+  const { pathname, searchParams } = new URL(
+    input instanceof Request ? input.url : input,
+  );
   stripe.calls.push(`${init?.method ?? "GET"} ${pathname}`);
   const { meanwhile } = stripe;
   stripe.meanwhile = undefined;
@@ -104,7 +106,13 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   if (pathname === "/v1/checkout/sessions") {
     return list(stripe.checkouts.map((id) => ({ id, mode: "subscription" })));
   }
-  if (pathname === "/v1/subscriptions") return list(stripe.subscriptions);
+  if (pathname === "/v1/subscriptions") {
+    return list(
+      stripe.subscriptions.filter(({ status }) =>
+        ["all", status].includes(searchParams.get("status")!),
+      ),
+    );
+  }
   if (pathname.endsWith("/expire")) return Response.json({});
   throw new Error(`Unexpected request: ${pathname}`);
 };
@@ -448,7 +456,8 @@ describe("billing", () => {
     expect(stripe.calls).toEqual([
       "GET /v1/checkout/sessions",
       "POST /v1/checkout/sessions/cs_1/expire",
-      "GET /v1/subscriptions",
+      "GET /v1/subscriptions", // Whether a first payment is pending
+      "GET /v1/subscriptions", // The Stripe plugin's check
     ]);
     expect(await db.select().from(subscription)).toEqual([]);
   });
@@ -506,6 +515,18 @@ describe("billing", () => {
       message: `“Solo” (solo): ${refusal.shown}`,
       organizationId: solo,
     });
+    expect(await hasUser(alex.id)).toBe(true);
+  });
+
+  it("refuses while a first payment is pending, and names the workspace", async () => {
+    stripe.subscriptions = [{ id: "sub_1", status: "incomplete" }];
+    const { alex, solo } = await setUp();
+    const body = await expectRefusal(
+      await alex.deleteAccount([solo]),
+      "SUBSCRIPTION_PAYMENT_PENDING",
+    );
+    expect(body).toMatchObject({ organizationId: solo });
+    expect(body.message).toContain("“Solo” (solo): The first payment");
     expect(await hasUser(alex.id)).toBe(true);
   });
 

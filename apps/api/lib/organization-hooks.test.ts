@@ -97,15 +97,20 @@ const fakeFetch = async (input: string | URL | Request, init?: RequestInit) => {
   }
   if (pathname === "/v1/subscriptions") {
     expect(searchParams.get("customer")).toBe("cus_acme");
-    expect(searchParams.get("status")).toBe("all");
     return Response.json({
       object: "list",
-      data: stripe.subscriptions,
+      data: stripe.subscriptions.filter(({ status }) =>
+        ["all", status].includes(searchParams.get("status")!),
+      ),
       has_more: false,
       url: pathname,
     });
   }
-  const id = pathname.match(/^\/v1\/checkout\/sessions\/(\w+)\/expire$/)?.[1];
+  const id = pathname.match(/^\/v1\/checkout\/sessions\/(\w+)/)?.[1];
+  if (id && method === "GET") {
+    const isOpen = stripe.checkouts.includes(id);
+    return Response.json({ id, status: isOpen ? "open" : "complete" });
+  }
   if (!id) throw new Error(`Unexpected request: ${method} ${pathname}`);
   // Expired already
   if (stripe.calls.filter((call) => call === `POST ${pathname}`).length > 1)
@@ -378,13 +383,24 @@ describe("deletion", () => {
     expect(await slugs()).toEqual(["other"]);
   });
 
-  it("stops when a checkout is paid meanwhile, and a retry finds the subscription", async () => {
+  it("is refused while a first payment is pending, which Billing does not show", async () => {
+    stripe.subscriptions = [{ id: "sub_1", status: "incomplete" }];
+    const { remove } = await setUp();
+    const response = await remove();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "SUBSCRIPTION_PAYMENT_PENDING",
+    });
+    expect(await slugs()).toEqual(["acme", "other"]);
+  });
+
+  it("finds the subscription of a checkout that is paid meanwhile", async () => {
     stripe.checkouts = ["cs_1"];
     stripe.paidMeanwhile = "cs_1";
-    vi.spyOn(console, "error").mockImplementation(() => {});
     const { remove } = await setUp();
-    expect((await remove()).status).toBe(500);
-    expect((await remove()).status).toBe(400);
+    expect(await (await remove()).json()).toMatchObject({
+      code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+    });
     expect(await slugs()).toEqual(["acme", "other"]);
   });
 

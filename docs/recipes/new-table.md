@@ -17,7 +17,7 @@ export const project = snakeCase.table(
   {
     id: text()
       .primaryKey()
-      .$defaultFn(() => newId("prj")),
+      .$defaultFn(() => newId("project")),
     name: text().notNull(),
     organizationId: text()
       .notNull()
@@ -39,7 +39,7 @@ export type NewProject = typeof project.$inferInsert;
 
 Key conventions:
 
-- **IDs** – use `newId("xxx")` with an unused 3-letter lowercase prefix. [Schema](../database/schema.md) lists the kit's; search for `newId(` to find yours
+- **IDs** – use `newId()` with an unused prefix of 3 to 12 lowercase letters that says what the row is, such as `project` or `invoice`. [Schema](../database/schema.md) lists the kit's; search for `newId(` to find yours
 - **Timestamps** – always include `createdAt` and `updatedAt` with timezone
 - **Foreign keys** – use `onDelete: "cascade"` for owned resources, and `"set null"` for a reference to the user who created one
 - **Indexes** – add indexes on columns used in `WHERE` or `JOIN` clauses
@@ -82,8 +82,8 @@ export async function seedProjects(db: Database) {
   const organizationId = EXAMPLE_ORGANIZATION_ID;
   // Fixed IDs, so that a second run conflicts instead of adding copies
   const projects = [
-    { id: "prj_acmedashboard001", name: "Acme Dashboard", organizationId },
-    { id: "prj_mobileapp0000001", name: "Mobile App", organizationId },
+    { id: "project_acmedashboard001", name: "Acme Dashboard", organizationId },
+    { id: "project_mobileapp0000001", name: "Mobile App", organizationId },
   ];
 
   await db

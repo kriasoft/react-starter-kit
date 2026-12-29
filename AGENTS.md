@@ -38,6 +38,7 @@ bun run format:check           # Oxfmt (bun run format writes)
 bun typecheck                  # tsc --build, .astro included
 bun docs:check                 # Dead links and anchors in docs/, ADR numbers
 bun infra:check                # OpenTofu fmt + validate, no credentials or state
+bun mcp:client                 # Register an MCP client (docs/recipes/mcp-server.md)
 bun ui:add <component>         # Add shadcn/ui component to packages/ui
 bun deploy:{staging,production} # Build and deploy api → app → site; no migrations. --preflight only checks
 bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --apply creates them
@@ -76,7 +77,7 @@ bun hyperdrive:{staging,production} # Show the database role and Hyperdrive; --a
 
 ## Architecture
 
-- The site worker is the only public one. It sends `/api/*` to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) and what can be an organization's URL (`/<slug>/…`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. Marketing pages and static files win over organization URLs.
+- The site worker is the only public one. It sends `/api/*`, `/mcp` and its two `/.well-known/` paths to the API worker, the paths in `APP_PATHS` (`apps/site/worker.ts`) and what can be an organization's URL (`/<slug>/…`) to the app worker, and `/` to either the app or the marketing page by the auth hint cookie. Marketing pages and static files win over organization URLs.
 - It reaches the other two through service bindings, which every Wrangler environment declares itself.
 - Only the API worker needs Node.js compatibility.
 - `apps/*` are deployed; `packages/*` are imported, export TypeScript source (config presets aside) and have no build step. An app may import only types from another app, as `apps/app` does from `@repo/api`; shared runtime code goes in a package. See `docs/adr/0008-workspace-layout.md`.

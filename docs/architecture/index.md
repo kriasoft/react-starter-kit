@@ -44,7 +44,7 @@ sequenceDiagram
 
 The site worker is the only worker attached to a public hostname (`example.com`). It decides where each request goes:
 
-- `/api/*` – forwarded to the API worker
+- `/api/*`, and `/mcp` with its two `/.well-known/` paths for [MCP clients](../recipes/mcp-server.md) – forwarded to the API worker
 - The SPA paths listed in `APP_PATHS` (`/invite`, `/login`, `/signup`, `/onboarding`, `/settings`, `/unsubscribe`) and `/_app/*` – forwarded to the app worker
 - `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if its value is `1`, marketing site if not)
 - Marketing pages and static files – served from the site worker's own assets

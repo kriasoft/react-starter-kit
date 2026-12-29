@@ -72,7 +72,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 }
 ```
 
-On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. `/mcp` and two `/.well-known/` paths go to the API, for [MCP clients](../recipes/mcp-server.md). The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
 
 Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 
@@ -140,12 +140,12 @@ Worker names come from `wrangler.jsonc` alone: the top-level config deploys prod
 
 `bun dev` starts three local development servers:
 
-| Service | Runtime | Port   | Notes                                      |
-| ------- | ------- | ------ | ------------------------------------------ |
-| app     | Vite    | `5173` | Main development entry point               |
-| site    | Astro   | `4321` | Marketing site                             |
-| api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
+| Service | Runtime | Port   | Notes                        |
+| ------- | ------- | ------ | ---------------------------- |
+| app     | Vite    | `5173` | Main development entry point |
+| site    | Astro   | `4321` | Marketing site               |
+| api     | Bun     | `8787` | Hono server                  |
 
 These are the defaults; you can [change them](../getting-started/environment-variables.md#application) in `.env.local`.
 
-The deployed service-binding topology is not reproduced locally. Vite proxies `/api/*` to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
+The deployed service-binding topology is not reproduced locally. Vite proxies the API's paths, such as `/api/*` and `/mcp`, to the Bun server, while `apps/api/dev.ts` uses Wrangler's `getPlatformProxy()` only for the vars and the Hyperdrive binding, which it points at `DATABASE_URL`.
