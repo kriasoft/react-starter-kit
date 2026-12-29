@@ -25,9 +25,10 @@ const baseURL =
 export const auth = createAuthClient({
   baseURL: baseURL + authConfig.api.basePath,
   fetchOptions: {
-    // By default, any text that is an ISO timestamp becomes a `Date`, even a name, and
-    // breaks the pages that show it. So the field must be one for dates too, such as
-    // `createdAt` or `periodEnd`.
+    // By default, any ISO timestamp becomes a `Date`, even a user's name, which crashes
+    // the pages that show it. Convert only fields named like dates: Better Auth's types
+    // and its session expiry check need those to be a `Date`.
+    // Remove when fixed upstream: https://github.com/better-auth/better-auth/issues/12878
     jsonParser: (text) =>
       parseJSON(text, {
         parseDates: false,

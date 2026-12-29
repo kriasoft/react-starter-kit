@@ -209,7 +209,7 @@ describe("removing a member", () => {
     );
   });
 
-  // They must stay text: see `jsonParser` in lib/auth.ts
+  // The names must stay text: see `jsonParser` in lib/auth.ts
   it("removes a member where names look like dates", async () => {
     const name = "2026-12-25T12:00:00Z";
     server.user = { ...alex, name };
