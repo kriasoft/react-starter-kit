@@ -10,7 +10,7 @@ Use this checklist when changing authentication, authorization, data access, or 
 - Hyperdrive's query cache is [turned off](../database/index.md#connection-architecture), so session, membership, and billing checks read current rows.
 - API responses pass through Hono's `secureHeaders()` middleware. Static web assets have a CSP and other headers in `apps/site/public/_headers`.
 - Wrangler requires `BETTER_AUTH_SECRET` and `RESEND_API_KEY` before a deployed API version is accepted. Optional integrations validate complete credential sets at their feature boundary.
-- CI runs formatting, linting, type checking, tests, builds, and validation of the optional Terraform. Application deployment remains disabled in the starter kit until credentials are configured.
+- CI runs formatting, linting, type checking, tests, builds, and validation of the optional OpenTofu. Application deployment remains disabled in the starter kit until credentials are configured.
 
 The auth-hint cookie is routing metadata, not authentication. A protected route must always trust the Better Auth session from the API, never the hint.
 
@@ -75,7 +75,7 @@ Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `a
 ### Repository and operations
 
 - [ ] Enable branch protection, dependency alerts, and secret scanning on the hosting repository.
-- [ ] Give the deploy token only the scopes documented in [CI/CD](../deployment/ci-cd.md#environments), and Terraform's, if you use it, those in the [infrastructure spec](../specs/infra-terraform.md#credentials).
+- [ ] Give the deploy token only the scopes documented in [CI/CD](../deployment/ci-cd.md#environments), and OpenTofu's, if you use it, those in its [setup](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup).
 - [ ] Configure log retention and alerts without recording secrets or sensitive request bodies.
 - [ ] Test database restoration and Worker rollback. A Worker rollback does not reverse a database migration.
 - [ ] Assign an incident contact and rehearse the [incident playbook](./incident-playbook.md) with application-specific details.
@@ -90,7 +90,7 @@ bun lint
 bun typecheck
 bun run test -- --run
 bun docs:check
-bun infra:check # only if you use Terraform
+bun infra:check # only if you use OpenTofu
 ```
 
 Then test the deployed environment:

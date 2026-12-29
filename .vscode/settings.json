@@ -5,8 +5,8 @@
     "strings": "on"
   },
   "editor.tabSize": 2,
-  "[terraform]": {
-    "editor.defaultFormatter": "hashicorp.terraform",
+  "[opentofu]": {
+    "editor.defaultFormatter": "opentofu.vscode-opentofu",
     "editor.formatOnSave": true
   },
   "js/ts.experimental.useTsgo": true,
@@ -54,12 +54,14 @@
     "konstantin",
     "kriasoft",
     "llms",
+    "opentofu",
     "oxfmt",
     "oxfmtrc",
     "oxlint",
     "oxlintrc",
     "reactstarter",
     "refetch",
+    "scalr",
     "signup",
     "sourcemap",
     "tanstack",

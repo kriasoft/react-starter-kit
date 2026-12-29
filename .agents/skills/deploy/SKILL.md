@@ -9,7 +9,7 @@ The steps and commands are in `docs/deployment/index.md` and the sections it lin
 
 ## Boundaries
 
-- Being asked to deploy is permission to check, not to change. Ask before you migrate a database, deploy, push or dispatch a release to CI, or run `bun hyperdrive:*` with `--apply`. Name the environment, the Cloudflare account, and what changes. Leave Terraform `apply` to the user.
+- Being asked to deploy is permission to check, not to change. Ask before you migrate a database, deploy, push or dispatch a release to CI, or run `bun hyperdrive:*` with `--apply` or OpenTofu `plan` or `apply`. Name the environment, the Cloudflare account, and what changes.
 - A yes for staging is not a yes for production. Release staging first, and let the user look at it.
 - Never read, print or ask for a secret. That covers `.env.*.local`, `wrangler auth token`, connection strings and API keys. To learn whether a value is set, run a command that only checks: `bun hyperdrive:*` without `--apply` for `DATABASE_URL`, the preflight for the API's secrets.
 - Do not run `scripts/deploy-target.ts --apply-overrides`: it deletes the comments in `wrangler.jsonc`.

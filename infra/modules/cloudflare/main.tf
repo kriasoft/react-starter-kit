@@ -1,6 +1,6 @@
 # Durable Cloudflare resources that the Workers consume. The Workers themselves
 # belong to Wrangler; managing them here too would make each tool undo the
-# other's changes. See docs/adr/0002-terraform-wrangler-boundary.md.
+# other's changes. See docs/adr/0002-opentofu-wrangler-boundary.md.
 
 terraform {
   required_providers {
@@ -43,7 +43,7 @@ resource "cloudflare_hyperdrive_config" "database" {
 # shows how to turn it on.
 #
 # Protected because it holds user data: once created, turning uploads off or
-# changing the name or location fails the plan instead of deleting the bucket.
+# changing the name or account fails the plan instead of deleting the bucket.
 resource "cloudflare_r2_bucket" "uploads" {
   count = var.uploads_enabled ? 1 : 0
 

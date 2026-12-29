@@ -15,7 +15,7 @@ This security policy applies to vulnerabilities discovered within the `react-sta
 - Authentication and authorization implementations
 - API endpoints and tRPC procedures
 - Database schemas and migrations
-- Infrastructure configurations (Terraform, Cloudflare Workers)
+- Infrastructure configurations (OpenTofu, Cloudflare Workers)
 - Default security configurations provided by the starter kit
 
 ### Out of Scope

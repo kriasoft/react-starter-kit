@@ -72,16 +72,12 @@ variable "uploads_enabled" {
   default     = false
 }
 
+# No default region, because it would quietly apply to every clone. The provider
+# validates the value.
 variable "uploads_location_hint" {
-  description = "Optional R2 location hint (wnam, enam, weur, eeur, apac, oc). Null lets Cloudflare choose."
+  description = "Optional R2 location hint (wnam, enam, weur, eeur, apac, oc). Null lets Cloudflare choose. Ignored once the bucket exists."
   type        = string
   default     = null
-
-  # No default region, because it would quietly apply to every clone.
-  validation {
-    condition     = var.uploads_location_hint == null || contains(["wnam", "enam", "weur", "eeur", "apac", "oc"], var.uploads_location_hint)
-    error_message = "uploads_location_hint must be one of wnam, enam, weur, eeur, apac, oc - or null to let Cloudflare choose."
-  }
 }
 
 variable "uploads_cors_origins" {
@@ -90,7 +86,7 @@ variable "uploads_cors_origins" {
   default     = []
 
   # An empty list would deploy a bucket that rejects every browser upload, which
-  # surfaces as an opaque CORS failure rather than a Terraform error.
+  # surfaces as an opaque CORS failure rather than an OpenTofu error.
   validation {
     condition     = !var.uploads_enabled || length(var.uploads_cors_origins) > 0
     error_message = "Set uploads_cors_origins to your application origin(s) when uploads_enabled is true, or browsers cannot upload to the bucket."
