@@ -151,7 +151,7 @@ export function stripePlugin(
         canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
       // Runs only when the plugin is about to open a new checkout, so not for a change
       // to an active or trialing subscription. Any other named one can belong to an
-      // earlier Stripe customer, which `settleCheckout()` would miss.
+      // earlier Stripe customer, which `enforceSingleSubscription()` would miss.
       getCheckoutSessionParams: async (_data, _request, ctx) => {
         if (ctx.body.subscriptionId) {
           throw new APIError("BAD_REQUEST", {
@@ -176,7 +176,7 @@ export function stripePlugin(
               const { returned } = ctx.context;
               // Otherwise an error, or a page of the portal
               if (isCheckoutSession(returned)) {
-                await settleCheckout(db, settings.client, returned);
+                await enforceSingleSubscription(db, settings.client, returned);
               }
             }),
           },
@@ -202,7 +202,7 @@ function isCheckoutSession(value: unknown): value is Stripe.Checkout.Session {
  * Runs after the plugin has created the checkout, and before anyone gets its URL. A
  * check before that would let two requests at the same moment both pass. See ADR-0033.
  */
-async function settleCheckout(
+async function enforceSingleSubscription(
   db: Database,
   stripeClient: Stripe,
   { id, customer, client_reference_id }: Stripe.Checkout.Session,
@@ -216,7 +216,7 @@ async function settleCheckout(
     columns: { id: true },
     where: { id: client_reference_id, stripeCustomerId: customer },
   });
-  const open = await listOpenCheckouts(stripeClient, customer);
+  const open = await listOpenSubscriptionCheckouts(stripeClient, customer);
   // Not Stripe's order, which is undocumented for checkouts of the same second: all
   // requests have to agree on the newest
   const newest = open.toSorted(
@@ -252,7 +252,7 @@ async function settleCheckout(
 }
 
 /** The customer's open subscription checkouts. Each stays open for up to a day. */
-export async function listOpenCheckouts(
+export async function listOpenSubscriptionCheckouts(
   stripeClient: Stripe,
   customer: string,
 ) {

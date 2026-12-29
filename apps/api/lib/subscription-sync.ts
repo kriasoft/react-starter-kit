@@ -185,7 +185,7 @@ export async function syncSubscription(
  * - the plan only of a row without a Stripe subscription, when someone starts a checkout
  *   or returns from one, because `syncSubscription()` owns the row from then on
  * - the Stripe customer only of an organization without one. After two first upgrades at
- *   once, `settleCheckout()` refuses the checkout of the other customer.
+ *   once, `enforceSingleSubscription()` refuses the checkout of the other customer.
  *
  * Part of the plugin's own UPDATE, not a check before it, which would leave a gap as
  * well. If no row matches, the plugin moves on.
@@ -199,16 +199,16 @@ export function protectBillingWrites(
     // In place: Better Auth finds its schema check by this object
     return Object.assign(adapter, {
       update: (data) => {
-        const mustBeNull =
+        const guardedField =
           data.model === "subscription" && "plan" in data.update
             ? "stripeSubscriptionId"
             : data.model === "organization" && "stripeCustomerId" in data.update
               ? "stripeCustomerId"
               : undefined;
-        return mustBeNull
+        return guardedField
           ? update({
               ...data,
-              where: [...data.where, { field: mustBeNull, value: null }],
+              where: [...data.where, { field: guardedField, value: null }],
             })
           : update(data);
       },

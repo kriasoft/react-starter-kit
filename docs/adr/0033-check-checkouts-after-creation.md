@@ -8,7 +8,7 @@ The plugin has no place for a lock around both the check and the creation: one t
 
 ## Decision
 
-**A checkout can be paid only by someone who has its URL, so the API creates it first, then checks, and only then returns the URL.** `settleCheckout()` in `apps/api/lib/stripe.ts` runs in an `after` hook of the upgrade endpoint:
+**A checkout can be paid only by someone who has its URL, so the API creates it first, then checks, and only then returns the URL.** `enforceSingleSubscription()` in `apps/api/lib/stripe.ts` runs in an `after` hook of the upgrade endpoint:
 
 - **Only the customer's newest open checkout may go on, and it expires the others.** Whichever of two checkouts is created later, its request sees the other one. "Newest" is by time, then ID, so that all requests agree.
 - **Subscriptions are checked last**, because another checkout can be paid until it is expired. Any that has not ended in Stripe refuses the upgrade.

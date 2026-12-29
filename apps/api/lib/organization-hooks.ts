@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
 import { findOrganizationPlan } from "./plans";
-import { expireCheckouts, listOpenCheckouts } from "./stripe";
+import { expireCheckouts, listOpenSubscriptionCheckouts } from "./stripe";
 
 type OrganizationHooks = NonNullable<OrganizationOptions["organizationHooks"]>;
 
@@ -74,7 +74,7 @@ export function organizationHooks(
         if (typeof customer === "string") {
           await expireCheckouts(
             stripeClient,
-            await listOpenCheckouts(stripeClient, customer),
+            await listOpenSubscriptionCheckouts(stripeClient, customer),
           );
           const { data: incomplete } = await stripeClient.subscriptions.list({
             customer,
