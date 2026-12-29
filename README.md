@@ -13,6 +13,7 @@ A full-stack React template for multi-tenant SaaS with sign-in, team workspaces,
 - **Sign-in** – Email codes, passkeys, and Google OAuth through Better Auth
 - **Workspaces** – Switch between workspaces (organizations in the code), invite members by email, and manage owner, admin, and member roles
 - **Billing** – Free, Starter, and Pro plans per workspace, with Stripe Checkout and the customer portal
+- **AI assistants** – An optional [MCP server](https://reactstarter.com/recipes/mcp-server) lets users connect an assistant to one of their workspaces
 - **Typed end to end** – Drizzle types the database queries, and the React app infers its API types from the tRPC router, with no client to generate
 - **One domain** – A single public Worker serves the Astro marketing site and routes to the app and API
 - **Parallel development** – Each worktree also keeps its own sign-in sessions, and [`AGENTS.md`](./AGENTS.md) gives coding agents the project's commands and conventions
