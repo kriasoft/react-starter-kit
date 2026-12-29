@@ -2,7 +2,7 @@
 
 ## Context
 
-Better Auth's `anonymous()` plugin is one line in `apps/api/lib/auth.ts`, and looks harmless without a screen. But it is a public endpoint that lets anyone create users, and their sessions pass every check for a signed-in user. Whoever writes a procedure for signed-in users would have to know that this includes anyone.
+Better Auth's `anonymous()` plugin is one line in `apps/api/lib/auth.ts`, and looks harmless without a screen. But it is a public endpoint that lets anyone create users, and their sessions pass `protectedProcedure`. Whoever writes a procedure for signed-in users would have to know that this includes anyone.
 
 ## Decision
 

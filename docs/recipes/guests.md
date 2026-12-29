@@ -65,7 +65,7 @@ export const protectedProcedure = guestProcedure.use(({ ctx, next }) => {
 });
 ```
 
-Better Auth's own endpoints, such as `/update-user`, still accept a guest's session. They reach only the guest's own data.
+Better Auth's own endpoints, such as `/update-user`, still accept a guest's session. They have their own access rules, so review them separately.
 
 In `apps/app/lib/auth.ts`, import `anonymousClient` from `better-auth/client/plugins` and add `anonymousClient()` to `plugins`. In `apps/app/lib/queries/session.ts`, make the route guards treat a guest as signed out. The login page then opens for them instead of sending them back:
 
