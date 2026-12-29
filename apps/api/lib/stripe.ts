@@ -149,9 +149,9 @@ export function stripePlugin(
       // Called only for organizations, see `requireOrganizationCustomer()`.
       authorizeReference: async ({ user, referenceId }) =>
         canManageOrgBilling(await findMemberRole(db, referenceId, user.id)),
-      // Runs only when the plugin is about to open a new checkout. It changes the plan
-      // of an active or trialing subscription before this point. Any other named one
-      // can belong to an earlier Stripe customer, which `settleCheckout()` would miss.
+      // Runs only when the plugin is about to open a new checkout, so not for a change
+      // to an active or trialing subscription. Any other named one can belong to an
+      // earlier Stripe customer, which `settleCheckout()` would miss.
       getCheckoutSessionParams: async (_data, _request, ctx) => {
         if (ctx.body.subscriptionId) {
           throw new APIError("BAD_REQUEST", {
