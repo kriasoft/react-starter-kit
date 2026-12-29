@@ -9,7 +9,6 @@ import { passkeyClient } from "@better-auth/passkey/client";
 import { STRIPE_ERROR_CODES, stripeClient } from "@better-auth/stripe/client";
 import { parseJSON } from "better-auth/client";
 import {
-  anonymousClient,
   emailOTPClient,
   ORGANIZATION_ERROR_CODES,
   organizationClient,
@@ -73,7 +72,6 @@ export const auth = createAuthClient({
       }),
   },
   plugins: [
-    anonymousClient(),
     emailOTPClient(),
     organizationClient(),
     passkeyClient(),

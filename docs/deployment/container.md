@@ -58,4 +58,4 @@ The image does not run migrations. Apply them first, as for the workers: see [Pr
 
 ## CI
 
-The `container` job in `ci.yml` builds the image, runs it against a migrated Postgres, signs in anonymously, calls a protected procedure with the session cookie, and checks that the container exits with status 0 after `docker stop`. It runs beside the build job, and does not gate the Worker deploys. See [CI/CD](./ci-cd.md).
+The `container` job in `ci.yml` builds the image, runs it against a migrated Postgres, signs in with an emailed code that a local stand-in for Resend receives, calls a protected procedure with the session cookie, and checks that the container exits with status 0 after `docker stop`. It runs beside the build job, and does not gate the Worker deploys. See [CI/CD](./ci-cd.md).

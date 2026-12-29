@@ -9,9 +9,8 @@ Authentication is handled by [Better Auth](https://www.better-auth.com/) – a T
 | [Email & OTP](./email-otp.md) | Passwordless 6-digit code via email |
 | [Google OAuth](./social-providers.md) | Social login with redirect flow (optional) |
 | [Passkeys](./passkeys.md) | WebAuthn biometric / security key |
-| Anonymous | Server/client capability for guest sessions; no guest-session control ships in the starter UI |
 
-All methods produce the same session format, and one user can have several. Passwords are off ([ADR-0023](../adr/0023-passwordless-by-default.md)); [a recipe](../recipes/password-sign-in.md) adds them.
+All methods produce the same session format, and one user can have several. Passwords are off ([ADR-0023](../adr/0023-passwordless-by-default.md)); [a recipe](../recipes/password-sign-in.md) adds them. So are guest sessions ([ADR-0030](../adr/0030-no-guests-by-default.md)), with [their own recipe](../recipes/guests.md).
 
 ## Plugins
 
@@ -22,7 +21,6 @@ Better Auth's functionality is extended through plugins. The server and client m
 | `emailOTP` | `emailOTP()` | `emailOTPClient()` | Passwordless OTP sign-in |
 | `organization` | `organization()` | `organizationClient()` | Multi-tenant orgs and roles |
 | `passkey` | `passkey()` | `passkeyClient()` | WebAuthn authentication |
-| `anonymous` | `anonymous()` | `anonymousClient()` | Guest sessions |
 | `stripe` | `stripe()` | `stripeClient()` | Subscription billing |
 
 The Stripe plugin is conditionally loaded – it activates only when all four required `STRIPE_*` variables are set. With none of them the app works normally, the protected `billing.subscription` query reports the integration disabled, and Stripe mutation endpoints return 404. With some of them `createAuth` throws, so a half-configured deployment fails loudly instead of looking like a missing feature.
@@ -47,9 +45,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     socialProviders: googleProvider(env),
 
     plugins: [
-      anonymous(),
       organization({
-        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Invitation options and hooks: see Organizations & Roles
@@ -127,7 +123,6 @@ export const auth = createAuthClient({
   baseURL: baseURL + "/api/auth",
   fetchOptions: { jsonParser }, // See below
   plugins: [
-    anonymousClient(),
     emailOTPClient(),
     organizationClient(),
     passkeyClient(),
@@ -146,7 +141,7 @@ By default, the client turns any ISO timestamp into a `Date`, even a user's name
 Better Auth exposes HTTP endpoints at `/api/auth/*`. These are mounted in the Hono app alongside tRPC:
 
 ```
-/api/auth/sign-in/*        Sign-in endpoints (code, social, guest)
+/api/auth/sign-in/*        Sign-in endpoints (code, social)
 /api/auth/sign-out         Session termination
 /api/auth/delete-user      Account deletion
 /api/auth/get-session      Current session data

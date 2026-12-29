@@ -1,6 +1,6 @@
 /** @file What one client can do without an account, see ADR-0029. */
 
-import { rateLimit, user } from "@repo/db";
+import { rateLimit, verification } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
 import { getIP } from "better-auth/api";
 import { like, sql } from "drizzle-orm";
@@ -39,7 +39,8 @@ const env: AuthEnv = {
   RESEND_EMAIL_FROM: "noreply@example.com",
 };
 
-const GUEST = "/sign-in/anonymous";
+// Needs no body, and stores one challenge per admitted request
+const PASSKEY = "/passkey/generate-authenticate-options";
 const ip = "192.0.2.1";
 
 /** One auth instance per request, as in worker.ts. */
@@ -66,10 +67,13 @@ function request(
   );
 }
 
+const startPasskey = (options: Parameters<typeof request>[1] = {}) =>
+  request(PASSKEY, { method: "GET", ...options });
+
 /** Leaves the counters as requests to another isolate would have. */
 const seed = (count: number, client = ip, secondsAgo = 0) =>
   db.insert(rateLimit).values({
-    key: `client:${client}:${GUEST}`,
+    key: `client:${client}:${PASSKEY}`,
     count,
     windowStart: sql`now() - make_interval(secs => ${secondsAgo})`,
   });
@@ -82,19 +86,19 @@ it("counts the requests that other isolates admitted", async () => {
   await seed(CLIENT_LIMIT - 2);
 
   const responses = await Promise.all(
-    Array.from({ length: 10 }, () => request(GUEST)),
+    Array.from({ length: 10 }, () => startPasskey()),
   );
 
   const statuses = responses.map(({ status }) => status);
   expect(statuses.filter((status) => status === 200)).toHaveLength(2);
   expect(statuses.filter((status) => status === 429)).toHaveLength(8);
-  expect(await db.select().from(user)).toHaveLength(2);
+  expect(await db.select().from(verification)).toHaveLength(2);
 });
 
 it("says how long to wait, and admits again after that", async () => {
   await seed(CLIENT_LIMIT, ip, CLIENT_LIMIT_WINDOW_SECONDS - 90);
 
-  const refused = await request(GUEST);
+  const refused = await startPasskey();
   expect(refused.status).toBe(429);
   expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(80);
   expect(Number(refused.headers.get("retry-after"))).toBeLessThanOrEqual(90);
@@ -105,7 +109,7 @@ it("says how long to wait, and admits again after that", async () => {
   await db.update(rateLimit).set({
     windowStart: sql`now() - make_interval(secs => ${CLIENT_LIMIT_WINDOW_SECONDS})`,
   });
-  expect((await request(GUEST)).status).toBe(200);
+  expect((await startPasskey()).status).toBe(200);
 });
 
 // Named here, not read from the list, so that removing one fails
@@ -115,7 +119,6 @@ it.each([
   ["POST", "/email-otp/verify-email"],
   ["GET", "/passkey/generate-authenticate-options"],
   ["POST", "/passkey/verify-authentication"],
-  ["POST", "/sign-in/anonymous"],
   ["POST", "/sign-in/email-otp"],
   ["POST", "/sign-in/social"],
 ] as const)("limits %s %s", async (method, path) => {
@@ -138,7 +141,7 @@ it("lists every endpoint that signs in or up", async () => {
     path && /^\/sign-(in|up)\b/.test(path) ? [path] : [],
   );
 
-  expect(paths).toContain(GUEST);
+  expect(paths).toContain("/sign-in/email-otp");
   expect(paths.filter((path) => !CLIENT_LIMITED_PATHS.has(path))).toEqual([]);
 });
 
@@ -187,7 +190,7 @@ it("counts clients by cf-connecting-ip, and IPv6 by /64 network", async () => {
   await seed(CLIENT_LIMIT);
   await seed(CLIENT_LIMIT, "2001:0db8:0000:0001:0000:0000:0000:0000");
   const statusFor = async (headers: Record<string, string>) =>
-    (await request(GUEST, { headers })).status;
+    (await startPasskey({ headers })).status;
 
   expect(
     await statusFor({
@@ -224,8 +227,8 @@ it("fails closed when the count cannot be written", async () => {
   });
 
   // The app's error handler answers with a 500
-  await expect(request(GUEST)).rejects.toThrow("db down");
-  expect(await db.select().from(user)).toEqual([]);
+  await expect(startPasskey()).rejects.toThrow("db down");
+  expect(await db.select().from(verification)).toEqual([]);
 });
 
 it("warns when clients without an address share a limit", async () => {
@@ -233,11 +236,11 @@ it("warns when clients without an address share a limit", async () => {
   vi.mocked(getIP).mockReturnValueOnce(null).mockReturnValueOnce(null);
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-  await request(GUEST);
-  await request(GUEST);
+  await startPasskey();
+  await startPasskey();
 
   expect(await getCounters()).toMatchObject([
-    { key: `client:unknown:${GUEST}`, count: 2 },
+    { key: `client:unknown:${PASSKEY}`, count: 2 },
   ]);
   expect(warn).toHaveBeenCalledOnce();
 });
@@ -245,7 +248,7 @@ it("warns when clients without an address share a limit", async () => {
 it("does not limit development", async () => {
   await seed(CLIENT_LIMIT);
 
-  const response = await request(GUEST, {
+  const response = await startPasskey({
     overrides: { ENVIRONMENT: "development" },
   });
 

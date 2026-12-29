@@ -295,14 +295,7 @@ export function PasskeysCard({ user }: { user: User }) {
         </div>
       </form>
 
-      {/* A guest cannot log back in to the same account, so no button */}
-      {isSessionNotFreshError(failure) && user.isAnonymous && (
-        <p role="alert" className="text-sm text-destructive">
-          This guest session is more than a day old. Sign in with an account to
-          add a passkey.
-        </p>
-      )}
-      {isSessionNotFreshError(failure) && !user.isAnonymous && (
+      {isSessionNotFreshError(failure) && (
         <>
           <p role="alert" className="text-sm text-destructive">
             You logged in more than a day ago. To add a passkey, log in again

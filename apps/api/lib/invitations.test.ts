@@ -276,25 +276,6 @@ describe("inviting", () => {
         });
       });
 
-      it.each([false, true])(
-        "refuses an anonymous owner, verified: %s",
-        async (emailVerified) => {
-          const api = client();
-          await api.request("/auth/sign-in/anonymous", {});
-          const [{ id }] = await db
-            .update(user)
-            .set({ emailVerified })
-            .returning();
-          const orgId = await createOrganization();
-          await join(orgId, id, "owner");
-
-          expect(await expectRefusal(api, orgId)).toMatchObject({
-            status: 403,
-            body: { code: "EMAIL_NOT_VERIFIED" },
-          });
-        },
-      );
-
       it.each(["member", undefined])("refuses the role %s", async (role) => {
         const { orgId } = await setup();
         const other = await signUp("other@example.com", {

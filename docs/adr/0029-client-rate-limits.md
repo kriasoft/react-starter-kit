@@ -2,7 +2,7 @@
 
 ## Context
 
-Better Auth's rate limiter counts in memory by default. Worker isolates and container replicas don't share memory, so a client rarely reaches a limit. The cap per email address ([ADR-0010](./0010-auth-email-limit.md)) does not slow someone who works through many addresses or creates many guests.
+Better Auth's rate limiter counts in memory by default. Worker isolates and container replicas don't share memory, so a client rarely reaches a limit. The cap per email address ([ADR-0010](./0010-auth-email-limit.md)) does not slow someone who works through many addresses.
 
 ## Decision
 
@@ -25,4 +25,4 @@ Outside development, count requests per client address and endpoint in Postgres,
 - Each request to a listed endpoint costs a database write, even when refused.
 - The database holds IP addresses, for [about an hour](../security/personal-data.md).
 - Someone who shares an address with an attacker can be locked out until the window ends.
-- An attacker with many IP addresses gets around the limit. ADR-0010 still caps the emails, but nothing caps the guests.
+- An attacker with many IP addresses gets around the limit. ADR-0010 still caps the emails.

@@ -124,7 +124,6 @@ CREATE TABLE "user" (
 	"email" text NOT NULL CONSTRAINT "user_email_unique" UNIQUE,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"image" text,
-	"is_anonymous" boolean DEFAULT false NOT NULL,
 	"stripe_customer_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
