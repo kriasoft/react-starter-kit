@@ -8,24 +8,24 @@ import { auth } from "./auth";
 import { forUser } from "./for-user";
 
 const name = "2026-12-25T12:00:00Z";
-const date = "2026-01-05T12:00:00.000Z";
+const createdAt = "2026-01-05T12:00:00.000Z";
 
 it("keeps a user's name as text, and dates as dates", async () => {
   server.user = { ...alex, name };
 
   const { data } = await auth.getSession();
   expect(data).toMatchObject({
-    user: { name, createdAt: new Date(date) },
+    user: { name, createdAt: new Date(createdAt) },
     session: { expiresAt: new Date("2030-01-05T12:00:00.000Z") },
   });
 });
 
-it("does the same in plugins, and keeps other text in a field named like a date", async () => {
+it("keeps a passkey's name as text, and a time of day in a field named like a date", async () => {
   const passkey = { name, shiftStart: "09:00" };
-  server.override = () => Response.json([{ ...passkey, createdAt: date }]);
+  server.override = () => Response.json([{ ...passkey, createdAt }]);
 
   const { data } = await auth.passkey.listUserPasskeys({
     fetchOptions: { headers: forUser(alex.id) },
   });
-  expect(data).toEqual([{ ...passkey, createdAt: new Date(date) }]);
+  expect(data).toEqual([{ ...passkey, createdAt: new Date(createdAt) }]);
 });
