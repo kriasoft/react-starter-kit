@@ -118,9 +118,7 @@ export function EndSubscription({
             <ul className="list-disc space-y-1.5 pl-5 text-sm">
               <li>All members lose the paid benefits at once.</li>
               <li>There is no automatic refund or credit for the time left.</li>
-              <li>
-                Nothing is deleted: the organization and your account stay.
-              </li>
+              <li>Nothing is deleted: the workspace and your account stay.</li>
               <li>This cannot be undone.</li>
             </ul>
           )}

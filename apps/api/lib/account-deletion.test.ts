@@ -12,6 +12,8 @@ import {
   user,
 } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
+import { APIError } from "better-auth/api";
+import type { OrganizationOptions } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import {
   afterAll,
@@ -386,11 +388,28 @@ describe("a deletion", () => {
       await alex.deleteAccount([solo]),
       "SOLE_OWNER",
     );
-    expect(message).toContain("“Acme”");
-    expect(message).not.toContain("Solo");
+    expect(message).toBe(
+      "You are the only owner of “Acme” (acme). Make someone else an owner or delete the workspace first.",
+    );
     expect(stripe.calls).toEqual([]);
     expect(await hasUser(alex.id)).toBe(true);
     expect(await organizationNames()).toEqual(["Acme", "Solo"]);
+  });
+
+  it("tells apart organizations of one name that need another owner", async () => {
+    const alex = await signIn("alex");
+    const sam = await signIn("sam");
+    for (const name of ["Acme-2", "Acme"]) {
+      await createOrganization(name, { [alex.id]: "owner", [sam.id]: "admin" });
+    }
+    await db.update(organization).set({ name: "Acme" });
+    const { message } = await expectRefusal(
+      await alex.deleteAccount(),
+      "SOLE_OWNER",
+    );
+    expect(message).toBe(
+      "You are the only owner of “Acme” (acme), “Acme” (acme-2). For each of these workspaces, make someone else an owner or delete it first.",
+    );
   });
 
   it("reports success when only the cleanup of a deleted organization fails", async () => {
@@ -437,14 +456,57 @@ describe("billing", () => {
   it("refuses while a subscription is live, and names the organization", async () => {
     stripe.subscriptions = [{ id: "sub_1", status: "past_due" }];
     const { alex, solo } = await setUp();
+    const name = "Big Organization";
+    await db
+      .update(organization)
+      .set({ name })
+      .where(eq(organization.id, solo));
     const body = await expectRefusal(
       await alex.deleteAccount([solo]),
       "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
     );
     expect(body).toMatchObject({ organizationId: solo });
-    expect(body.message).toContain("“Solo”");
+    expect(body.message).toBe(
+      "“Big Organization”: This workspace’s subscription must end first.",
+    );
     expect(await hasUser(alex.id)).toBe(true);
-    expect(await organizationNames()).toEqual(["Solo"]);
+    expect(await organizationNames()).toEqual([name]);
+  });
+
+  it.each([
+    {
+      body: {
+        code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+        message: "Ask your organization's accountant",
+      },
+      shown: "Ask your organization's accountant",
+    },
+    {
+      body: {
+        code: "OTHER",
+        message: "Cannot delete organization with active subscription",
+      },
+      shown: "Cannot delete organization with active subscription",
+    },
+    { body: { code: "OTHER" }, shown: "This workspace could not be deleted." },
+    { body: undefined, shown: "This workspace could not be deleted." },
+  ])("passes on what a hook of the product says: $body", async (refusal) => {
+    const { alex, solo } = await setUp();
+    const { getPlugin } = await auth.$context;
+    const { organizationHooks } = getPlugin("organization")!
+      .options as OrganizationOptions;
+    vi.spyOn(
+      organizationHooks!,
+      "beforeDeleteOrganization",
+    ).mockRejectedValueOnce(new APIError("BAD_REQUEST", refusal.body));
+    const response = await alex.deleteAccount([solo]);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ...refusal.body,
+      message: `“Solo”: ${refusal.shown}`,
+      organizationId: solo,
+    });
+    expect(await hasUser(alex.id)).toBe(true);
   });
 
   it("goes by Stripe, not by a row that missed the end of its subscription", async () => {

@@ -18,7 +18,7 @@ import {
   findSwitcher,
   hold,
   northwind,
-  pickOrganization,
+  pickWorkspace,
   renderApp,
   requestsTo,
   returnToTab,
@@ -32,9 +32,9 @@ import {
 const notAMember = "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION";
 
 const renderPage = () => renderApp("/acme/settings/general");
-const findNameInput = () => screen.findByLabelText("Organization name");
+const findNameInput = () => screen.findByLabelText("Workspace name");
 const findDeleteButton = () =>
-  screen.findByRole("button", { name: "Delete organization" });
+  screen.findByRole("button", { name: "Delete workspace" });
 
 async function rename(user: UserEvent, name: string) {
   const input = await findNameInput();
@@ -47,7 +47,7 @@ async function prepareDeletion(user: UserEvent, typed = "Acme Inc") {
   await user.click(await findDeleteButton());
   const dialog = within(await screen.findByRole("dialog"));
   await user.type(dialog.getByRole("textbox"), typed);
-  return dialog.getByRole("button", { name: "Delete organization" });
+  return dialog.getByRole("button", { name: "Delete workspace" });
 }
 
 describe("rename", () => {
@@ -163,11 +163,11 @@ describe("rename", () => {
 });
 
 describe("the URL", () => {
-  const findSlugInput = () => screen.findByLabelText("Organization URL");
+  const findSlugInput = () => screen.findByLabelText("Workspace URL");
 
   it("does not announce a rename as a switch", async () => {
     const { user } = await renderApp("/northwind/settings/general");
-    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await pickWorkspace(user, "Northwind Labs", "Acme Inc");
     await expectAnnouncement("Switched to Acme Inc");
     const input = await findNameInput();
     await user.clear(input);
@@ -299,7 +299,7 @@ describe("the URL", () => {
     expect(nameInput).toHaveFocus();
   });
 
-  it("stays with the organization when its new URL was another one's", async () => {
+  it("stays with the workspace when its new URL was another one's", async () => {
     const { user, router } = await renderPage();
     await findSlugInput();
     // Renamed in another tab, which this one has not heard of
@@ -317,8 +317,8 @@ describe("the URL", () => {
 });
 
 it.each([
-  ["name", "Organization name", "Globex"],
-  ["URL", "Organization URL", "globex"],
+  ["name", "Workspace name", "Globex"],
+  ["URL", "Workspace URL", "globex"],
 ])(
   "leads to the login page when the session has ended before a new %s",
   async (_, label, value) => {
@@ -343,9 +343,9 @@ describe("permissions", () => {
       await screen.findAllByText("Only owners and admins can change it."),
     ).toHaveLength(2);
     expect(screen.getByText(/\/northwind$/)).toBeVisible();
-    expect(screen.queryByLabelText("Organization URL")).toBeNull();
-    expect(screen.queryByLabelText("Organization name")).toBeNull();
-    expect(screen.queryByText("Delete organization")).toBeNull();
+    expect(screen.queryByLabelText("Workspace URL")).toBeNull();
+    expect(screen.queryByLabelText("Workspace name")).toBeNull();
+    expect(screen.queryByText("Delete workspace")).toBeNull();
   });
 
   it("lets an admin rename but not delete", async () => {
@@ -353,11 +353,11 @@ describe("permissions", () => {
     await renderPage();
     await findNameInput();
     await settle();
-    expect(screen.queryByText("Delete organization")).toBeNull();
+    expect(screen.queryByText("Delete workspace")).toBeNull();
   });
 
   it.each([
-    [403, notAMember, /^You don’t have access to this organization/],
+    [403, notAMember, /^You don’t have access to this workspace/],
     [403, undefined, /^Could not load your role/], // Not from the API
     [400, undefined, /^Could not load your role/],
   ])(
@@ -371,7 +371,7 @@ describe("permissions", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
       expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
       expect(screen.queryByRole("heading", { name: "URL" })).toBeNull();
-      expect(screen.queryByText("Delete organization")).toBeNull();
+      expect(screen.queryByText("Delete workspace")).toBeNull();
     },
   );
 
@@ -401,7 +401,7 @@ describe("permissions", () => {
     expect(await findNameInput()).toHaveValue("Acme Inc 2");
     denied = true;
     returnToTab();
-    await screen.findByText(/^You don’t have access to this organization/);
+    await screen.findByText(/^You don’t have access to this workspace/);
     expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
 
     // A failure after the denial must not bring the old role back
@@ -417,7 +417,7 @@ describe("permissions", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/^You don’t have/);
     expect(screen.queryByRole("heading", { name: "Name" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "URL" })).toBeNull();
-    expect(screen.queryByText("Delete organization")).toBeNull();
+    expect(screen.queryByText("Delete workspace")).toBeNull();
 
     server.override = undefined;
     returnToTab();
@@ -432,7 +432,7 @@ describe("delete", () => {
     server.organizations = [northwind, { ...acme, plan: undefined }];
   });
 
-  it("needs the name, then opens another organization without showing onboarding", async () => {
+  it("needs the name, then opens another workspace without showing onboarding", async () => {
     const { user, router } = await renderPage();
     const visited: string[] = [];
     router.subscribe("onBeforeLoad", ({ toLocation }) => {
@@ -471,11 +471,11 @@ describe("delete", () => {
     await findSwitcher("Birch (birch-1)");
   });
 
-  it("leads to onboarding from the last organization", async () => {
+  it("leads to onboarding from the last workspace", async () => {
     server.organizations = [{ ...acme, plan: undefined }];
     const { user, router } = await renderPage();
     await user.click(await prepareDeletion(user));
-    await screen.findByText("Set up your organization");
+    await screen.findByText("Create your workspace");
     expect(router.state.location.pathname).toBe("/onboarding");
     // The dialog took the focus with it
     await waitFor(() =>
@@ -533,7 +533,7 @@ describe("delete", () => {
     expect(router.state.location.pathname).toBe("/settings/account");
   });
 
-  it("closes the dialog when Back leads to another organization", async () => {
+  it("closes the dialog when Back leads to another workspace", async () => {
     // The name typed for one also confirms the other
     const twin = {
       ...northwind,
@@ -573,7 +573,7 @@ describe("delete", () => {
     await screen.findByRole("heading", { name: /^Welcome/ });
   });
 
-  it("leaves the page also when a refetch drops the organization first", async () => {
+  it("leaves the page also when a refetch drops the workspace first", async () => {
     const { user, router } = await renderPage();
     const button = await prepareDeletion(user);
     const release = hold("/organization/delete");
@@ -637,8 +637,8 @@ describe("delete", () => {
   });
 
   it.each([
-    ["Alex’s organization", "Alex's organization"],
-    ["Alex's organization", "Alex’s organization"],
+    ["Alex’s workspace", "Alex's workspace"],
+    ["Alex's workspace", "Alex’s workspace"],
     ['The "Best" Co', "The “Best” Co"],
   ])("accepts the other quotes for %s", async (name, typed) => {
     server.organizations = [{ ...acme, name, plan: undefined }];
@@ -652,7 +652,7 @@ describe("delete", () => {
     await user.click(await findDeleteButton());
     const dialog = within(await screen.findByRole("dialog"));
     expect(
-      dialog.getByRole("button", { name: "Delete organization" }),
+      dialog.getByRole("button", { name: "Delete workspace" }),
     ).toBeDisabled();
     fireEvent.submit(dialog.getByRole("textbox"));
     await settle();
@@ -667,8 +667,8 @@ describe("delete", () => {
       server.organizations = [northwind, { ...acme, role, plan: undefined }];
       await user.click(button);
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(screen.queryByText("Delete organization")).toBeNull();
-      expect(screen.queryByLabelText("Organization name") !== null).toBe(
+      expect(screen.queryByText("Delete workspace")).toBeNull();
+      expect(screen.queryByLabelText("Workspace name") !== null).toBe(
         role === "admin",
       );
       expect(requestsTo("/organization/delete")).toHaveLength(1);
@@ -702,7 +702,7 @@ describe("delete with a subscription", () => {
       server.organizations = [{ ...acme, subscription: { status } }];
       await renderPage();
       const notice = await screen.findByText(
-        /^The organization still has a subscription/,
+        /^The workspace still has a subscription/,
       );
       expect(
         within(notice).getByRole("link", { name: "Billing" }),
@@ -730,7 +730,7 @@ describe("delete with a subscription", () => {
     expect(
       await screen.findByText(/^The subscription ends on/),
     ).toHaveTextContent(
-      `ends on ${date}. You can delete the organization after that${rest}`,
+      `ends on ${date}. You can delete the workspace after that${rest}`,
     );
   });
 
@@ -738,7 +738,9 @@ describe("delete with a subscription", () => {
     const { user } = await renderPage();
     await user.click(await prepareDeletion(user));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/^Not deleted: Stripe still has/);
+    expect(alert).toHaveTextContent(
+      /^Not deleted: .*subscription must end first/,
+    );
     expect(
       within(alert).getByRole("link", { name: "Billing" }),
     ).toHaveAttribute("href", "/acme/settings/billing");
@@ -751,7 +753,7 @@ describe("delete with a subscription", () => {
     await user.click(await prepareDeletion(user));
     const dialog = within(screen.getByRole("dialog"));
     expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "Contact support to delete the organization.",
+      "Contact support to delete the workspace.",
     );
     expect(dialog.queryByRole("link")).toBeNull();
     // Nor the notice on the page behind

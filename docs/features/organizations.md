@@ -1,21 +1,23 @@
-# Organizations & Membership
+# Workspaces & Membership
 
 ✓ Included · ◐ Partial, or API only (works, but has no screen) · ○ Missing or disabled
 
-## Organizations
+The code and its [guide](../auth/organizations.md) call a workspace an organization.
 
-- ✓ Belong to several organizations and switch between them without leaving the section
-- ✓ Every page of an organization has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another organization
-- ✓ Signing in opens the page asked for, or else the organization used last in this browser
-- ✓ Onboarding, for users without an organization: open an invitation, create an organization or delete your account
-- ✓ Create an organization with a URL of your choice, and become its owner — not for guests, or once you belong to five
+## Workspaces
+
+- ✓ Belong to several workspaces and switch between them without leaving the section
+- ✓ Every page of a workspace has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another workspace
+- ✓ Signing in opens the page asked for, or else the workspace used last in this browser
+- ✓ Onboarding, for users without a workspace: open an invitation, create a workspace or delete your account
+- ✓ Create a workspace with a URL of your choice, and become its owner — not for guests, or once you belong to five
 - ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
-- ✓ Owners delete an organization in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
+- ✓ Owners delete a workspace in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
 - ○ Teams — available as a [recipe](../recipes/teams.md)
 
 ## Members
 
-**Settings → Members** (`/<slug>/settings/members`) shows the organization's members and, to owners and admins, its pending invitations.
+**Settings → Members** (`/<slug>/settings/members`) shows the workspace's members and, to owners and admins, its pending invitations.
 
 - ✓ Owners change roles and remove other members, including other owners
 - ✓ Admins do the same for non-owners, but cannot make anyone an owner
@@ -27,24 +29,24 @@
 ## Invitations
 
 - ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address, and [the plan's member limit](#billing) applies
-- ✓ Recipients see their invitations in the app, even without the email — on the dashboard, in the organization switcher and in onboarding
+- ✓ Recipients see their invitations in the app, even without the email — on the dashboard, in the workspace switcher and in onboarding
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
-- ✓ Accepting is not subject to the limit of five organizations
-- ✓ Recipients turn invitation emails from all organizations off or back on, through a link in each — no account needed, and the inviter is not told
+- ✓ Accepting is not subject to the limit of five workspaces
+- ✓ Recipients turn invitation emails from all workspaces off or back on, through a link in each — no account needed, and the inviter is not told
 - ◐ Invitations grant only the member role — promote after joining
 
 ## Billing
 
-**Settings → Billing** (`/<slug>/settings/billing`) is per organization, and needs [Stripe](../billing/index.md).
+**Settings → Billing** (`/<slug>/settings/billing`) is per workspace, and needs [Stripe](../billing/index.md).
 
 - ✓ Every member sees the plan, the status of the subscription, and when it renews or ends
-- ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per organization
+- ✓ Owners and admins upgrade from Free to Starter or Pro in Stripe Checkout — with a free trial of Pro, once per workspace
 - ✓ Owners and admins pay invoices, change the payment method and cancel in Stripe's customer portal
 - ✓ Owners and admins [end a canceled subscription early](../billing/checkout.md#ending-a-subscription-early) — with no automatic refund or credit
 - ✓ Owners and admins switch between Starter and Pro, and confirm the price on Stripe's page — once you [allow it in Stripe](../billing/checkout.md#switching-plans), and not while a cancellation or another change is scheduled
 - ✓ Monthly or annual billing for Pro — with an [annual price](../billing/index.md#environment-variables)
-- ✓ One subscription per organization — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
+- ✓ One subscription per workspace — [a second one is refused](../billing/checkout.md#one-subscription-per-organization)
 - ✓ The plan stays while a payment is past due — [Free limits apply](../billing/plans.md#which-plan-applies) once the subscription is unpaid or paused, or has ended
 - ✓ Each [plan](../billing/index.md#plans) includes a number of members, and pending invitations take up places too — on Free, there is room for two people
 - ✓ At the limit, **Settings → Members** says why and links to Billing instead of showing the invite form

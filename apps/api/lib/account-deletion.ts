@@ -1,6 +1,7 @@
 /** @file Deleting one's own account, see docs/adr/0025-account-deletion.md. */
 
 import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
+import { STRIPE_ERROR_CODES } from "@better-auth/stripe/client";
 import {
   invitation,
   member,
@@ -49,7 +50,7 @@ export async function findOrganizationsForDeletion(
     .innerJoin(member, eq(member.organizationId, own.organizationId))
     .where(eq(own.userId, userId))
     .groupBy(organization.id, own.role)
-    .orderBy(organization.name, organization.id);
+    .orderBy(organization.name, organization.slug);
 
   return {
     blocking: rows
@@ -62,10 +63,17 @@ export async function findOrganizationsForDeletion(
 
 function refuseSoleOwner(blocking: Organization[]) {
   if (blocking.length === 0) return;
-  const names = blocking.map(({ name }) => `“${name}”`).join(", ");
+  // With the slug, because names are not unique
+  const names = blocking
+    .map(({ name, slug }) => `“${name}” (${slug})`)
+    .join(", ");
   throw new APIError("BAD_REQUEST", {
     code: "SOLE_OWNER",
-    message: `You are the only owner of ${names}. Make someone else an owner, or delete the organization, first.`,
+    message: `You are the only owner of ${names}. ${
+      blocking.length === 1
+        ? "Make someone else an owner or delete the workspace first."
+        : "For each of these workspaces, make someone else an owner or delete it first."
+    }`,
   });
 }
 
@@ -73,7 +81,7 @@ function requireUnchanged(isUnchanged: boolean) {
   if (isUnchanged) return;
   throw new APIError("CONFLICT", {
     code: "ORGANIZATIONS_CHANGED",
-    message: "Your organizations have changed. Check the list and try again.",
+    message: "Your workspaces have changed. Check the list and try again.",
   });
 }
 
@@ -118,9 +126,18 @@ export async function deleteAccount(
       );
     } catch (error) {
       if (!isAPIError(error)) throw error;
+      // Better Auth's text says "organization", and the app cannot reword it once it
+      // follows a name
+      const provider = STRIPE_ERROR_CODES.ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION;
+      const { code, message = "This workspace could not be deleted." } =
+        error.body ?? {};
+      const reason =
+        code === provider.code && message === provider.message
+          ? "This workspace’s subscription must end first."
+          : message;
       throw new APIError(error.status, {
         ...error.body,
-        message: `“${org.name}”: ${error.body?.message}`,
+        message: `“${org.name}”: ${reason}`,
         organizationId: org.id,
       });
     }

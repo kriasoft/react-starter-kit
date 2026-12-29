@@ -7,11 +7,11 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import {
-  CreateOrganizationDialog,
-  OrganizationSwitcherProvider,
-} from "#components/organization";
 import { SignOutAlert } from "#components/sign-out-alert";
+import {
+  CreateWorkspaceDialog,
+  WorkspaceSwitcherProvider,
+} from "#components/workspace";
 import { useSignOut } from "#lib/queries/session";
 import { usePathChange } from "#lib/use-path-change";
 
@@ -31,10 +31,10 @@ export function Layout({ children }: LayoutProps) {
   return (
     // Keyed by user. Above the pages, because the sidebar has the switcher, and
     // above the shell, which must not show the next user a failed sign-out.
-    <OrganizationSwitcherProvider fallbackFocusRef={openButtonRef}>
+    <WorkspaceSwitcherProvider fallbackFocusRef={openButtonRef}>
       <Shell openButtonRef={openButtonRef}>{children}</Shell>
-      <CreateOrganizationDialog />
-    </OrganizationSwitcherProvider>
+      <CreateWorkspaceDialog />
+    </WorkspaceSwitcherProvider>
   );
 }
 

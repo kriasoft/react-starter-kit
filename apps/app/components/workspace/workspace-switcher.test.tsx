@@ -13,13 +13,13 @@ import {
   findSwitcher,
   hold,
   expectAnnouncement,
-  pickOrganization,
+  pickWorkspace,
   returnToTab,
   settle,
   fetchMock,
 } from "#components/test-app";
 
-it("lists organizations by name, and checks the current one", async () => {
+it("lists workspaces by name, and checks the current one", async () => {
   const { user } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
 
@@ -32,12 +32,12 @@ it("lists organizations by name, and checks the current one", async () => {
     "false",
   ]);
   expect(
-    screen.getByRole("menuitem", { name: "Create organization" }),
+    screen.getByRole("menuitem", { name: "Create workspace" }),
   ).toBeVisible();
 });
 
 // Not the first item, which Radix would focus
-it("focuses the current organization when the menu opens", async () => {
+it("focuses the current workspace when the menu opens", async () => {
   const { user } = await renderApp("/northwind/settings/members");
   const button = await findSwitcher("Northwind Labs");
 
@@ -58,7 +58,7 @@ it("focuses the current organization when the menu opens", async () => {
   }
 });
 
-it("keeps a compound emoji intact in the organization avatar", async () => {
+it("keeps a compound emoji intact in the workspace avatar", async () => {
   const name = "👩🏽‍💻 Studio";
   server.organizations = [{ ...acme, name }];
   await renderApp();
@@ -66,7 +66,7 @@ it("keeps a compound emoji intact in the organization avatar", async () => {
   expect(within(trigger).getByText("👩🏽‍💻")).toBeInTheDocument();
 });
 
-it("keeps the organization when Enter is pressed twice", async () => {
+it("keeps the workspace when Enter is pressed twice", async () => {
   const { user, router } = await renderApp();
   const button = await findSwitcher("Acme Inc");
   button.focus();
@@ -79,13 +79,13 @@ it("keeps the organization when Enter is pressed twice", async () => {
   expect(router.state.location.pathname).toBe("/acme/settings/members");
 });
 
-it("does not highlight the current organization when the pointer leaves an item", async () => {
+it("does not highlight the current workspace when the pointer leaves an item", async () => {
   const { user } = await renderApp();
   await user.click(await findSwitcher("Acme Inc"));
   const item = screen.getByRole("menuitemradio", { name: "Northwind Labs" });
   await user.hover(item);
   expect(item).toHaveFocus();
-  await user.hover(screen.getByText("Organizations"));
+  await user.hover(screen.getByText("Workspaces"));
   expect(screen.getByRole("menu")).toHaveFocus();
 });
 
@@ -105,16 +105,16 @@ it("finds an item by typing its name, and wraps the arrow keys", async () => {
   await user.keyboard("{Home}{ArrowUp}");
   await waitFor(() =>
     expect(
-      screen.getByRole("menuitem", { name: "Create organization" }),
+      screen.getByRole("menuitem", { name: "Create workspace" }),
     ).toHaveFocus(),
   );
 });
 
-it("switches to an organization, keeping the section but not the search params", async () => {
+it("switches to a workspace, keeping the section but not the search params", async () => {
   const { user, router } = await renderApp("/acme/settings/members?tab=1");
   await screen.findByText("Priya Shah");
   const release = hold("/organization/list-members");
-  await pickOrganization(user, "Acme Inc", "Northwind Labs");
+  await pickWorkspace(user, "Acme Inc", "Northwind Labs");
 
   expect(await findSwitcher("Northwind Labs")).toHaveFocus();
   await expectAnnouncement("Switched to Northwind Labs");
@@ -136,7 +136,7 @@ it("switches to an organization, keeping the section but not the search params",
   await findSwitcher("Northwind Labs");
 });
 
-it("links to the same page of the other organization", async () => {
+it("links to the same page of the other workspace", async () => {
   const { user } = await renderApp("/acme");
   const hrefOf = async (path: string) => {
     await user.click(await findSwitcher("Acme Inc"));
@@ -151,7 +151,7 @@ it("links to the same page of the other organization", async () => {
   await hrefOf("/northwind/settings");
 });
 
-it("offers a retry when the organization list is refused, and does not retry by itself", async () => {
+it("offers a retry when the workspace list is refused, and does not retry by itself", async () => {
   server.override = (path) =>
     path === "/organization/list" ? failure(403) : undefined;
   const { user } = await renderApp();
@@ -171,7 +171,7 @@ it("offers a retry when the organization list is refused, and does not retry by 
   await findSwitcher("Acme Inc");
 });
 
-it("tells apart organizations with ambiguous names", async () => {
+it("tells apart workspaces with ambiguous names", async () => {
   server.organizations = [
     acme,
     {
@@ -219,18 +219,18 @@ it("does not give the next user the draft of the previous one", async () => {
   const openDialog = async () => {
     await user.click(await findSwitcher("Acme Inc"));
     await user.click(
-      screen.getByRole("menuitem", { name: "Create organization" }),
+      screen.getByRole("menuitem", { name: "Create workspace" }),
     );
-    return screen.findByRole("textbox", { name: "Organization name" });
+    return screen.findByRole("textbox", { name: "Workspace name" });
   };
   await user.type(await openDialog(), "Harbor");
 
   // The same user keeps it
   returnToTab();
   await settle();
-  expect(
-    screen.getByRole("textbox", { name: "Organization name" }),
-  ).toHaveValue("Harbor");
+  expect(screen.getByRole("textbox", { name: "Workspace name" })).toHaveValue(
+    "Harbor",
+  );
 
   server.user = sam;
   returnToTab();
@@ -239,7 +239,7 @@ it("does not give the next user the draft of the previous one", async () => {
   expect(await openDialog()).toHaveValue("");
 });
 
-it("shows no organization once the user turns out to be signed out", async () => {
+it("shows no workspace once the user turns out to be signed out", async () => {
   await renderApp();
   await findSwitcher("Acme Inc");
   const login = Promise.withResolvers<Response>();
@@ -251,7 +251,7 @@ it("shows no organization once the user turns out to be signed out", async () =>
 
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: /^Switch organization/ }),
+      screen.queryByRole("button", { name: /^Switch workspace/ }),
     ).not.toBeInTheDocument(),
   );
   expect(screen.getByText("Loading...")).toBeVisible();
@@ -309,16 +309,16 @@ describe("received invitations", () => {
     server.override = (path) =>
       path.includes("listReceived") ? answer.promise : undefined;
     const { user } = await renderApp();
-    await pickOrganization(user, "Acme Inc", "Northwind Labs");
+    await pickWorkspace(user, "Acme Inc", "Northwind Labs");
     await findSwitcher("Northwind Labs");
     answer.resolve(failure(403));
     await settle();
-    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await pickWorkspace(user, "Northwind Labs", "Acme Inc");
     await user.click(await findSwitcher("Acme Inc"));
     expect(queryGroup()).toBeNull();
   });
 
-  it("tells apart an invitation from an organization with the same name", async () => {
+  it("tells apart an invitation from a workspace with the same name", async () => {
     server.received = [
       invitationTo({ ...harbor, name: "Acme Inc", slug: "acme-2" }),
     ];

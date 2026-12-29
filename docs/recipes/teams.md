@@ -201,7 +201,7 @@ bun db:migrate
 Take both IDs from `useTenantScope()`. Without `organizationId` Better Auth uses the session's active organization, which [the app does not maintain](../auth/organizations.md#urls). The header lets the API [refuse the request](../auth/sessions.md#several-accounts-in-one-browser) if someone else has signed in:
 
 ```ts
-import { useTenantScope } from "#components/organization";
+import { useTenantScope } from "#components/workspace";
 import { auth } from "#lib/auth";
 import { forUser } from "#lib/for-user";
 

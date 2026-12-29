@@ -1,7 +1,7 @@
 /**
  * @file Changes to who belongs to an organization: a member's role, removing a
  * member, and leaving. Better Auth's organization plugin enforces who may make
- * them, see `apps/app/components/organization/member-list.tsx` for what the page offers.
+ * them, see `apps/app/components/workspace/member-list.tsx` for what the page offers.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";

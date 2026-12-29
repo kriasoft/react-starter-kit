@@ -11,7 +11,7 @@ import {
   fetchMock,
   hold,
   northwind,
-  pickOrganization,
+  pickWorkspace,
   renderApp,
   requestsTo,
   userIdHeadersTo,
@@ -302,7 +302,7 @@ describe("naming a member in a confirmation", () => {
 });
 
 describe("leaving", () => {
-  it("lets a member leave, then opens another organization", async () => {
+  it("lets a member leave, then opens another workspace", async () => {
     server.organizations = [northwind, acme];
     const { user, router } = await renderApp("/northwind/settings/members");
     await rowOf("Alex Kim");
@@ -398,25 +398,25 @@ describe("leaving", () => {
     expect(router.state.location.pathname).toBe("/acme/settings/members");
   });
 
-  it("keeps the page and a draft of the organization opened while leaving", async () => {
+  it("keeps the page and a draft of the workspace opened while leaving", async () => {
     const { user } = await renderApp("/northwind/settings/members");
     const row = await rowOf("Alex Kim");
     const release = hold("/organization/leave");
     await user.click(within(row).getByRole("button", { name: "Leave" }));
     await confirm(user, "Leave");
-    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await pickWorkspace(user, "Northwind Labs", "Acme Inc");
     await user.click(await screen.findByRole("link", { name: "General" }));
-    const input = await screen.findByLabelText("Organization name");
+    const input = await screen.findByLabelText("Workspace name");
     await user.type(input, " draft");
     release();
     await waitFor(() => expect(server.organizations).toHaveLength(1));
     await settle();
-    expect(screen.getByLabelText("Organization name")).toHaveValue(
+    expect(screen.getByLabelText("Workspace name")).toHaveValue(
       "Acme Inc draft",
     );
   });
 
-  it("opens onboarding after leaving the last organization", async () => {
+  it("opens onboarding after leaving the last workspace", async () => {
     server.organizations = [northwind];
     const { user, router } = await renderApp("/northwind/settings/members");
     const row = await rowOf("Alex Kim");

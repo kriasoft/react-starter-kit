@@ -119,7 +119,7 @@ Open `http://localhost:5173`, choose **Continue with email**, and enter any emai
 OTP code for you@example.com: 482901
 ```
 
-A new account then asks for your name and an [organization](../auth/organizations.md#onboarding).
+A new account then asks for your name and a [workspace](../auth/organizations.md#onboarding).
 
 To receive the code by email too, see [Local Delivery](../email.md#local-delivery).
 

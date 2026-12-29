@@ -6,11 +6,12 @@
  */
 
 import { passkeyClient } from "@better-auth/passkey/client";
-import { stripeClient } from "@better-auth/stripe/client";
+import { STRIPE_ERROR_CODES, stripeClient } from "@better-auth/stripe/client";
 import { parseJSON } from "better-auth/client";
 import {
   anonymousClient,
   emailOTPClient,
+  ORGANIZATION_ERROR_CODES,
   organizationClient,
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
@@ -22,9 +23,40 @@ const baseURL =
     ? window.location.origin
     : "http://localhost:5173";
 
+/** Better Auth's error texts by code, which the pages show. */
+const providerMessages = new Map(
+  [
+    ...Object.values(ORGANIZATION_ERROR_CODES),
+    ...Object.values(STRIPE_ERROR_CODES),
+  ].map(({ code, message }): [string, string] => [code, message]),
+);
+
+/**
+ * Calls an organization a workspace in an error of Better Auth. The API reuses some of
+ * its codes with a text of its own, which stays as it is.
+ */
+async function rewordError(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  const body: { code?: string; message?: string } | null = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  if (!body?.code || !body.message) return response;
+  if (providerMessages.get(body.code) !== body.message) return response;
+
+  const message = body.message
+    .replace(/\ban organization\b/g, "a workspace")
+    .replace(/\borganization/g, "workspace")
+    .replace(/\bOrganization/g, "Workspace");
+  if (message === body.message) return response;
+  return new Response(JSON.stringify({ ...body, message }), response);
+}
+
 export const auth = createAuthClient({
   baseURL: baseURL + authConfig.api.basePath,
   fetchOptions: {
+    // Not `onError`, which gets a copy of the error
+    onResponse: ({ response }) => rewordError(response),
     // By default, any ISO timestamp becomes a `Date`, even a user's name, which crashes
     // the pages that show it. Convert only fields named like dates: Better Auth's types
     // and its session expiry check need those to be a `Date`.

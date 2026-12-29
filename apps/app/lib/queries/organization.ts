@@ -75,7 +75,7 @@ export function useOrganizationLabel({
   const organization = organizations.find(({ id }) => id === organizationId);
   return organization
     ? getOrganizationLabel(organization, organizations)
-    : "this organization";
+    : "this workspace";
 }
 
 /**
