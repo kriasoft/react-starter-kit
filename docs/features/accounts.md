@@ -24,7 +24,7 @@
 - ◐ List sessions, or sign out one other session — API only
 - ✓ Light, dark or system theme — saved per browser
 - ✓ Delete your account, after a recent sign-in and typing your email address — not while you are the sole owner of a workspace that others belong to
-- ✓ Workspaces that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) of any of them blocks the whole deletion
+- ✓ Workspaces that only you belong to are deleted with your account — a [live subscription](../billing/checkout.md#deleting-an-organization) or a pending first payment of any of them blocks the whole deletion
 - ○ Change email address
 
 [Email & OTP](../auth/email-otp.md) · [Social providers](../auth/social-providers.md) · [Passkeys](../auth/passkeys.md) · [Sessions](../auth/sessions.md) · [Deleting an account](../auth/index.md#deleting-an-account) · [ADR-0025](../adr/0025-account-deletion.md)
