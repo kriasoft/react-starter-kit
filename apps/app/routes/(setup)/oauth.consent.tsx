@@ -10,7 +10,7 @@ import {
   RadioGroupItem,
 } from "@repo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { z } from "zod";
 
 import { getErrorStatus } from "#lib/errors";
@@ -74,6 +74,8 @@ function ConsentForm({
   const organizations = useOrganizationsQuery(userId);
   const answer = useAnswerConsent(userId, request);
   const [picked, setPicked] = useState<string>();
+  const [isMissing, setIsMissing] = useState(false);
+  const groupRef = useRef<HTMLDivElement>(null);
 
   if (
     !params.has("sig") ||
@@ -84,7 +86,11 @@ function ConsentForm({
       <Notice
         title="This link is not valid"
         description="Go back to the application and connect again."
-      />
+      >
+        <Button asChild size="lg" className="max-sm:h-11">
+          <Link to="/">Continue</Link>
+        </Button>
+      </Notice>
     );
   }
   // The layout offers a retry
@@ -100,67 +106,125 @@ function ConsentForm({
   }
 
   const list = sortOrganizations(organizations.data);
+  // Also after success, while the browser leaves
+  const isLocked = answer.isPending || answer.isSuccess;
+  // The provider's answers to a request that has expired or was changed
+  const isStale = [400, 401].includes(getErrorStatus(answer.error) ?? 0);
+
+  const cancelButton = (
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      className={buttonClass}
+      aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
+      onClick={() => {
+        if (isLocked) return;
+        setIsMissing(false);
+        answer.mutate({ accept: false });
+      }}
+    >
+      {isLocked && !answer.variables?.accept ? "Canceling..." : "Cancel"}
+    </Button>
+  );
+  const answerError = answer.error && (
+    <p role="alert" className="text-sm text-destructive">
+      {isStale
+        ? "This request is no longer valid. Go back to the application and connect again."
+        : answer.error.message || "Something went wrong."}
+    </p>
+  );
+
   if (list.length === 0) {
     return (
       <Notice
         title="You need an organization first"
         description={`${client.data.name} connects to one organization. Create or join one, then connect again.`}
       >
-        <Button asChild size="lg" className="max-sm:h-11">
-          <Link to="/">Continue</Link>
-        </Button>
+        <div className={actionsClass}>
+          <Button asChild size="lg" className="max-sm:h-11">
+            <Link to="/">Set up an organization</Link>
+          </Button>
+          {cancelButton}
+        </div>
+        {answerError}
       </Notice>
     );
   }
-  // Without a default among several, which would be easy to approve by mistake
-  const organizationId = list.some((o) => o.id === picked)
-    ? picked
-    : list.length === 1
-      ? list[0].id
-      : undefined;
-  // Also after success, while the browser leaves
-  const isLocked = answer.isPending || answer.isSuccess;
-  // The provider's answers to a request that has expired or was changed
-  const isStale = [400, 401].includes(getErrorStatus(answer.error) ?? 0);
+  const only = list.length === 1 ? list[0] : undefined;
+  // No default among several, which would be easy to approve by mistake
+  const organizationId = only?.id ?? list.find((o) => o.id === picked)?.id;
 
   return (
     <Notice
       title={`Connect ${client.data.name}`}
-      description={`It will act for you, ${userEmail}, in the organization you choose. The name is its own claim: connect it only if you started this.`}
+      description={
+        <>
+          It will act for you, <Strong>{userEmail}</Strong>, in{" "}
+          {only ? (
+            <Strong>{getOrganizationLabel(only, list)}</Strong>
+          ) : (
+            "the organization you choose"
+          )}
+          .
+        </>
+      }
     >
       <form
         className="space-y-4"
+        noValidate // The browser would point at a hidden radio input
         onSubmit={(event) => {
           event.preventDefault();
-          if (isLocked || !organizationId) return;
+          if (isLocked) return;
+          if (!organizationId) {
+            answer.reset();
+            setIsMissing(true);
+            groupRef.current?.querySelector("button")?.focus();
+            return;
+          }
           answer.mutate({ accept: true, organizationId });
         }}
       >
-        <div className="space-y-2">
-          <p id={`${id}-organization`} className="text-sm font-medium">
-            Organization
-          </p>
-          <RadioGroup
-            aria-labelledby={`${id}-organization`}
-            value={organizationId ?? ""}
-            onValueChange={setPicked}
-          >
-            {list.map((organization) => (
-              <div key={organization.id} className="flex items-center gap-2">
-                <RadioGroupItem
-                  id={`${id}-${organization.id}`}
-                  value={organization.id}
-                />
+        {!only && (
+          <div className="space-y-2">
+            <p id={`${id}-organization`} className="text-sm font-medium">
+              Organization
+            </p>
+            <RadioGroup
+              ref={groupRef}
+              required
+              aria-labelledby={`${id}-organization`}
+              aria-describedby={isMissing ? `${id}-missing` : undefined}
+              className="gap-2"
+              value={organizationId ?? ""}
+              onValueChange={(value) => {
+                setPicked(value);
+                setIsMissing(false);
+              }}
+            >
+              {list.map((organization) => (
                 <Label
-                  htmlFor={`${id}-${organization.id}`}
-                  className="min-w-0 wrap-anywhere max-sm:py-2"
+                  key={organization.id}
+                  className="min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 leading-snug font-normal hover:bg-accent/50 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
                 >
-                  {getOrganizationLabel(organization, list)}
+                  <RadioGroupItem value={organization.id} className="mt-px" />
+                  <span className="min-w-0 wrap-anywhere">
+                    {getOrganizationLabel(organization, list)}
+                  </span>
                 </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </div>
+              ))}
+            </RadioGroup>
+            {isMissing && (
+              <p
+                id={`${id}-missing`}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                Choose an organization to connect.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2">
           <p className="text-sm font-medium">It will be able to</p>
@@ -172,43 +236,42 @@ function ConsentForm({
         </div>
 
         <p className="text-sm wrap-anywhere text-muted-foreground">
-          You’ll go back to {redirectUri.host}. You can disconnect it at any
-          time in your account settings.
+          You’ll go back to <Strong>{redirectUri.host}</Strong>. You can
+          disconnect it at any time under Connected assistants in your account
+          settings.
+        </p>
+        <p className="text-sm">
+          Connect it only if you started this. Another application could be
+          using its name.
         </p>
 
-        <div className="flex flex-wrap gap-2">
+        <div className={actionsClass}>
           <Button
             type="submit"
             size="lg"
-            className="max-sm:h-11 aria-disabled:opacity-50"
-            aria-disabled={isLocked || !organizationId}
+            className={buttonClass}
+            aria-disabled={isLocked}
           >
             {isLocked && answer.variables?.accept ? "Connecting..." : "Connect"}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="max-sm:h-11 aria-disabled:opacity-50"
-            aria-disabled={isLocked}
-            onClick={() => {
-              if (!isLocked) answer.mutate({ accept: false });
-            }}
-          >
-            Cancel
-          </Button>
+          {cancelButton}
         </div>
-        {answer.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {isStale
-              ? "This request is no longer valid. Go back to the application and connect again."
-              : answer.error.message || "Something went wrong."}
-          </p>
-        )}
+        {answerError}
       </form>
     </Notice>
   );
 }
+
+const actionsClass = "flex flex-wrap gap-2 max-sm:flex-col";
+const buttonClass =
+  "max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+
+/** Stands out in muted text, and breaks only if it is longer than a line. */
+const Strong = ({ children }: { children: ReactNode }) => (
+  <span className="inline-block max-w-full font-medium text-foreground">
+    {children}
+  </span>
+);
 
 function Notice({
   title,
@@ -216,8 +279,8 @@ function Notice({
   children,
 }: {
   title: string;
-  description: string;
-  children?: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <Card>
@@ -229,7 +292,7 @@ function Notice({
           {description}
         </CardDescription>
       </CardHeader>
-      {children && <CardContent>{children}</CardContent>}
+      <CardContent className="space-y-4">{children}</CardContent>
     </Card>
   );
 }

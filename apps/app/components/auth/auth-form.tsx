@@ -80,7 +80,9 @@ export function AuthForm({
   // From the path alone, so it does not reveal whether the invitation exists
   const hint = returnTo?.startsWith("/invite/")
     ? "Use the email address that received the invitation."
-    : undefined;
+    : returnTo?.startsWith("/oauth/consent?")
+      ? "Next, you can connect the application."
+      : undefined;
 
   return (
     <div

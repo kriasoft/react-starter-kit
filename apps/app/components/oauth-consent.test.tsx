@@ -41,13 +41,17 @@ it("connects the organization that the user picks, and no other", async () => {
   const assign = spyOnLeaving();
   const { user } = await renderApp(page);
   await screen.findByRole("heading", { name: "Connect Helper" });
-  expect(screen.getByText(/go back to 127.0.0.1:8090/)).toBeVisible();
+  expect(screen.getByText("127.0.0.1:8090")).toBeVisible();
 
   // Nothing is picked for a user of several
   await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(requestsTo("/oauth2/consent")).toEqual([]);
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose an organization");
+  expect(screen.getAllByRole("radio")[0]).toHaveFocus();
+  expect(screen.queryByRole("radio", { checked: true })).toBeNull();
 
   await user.click(screen.getByRole("radio", { name: northwind.name }));
+  expect(screen.queryByRole("alert")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Connect" }));
   await waitFor(() => expect(assign).toHaveBeenCalledOnce());
   expect(assign).toHaveBeenCalledWith(server.consentAnswer);
@@ -62,6 +66,7 @@ it("keeps the request unchanged through the login page", async () => {
   const { router } = await renderApp(page);
   expect(router.state.location.pathname).toBe("/login");
   expect(router.state.location.search).toEqual({ returnTo: page });
+  await screen.findByText("Next, you can connect the application.");
 });
 
 it("cancels without an organization", async () => {
@@ -73,6 +78,33 @@ it("cancels without an organization", async () => {
     { accept: false, oauth_query: request },
   ]);
   expect(consentHeaders()).toEqual([null]);
+});
+
+it("lets a user without an organization go back to the application", async () => {
+  const assign = spyOnLeaving();
+  server.organizations = [];
+  const { user } = await renderApp(page);
+  await screen.findByRole("heading", {
+    name: "You need an organization first",
+  });
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+  expect(requestsTo("/oauth2/consent")).toEqual([
+    { accept: false, oauth_query: request },
+  ]);
+});
+
+it("comes back after signing out to use another account", async () => {
+  const setHref = vi
+    .spyOn(window.location, "href", "set")
+    .mockImplementation(() => {});
+  const { user } = await renderApp(page);
+  await user.click(await screen.findByRole("button", { name: "Sign out" }));
+  await waitFor(() =>
+    expect(setHref).toHaveBeenCalledWith(
+      `/login?returnTo=${encodeURIComponent(page)}`,
+    ),
+  );
 });
 
 it("signs out for an application that wants a new login", async () => {
@@ -107,8 +139,11 @@ it("explains a request that has expired", async () => {
   server.override = (path) =>
     path === "/oauth2/consent" ? failure(400) : undefined;
   const { user } = await renderApp(page);
-  // The only organization is picked already
-  await user.click(await screen.findByRole("button", { name: "Connect" }));
+  await screen.findByRole("heading", { name: "Connect Helper" });
+  // Nothing to choose with one organization
+  expect(screen.getByText(acme.name)).toBeVisible();
+  expect(screen.queryByRole("radio")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This request is no longer valid.",
   );
