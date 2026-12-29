@@ -1,6 +1,6 @@
 # Webhooks
 
-The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and verifies the signature. `syncSubscriptionFromEvent()` in `apps/api/lib/subscription-sync.ts` then updates the database.
+The `@better-auth/stripe` plugin registers a webhook endpoint at `POST /api/auth/stripe/webhook` and verifies the signature. `handleSubscriptionEvent()` in `apps/api/lib/subscription-sync.ts` then updates the database.
 
 ## Events Handled
 
@@ -22,7 +22,7 @@ These events get a 200 and change nothing, because sending them again would not 
 A subscription that has a row already keeps its plan there if it changes to such a price, and the rest is updated. Either way, the API logs a warning, `its price is none of our plans`, because the price can also be missing from the environment variables. If so, add it, then resend one of the subscription's events, [as below](#recovering-a-lost-update).
 
 > [!NOTE]
-> The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `syncSubscriptionFromEvent()` instead, and make them safe to repeat.
+> The plugin's callbacks that follow a webhook, such as `onSubscriptionUpdate` or `onTrialEnd`, do not run. Add side effects to `handleSubscriptionEvent()` instead, and make them safe to repeat.
 
 ## Stripe Dashboard Configuration
 

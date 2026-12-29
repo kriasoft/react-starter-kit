@@ -17,46 +17,54 @@ const toDate = (seconds: number | null) =>
  * Handles a webhook. Throws if it fails, so that Stripe sends the event again, but
  * not for a subscription that is none of ours, which would fail every time.
  */
-export async function syncSubscriptionFromEvent(
+export async function handleSubscriptionEvent(
   db: Database,
   settings: StripeSettings,
   event: Stripe.Event,
 ) {
-  let subscriptionId: string | undefined;
+  let stripeSubscriptionId: string | undefined;
   switch (event.type) {
     case "checkout.session.completed": {
       const { subscription } = event.data.object;
-      subscriptionId =
+      stripeSubscriptionId =
         typeof subscription === "string" ? subscription : subscription?.id;
       break;
     }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
-      subscriptionId = event.data.object.id;
+      stripeSubscriptionId = event.data.object.id;
       break;
     default:
       return;
   }
   // A checkout can also be for a one-time payment
-  if (!subscriptionId) return;
+  if (!stripeSubscriptionId) return;
 
   const { customer, metadata } = event.data.object;
   const customerId = typeof customer === "string" ? customer : customer?.id;
   // Either can be missing: a subscription from the Dashboard names no organization, and
   // of two checkouts started at once, only one has the customer the organization keeps
-  const owner = or(
+  const organizationWhere = or(
     metadata?.referenceId
       ? eq(organization.id, metadata.referenceId)
       : undefined,
     customerId ? eq(organization.stripeCustomerId, customerId) : undefined,
   );
-  if (owner) await syncSubscription(db, settings, subscriptionId, owner);
+  if (organizationWhere) {
+    await syncSubscription(
+      db,
+      settings,
+      stripeSubscriptionId,
+      organizationWhere,
+    );
+  }
 }
 
 /**
- * Writes what Stripe says about a subscription now. Does nothing if `owner` matches
- * no organization, because it was deleted or belongs to another product.
+ * Writes what Stripe says about a subscription now. Does nothing if
+ * `organizationWhere` matches no organization: it was deleted, or the subscription is
+ * for another product.
  *
  * Asks Stripe while it holds the organization's row. Otherwise, of two calls at once,
  * the one with the older answer could write last. The lock also keeps the organization
@@ -66,13 +74,13 @@ export async function syncSubscription(
   db: Database,
   { client, plans }: StripeSettings,
   stripeSubscriptionId: string,
-  owner: SQL,
+  organizationWhere: SQL,
 ) {
   await db.transaction(async (tx) => {
     const [org] = await tx
       .select({ id: organization.id })
       .from(organization)
-      .where(owner)
+      .where(organizationWhere)
       .for("no key update"); // Unlike "update", lets others add members meanwhile
     if (!org) return;
 
@@ -128,7 +136,7 @@ export async function syncSubscription(
     const hasStarted =
       current.status !== "incomplete" &&
       current.status !== "incomplete_expired";
-    const newPlan = hasStarted ? plan : undefined;
+    const planIfStarted = hasStarted ? plan : undefined;
     const rowId = current.metadata.subscriptionId;
     const updated = await tx
       .update(subscription)
@@ -139,7 +147,7 @@ export async function syncSubscription(
           eq(subscription.stripeSubscriptionId, stripeSubscriptionId),
           // The row its checkout started from, unless another subscription has it:
           // the plugin uses the row of an abandoned checkout again
-          newPlan && rowId
+          planIfStarted && rowId
             ? and(
                 eq(subscription.id, rowId),
                 eq(subscription.referenceId, org.id),
@@ -150,10 +158,10 @@ export async function syncSubscription(
       )
       .returning({ id: subscription.id });
 
-    if (newPlan && updated.length === 0) {
+    if (planIfStarted && updated.length === 0) {
       await tx.insert(subscription).values({
         ...values,
-        plan: newPlan,
+        plan: planIfStarted,
         referenceId: org.id,
       });
     }
@@ -168,7 +176,7 @@ export async function syncSubscription(
  * Part of the plugin's own UPDATE, not a check before it, which would leave a gap as
  * well. If no row matches, the plugin moves on.
  */
-export function keepSyncedSubscriptions(
+export function protectSyncedSubscriptions(
   createAdapter: (options: BetterAuthOptions) => DBAdapter<BetterAuthOptions>,
 ) {
   return (options: BetterAuthOptions): DBAdapter<BetterAuthOptions> => {

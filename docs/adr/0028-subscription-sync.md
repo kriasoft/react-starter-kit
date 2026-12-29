@@ -18,7 +18,7 @@ The plugin's endpoint only verifies the signature. `syncSubscription()` in `apps
 - **The organization's row is locked while asking Stripe.** Otherwise, of two calls at once, the one with the older answer could write last. The lock also keeps the organization from being deleted before the write. The request to Stripe has a short timeout and no retries, because others can be waiting for the lock.
 - **A row belongs to one Stripe subscription for good.** The row of a checkout is taken only while it has none; otherwise the subscription gets a row of its own. Neither happens while it is `incomplete` or `incomplete_expired`, so the row of an unpaid checkout stays free for the next one.
 - **A row that has a subscription follows it in every status, and with any price.** If the price is not one of our plans, such as a retired one, the row keeps its plan and the rest is updated. Ignoring the event would keep a plan after it was canceled. The dates of a trial are never cleared, because they show that it has been used.
-- **The plugin writes a plan only to a row without a Stripe subscription.** It does so when someone starts a checkout or returns from one, and reads the row some time before. `keepSyncedSubscriptions()` adds the condition to the plugin's own `UPDATE`, because a check before it would leave a gap.
+- **The plugin writes a plan only to a row without a Stripe subscription.** It does so when someone starts a checkout or returns from one, and reads the row some time before. `protectSyncedSubscriptions()` adds the condition to the plugin's own `UPDATE`, because a check before it would leave a gap.
 
 ## Alternatives
 
@@ -29,7 +29,7 @@ The plugin's endpoint only verifies the signature. `syncSubscription()` in `apps
 
 ## Consequences
 
-The plugin's webhook callbacks, such as `onSubscriptionUpdate`, never run. Side effects belong in `syncSubscriptionFromEvent()`, and must be safe to repeat.
+The plugin's webhook callbacks, such as `onSubscriptionUpdate`, never run. Side effects belong in `handleSubscriptionEvent()`, and must be safe to repeat.
 
 Fields that the plugin would write, such as seats of a plan with `seatPriceId`, are up to `syncSubscription()`. Extend it when a plan needs them.
 

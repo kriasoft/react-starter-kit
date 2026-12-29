@@ -13,7 +13,7 @@ import Stripe from "stripe";
 import type { Env } from "./env";
 import { formatError } from "./format-error";
 import { canManageOrgBilling, findMemberRole } from "./membership";
-import { syncSubscriptionFromEvent } from "./subscription-sync";
+import { handleSubscriptionEvent } from "./subscription-sync";
 
 export type StripeEnv = Pick<
   Env,
@@ -136,7 +136,7 @@ export function stripePlugin(
     ...credentials,
     onEvent: async (event) => {
       try {
-        await syncSubscriptionFromEvent(db, settings, event);
+        await handleSubscriptionEvent(db, settings, event);
       } catch (error) {
         // The plugin logs only the message, which does not say why a query failed
         const reason = error instanceof Error ? formatError(error) : error;
