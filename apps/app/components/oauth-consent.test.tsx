@@ -1,6 +1,6 @@
 /** @file The page where a user connects an app, and the list to disconnect it. */
 
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import {
@@ -62,6 +62,27 @@ it("connects the workspace that the user picks, and no other", async () => {
     { accept: true, oauth_query: request },
   ]);
   expect(consentHeaders()).toEqual([northwind.id]);
+});
+
+it("keeps the choice while connecting, and can connect again after Back", async () => {
+  const assign = spyOnLeaving();
+  const release = hold("/oauth2/consent");
+  const { user } = await renderApp(page);
+  await user.click(await screen.findByRole("radio", { name: northwind.name }));
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  await screen.findByRole("button", { name: "Connecting..." });
+  await user.click(screen.getByRole("radio", { name: acme.name }));
+  expect(screen.getByRole("radio", { name: northwind.name })).toBeChecked();
+  release();
+  await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+
+  // Back restores the page as it was
+  const event = new Event("pageshow");
+  Object.assign(event, { persisted: true });
+  act(() => void window.dispatchEvent(event));
+  await user.click(await screen.findByRole("button", { name: "Connect" }));
+  await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
+  expect(consentHeaders()).toEqual([northwind.id, northwind.id]);
 });
 
 it("keeps the request unchanged through the login page", async () => {

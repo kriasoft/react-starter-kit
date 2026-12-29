@@ -10,7 +10,14 @@ import {
   RadioGroupItem,
 } from "@repo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod";
 
 import { getErrorStatus } from "#lib/errors";
@@ -67,7 +74,7 @@ function ConsentForm({
   const id = useId();
   // Only shown. A changed query fails the API's check of its signature.
   const params = new URLSearchParams(request);
-  const redirectUri = URL.parse(params.get("redirect_uri") ?? "");
+  const redirectHost = getHost(params.get("redirect_uri") ?? "");
   const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
 
   const client = useOAuthClientQuery(params.get("client_id"), userId);
@@ -77,9 +84,20 @@ function ConsentForm({
   const [isMissing, setIsMissing] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
 
+  // Back from the app can restore the page as it was left, with its buttons busy
+  const handlePageShow = useEffectEvent(
+    ({ persisted }: PageTransitionEvent) => {
+      if (persisted) answer.reset();
+    },
+  );
+  useEffect(() => {
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   if (
     !params.has("sig") ||
-    !redirectUri ||
+    !redirectHost ||
     getErrorStatus(client.error) === 404
   ) {
     return (
@@ -205,6 +223,7 @@ function ConsentForm({
               className="group gap-2"
               value={organizationId ?? ""}
               onValueChange={(value) => {
+                if (isLocked) return; // The answer is already on its way
                 setPicked(value);
                 setIsMissing(false);
               }}
@@ -245,7 +264,7 @@ function ConsentForm({
         <p className="text-sm wrap-anywhere text-muted-foreground">
           You’ll go back to{" "}
           <Unbroken>
-            <Strong>{redirectUri.host}</Strong>.
+            <Strong>{redirectHost}</Strong>.
           </Unbroken>{" "}
           You can disconnect it at any time in Settings → Account → Connected
           apps.
@@ -270,6 +289,15 @@ function ConsentForm({
       </form>
     </Notice>
   );
+}
+
+/** Not with `URL.parse()`, which some browsers that Vite builds for do not have. */
+function getHost(url: string): string | undefined {
+  try {
+    return new URL(url).host;
+  } catch {
+    return undefined;
+  }
 }
 
 const actionsClass = "flex flex-wrap gap-2 max-sm:flex-col";
