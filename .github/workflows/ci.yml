@@ -121,6 +121,7 @@ jobs:
         run: |
           for env in "" staging; do
             for app in api app site; do
+              echo "Bundling ${app} for ${env:-production}"
               bun wrangler deploy --config "apps/${app}/wrangler.jsonc" --env "$env" --dry-run
             done
           done
