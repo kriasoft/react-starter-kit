@@ -73,7 +73,7 @@ Resolve, stage each resolved path, then commit with the subject in **Land**.
 
 ## Resolution rules
 
-- **Infra, Wrangler, Terraform** — keep local names, hostnames, zones, routes, IDs, and values; adopt upstream compatibility dates, new bindings, and newly required variables, then fill in local values.
+- **Infra, Wrangler, OpenTofu** — keep local names, hostnames, zones, routes, IDs, and values; adopt upstream compatibility dates, new bindings, and newly required variables, then fill in local values. If a root in `infra/envs/` is applied, keep its `cloud` or `backend` block even when upstream moves to another host, and report it: `init` against a new host does not move the state.
 - **Env files** — union: keep local values and project-only keys, add new upstream keys, and drop upstream-deleted keys only when the mechanism behind them is also gone.
 - **Manifests** — adopt upstream versions and upstream's own scripts; keep project-only dependencies and scripts still in use; drop local entries an upstream migration made obsolete.
 - **Lockfile** — never hand-merge: resolve every manifest first, take upstream's lockfile, then `bun install` and stage the regenerated result.

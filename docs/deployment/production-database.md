@@ -9,7 +9,7 @@ The production database runs on [Neon PostgreSQL](https://neon.tech/) with [Clou
 
 ## Hyperdrive Configuration
 
-The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both. If your team uses [Terraform](./cloudflare.md#infrastructure-with-terraform) for this, follow its guide instead.
+The API worker reaches each database through its own Hyperdrive configuration, which signs in as a [least-privilege app role](../database/index.md#database-roles). One command creates both. If your team uses [OpenTofu](./cloudflare.md#infrastructure-with-opentofu) for this, follow its guide instead.
 
 You need `psql`, the `DATABASE_URL` from the step above, your own [worker name prefix](./index.md#deployment-checklist), and Wrangler signed in with `bun wrangler login`. If Wrangler can use several accounts, the command lists them: run `export CLOUDFLARE_ACCOUNT_ID=<account-id>` with the one you deploy to. An API token instead of the login needs **Account → Hyperdrive → Edit**.
 
@@ -36,7 +36,7 @@ Once staging works, sign-in included, do the same with `bun hyperdrive:productio
 
 ### Rotate the Password
 
-If Terraform manages the configuration, [rotate through Terraform](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes): this command would leave its copy of the password out of date.
+If OpenTofu manages the configuration, [rotate through OpenTofu](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#making-changes): this command would leave its copy of the password out of date.
 
 ```bash
 bun hyperdrive:staging --apply --reset-password

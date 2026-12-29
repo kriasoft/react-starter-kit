@@ -56,9 +56,9 @@
     "db:dump:production": "bun --cwd packages/db dump:production",
     "db:drop": "bun --cwd packages/db drop",
     "db:check": "bun --cwd packages/db check",
-    "infra:check": "terraform fmt -check -recursive infra/ && for root in infra/envs/*/; do test -f \"$root/.terraform.lock.hcl\" && terraform -chdir=\"$root\" init -backend=false -input=false -lockfile=readonly && terraform -chdir=\"$root\" validate || exit 1; done",
-    "infra:staging": "terraform -chdir=infra/envs/staging",
-    "infra:production": "terraform -chdir=infra/envs/production"
+    "infra:check": "tofu fmt -check -recursive infra/ && bun infra:staging init -backend=false -input=false -lockfile=readonly && bun infra:staging validate && bun infra:production init -backend=false -input=false -lockfile=readonly && bun infra:production validate",
+    "infra:staging": "tofu -chdir=infra/envs/staging",
+    "infra:production": "tofu -chdir=infra/envs/production"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "~5.1.2",

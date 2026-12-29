@@ -1,6 +1,6 @@
 .terraform/
 
-# State lives in HCP Terraform. A local copy holds the database password, so
+# State lives in Scalr. A local copy holds the database password, so
 # never commit it. Files listed here that can hold credentials belong in
 # `.terraformignore` too.
 *.tfstate

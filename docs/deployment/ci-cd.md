@@ -1,6 +1,6 @@
 # CI/CD
 
-GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure is not part of it: you create [Hyperdrive](./production-database.md#hyperdrive-configuration) from your terminal. CI only validates the [optional Terraform](./cloudflare.md#infrastructure-with-terraform), which needs no account.
+GitHub Actions builds and verifies every change. Once deployment is enabled, a push to `main` releases to staging, and a manual dispatch releases `main` to production. The **application pipeline** is `ci.yml` for the build and its conditional deploy jobs, plus `deploy.yml` as the reusable release workflow. Infrastructure is not part of it: you create [Hyperdrive](./production-database.md#hyperdrive-configuration) from your terminal. CI only validates the [optional OpenTofu](./cloudflare.md#infrastructure-with-opentofu), which needs no account.
 
 ## Pipeline Overview
 
@@ -34,8 +34,8 @@ steps:
   - run: bun lint
   - run: bun docs:check # dead links and anchors, ADR numbers
 
-  # Optional Terraform: fmt + validate, without credentials or state
-  - uses: hashicorp/setup-terraform@...
+  # Optional OpenTofu: fmt + validate, without credentials or state
+  - uses: opentofu/setup-opentofu@...
   - run: bun infra:check
 
   # Conflicting migrations of parallel branches
@@ -179,7 +179,7 @@ Repository scope is safe for both: an account identifier grants nothing on its o
 | `CLOUDFLARE_API_TOKEN` | Cloudflare's **Edit Cloudflare Workers** API token template |
 | `DATABASE_URL` | Unpooled Neon connection string for that environment's database |
 
-Two kinds of credential deliberately never appear here. The app role's database password is only in Hyperdrive and, if you use Terraform, in its HCP workspace with Terraform's own Cloudflare token. Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](./cloudflare.md#secrets).
+Two kinds of credential deliberately never appear here. The app role's database password is only in Hyperdrive and, if you use OpenTofu, in its Scalr workspace with OpenTofu's own Cloudflare token. Worker-level secrets (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, and any optional integrations) are set with `wrangler secret put` – see [Cloudflare Workers: Secrets](./cloudflare.md#secrets).
 
 One limit worth stating plainly: with staging and production in the same Cloudflare account, the two `CLOUDFLARE_API_TOKEN` values are not a provider-level boundary. Worker uploads need account-scoped `Workers Scripts Write`, so the staging token is not intrinsically incapable of writing a production worker – a job naming the `staging` environment could target one without ever naming `production`.
 

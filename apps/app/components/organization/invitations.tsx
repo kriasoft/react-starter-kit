@@ -64,10 +64,12 @@ export function Invitations({
     };
   }, []);
 
+  // The member list explains lost access.
+  if (roster === null) return null;
   // Before the loaded data, which outlives a failed refetch: the user may have lost
   // access since, or canceled what it still shows.
   if (error) {
-    // The member list explains a 403.
+    // Usually lost access, which the member list is about to explain.
     return getErrorStatus(error) === 403 ? null : (
       <p role="alert" className="text-sm text-destructive">
         Could not load invitations:{" "}
@@ -78,7 +80,7 @@ export function Invitations({
   if (!data?.canManage) return null;
   // Or a full organization would show the form until the numbers arrive. A failure
   // counts as an answer, even before the retries: the form shows, and the API
-  // decides. Without a limit, the roster does not matter.
+  // decides. Without a limit, there is nothing to wait for.
   const isWaitingForRoster =
     limit !== undefined && isRosterPending && rosterFailureCount === 0;
   if (isLimitPending || isWaitingForRoster) return null;
@@ -263,7 +265,12 @@ export function Invitations({
                 }`}
               . You can invite people once there’s a free place on your plan.
             </p>
-            <Button asChild variant="outline" size="lg" className="max-sm:h-11">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="max-md:w-full max-sm:h-11"
+            >
               <Link
                 to="/$organizationSlug/settings/billing"
                 params={{ organizationSlug }}

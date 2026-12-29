@@ -353,4 +353,4 @@ betterAuth({
 });
 ```
 
-Then [generate and apply migrations](./migrations.md) as usual.
+Then [generate and apply migrations](./migrations.md) as usual. End the name of a date field in `At`, such as `approvedAt`, or the auth client returns a string: see [Client Configuration](../auth/index.md#client-configuration).
