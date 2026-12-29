@@ -182,33 +182,30 @@ export function OrganizationSwitcher({
               >
                 Invitations
               </DropdownMenuLabel>
-              {/* Apart from the organizations, which could push them out of sight */}
-              <div className="max-h-36 overflow-y-auto">
-                {invitations.map(({ id, organization }) => (
-                  <DropdownMenuItem
-                    key={id}
-                    asChild
-                    textValue={organization.name}
-                    className={cn(
-                      "group min-h-11 md:min-h-10",
-                      MENU_ITEM_FOCUS_RING,
-                    )}
+              {invitations.map(({ id, organization }) => (
+                <DropdownMenuItem
+                  key={id}
+                  asChild
+                  textValue={organization.name}
+                  className={cn(
+                    "group min-h-11 md:min-h-10",
+                    MENU_ITEM_FOCUS_RING,
+                  )}
+                >
+                  <Link
+                    to="/invite/$invitationId"
+                    params={{ invitationId: id }}
+                    onClick={(event) => {
+                      if (navigatesInPlace(event)) onPick();
+                    }}
                   >
-                    <Link
-                      to="/invite/$invitationId"
-                      params={{ invitationId: id }}
-                      onClick={(event) => {
-                        if (navigatesInPlace(event)) onPick();
-                      }}
-                    >
-                      <ListedOrganization
-                        organization={organization}
-                        listed={listed}
-                      />
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </div>
+                    <ListedOrganization
+                      organization={organization}
+                      listed={listed}
+                    />
+                  </Link>
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuGroup>
           </>
         )}
