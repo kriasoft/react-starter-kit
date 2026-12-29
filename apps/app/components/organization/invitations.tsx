@@ -265,7 +265,12 @@ export function Invitations({
                 }`}
               . You can invite people once there’s a free place on your plan.
             </p>
-            <Button asChild variant="outline" size="lg" className="max-sm:h-11">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="max-md:w-full max-sm:h-11"
+            >
               <Link
                 to="/$organizationSlug/settings/billing"
                 params={{ organizationSlug }}

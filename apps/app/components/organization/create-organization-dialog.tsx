@@ -41,7 +41,7 @@ export function CreateOrganizationDialog() {
         showCloseButton={false}
         onCloseAutoFocus={restoreFocus}
       >
-        <DialogHeader>
+        <DialogHeader className="text-left">
           <DialogTitle>Create organization</DialogTitle>
           <DialogDescription>
             Each organization has its own members and data. You’ll be the owner

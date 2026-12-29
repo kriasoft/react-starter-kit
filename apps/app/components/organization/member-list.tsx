@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui";
+import { User as UserIcon } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
@@ -265,7 +266,14 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                 className="flex items-start gap-3 py-3 @lg:items-center"
               >
                 <Avatar aria-hidden>
-                  <AvatarFallback>{getAvatarInitial(name)}</AvatarFallback>
+                  <AvatarFallback>
+                    {/* As in the account menu */}
+                    {member.user.name?.trim() ? (
+                      getAvatarInitial(name)
+                    ) : (
+                      <UserIcon className="size-4" />
+                    )}
+                  </AvatarFallback>
                 </Avatar>
                 {/* Wraps the controls under the name, not under the avatar */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">

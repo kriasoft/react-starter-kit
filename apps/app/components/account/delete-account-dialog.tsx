@@ -92,7 +92,7 @@ export function DeleteAccountDialog({
           contentRef.current?.focus();
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="text-left">
           <DialogTitle className="leading-snug">
             {isBlocked
               ? "You can’t delete your account yet"

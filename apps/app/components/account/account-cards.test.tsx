@@ -120,6 +120,18 @@ it("saves the trimmed name, and shows it even if the session cannot be refetched
   expect(screen.queryByText("Name saved.")).not.toBeInTheDocument();
 });
 
+it("does not save an unchanged name, even one stored with spaces around it", async () => {
+  const { user } = renderCard(
+    <ProfileCard user={{ ...alex, name: " Alex " }} />,
+  );
+  const button = screen.getByRole("button", { name: "Save name" });
+
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  await user.click(button);
+
+  expect(auth.updateUser).not.toHaveBeenCalled();
+});
+
 it("does not save a blank name", async () => {
   const { user } = renderCard(<ProfileCard user={alex} />);
   const input = screen.getByRole("textbox", { name: "Name" });

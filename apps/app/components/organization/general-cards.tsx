@@ -264,7 +264,11 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="destructive" size="lg" className="max-sm:h-11">
+            <Button
+              variant="destructive"
+              size="lg"
+              className="max-md:w-full max-sm:h-11"
+            >
               Delete organization
             </Button>
           </DialogTrigger>
@@ -273,7 +277,7 @@ export function DeleteOrganizationCard({ scope }: { scope: TenantScope }) {
             className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
             showCloseButton={false}
           >
-            <DialogHeader>
+            <DialogHeader className="text-left">
               <DialogTitle className="leading-snug wrap-anywhere">
                 Delete {label}?
               </DialogTitle>
