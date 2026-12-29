@@ -34,7 +34,7 @@ The Stripe plugin looks only for `active` and `trialing` subscriptions, so it wo
 
 1. It refuses with `409 CHECKOUT_CONFLICT` unless this is the newest open checkout of the organization's Stripe customer.
 2. It expires the organization's other open checkouts, which could otherwise be paid as well. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
-3. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.
+3. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost. Subscriptions to other products count too, if they are for the same Stripe customer.
 
 So of several upgrade requests at the same moment, at most one leaves a checkout that can be paid. After `CHECKOUT_CONFLICT`, trying again replaces the other checkout, unless it has been paid. A request that fails halfway blocks nothing: nobody has the URL of its checkout. Only a subscription that is `incomplete` in Stripe makes everyone wait, until its first payment succeeds or [expires after 23 hours](https://docs.stripe.com/billing/subscriptions/overview#subscription-statuses). [ADR-0033](../adr/0033-settle-checkouts-after-creation.md) has the reasons.
 
