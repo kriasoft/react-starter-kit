@@ -14,11 +14,12 @@ What the starter stores about people, who else receives it, and what stays in th
 | Organization membership and role | `member` | The member leaves or is removed, or the organization or user is deleted |
 | Name, slug and logo of an organization, which can name a person | `organization` | The organization is deleted |
 | Email address of everyone invited, with or without an account, the inviter, the organization and the outcome | `invitation` | The organization or the inviter is deleted, or the invited person [deletes their account](#when-someone-deletes-their-account), not when the invitation expires |
-| Email address that a code or an invitation was requested for, or user ID of the inviter, for the [limits](../auth/index.md#rate-limiting) | `email_limit` | About an hour |
+| Email address that a code or an invitation was requested for, or user ID of the inviter, for the [limits](../auth/index.md#rate-limiting) | `rate_limit` | About an hour |
+| IP address, or IPv6 network, of everyone who tries to sign in, for the same limits | `rate_limit` | About an hour |
 | Email address and the kind of [optional email](../email.md#optional-emails) it turned off | `email_suppression` | The person undoes it |
 | Plan and Stripe IDs of an organization | `subscription` | The organization is deleted |
 
-No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `email_limit` go as other people sign in or send invitations, and an expired session when its browser next opens the app.
+No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `rate_limit` go as other people sign in or send invitations, and an expired session when its browser next opens the app.
 
 The app cannot export someone's data, so handle such requests yourself or build it.
 
@@ -29,7 +30,7 @@ People can [delete their account](../auth/index.md#deleting-an-account) themselv
 These stay:
 
 - **`email_suppression`**, or emails that the person has turned off would start again. Delete the row if they ask for it.
-- **`verification`**, with an unused sign-in code for their address, and **`email_limit`**, until they expire and are removed as above.
+- **`verification`**, with an unused sign-in code for their address, and **`rate_limit`**, until they expire and are removed as above.
 - **Organizations that others belong to**, including a name, URL or logo that says who the person is.
 - **What providers have**: Stripe keeps its customers with their invoices, Resend the emails it sent, and Neon and Cloudflare their backups and logs for as long as you set. Delete it there if you have to.
 - **The passkey on the person's device**, and your app in the list of connected apps of their Google account. Neither opens the deleted account, and only they can remove them.

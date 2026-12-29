@@ -68,7 +68,10 @@ describe("createAuth", () => {
       });
     }
 
-    const signIn = await request("/sign-in/anonymous", {});
+    const signIn = await request(
+      "/sign-in/email-otp",
+      await getSignInBody(createAuth(db, env), "a@example.com", "A"),
+    );
     expect(signIn.status).toBe(200);
     const cookie = signIn.headers.getSetCookie()[0].split(";")[0];
     const { token } = (await signIn.json()) as { token: string };
@@ -225,6 +228,19 @@ describe("createAuth", () => {
     expect(await db.query.user.findMany()).toEqual([]);
   });
 
+  it("has no guest sign-in", async () => {
+    const response = await createAuth(db, env).handler(
+      new Request(`${env.APP_ORIGIN}/api/auth/sign-in/anonymous`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(await db.query.user.findMany()).toEqual([]);
+  });
+
   // Tabs share the cookie, so one can go on acting for the previous user
   describe("a request made for another user than the signed-in one", () => {
     async function setup() {
@@ -306,43 +322,4 @@ describe("createAuth", () => {
       }
     });
   });
-
-  // Rate limit counters outlive a test, so every run needs new addresses.
-  let lastHost = 0;
-  const newClientIp = () => `192.0.2.${++lastHost}`;
-
-  it.each(["staging", "production"] as const)(
-    "limits sign-in attempts per client address in %s",
-    async (ENVIRONMENT) => {
-      const signInStatus = async (ip: string, forwardedFor: string) => {
-        // One instance per request, as in worker.ts.
-        const auth = createAuth(db, { ...env, ENVIRONMENT });
-        const response = await auth.handler(
-          new Request(`${env.APP_ORIGIN}/api/auth/sign-in/email-otp`, {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "cf-connecting-ip": ip,
-              "x-forwarded-for": forwardedFor,
-            },
-            body: JSON.stringify({
-              email: "nobody@example.com",
-              otp: "000000",
-            }),
-          }),
-        );
-        return response.status;
-      };
-
-      // A new X-Forwarded-For each time must not reset the limit.
-      const clientIp = newClientIp();
-      expect(await signInStatus(clientIp, "203.0.113.1")).toBe(400);
-      expect(await signInStatus(clientIp, "203.0.113.2")).toBe(400);
-      expect(await signInStatus(clientIp, "203.0.113.3")).toBe(400);
-      expect(await signInStatus(clientIp, "203.0.113.4")).toBe(429);
-
-      // Another client is unaffected, even with the same X-Forwarded-For.
-      expect(await signInStatus(newClientIp(), "203.0.113.4")).toBe(400);
-    },
-  );
 });

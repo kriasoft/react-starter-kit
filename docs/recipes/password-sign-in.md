@@ -25,7 +25,7 @@ emailAndPassword: {
 
 In the same file, remove `"/email-otp/reset-password"` from `disabledPaths`. The other password paths stay blocked, because this recipe does not use them.
 
-The code for it comes from the endpoint that sends sign-in codes, so the [limit per address](../auth/index.md#rate-limiting) covers it, and `OTPEmail` has the text for it.
+The code for it comes from the endpoint that sends sign-in codes, so the [limit per email address](../auth/index.md#rate-limiting) covers it, and `OTPEmail` has the text for it.
 
 The test "refuses every password endpoint" in `apps/api/lib/auth.test.ts` now fails, as it should. Both endpoints still refuse its request, but with another status:
 
@@ -331,7 +331,7 @@ A new password does not sign out other sessions. People can do that on the same 
 
 ## Before you launch
 
-- **Add a rate limit for `/api/auth/sign-in/email` at the edge.** Unlike codes, passwords can be guessed without sending an email, so the limit per address does not help, and Better Auth's own limiter only slows an attacker. See [Edge controls](../security/checklist.md#edge-controls).
+- **Decide how to stop password guessing from many addresses.** The API [limits sign-in per client](../auth/index.md#rate-limiting), passwords included. But unlike codes, passwords can be guessed without sending an email, so the limit per email address does not help.
 - **Check your Workers plan.** Hashing a password takes about 60 ms of CPU, more than the 10 ms per request of the Free plan.
 - Update [Accounts & Sign-in](../features/accounts.md) and [ADR-0023](../adr/0023-passwordless-by-default.md).
 

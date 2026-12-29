@@ -147,8 +147,8 @@ jobs:
           # expired first would turn a legitimate approval into a download error.
           retention-days: ${{ inputs.deploy_production && 31 || 1 }}
 
-  # Proves the image serves the API: anonymous sign-in writes a user and a
-  # session, and a protected procedure reads them back. `/api/health` would pass
+  # Proves the image serves the API: signing in with an emailed code writes a user
+  # and a session, and a protected procedure reads them back. `/api/health` would pass
   # with the database unreachable.
   container:
     name: "Container"
@@ -175,15 +175,21 @@ jobs:
       - run: bun db:migrate
       - run: bun api:build:docker
 
-      # Staging, because the server refuses development, which logs OTP codes.
+      # Staging, because the server refuses development, which logs OTP codes. The
+      # Resend SDK sends the email to `RESEND_BASE_URL`, where Bun saves it.
       - name: Start the container
         run: |
+          bun -e 'Bun.serve({ port: 8025, async fetch(request) {
+            await Bun.write("email.json", await request.text());
+            return Response.json({ id: "1" });
+          } })' &
           docker run --detach --name api --network host \
             --env ENVIRONMENT=staging \
             --env APP_NAME=Example \
             --env APP_ORIGIN=http://localhost:8080 \
             --env BETTER_AUTH_SECRET="$(openssl rand -hex 32)" \
             --env RESEND_API_KEY=unused \
+            --env RESEND_BASE_URL=http://localhost:8025 \
             --env RESEND_EMAIL_FROM=test@example.com \
             --env DATABASE_URL \
             api:latest
@@ -192,9 +198,12 @@ jobs:
       - name: Sign in and call a protected procedure
         shell: bash # Adds pipefail, so a failed curl fails the step.
         run: |
-          curl -sSf --cookie-jar jar --output /dev/null -X POST \
-            -H "Origin: http://localhost:8080" --json '{}' \
-            localhost:8080/api/auth/sign-in/anonymous
+          auth=localhost:8080/api/auth
+          curl -sSf --output /dev/null $auth/email-otp/send-verification-otp \
+            --json '{"email":"ci@example.com","type":"sign-in"}'
+          otp=$(jq -er '.subject | match("[0-9]{6}").string' email.json)
+          curl -sSf --cookie-jar jar --output /dev/null $auth/sign-in/email-otp \
+            --json "{\"email\":\"ci@example.com\",\"otp\":\"$otp\"}"
           curl -sSf --cookie jar localhost:8080/api/trpc/invitation.listReceived |
             jq -e '.result.data == []'
 

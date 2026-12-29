@@ -27,7 +27,6 @@ import {
 } from "react";
 
 import { DeleteAccountDialog } from "#components/account";
-import { SignInAgain } from "#components/auth";
 import { WorkspaceSlugField } from "#components/workspace";
 import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
@@ -73,7 +72,6 @@ function Onboarding() {
   // Another tab changed the account, and the new list did not load.
   if (error && !organizations) throw error;
   if (!session || !organizations) return <Loading />;
-  if (session.user.isAnonymous) return <GuestNotice />;
 
   // Keyed, so that a draft does not outlive its user.
   return <OnboardingOptions key={session.user.id} user={session.user} />;
@@ -351,19 +349,6 @@ function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** The API refuses organizations of guests: signing in for real deletes them. */
-function GuestNotice() {
-  return (
-    <Section
-      titleAs="h1"
-      title="Create an account to continue"
-      description="You’re using a guest session, which can’t have a workspace."
-    >
-      <SignInAgain label="Log in or sign up" />
-    </Section>
-  );
-}
-
 function Loading() {
   return <p className="text-sm text-muted-foreground">Loading...</p>;
 }
@@ -426,12 +411,10 @@ function ErrorMessage({ error }: { error: Error | null }) {
 }
 
 function Section({
-  titleAs: Title = "h2",
   title,
   description,
   children,
 }: {
-  titleAs?: "h1" | "h2";
   title: string;
   description: string;
   children: ReactNode;
@@ -440,7 +423,7 @@ function Section({
     <Card>
       <CardHeader>
         <CardTitle className="text-xl leading-tight">
-          <Title>{title}</Title>
+          <h2>{title}</h2>
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>

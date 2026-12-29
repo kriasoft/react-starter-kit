@@ -10,7 +10,6 @@ The organization plugin is configured in `apps/api/lib/auth.ts`:
 
 ```ts
 organization({
-  allowUserToCreateOrganization: (user) => !user.isAnonymous,
   organizationLimit: 5,
   creatorRole: "owner",
   requireEmailVerificationOnInvitation: true,
@@ -28,7 +27,6 @@ organization({
 
 | Setting | Value | Description |
 | --- | --- | --- |
-| `allowUserToCreateOrganization` | not a guest | Signing in for real deletes a guest, which would leave the organization without an owner |
 | `organizationLimit` | `5` | A user who belongs to this many cannot create another, but can still join by invitation |
 | `creatorRole` | `"owner"` | Creator automatically gets the owner role |
 | `requireEmailVerificationOnInvitation` | `true` | Only a verified address can open, accept or decline an invitation |
@@ -125,7 +123,7 @@ The pages in `(app)` require that the user belongs to an organization. `canEnter
 2. How to join an existing workspace: ask to be invited, at the address they are signed in with. Someone who belongs to no workspace and follows a colleague's link, or signs in with the wrong account, ends up here
 3. A form for their name and a new workspace's name and URL
 
-It also offers to [delete the account](./index.md#deleting-an-account), because the settings need an organization. A guest session is asked to sign in instead.
+It also offers to [delete the account](./index.md#deleting-an-account), because the settings need an organization.
 
 ## Workspace Switcher
 
@@ -193,7 +191,7 @@ Better Auth's organization plugin provides the endpoints. `apps/api/lib/invitati
 
 ### Inviting
 
-Owners and admins invite from the Members page. The API requires a sender who is not anonymous and has a verified email address, and accepts only the `member` role.
+Owners and admins invite from the Members page. The API requires a sender with a verified email address, and accepts only the `member` role.
 
 In staging and production, invites and resends are limited to 5 per hour per recipient address and 20 per hour per sender, separately from the [limit on auth emails](./index.md#rate-limiting). A request can count even if it is then refused, for example because the person is already a member. The plugin also refuses new invitations once an organization has 100 `pending` invitations that have not expired (`invitationLimit`). It reads only the first 100 `pending` rows, expired ones included, so many expired invitations can hide live ones and let the count exceed the limit.
 

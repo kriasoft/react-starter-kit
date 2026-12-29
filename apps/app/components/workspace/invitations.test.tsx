@@ -644,16 +644,6 @@ describe("on the Members page", () => {
     expect(screen.queryByText("jane@example.com")).toBeNull();
   });
 
-  it("tells a guest that they cannot invite", async () => {
-    server.user = { ...alex, isAnonymous: true };
-    await renderApp();
-    await screen.findByText("Guests cannot invite people.");
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Log in again" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("tells an unverified owner how to verify, and keeps canceling possible", async () => {
     server.user = { ...alex, emailVerified: false };
     server.pending = [

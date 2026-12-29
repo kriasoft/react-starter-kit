@@ -69,7 +69,7 @@ const env: AuthEnv = {
 const auth = createAuth(db, env);
 const app = createApp(() => ({ db, auth }));
 
-async function signIn(path: string, body: object) {
+async function signUp(email = "owner@example.com") {
   const send = (cookie: string, method: string, url: string, data?: object) =>
     app.request(
       `${env.APP_ORIGIN}/api/auth${url}`,
@@ -84,7 +84,8 @@ async function signIn(path: string, body: object) {
       },
       env,
     );
-  const response = await send("", "POST", path, body);
+  const body = await getSignInBody(auth, email, "Alex");
+  const response = await send("", "POST", "/sign-in/email-otp", body);
   const cookie = response.headers
     .getSetCookie()
     .map((value) => value.split(";")[0])
@@ -96,9 +97,6 @@ async function signIn(path: string, body: object) {
       send(cookie, method, url, data),
   };
 }
-
-const signUp = async (email = "owner@example.com") =>
-  signIn("/sign-in/email-otp", await getSignInBody(auth, email, "Alex"));
 
 async function insertOrganizationWithMember(userId: string, role = "owner") {
   const [{ id }] = await db
@@ -119,13 +117,6 @@ describe("creating an organization", () => {
     expect(await db.query.member.findMany()).toMatchObject([
       { userId: alex.id, role: "owner" },
     ]);
-  });
-
-  it("is refused for a guest, whose account is deleted on signing in", async () => {
-    const guest = await signIn("/sign-in/anonymous", {});
-    const response = await guest.request("POST", "/organization/create", input);
-    expect(response.status).toBe(403);
-    expect(await db.query.organization.findMany()).toEqual([]);
   });
 });
 
@@ -163,7 +154,7 @@ describe("subscription endpoints", () => {
 
   describe.each(endpoints)("$method $path", ({ method, path }) => {
     const call = (
-      api: Awaited<ReturnType<typeof signIn>>,
+      api: Awaited<ReturnType<typeof signUp>>,
       params: Record<string, string>,
       query: Record<string, string> = {},
     ) =>
