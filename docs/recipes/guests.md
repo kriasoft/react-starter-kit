@@ -1,6 +1,6 @@
 # Add Guest Sessions
 
-Every session belongs to someone who proved an email address or used Google or a passkey ([ADR-0030](../adr/0030-no-guests-by-default.md)). This recipe adds guests, for a product that people should try before they sign up. It uses Better Auth's [anonymous plugin](https://www.better-auth.com/docs/plugins/anonymous): a guest is a `user` row with a session, deleted when they sign in for real.
+By default, every session belongs to someone who proved an email address or used Google or a passkey ([ADR-0030](../adr/0030-no-guests-by-default.md)). This recipe adds guests, for a product that people should try before they sign up. It uses Better Auth's [anonymous plugin](https://www.better-auth.com/docs/plugins/anonymous): a guest is a `user` row with a session, deleted when they sign in for real.
 
 If a trial needs no identity on the server, keep drafts in the browser or show sample data instead. That leaves no accounts to limit or clean up.
 
@@ -172,11 +172,11 @@ anonymous({
 }),
 ```
 
-If it throws, the sign-in fails and the guest stays, so make several writes in one transaction. Throw a plain `Error`, not an `APIError`, with which Better Auth would still send the new session's cookie and strand the guest's data. The account can be an old one with data of its own, so decide what happens when both have some.
+If it throws, the sign-in fails and the guest stays, so make several writes in one transaction. Throw a plain `Error`: after an `APIError`, Better Auth still sends the new session's cookie, and the guest loses access to their data. The account can be an old one with data of its own, so decide what happens when both have some.
 
 ## Before you launch
 
-- **Delete abandoned guests.** Nothing removes those who never sign in. Run this on a schedule, once you have decided that their data can go. A guest whose session has expired cannot return to it, as long as you don't offer guests passkeys:
+- **Delete abandoned guests.** Nothing removes those who never sign in. Run this on a schedule, once you have decided that their data can go. After their session expires, guests cannot return, unless you offered them passkeys:
 
   ```sql
   DELETE FROM "user"

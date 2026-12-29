@@ -10,7 +10,7 @@ The code and its [guide](../auth/organizations.md) call a workspace an organizat
 - ✓ Every page of a workspace has its own URL, such as `/acme/settings/members`, to share, bookmark or open next to another workspace
 - ✓ Signing in opens the page asked for, or else the workspace used last in this browser
 - ✓ Onboarding, for users without a workspace: open an invitation, create a workspace or delete your account
-- ✓ Create a workspace with a URL of your choice, and become its owner — not once you belong to five
+- ✓ Create a workspace with a URL of your choice, and become its owner — unless you already belong to five
 - ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
 - ✓ Owners delete a workspace in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
 - ○ Teams — available as a [recipe](../recipes/teams.md)
