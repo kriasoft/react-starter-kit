@@ -200,9 +200,7 @@ function isCheckoutSession(value: unknown): value is Stripe.Checkout.Session {
  * looks only for active and trialing ones, and in the database, which can lag behind.
  *
  * Runs after the plugin has created the checkout, and before anyone gets its URL. A
- * check before that would let two requests at the same moment both pass. Here, the
- * one whose checkout was created last sees the other's. If this throws, the new
- * checkout can stay open in Stripe, but nobody can pay it. See ADR-0033.
+ * check before that would let two requests at the same moment both pass. See ADR-0033.
  */
 async function settleCheckout(
   db: Database,

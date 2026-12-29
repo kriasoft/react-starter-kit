@@ -12,7 +12,7 @@ The plugin offers no way to hold a lock from the check to the creation. One take
 
 - **Only the customer's newest open checkout goes on, and the others are expired.** Of two requests, the one whose checkout was created last sees the other's, and expires it or is refused. "Newest" is by time, then ID, so that all requests agree, also within one second.
 - **Then it looks for subscriptions**, because a checkout completed meanwhile is no longer open.
-- **On any refusal or error, the URL does not go out.** The checkout can stay open in Stripe, but nobody can pay it. There is no claim or lock to release, so a crash blocks nothing.
+- **On any refusal or error, the URL does not go out.** There is no claim or lock to release, so a crash blocks nothing.
 - **An organization keeps its first Stripe customer.** `protectBillingWrites()` adds the condition to the plugin's own `UPDATE`. A checkout for another customer is refused.
 
 ## Alternatives

@@ -329,14 +329,9 @@ describe("upgrading or switching plans", () => {
       status: "open",
       url: `https://stripe/checkout/${id}`,
     });
-    const sessions: ReturnType<typeof newSession>[] = [];
-    const addSession = (...args: Parameters<typeof newSession>) => {
-      sessions.unshift(newSession(...args));
-      return sessions[0];
-    };
-    for (const id of initial.openSessions?.toReversed() ?? []) {
-      addSession(id, "cus_1", 1);
-    }
+    const sessions = (initial.openSessions ?? []).map((id) =>
+      newSession(id, "cus_1", 1),
+    );
     let customerCount = 0;
     /** Runs once, before Stripe handles the first such request. */
     const before: Record<string, () => Promise<unknown>> = {};
@@ -387,16 +382,16 @@ describe("upgrading or switching plans", () => {
                 session.customer === customer && session.status === status,
             ),
           );
-        case "POST /checkout/sessions":
-          // All in the same second
-          return Response.json(
-            addSession(
-              `cs_new_${sessions.length}`,
-              body.get("customer")!,
-              1_000,
-              body.get("client_reference_id"),
-            ),
+        case "POST /checkout/sessions": {
+          const session = newSession(
+            `cs_new_${sessions.length}`,
+            body.get("customer")!,
+            1_000, // All in the same second
+            body.get("client_reference_id"),
           );
+          sessions.unshift(session);
+          return Response.json(session);
+        }
         case "POST /billing_portal/sessions":
           return Response.json({ id: "bps_1", url: "https://stripe/portal" });
       }
@@ -726,27 +721,17 @@ describe("upgrading or switching plans", () => {
     });
 
     it.each([
-      [
-        "expired",
-        200,
-        { object: "checkout.session" },
-        ({ sessions }: ReturnType<typeof stubStripe>) => {
-          sessions.find(({ id }) => id === "cs_old")!.status = "expired";
-        },
-      ],
-      [
-        "paid",
-        409,
-        { code: "SUBSCRIPTION_EXISTS" },
-        (stripe: ReturnType<typeof stubStripe>) => stripe.pay("cs_old"),
-      ],
+      ["expired", 200, { object: "checkout.session" }],
+      ["paid", 409, { code: "SUBSCRIPTION_EXISTS" }],
     ])(
       "an older checkout can be %s before this request expires it",
-      async (_, status, result, change) => {
+      async (event, status, result) => {
         const stripe = stubStripe({ openSessions: ["cs_old"] });
         const upgrade = await setup();
-        stripe.before["POST /checkout/sessions/cs_old/expire"] = async () =>
-          change(stripe);
+        stripe.before["POST /checkout/sessions/cs_old/expire"] = async () => {
+          if (event === "paid") stripe.pay("cs_old");
+          else stripe.sessions[1].status = "expired";
+        };
         const response = await upgrade();
         expect(response.status).toBe(status);
         expect(await response.json()).toMatchObject(result);
