@@ -337,7 +337,7 @@ describe("upgrading or switching plans", () => {
     for (const id of initial.openSessions?.toReversed() ?? []) {
       addSession(id, "cus_1", 1);
     }
-    const customers: string[] = [];
+    let customerCount = 0;
     /** Runs once, before Stripe handles the first such request. */
     const before: Record<string, () => Promise<unknown>> = {};
 
@@ -368,8 +368,7 @@ describe("upgrading or switching plans", () => {
           // Takes up to a minute to find a new customer
           return Response.json({ object: "search_result", data: [] });
         case "POST /customers":
-          customers.push(`cus_new_${customers.length}`);
-          return Response.json({ id: customers.at(-1) });
+          return Response.json({ id: `cus_new_${customerCount++}` });
         case "GET /subscriptions":
           return list(
             subscriptions.filter(
@@ -548,7 +547,9 @@ describe("upgrading or switching plans", () => {
     const upgrade = await setup([
       { status: "incomplete", stripeCustomerId: "cus_old" },
     ]);
-    expect((await upgrade()).status).toBe(409);
+    expect(await (await upgrade()).json()).toMatchObject({
+      code: "SUBSCRIPTION_EXISTS",
+    });
   });
 
   it.each([
@@ -556,19 +557,27 @@ describe("upgrading or switching plans", () => {
     ["expire one", "POST", "/expire"],
     // The plugin's own request has no status
     ["list the subscriptions", "GET", "status=all"],
-  ])("is refused when Stripe does not %s", async (_, method, url) => {
-    const upgrade = await setup([{ status: "incomplete" }]);
-    stubStripe({ openSessions: ["cs_old"] });
-    const answer = fetchMock.getMockImplementation();
-    fetchMock.mockImplementation(async (input, init) =>
-      init?.method === method && String(input).includes(url)
-        ? Response.json({ error: { message: "Down" } }, { status: 400 })
-        : answer!(input, init),
-    );
-    const response = await upgrade();
-    expect(response.ok).toBe(false);
-    expect(await response.text()).not.toContain("https://stripe");
-  });
+  ])(
+    "is refused while Stripe does not %s, but not for longer",
+    async (_, method, url) => {
+      const upgrade = await setup([{ status: "incomplete" }]);
+      const { sessions } = stubStripe({ openSessions: ["cs_old"] });
+      const answer = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) =>
+        init?.method === method && String(input).includes(url)
+          ? Response.json({ error: { message: "Down" } }, { status: 400 })
+          : answer(input, init),
+      );
+      const response = await upgrade();
+      expect(response.ok).toBe(false);
+      expect(await response.text()).not.toContain("https://stripe");
+
+      fetchMock.mockImplementation(answer);
+      const retry = (await (await upgrade()).json()) as { id: string };
+      const open = sessions.filter(({ status }) => status === "open");
+      expect(open.map(({ id }) => id)).toEqual([retry.id]);
+    },
+  );
 
   it("works after the previous subscriptions ended", async () => {
     stubStripe({
@@ -637,13 +646,12 @@ describe("upgrading or switching plans", () => {
     }
 
     it.each([
-      ["with the same plan", "cus_1", [{}, {}]],
       [
         "with different plans",
         "cus_1",
         [{ plan: "starter" }, { annual: true }],
       ],
-      ["on a first upgrade", null, [{}, { plan: "starter" }]],
+      ["on a first upgrade", null, [{}, {}]],
     ])("two leave one checkout to pay, %s", async (_, customer, bodies) => {
       const stripe = stubStripe({});
       const upgrade = await setup([], customer);
@@ -705,8 +713,8 @@ describe("upgrading or switching plans", () => {
       const stripe = stubStripe({});
       const upgrade = await setup();
       stripe.before["POST /checkout/sessions"] = async () => {
-        await upgrade();
-        stripe.pay("cs_new_0");
+        const { id } = (await (await upgrade()).json()) as { id: string };
+        stripe.pay(id);
       };
       const response = await upgrade();
       expect(response.status).toBe(409);

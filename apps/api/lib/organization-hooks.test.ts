@@ -398,7 +398,9 @@ describe("deletion", () => {
     stripe.checkouts = ["cs_1"];
     stripe.paidMeanwhile = "cs_1";
     const { remove } = await setUp();
-    expect((await remove()).status).toBe(400);
+    expect(await (await remove()).json()).toMatchObject({
+      code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+    });
     expect(await slugs()).toEqual(["acme", "other"]);
   });
 
