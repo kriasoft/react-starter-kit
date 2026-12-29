@@ -29,6 +29,10 @@ GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-your-client-secret
 ```
 
+### Long Names
+
+On sign-up, `apps/api/lib/user-name.ts` shortens a name over 100 characters. It refuses a longer name in a later update, so if you turn on `overrideUserInfoOnSignIn`, shorten the name in `mapProfileToUser`. Otherwise, people with such a name cannot sign in.
+
 ## Client Component
 
 The `GoogleLogin` component in `apps/app/components/auth/google-login.tsx` handles the OAuth redirect:

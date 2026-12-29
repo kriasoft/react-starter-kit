@@ -57,6 +57,7 @@ import {
   stripePlugin,
 } from "./stripe";
 import { protectSyncedSubscriptions } from "./subscription-sync";
+import { userNameHooks } from "./user-name";
 
 // Auth hint cookie for edge routing (see docs/adr/0001-auth-hint-cookie.md)
 // NOT a security boundary - false positives are acceptable (causes one redirect)
@@ -259,6 +260,8 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
         beforeDelete: (user, request) => deleteAccount(db, user, request),
       },
     },
+
+    databaseHooks: { user: userNameHooks },
 
     // OAuth providers
     socialProviders: googleProvider(env),

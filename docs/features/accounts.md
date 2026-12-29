@@ -17,7 +17,7 @@
 
 **Settings → Account** (`/settings/account`) is the same in every workspace, but you need to belong to one. Without one, you can still delete your account from onboarding.
 
-- ✓ Change your name
+- ✓ Change your name, up to 100 characters — a longer one from Google is shortened on sign-up
 - ◐ Set a profile picture by URL — API only, and the app does not show it
 - ✓ Add passkeys, with an optional name, and list or remove them — adding one needs a recent sign-in
 - ◐ Rename a passkey — API only
