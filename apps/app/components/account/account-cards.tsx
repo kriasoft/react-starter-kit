@@ -383,7 +383,7 @@ export function ConnectedAssistantsCard({ user }: { user: User }) {
       icon={Bot}
       title="Connected assistants"
       headingRef={headingRef}
-      description="Applications that can act for you in one of your organizations."
+      description="Applications that can act for you in one of your workspaces."
     >
       {error && (
         <p role="alert" className="text-sm text-destructive">

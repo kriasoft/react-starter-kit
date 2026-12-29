@@ -31,7 +31,7 @@
 
 Needs [MCP turned on](../recipes/mcp-server.md), and each assistant registered by you.
 
-- ✓ Connect an assistant to one organization, after choosing it and seeing what the assistant can read
+- ✓ Connect an assistant to one workspace, after choosing it and seeing what the assistant can read
 - ✓ Ask it whether you can invite a number of people — by your role and the free places, without changing anything
 - ✓ See connected assistants in **Settings → Account**, and disconnect one at once
 - ○ Assistants that register themselves

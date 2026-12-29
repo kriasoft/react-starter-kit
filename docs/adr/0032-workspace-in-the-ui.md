@@ -10,7 +10,7 @@ Better Auth calls it an organization in its tables, endpoints, client methods, p
 
 A workspace is an organization, one to one. Which word to use depends on who reads it:
 
-- **Workspace** in what users read: pages, accessible labels, emails and error messages. Also in the names of components and hooks that present it, such as `WorkspaceSwitcher`, so that they match the screen.
+- **Workspace** in what users read: pages, accessible labels, emails, error messages and what an assistant is told. Also in the names of components and hooks that present it, such as `WorkspaceSwitcher`, so that they match the screen.
 - **Organization** in everything that stores, fetches or guards it: the schema, API, route params, queries, types, error codes and gates such as `OrganizationGate`. Technical docs use it too.
 
 Better Auth's own error messages reach the pages, so `apps/app/lib/auth.ts` rewords them.

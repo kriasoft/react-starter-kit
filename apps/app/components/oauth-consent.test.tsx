@@ -37,7 +37,7 @@ const consentHeaders = () =>
     .filter(([input]) => String(input).includes("/oauth2/consent"))
     .map(([, init]) => new Headers(init?.headers).get("X-Organization-Id"));
 
-it("connects the organization that the user picks, and no other", async () => {
+it("connects the workspace that the user picks, and no other", async () => {
   const assign = spyOnLeaving();
   const { user } = await renderApp(page);
   await screen.findByRole("heading", { name: "Connect Helper" });
@@ -46,7 +46,7 @@ it("connects the organization that the user picks, and no other", async () => {
   // Nothing is picked for a user of several
   await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(requestsTo("/oauth2/consent")).toEqual([]);
-  expect(screen.getByRole("alert")).toHaveTextContent("Choose an organization");
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a workspace");
   expect(screen.getByRole("radiogroup")).toBeInvalid();
   expect(screen.getAllByRole("radio")[0]).toHaveFocus();
   expect(screen.queryByRole("radio", { checked: true })).toBeNull();
@@ -70,7 +70,7 @@ it("keeps the request unchanged through the login page", async () => {
   await screen.findByText("Next, you can connect the application.");
 });
 
-it("cancels without an organization", async () => {
+it("cancels without a workspace", async () => {
   const assign = spyOnLeaving();
   const { user } = await renderApp(page);
   await user.click(await screen.findByRole("button", { name: "Cancel" }));
@@ -81,12 +81,12 @@ it("cancels without an organization", async () => {
   expect(consentHeaders()).toEqual([null]);
 });
 
-it("lets a user without an organization go back to the application", async () => {
+it("lets a user without a workspace go back to the application", async () => {
   const assign = spyOnLeaving();
   server.organizations = [];
   const { user } = await renderApp(page);
   await screen.findByRole("heading", {
-    name: "You need an organization first",
+    name: "You need a workspace first",
   });
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(assign).toHaveBeenCalledOnce());
@@ -164,7 +164,7 @@ const connectionTo = ({ id, name, slug }: Organization) => ({
   connectedAt: "2026-01-05T12:00:00.000Z",
 });
 
-it("tells the organization apart from one of the same name", async () => {
+it("tells the workspace apart from one of the same name", async () => {
   server.organizations = [acme, { ...northwind, name: acme.name }];
   server.connections = [connectionTo(acme)];
   await renderApp("/settings/account");

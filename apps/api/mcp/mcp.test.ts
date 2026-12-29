@@ -435,7 +435,7 @@ describe("the tool", () => {
       expect(result.content).toEqual([
         {
           type: "text",
-          text: 'Yes, for 3 more. Of 100 places in the organization "Acme", 97 are free: members hold 2 and pending invitations 1. This can change at any time, and nothing is reserved.',
+          text: 'Yes, for 3 more. Of 100 places in the workspace "Acme", 97 are free: members hold 2 and pending invitations 1. This can change at any time, and nothing is reserved.',
         },
       ]);
     },

@@ -21,7 +21,7 @@ function createServer(appName: string, context: ToolContext): McpServer {
     {
       name: appName, // Clients may show it
       version: "1.0.0",
-      description: `Answers questions about one of the user's organizations in ${appName}`,
+      description: `Answers questions about one of the user's workspaces in ${appName}`,
     },
     {
       // Only a deployment changes the tools. Without notifications to send, the SDK

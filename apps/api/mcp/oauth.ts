@@ -148,7 +148,7 @@ async function findApprovedMember(
   const organizationId = ctx.headers?.get(ORGANIZATION_HEADER);
   if (!organizationId) {
     if (ctx.path !== "/oauth2/consent") return undefined;
-    throw new APIError("BAD_REQUEST", { message: "Choose an organization" });
+    throw new APIError("BAD_REQUEST", { message: "Choose a workspace" });
   }
   const membership = await db.query.member.findFirst({
     columns: { id: true },
@@ -156,7 +156,7 @@ async function findApprovedMember(
   });
   if (!membership) {
     throw new APIError("FORBIDDEN", {
-      message: "You are not a member of this organization",
+      message: "You are not a member of this workspace",
     });
   }
   return membership.id;

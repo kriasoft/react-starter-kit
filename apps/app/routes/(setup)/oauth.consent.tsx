@@ -140,12 +140,12 @@ function ConsentForm({
   if (list.length === 0) {
     return (
       <Notice
-        title="You need an organization first"
-        description={`${client.data.name} connects to one organization. Create or join one, then connect again.`}
+        title="You need a workspace first"
+        description={`${client.data.name} connects to one workspace. Create or join one, then connect again.`}
       >
         <div className={actionsClass}>
           <Button asChild size="lg" className="max-sm:h-11">
-            <Link to="/">Set up an organization</Link>
+            <Link to="/">Set up a workspace</Link>
           </Button>
           {cancelButton}
         </div>
@@ -170,7 +170,7 @@ function ConsentForm({
           {only ? (
             <Strong>{getOrganizationLabel(only, list)}</Strong>
           ) : (
-            "the organization you choose"
+            "the workspace you choose"
           )}
           .
         </>
@@ -193,13 +193,13 @@ function ConsentForm({
       >
         {!only && (
           <div className="space-y-2">
-            <p id={`${id}-organization`} className="text-sm font-medium">
-              Organization
+            <p id={`${id}-workspace`} className="text-sm font-medium">
+              Workspace
             </p>
             <RadioGroup
               ref={groupRef}
               required
-              aria-labelledby={`${id}-organization`}
+              aria-labelledby={`${id}-workspace`}
               aria-describedby={isMissing ? `${id}-missing` : undefined}
               aria-invalid={isMissing || undefined}
               className="group gap-2"
@@ -227,7 +227,7 @@ function ConsentForm({
                 role="alert"
                 className="text-sm text-destructive"
               >
-                Choose an organization to connect.
+                Choose a workspace to connect.
               </p>
             )}
           </div>

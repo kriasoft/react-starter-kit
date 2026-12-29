@@ -1,6 +1,6 @@
 # Connect AI Assistants with MCP
 
-The API has a remote [MCP](https://modelcontextprotocol.io) server, which is off by default. Once it is on, a user can connect an assistant to one of their organizations, and ask it “Can I invite three more people?”. This page shows how to turn it on, connect a client, and add a tool of your own. For the reasons behind it, see [ADR-0031](../adr/0031-mcp-server.md).
+The API has a remote [MCP](https://modelcontextprotocol.io) server, which is off by default. Once it is on, a user can connect an assistant to one of their workspaces (organizations in the code), and ask it “Can I invite three more people?”. This page shows how to turn it on, connect a client, and add a tool of your own. For the reasons behind it, see [ADR-0031](../adr/0031-mcp-server.md).
 
 | Tool | Scope | Answers |
 | --- | --- | --- |
@@ -56,14 +56,14 @@ A client gets tokens only for the origin it was registered for. After a change o
 bun mcp:example --client-id <client-id> --count 3
 ```
 
-Open the link that it prints, sign in, choose an organization and select **Connect**. The script then lists the tools and calls one:
+Open the link that it prints, sign in, choose a workspace and select **Connect**. The script then lists the tools and calls one:
 
 ```json
 {
   "content": [
     {
       "type": "text",
-      "text": "Yes, for 3 more. Of 100 places in the organization \"Acme\", 99 are free: members hold 1 and pending invitations 0. This can change at any time, and nothing is reserved."
+      "text": "Yes, for 3 more. Of 100 places in the workspace \"Acme\", 99 are free: members hold 1 and pending invitations 0. This can change at any time, and nothing is reserved."
     }
   ],
   "structuredContent": {
@@ -130,7 +130,7 @@ export function registerMemberCount(server: McpServer, context: ToolContext) {
     {
       title: "Count members",
       description:
-        "Count the people in the organization the user connected. Use it for questions such as “How big is my team?”.",
+        "Count the people in the workspace the user connected. Use it for questions such as “How big is my team?”.",
       inputSchema: z.strictObject({}),
       outputSchema: z.strictObject({ members: z.int() }),
       annotations: { readOnlyHint: true, openWorldHint: false },
