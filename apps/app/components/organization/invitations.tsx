@@ -69,7 +69,7 @@ export function Invitations({
   // Before the loaded data, which outlives a failed refetch: the user may have lost
   // access since, or canceled what it still shows.
   if (error) {
-    // A 403 is lost access too, if this request is the first to learn of it.
+    // Usually lost access, which the member list is about to explain.
     return getErrorStatus(error) === 403 ? null : (
       <p role="alert" className="text-sm text-destructive">
         Could not load invitations:{" "}
