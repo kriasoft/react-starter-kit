@@ -13,19 +13,19 @@ type UserHooks = NonNullable<
 
 /** Keeps whole characters, such as an emoji made of several code points. */
 function shorten(name: string) {
-  let short = "";
-  for (const { segment } of new Intl.Segmenter().segment(name)) {
-    if (short.length + segment.length > MAX_USER_NAME_LENGTH) break;
-    short += segment;
-  }
-  return short;
+  if (name.length <= MAX_USER_NAME_LENGTH) return name;
+  // The character that crosses the limit
+  const next = new Intl.Segmenter()
+    .segment(name)
+    .containing(MAX_USER_NAME_LENGTH);
+  return name.slice(0, next!.index);
 }
 
 export const userNameHooks = {
   create: {
     // Not refused: by now an emailed code is used up, and a Google name cannot be
     // changed here
-    before: async ({ name }) => ({ data: { name: name && shorten(name) } }),
+    before: async ({ name }) => ({ data: { name: shorten(name) } }),
   },
   update: {
     before: async ({ name }, ctx) => {
