@@ -178,7 +178,7 @@ async function enforceClientLimit(db: Database, ctx: GenericEndpointContext) {
   const admission = await admitClient(db, client ?? "unknown", ctx.path);
   if (!client && admission.admitted && admission.windowOpened) {
     ctx.context.logger.warn(
-      "No client address in cf-connecting-ip, so all clients share one limit per endpoint. See docs/deployment/container.md#client-ip",
+      "No client address, so all clients share one limit per endpoint. See docs/deployment/container.md#client-ip",
     );
   }
   await requireAdmission(db, ctx, admission);
@@ -360,7 +360,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     ],
 
     // `enforceClientLimit` instead: isolates don't share this one's memory, and its
-    // database storage refuses steady traffic that is within the limit (ADR-0029).
+    // database storage refuses steady traffic within the limit (ADR-0029).
     rateLimit: { enabled: false },
 
     advanced: {

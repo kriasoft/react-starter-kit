@@ -159,7 +159,7 @@ Managed by [Better Auth](https://www.better-auth.com/docs/concepts/database). Ex
 | `verification` | `schema/user.ts` | Emailed codes and OAuth state |
 | `passkey` | `schema/passkey.ts` | WebAuthn credentials for [passwordless auth](../auth/passkeys.md) |
 
-`rate_limit` (`schema/rate-limit.ts`) is not a Better Auth table: it counts requests for auth and invitation emails, and sign-in requests per client, keyed by kind and subject – see [Rate Limiting](../auth/index.md#rate-limiting). Neither is `email_suppression` (`schema/email-suppression.ts`), the optional emails that an address has turned off, by category – see [ADR-0024](../adr/0024-email-suppression.md).
+`rate_limit` (`schema/rate-limit.ts`) is not a Better Auth table: it holds the request counters behind the API's limits – see [Rate Limiting](../auth/index.md#rate-limiting). Neither is `email_suppression` (`schema/email-suppression.ts`), the optional emails that an address has turned off, by category – see [ADR-0024](../adr/0024-email-suppression.md).
 
 An account is keyed on `(providerId, accountId)`, enforced by the `account_provider_account_unique` constraint. Better Auth refuses an account lookup that matches more than one row, so the pair has to be unique. `accountId` alone is not the key: one person can hold the same subject identifier at two providers.
 

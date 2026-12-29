@@ -91,9 +91,9 @@ This produces IDs like `usr_...`, `ses_...` and `org_...`, making it easy to ide
 
 ### Rate Limiting
 
-In staging and production, the API limits requests in two ways. Both count in the `rate_limit` table, so the limits hold across Worker isolates and container replicas. Windows are fixed and start with the first counted request. Past a limit, it answers 429 with `Retry-After` and a message saying how many minutes to wait. If the count cannot be written, the request fails.
+In staging and production, the API limits requests in two ways. Both count in the `rate_limit` table, so the limits hold across Worker isolates and container replicas. A window starts with the first counted request and has a fixed length. Past a limit, the API answers 429 with `Retry-After` and a message saying how many minutes to wait. If the count cannot be written, the request fails.
 
-**Per client**, on what anyone can do without an account: each endpoint in `CLIENT_LIMITED_PATHS` (`apps/api/lib/rate-limit.ts`) has its own counter and admits 60 requests per 10 minutes. That is room for 30 people behind one address to sign in at once, with two tries each. Raise `CLIENT_LIMIT` if more of your users share one. Nothing else has a limit per client, so add the endpoints that a new sign-in method brings. Better Auth's own limiter is off, so its rules have no effect. See [ADR-0029](../adr/0029-client-rate-limits.md).
+**Per client**, on what anyone can do without an account: each endpoint in `CLIENT_LIMITED_PATHS` (`apps/api/lib/rate-limit.ts`) has its own counter and admits 60 requests per 10 minutes, enough for 30 people behind one address to sign in at once, with two tries each. Raise `CLIENT_LIMIT` if more of your users share one. Better Auth's own limiter is off, so its rules have no effect and nothing else is limited per client: add the endpoints that a new sign-in method brings. See [ADR-0029](../adr/0029-client-rate-limits.md).
 
 The client address comes from the `cf-connecting-ip` header that Cloudflare sets. IPv6 clients count per /64 network, because one client usually controls the whole range. The [container image](../deployment/container.md#client-ip) trusts the same header, so its proxy must overwrite it.
 

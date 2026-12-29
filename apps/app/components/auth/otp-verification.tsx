@@ -28,7 +28,10 @@ interface OtpError {
   isInputInvalid?: boolean;
 }
 
-/** 0 if the header is missing or malformed. `result.error` has no headers. */
+/**
+ * 0 if the header is missing or malformed. Call it in `onError`, because
+ * `result.error` has no headers.
+ */
 function getRetryAfterSeconds(headers: Headers): number {
   const seconds = Number(headers.get("Retry-After"));
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;

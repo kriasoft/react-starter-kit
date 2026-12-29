@@ -15,7 +15,7 @@ What the starter stores about people, who else receives it, and what stays in th
 | Name, slug and logo of an organization, which can name a person | `organization` | The organization is deleted |
 | Email address of everyone invited, with or without an account, the inviter, the organization and the outcome | `invitation` | The organization or the inviter is deleted, or the invited person [deletes their account](#when-someone-deletes-their-account), not when the invitation expires |
 | Email address that a code or an invitation was requested for, or user ID of the inviter, for the [limits](../auth/index.md#rate-limiting) | `rate_limit` | About an hour |
-| IP address, or IPv6 network, of everyone who tries to sign in, for the same limits | `rate_limit` | About an hour after the last try |
+| IP address, or IPv6 network, of everyone who tries to sign in, for the same limits | `rate_limit` | About an hour |
 | Email address and the kind of [optional email](../email.md#optional-emails) it turned off | `email_suppression` | The person undoes it |
 | Plan and Stripe IDs of an organization | `subscription` | The organization is deleted |
 

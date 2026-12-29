@@ -1,7 +1,7 @@
 /**
  * @file Request limits, counted in Postgres because Worker isolates and container
- * replicas share no memory. Per address, on the emails that requests can trigger
- * (docs/adr/0010-auth-email-limit.md), and per client, on what anyone can do
+ * replicas share no memory: on the emails that requests can trigger
+ * (docs/adr/0010-auth-email-limit.md), and per client on what anyone can do
  * without an account (docs/adr/0029-client-rate-limits.md).
  */
 
@@ -54,7 +54,7 @@ export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
   "/sign-in/email-otp",
   "/sign-in/social",
   // For passwords and verification links. Off, but turning one on must not leave it
-  // open, and some count against the limit per email address before they refuse.
+  // open, and some use up the limit per email address even while off.
   "/email-otp/request-password-reset",
   "/email-otp/reset-password",
   "/forget-password/email-otp",

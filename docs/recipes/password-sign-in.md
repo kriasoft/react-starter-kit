@@ -25,7 +25,7 @@ emailAndPassword: {
 
 In the same file, remove `"/email-otp/reset-password"` from `disabledPaths`. The other password paths stay blocked, because this recipe does not use them.
 
-The code for it comes from the endpoint that sends sign-in codes, so the [limit per address](../auth/index.md#rate-limiting) covers it, and `OTPEmail` has the text for it.
+The code for it comes from the endpoint that sends sign-in codes, so the [limit per email address](../auth/index.md#rate-limiting) covers it, and `OTPEmail` has the text for it.
 
 The test "refuses every password endpoint" in `apps/api/lib/auth.test.ts` now fails, as it should. Both endpoints still refuse its request, but with another status:
 
