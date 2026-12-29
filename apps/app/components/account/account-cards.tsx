@@ -1,3 +1,4 @@
+import { MAX_USER_NAME_LENGTH } from "@repo/core";
 import {
   Button,
   Card,
@@ -158,6 +159,7 @@ export function ProfileCard({ user }: { user: User }) {
             pattern=".*\S.*"
             title="Enter at least one non-space character."
             autoComplete="name"
+            maxLength={MAX_USER_NAME_LENGTH}
             className="h-11 sm:h-10"
           />
           <Button

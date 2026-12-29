@@ -1,4 +1,4 @@
-import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/core";
+import { MAX_ORGANIZATION_NAME_LENGTH, MAX_USER_NAME_LENGTH } from "@repo/core";
 import {
   Button,
   Card,
@@ -269,6 +269,7 @@ function CreateForm({
             autoComplete="name"
             // oxlint-disable-next-line jsx-a11y/no-autofocus
             autoFocus={focusOnMount}
+            maxLength={MAX_USER_NAME_LENGTH}
             {...notBlank}
           />
         </div>
