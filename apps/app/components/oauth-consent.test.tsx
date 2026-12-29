@@ -137,6 +137,15 @@ it("goes back to an app on our own origin", async () => {
   expect(server.user).not.toBeNull();
 });
 
+it("does not open an address that would run as a script", async () => {
+  const assign = spyOnLeaving();
+  server.consentAnswer = "javascript://localhost/%0aalert(1)";
+  const { user } = await renderApp(page);
+  await user.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("not safe");
+  expect(assign).not.toHaveBeenCalled();
+});
+
 it("explains a request that has expired", async () => {
   server.organizations = [acme];
   server.override = (path) =>

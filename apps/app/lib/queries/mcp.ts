@@ -56,27 +56,25 @@ export function useOAuthClientQuery(
   clientId: string | null,
   userId: string | undefined,
 ) {
-  return useQuery(
-    queryOptions({
-      queryKey: ["mcp", "client", { userId, clientId }] as const,
-      queryFn:
-        clientId && userId
-          ? async () => {
-              const { data, error } = await auth.$fetch<{
-                client_name?: string;
-              }>("/oauth2/public-client", {
-                query: { client_id: clientId },
-                headers: forUser(userId),
-              });
-              if (error) throw error;
-              return { name: data.client_name || "Unnamed app" };
-            }
-          : skipToken,
-      // A 404 is an answer too: there is no such client, or MCP is off
-      retry: (failureCount, error) =>
-        getErrorStatus(error) !== 404 && retryUnlessDenied(failureCount, error),
-    }),
-  );
+  return useQuery({
+    queryKey: ["mcp", "client", { userId, clientId }] as const,
+    queryFn:
+      clientId && userId
+        ? async () => {
+            const { data, error } = await auth.$fetch<{
+              client_name?: string;
+            }>("/oauth2/public-client", {
+              query: { client_id: clientId },
+              headers: forUser(userId),
+            });
+            if (error) throw error;
+            return { name: data.client_name || "Unnamed app" };
+          }
+        : skipToken,
+    // A 404 is an answer too: there is no such client, or MCP is off
+    retry: (failureCount, error) =>
+      getErrorStatus(error) !== 404 && retryUnlessDenied(failureCount, error),
+  });
 }
 
 /**
@@ -123,6 +121,10 @@ export function useAnswerConsent(userId: string | undefined, request: string) {
           returnTo: `/oauth/consent?request=${query}`,
         });
         return;
+      }
+      // A `javascript:` one would run here. `auth.$fetch` checks this too.
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error("This app has an address that is not safe to open.");
       }
       window.location.assign(url.href);
     },
