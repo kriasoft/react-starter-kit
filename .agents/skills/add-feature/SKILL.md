@@ -11,17 +11,13 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 
 - Look in `docs/features/` and the code for something that already does this. If there is, say so instead of building a second one.
 - Settle the fields, who owns the data and who may change it. Take the simplest answer the request allows and name it in the report. Ask only if the answers lead to different tables or permissions.
-- Build what was asked. Editing, deleting and pagination are features of their own.
+- Build only what was asked. Editing, deleting and pagination are features of their own, and seed data is optional.
+- The example is a pattern. Use the resource's own name throughout, with an ID prefix that is not taken.
 
 ## Boundaries
 
 - `bun db:migrate` without asking only in a linked worktree. Elsewhere, ask first; the API test needs only the generated migration, so go on with it meanwhile. Never migrate staging or production.
 - Every query of organization data runs in `organizationProcedure` and is scoped by `ctx.organizationId`, never by the input, the slug or the session. A row's ID from the client is not proof: filter by both.
-
-## Judgment
-
-- **The example is a pattern.** Use the resource's own name throughout, with an ID prefix that is not taken.
-- **Leave out** what the feature does not need, seed data included.
 
 ## Verify
 

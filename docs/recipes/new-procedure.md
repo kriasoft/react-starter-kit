@@ -143,7 +143,7 @@ describe("project", () => {
 bun run test --run --project @repo/api project.test
 ```
 
-To see that the test works, stop your `bun dev`, which would serve the change, and remove the `where` from `list`: the first case must fail. Put it back, and run the test again.
+To see that the test works, stop your `bun dev`, so that it does not serve the change, and remove the `where` from `list`. The first case must fail. Put the `where` back, and run the test again.
 
 A procedure that takes the ID of a row needs a case of its own, with a row of the other organization.
 

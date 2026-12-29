@@ -134,8 +134,7 @@ await expect(caller.subscription({ organizationId })).resolves.toEqual({
 });
 ```
 
-- `createCallerFactory(router)` from `lib/trpc` – the same tRPC configuration, without the network layer
-- `createTestContext(db, userId)` from `lib/testing` – the context of a signed-in user. It adds no rows, so insert the user and the membership. To set `env`, spread it, as `routers/billing.test.ts` does
+`createTestContext(db, userId)` from `lib/testing` is the context of a signed-in user. It adds no rows, so insert the user and the membership. To set `env`, spread it, as `routers/billing.test.ts` does.
 
 Every router with organization data needs a test that one organization cannot reach another's. [Add a tRPC Procedure](./recipes/new-procedure.md#3-test-the-isolation) has a complete one to copy.
 

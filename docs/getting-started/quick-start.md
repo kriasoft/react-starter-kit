@@ -155,7 +155,7 @@ Your users never see these, so they can stay: `appInfo`, which only Stripe recei
 
 ## Add Your First Feature
 
-[Add a Feature](../recipes/new-feature.md) goes from a table to a tested page, by hand or with the `add-feature` skill (`/add-feature` in Claude Code or `$add-feature` in Codex). The app's homepage, which you will want to change too, is `apps/app/routes/(app)/$organizationSlug/index.tsx`.
+[Add a Feature](../recipes/new-feature.md) goes from a table to a tested page, by hand or with the `add-feature` skill. The app's homepage, which you will want to change too, is `apps/app/routes/(app)/$organizationSlug/index.tsx`.
 
 ## Development Commands
 

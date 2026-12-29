@@ -7,7 +7,7 @@ With a coding agent, describe the feature and ask for the `add-feature` skill (`
 ## Before You Start
 
 - Check [what users can already do](../features/index.md).
-- Decide who owns the data. The recipes assume an organization. Data of one user, whatever the organization, uses `user.id` and [`protectedProcedure`](../api/procedures.md#protectedprocedure) instead. Keep `userId` in the query key and in `context`, and test two users instead of two organizations. Key the content of a page outside `$organizationSlug/` by `session.user.id`, as `routes/(app)/settings/account.tsx` does, or a draft survives an account change in another tab.
+- Decide who owns the data. The recipes assume an organization; [data of one user](#data-of-one-user) differs in a few places.
 - Decide who may change it. The recipes let every member; to limit it to some roles, check them [in the procedure](../database/queries.md#access-control), test that the others are refused, and hide the form from them.
 
 ## Steps
@@ -17,6 +17,15 @@ With a coding agent, describe the feature and ask for the `add-feature` skill (`
 3. **[Add a Page](./new-page.md)** – the form, the list with its loading, empty and error states, the sidebar link, and the browser test
 
 Then add the feature to [`docs/features/`](../features/index.md), in a page of its own if no existing one fits, so that the next person finds it. List a new page in that index and in `docs/README.md`.
+
+## Data of One User
+
+For data that belongs to a user, whatever the organization:
+
+- Refer to `user.id` in the table, and use [`protectedProcedure`](../api/procedures.md#protectedprocedure).
+- Keep `userId` in the query key and in `context`.
+- Test two users instead of two organizations.
+- Outside `$organizationSlug/`, key the page's content by `session.user.id`, as `routes/(app)/settings/account.tsx` does. Otherwise a draft survives an account change in another tab.
 
 ## Check the Result
 

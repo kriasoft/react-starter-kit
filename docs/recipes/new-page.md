@@ -141,7 +141,7 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
 
 ## 3. Check it in a browser
 
-`apps/app/e2e/main-path.e2e.ts` already signs up a user with two organizations. Add this test below "two tabs work in two organizations", because later ones delete both:
+`apps/app/e2e/main-path.e2e.ts` already signs up a user with two organizations. Add this test below "two tabs work in two organizations", which creates the second one, and above the test that deletes both:
 
 ```ts
 test("projects stay in their organization", async () => {
