@@ -24,7 +24,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Entering `(app)` and leaving `/onboarding` follow one rule, `canEnterApp()` in `lib/guards.ts`, which `MembershipGate` applies to mounted pages. Do not add an "onboarding completed" flag.
 - Pages in `$organizationSlug` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`. It remounts them on a switch, so their local state needs no key. A component outside it that holds state of an organization needs one.
 - Name an organization through `lib/organization-names.ts`, or `useOrganizationLabel(scope)` from `lib/queries/organization.ts` for the one on the page, which tells apart equal names. Never render `organization.name` alone.
-- `useOrganizationSwitcher()` is for the shell: outside organization pages, its `current` is the one used last. After an organization is gone, leave its pages with `exitOrganization()`.
+- `useOrganizationSwitcher()` is for the shell: outside organization pages, its `current` is the one used last. A page takes only the received invitations from it. After an organization is gone, leave its pages with `exitOrganization()`.
 
 ## tRPC Client
 

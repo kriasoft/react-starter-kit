@@ -27,12 +27,12 @@
 ## Invitations
 
 - ✓ Owners and admins invite by email, and resend or cancel pending invitations — sending needs a verified email address, and [the plan's member limit](#billing) applies
+- ✓ Recipients see their invitations in the app, even without the email — on the dashboard, in the organization switcher and in onboarding
 - ✓ Recipients accept or decline, signed in with the invited address, which must be verified
 - ✓ An invitation stops working seven days after it was last sent, or when the person who created it leaves
 - ✓ Accepting is not subject to the limit of five organizations
 - ✓ Recipients turn invitation emails from all organizations off or back on, through a link in each — no account needed, and the inviter is not told
 - ◐ Invitations grant only the member role — promote after joining
-- ◐ Received invitations are listed only in onboarding — people already in an organization learn of them only by email
 
 ## Billing
 

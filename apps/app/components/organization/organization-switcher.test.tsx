@@ -1,9 +1,11 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   acme,
   northwind,
+  harbor,
+  invitationTo,
   sam,
   server,
   failure,
@@ -257,4 +259,162 @@ it("shows no organization once the user turns out to be signed out", async () =>
   await waitFor(() =>
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument(),
   );
+});
+
+describe("received invitations", () => {
+  const switcherLabel = "Acme Inc, 1 invitation";
+  const queryGroup = () => screen.queryByRole("group", { name: "Invitations" });
+  const getInvitation = (name: string) =>
+    within(screen.getByRole("group", { name: "Invitations" })).getByRole(
+      "menuitem",
+      { name: `${name} Review` },
+    );
+
+  it("leads by keyboard to an invitation, which can wait or be accepted", async () => {
+    server.received = [invitationTo(harbor)];
+    const { user, router } = await renderApp("/settings/account");
+    const open = async () => {
+      (await findSwitcher(switcherLabel)).focus();
+      await user.keyboard("{Enter}");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("menuitemradio", { name: "Acme Inc" }),
+        ).toHaveFocus(),
+      );
+      await user.keyboard("harb");
+      await waitFor(() => expect(getInvitation("Harbor Co")).toHaveFocus());
+      await user.keyboard("{Enter}");
+      const heading = await screen.findByRole("heading", {
+        name: "Join Harbor Co",
+      });
+      await waitFor(() => expect(heading).toHaveFocus());
+      expect(router.state.location.pathname).toBe("/invite/harbor");
+    };
+
+    await open();
+    await user.click(screen.getByRole("link", { name: "Not now" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme"));
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/account"),
+    );
+    await open();
+    await user.click(screen.getByRole("button", { name: "Accept invitation" }));
+    await user.click(await findSwitcher("Harbor Co"));
+    expect(queryGroup()).toBeNull();
+  });
+
+  it("does not hold up switching while the list loads or after it fails", async () => {
+    const answer = Promise.withResolvers<Response>();
+    server.override = (path) =>
+      path.includes("listReceived") ? answer.promise : undefined;
+    const { user } = await renderApp();
+    await pickOrganization(user, "Acme Inc", "Northwind Labs");
+    await findSwitcher("Northwind Labs");
+    answer.resolve(failure(403));
+    await settle();
+    await pickOrganization(user, "Northwind Labs", "Acme Inc");
+    await user.click(await findSwitcher("Acme Inc"));
+    expect(queryGroup()).toBeNull();
+  });
+
+  it("tells apart an invitation from an organization with the same name", async () => {
+    server.received = [
+      invitationTo({ ...harbor, name: "Acme Inc", slug: "acme-2" }),
+    ];
+    const { user } = await renderApp();
+    // No slug on the button: an invitation must not relabel the current organization
+    await user.click(await findSwitcher(switcherLabel));
+    expect(
+      screen.getByRole("menuitemradio", { name: "Acme Inc acme" }),
+    ).toBeVisible();
+    expect(getInvitation("Acme Inc acme-2")).toHaveAttribute(
+      "href",
+      "/invite/acme-2",
+    );
+  });
+
+  it("drops on return an invitation accepted elsewhere, even if the refetch fails, or canceled", async () => {
+    server.received = [
+      invitationTo(harbor),
+      invitationTo({
+        ...harbor,
+        id: "org_studio",
+        name: "Studio",
+        slug: "studio",
+      }),
+    ];
+    const { user } = await renderApp();
+    await user.click(await findSwitcher("Acme Inc, 2 invitations"));
+    act(() => getInvitation("Harbor Co").focus());
+
+    // Accepted there, while the list of invitations here fails to refresh
+    server.organizations = [...server.organizations, harbor];
+    server.override = (path) =>
+      path.includes("listReceived") ? failure(403) : undefined;
+    returnToTab();
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Harbor Co" }),
+    ).toBeVisible();
+    expect(getInvitation("Studio")).toBeVisible();
+    expect(
+      screen.queryByRole("menuitem", { name: "Harbor Co Review" }),
+    ).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("menu")).toContainElement(
+        document.activeElement as HTMLElement,
+      ),
+    );
+
+    // Canceled
+    server.override = undefined;
+    server.received = [];
+    returnToTab();
+    await waitFor(() => expect(queryGroup()).toBeNull());
+  });
+
+  it("notices a new invitation when the menu opens", async () => {
+    const { user } = await renderApp();
+    const trigger = await findSwitcher("Acme Inc");
+    await settle();
+    server.received = [invitationTo(harbor)];
+    await user.click(trigger);
+    await waitFor(() => expect(getInvitation("Harbor Co")).toBeVisible());
+  });
+
+  it("shows them on the dashboard too, telling apart equal names", async () => {
+    server.received = [
+      invitationTo(harbor),
+      invitationTo({
+        ...harbor,
+        id: "org_2",
+        name: "Acme Inc",
+        slug: "acme-2",
+      }),
+    ];
+    const { user, router } = await renderApp("/acme");
+    const list = await screen.findByRole("list", { name: "Invitations" });
+    expect(
+      within(list).getByRole("link", { name: /^Join Acme Inc \(acme-2\)/ }),
+    ).toHaveAttribute("href", "/invite/acme-2");
+    await user.click(within(list).getByRole("link", { name: /^Join Harbor/ }));
+    await user.click(await screen.findByRole("button", { name: "Decline" }));
+    server.received = [];
+    await user.click(await screen.findByRole("link", { name: "Continue" }));
+    await findSwitcher("Acme Inc");
+    expect(screen.queryByRole("list", { name: "Invitations" })).toBeNull();
+    expect(router.state.location.pathname).toBe("/acme");
+  });
+
+  it("does not show the next user the invitations of the previous one", async () => {
+    server.received = [invitationTo(harbor)];
+    await renderApp();
+    await findSwitcher(switcherLabel);
+    server.user = sam;
+    server.override = (path) =>
+      path.includes("listReceived") ? new Promise(() => {}) : undefined;
+    returnToTab();
+    await screen.findByText("sam@example.com");
+    await findSwitcher("Acme Inc");
+  });
 });

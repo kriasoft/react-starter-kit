@@ -90,14 +90,19 @@ test.describe.serial("main path", () => {
   let ownerPage: Page;
   let acmeId: string;
   let betaId: string;
+  let recipientContext: BrowserContext;
+  let recipientPage: Page;
 
   test.beforeAll(async ({ browser }) => {
     ownerContext = await browser.newContext();
     ownerPage = await ownerContext.newPage();
+    recipientContext = await browser.newContext();
+    recipientPage = await recipientContext.newPage();
   });
 
   test.afterAll(async () => {
     await ownerContext?.close();
+    await recipientContext?.close();
   });
 
   test("a new user signs up and creates an organization", async () => {
@@ -115,7 +120,8 @@ test.describe.serial("main path", () => {
     acmeId = await getOrganizationId(ownerPage, acmeName);
   });
 
-  test("a recipient signs up and joins the organization", async ({ page }) => {
+  test("a recipient signs up and joins the organization", async () => {
+    const page = recipientPage;
     await ownerPage.goto(`/${slugOf(acmeName)}/settings/members`);
     await invite(ownerPage, recipientEmail);
 
@@ -201,6 +207,32 @@ test.describe.serial("main path", () => {
     await otherTab.goBack();
     await expect(otherTab.getByRole("heading", { level: 1 })).toHaveText(
       "Account",
+    );
+  });
+
+  test("a member finds an invitation to another organization without the email", async () => {
+    const page = recipientPage;
+    await ownerPage.goto(`/${slugOf(betaName)}/settings/members`);
+    await invite(ownerPage, recipientEmail);
+
+    await page.reload();
+    await page
+      .getByRole("button", { name: `${acmeName}, 1 invitation` })
+      .press("Enter");
+    await page.getByRole("menuitem", { name: betaName }).press("Enter");
+    await expect(
+      page.getByRole("heading", { name: `Join ${betaName}` }),
+    ).toBeFocused();
+    await page.getByRole("button", { name: "Decline" }).click();
+    await page.getByRole("link", { name: "Continue" }).click();
+    await expect(
+      page.getByRole("button", {
+        name: `Switch organization, current: ${acmeName}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(await pendingInvitationEmails(ownerPage, betaId)).not.toContain(
+      recipientEmail,
     );
   });
 

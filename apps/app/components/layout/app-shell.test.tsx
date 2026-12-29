@@ -8,7 +8,9 @@ import {
   expectAnnouncement,
   failure,
   findSwitcher,
+  harbor,
   hold,
+  invitationTo,
   northwind,
   pickOrganization,
   renderApp,
@@ -292,6 +294,17 @@ it.each([
     expect(header.queryByText("Settings") !== null).toBe(hasSettings);
   },
 );
+
+it("says that there is an invitation while the sidebar is closed", async () => {
+  server.received = [invitationTo(harbor)];
+  const { user } = await renderApp("/settings/account");
+  await findSwitcher("Acme Inc, 1 invitation");
+  await user.click(screen.getByRole("button", { name: "Close sidebar" }));
+  await user.click(
+    screen.getByRole("button", { name: "Open sidebar, 1 invitation" }),
+  );
+  expect(await findSwitcher("Acme Inc, 1 invitation")).toBeVisible();
+});
 
 it("closes only the menu, then the drawer, with Escape", async () => {
   const { user } = await renderWithOpenDrawer("/");

@@ -7,6 +7,7 @@ export {
 export { Invitations } from "./invitations";
 export { MembershipGate } from "./membership-gate";
 export { MemberList } from "./member-list";
+export { OrganizationAvatar } from "./organization-avatar";
 export { OrganizationGate, useTenantScope } from "./organization-gate";
 export { OrganizationSlugField } from "./organization-slug-field";
 export {

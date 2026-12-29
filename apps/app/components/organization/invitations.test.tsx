@@ -21,7 +21,10 @@ import {
   startOpeningMembers,
   userIdHeadersTo,
 } from "#components/test-app";
-import { invitationQueryOptions } from "#lib/queries/invitation";
+import {
+  invitationQueryOptions,
+  pendingInvitationsQueryKey,
+} from "#lib/queries/invitation";
 
 /** What the plan's limit is compared with, and the limit itself. */
 const limitSources = [
@@ -310,7 +313,11 @@ describe("on the Members page", () => {
     const { queryClient, user } = await renderApp("/settings/account");
     await user.click(await screen.findByRole("link", { name: "Members" }));
     await screen.findByText("Priya Shah");
-    await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+    await waitFor(() =>
+      expect(
+        queryClient.getQueriesData({ queryKey: pendingInvitationsQueryKey }),
+      ).toEqual([[expect.anything(), expect.anything()]]),
+    );
     await settle();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     release();
@@ -696,6 +703,11 @@ describe("the invitation page", () => {
     returnToTab();
     await settle();
     expect(screen.queryByText(/no longer valid/)).not.toBeInTheDocument();
+    // Leaving would not stop the acceptance
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     release();
     await findSwitcher("Harbor Co");
     expect(requestsTo("/get-invitation")).toHaveLength(1);
@@ -1092,22 +1104,23 @@ describe("the invitation page", () => {
     await user.click(await findAccept());
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     // Declining is not the only way out
-    expect(
-      screen.getByRole("link", { name: "Leave invitation page" }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "href",
+      "/",
+    );
 
     server.override = undefined;
     await user.click(await findAccept());
     await findSwitcher("Harbor Co");
   });
 
-  it("does not offer a declined invitation again on the way back", async () => {
+  it("does not offer a declined invitation again when its link is reopened", async () => {
     const { user, router } = await renderApp(link);
     await user.click(await screen.findByRole("button", { name: "Decline" }));
     await user.click(await screen.findByRole("link", { name: "Continue" }));
     await screen.findByRole("heading", { name: /^Welcome/ });
     const release = hold("/organization/get-invitation");
-    act(() => router.history.back());
+    act(() => router.history.push(link));
     await screen.findByText("Loading invitation...");
     release();
     await screen.findByRole("heading", {
