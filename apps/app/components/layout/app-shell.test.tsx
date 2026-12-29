@@ -519,6 +519,8 @@ it.each([
   async ({ draft, isKept }) => {
     const { user, router } = await renderApp("/");
     await user.click(link("Settings"));
+    // The product keeps its own switcher until the settings render
+    await screen.findByRole("navigation", { name: "Settings" });
     await user.click(await findSwitcher("Acme Inc"));
     await user.click(
       screen.getByRole("menuitem", { name: "Create organization" }),
