@@ -12,7 +12,7 @@ The code and its [guide](../auth/organizations.md) call a workspace an organizat
 - ✓ Onboarding, for users without a workspace: open an invitation, create a workspace or delete your account
 - ✓ Create a workspace with a URL of your choice, and become its owner — unless you already belong to five
 - ✓ Owners and admins change the name and URL in **Settings → General** (`/<slug>/settings/general`) — the old URL stops working
-- ✓ Owners delete a workspace in **Settings → General**, after typing its name — not while it has a [live subscription](../billing/checkout.md#deleting-an-organization)
+- ✓ Owners delete a workspace in **Settings → General**, after typing its name — not while it has a [live subscription, or one whose first payment is pending](../billing/checkout.md#deleting-an-organization)
 - ○ Teams — available as a [recipe](../recipes/teams.md)
 
 ## Members

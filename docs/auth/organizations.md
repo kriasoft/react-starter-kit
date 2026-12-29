@@ -167,7 +167,7 @@ A stored slug can break the rule, for example when its word was reserved later. 
 
 The owner types the workspace's name to confirm. `useDeleteOrganization()` then opens `/`, which leads to another workspace, or to [onboarding](#onboarding) if none is left. It does not move a user who has gone to a page outside the workspace, such as Account. After a reported failure it checks whether the user is still a member. If not, the deletion counts as successful. Other members with a page open see "Page not found" after the next refetch, or onboarding if they have no workspace left.
 
-A [live subscription](../billing/checkout.md#deleting-an-organization) blocks the deletion until it ends. While billing is on, the page shows a notice about it, but the API decides.
+A [live subscription, or one whose first payment is pending](../billing/checkout.md#deleting-an-organization), blocks the deletion. While billing is on, the page shows a notice about a live one, but the API decides.
 
 Tables of your own need a foreign key to `organization.id` with `onDelete: "cascade"`. Without the key their rows stay behind, and without the cascade they stop the deletion after the members are gone. Clean up files and data in other services in `afterDeleteOrganization`, which also runs for organizations that go with a [deleted account](./index.md#deleting-an-account).
 
