@@ -128,15 +128,18 @@ Guard on `isPending` rather than `isLoading`. `isLoading` is `isPending && isFet
 
 ## Mutations
 
-Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and `useEndSubscription`, which calls a tRPC mutation, in `billing.ts`. [Add a tRPC Procedure](../recipes/new-procedure.md#4-call-a-mutation) builds one.
+Mutations live in the query module too, next to the queries they invalidate – that is why `useCreateOrganization` sits in `organization.ts` and `useEndSubscription`, which calls a tRPC mutation, in `billing.ts`. [Add a tRPC Procedure](../recipes/new-procedure.md#4-add-the-query-module) builds one.
 
 ## Cache Invalidation
 
-Invalidate by query key prefix to refresh related data after mutations:
+Invalidate by query key, or by a prefix of several, to refresh related data after mutations:
 
 ```tsx
-// Invalidate all project queries
-queryClient.invalidateQueries({ queryKey: projectQueryKey });
+// Invalidate one organization's projects. Cancel first after a create:
+// invalidating reuses a first load under way, which could miss the new row.
+const { queryKey } = projectsQueryOptions({ userId, organizationId });
+await queryClient.cancelQueries({ queryKey });
+await queryClient.invalidateQueries({ queryKey });
 
 // Invalidate all billing queries (any org)
 queryClient.invalidateQueries({ queryKey: ["billing", "subscription"] });

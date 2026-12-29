@@ -122,92 +122,21 @@ await expect(db.insert(member).values(values)).rejects.toMatchObject({
 
 ## Testing tRPC Procedures
 
-Use `createCallerFactory` to invoke procedures directly without HTTP. When the procedure's behavior depends on query results, build its context around the test database:
+Use `createCallerFactory` to invoke procedures directly without HTTP, on the test database:
 
 ```ts
-// apps/api/routers/billing.test.ts
-import { member, organization, user } from "@repo/db";
-import { createTestDatabase } from "@repo/db/testing";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { TRPCContext } from "../lib/context";
-import { createCallerFactory } from "../lib/trpc";
-import { billingRouter } from "./billing";
-
 const createCaller = createCallerFactory(billingRouter);
-const { db, reset, close } = await createTestDatabase();
+const caller = createCaller(createTestContext(db, userId));
 
-afterAll(close);
-beforeEach(reset);
-
-async function insertUser(email = "test@example.com") {
-  const [row] = await db
-    .insert(user)
-    .values({ name: "Test User", email, emailVerified: true })
-    .returning();
-
-  return row.id;
-}
-
-async function insertOrganization(ownerId: string) {
-  const [row] = await db
-    .insert(organization)
-    .values({ name: "Acme", slug: "acme" })
-    .returning();
-  await db
-    .insert(member)
-    .values({ organizationId: row.id, userId: ownerId, role: "owner" });
-
-  return row.id;
-}
-
-function testCtx(userId: string) {
-  const ctx: TRPCContext = {
-    req: new Request("http://localhost"),
-    info: {} as TRPCContext["info"],
-    session: {
-      id: "ses_test",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      userId,
-      expiresAt: new Date(Date.now() + 60_000),
-      token: "token",
-    },
-    user: {
-      id: userId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      email: "test@example.com",
-      emailVerified: true,
-      name: "Test User",
-    },
-    db,
-    env: {
-      STRIPE_SECRET_KEY: "sk_test",
-      STRIPE_WEBHOOK_SECRET: "whsec_test",
-      STRIPE_STARTER_PRICE_ID: "price_starter",
-      STRIPE_PRO_PRICE_ID: "price_pro",
-    } as TRPCContext["env"],
-  };
-
-  return ctx;
-}
-
-describe("billing.subscription", () => {
-  it("returns free plan defaults when no subscription exists", async () => {
-    const userId = await insertUser();
-    const organizationId = await insertOrganization(userId);
-
-    await expect(
-      createCaller(testCtx(userId)).subscription({ organizationId }),
-    ).resolves.toMatchObject({ plan: "free", subscription: null });
-  });
+// Billing is off without the `STRIPE_*` variables
+await expect(caller.subscription({ organizationId })).resolves.toEqual({
+  enabled: false,
 });
 ```
 
-Key points:
+`createTestContext(db, userId)` from `lib/testing` is the context of a signed-in user. It adds no rows, so insert the user and the membership. To set `env`, spread it, as `routers/billing.test.ts` does.
 
-- `createCallerFactory(router)` from `lib/trpc` – calls procedures in-process with the same tRPC configuration and no network layer
-- external dependencies still use focused fakes or mocks; the example supplies only the environment variables the procedure reads
+Every router with organization data needs a test that one organization cannot reach another's. [Add a tRPC Procedure](./recipes/new-procedure.md#3-test-the-isolation) has a complete one to copy.
 
 ## Testing Utility Functions
 

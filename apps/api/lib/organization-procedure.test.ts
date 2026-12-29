@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import type { TRPCContext } from "./context";
+import { createTestContext } from "./testing";
 import { createCallerFactory, organizationProcedure, router } from "./trpc";
 
 const testRouter = router({
@@ -57,33 +57,6 @@ async function insertOrganization(slug: string, id?: string) {
   return row.id;
 }
 
-function testCtx(userId: string) {
-  const ctx: TRPCContext = {
-    req: new Request("http://localhost"),
-    info: {} as TRPCContext["info"],
-    session: {
-      id: "ses_test",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      userId,
-      expiresAt: new Date(Date.now() + 60_000),
-      token: "token",
-    },
-    user: {
-      id: userId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      email: "test@example.com",
-      emailVerified: true,
-      name: "Test User",
-    },
-    db,
-    env: {} as TRPCContext["env"],
-  };
-
-  return ctx;
-}
-
 describe("organizationProcedure", () => {
   // A session outlives its membership, so the lookup must run on every call,
   // not once per caller.
@@ -93,7 +66,7 @@ describe("organizationProcedure", () => {
     await db
       .insert(member)
       .values({ userId, organizationId: orgId, role: "owner" });
-    const caller = createCaller(testCtx(userId));
+    const caller = createCaller(createTestContext(db, userId));
 
     await expect(caller.scope({ organizationId: orgId })).resolves.toEqual({
       organizationId: orgId,
@@ -117,7 +90,7 @@ describe("organizationProcedure", () => {
 
     // The handler saw the rewritten ID, so the transform really ran.
     await expect(
-      createCaller(testCtx(userId)).renameWithRewrittenId({
+      createCaller(createTestContext(db, userId)).renameWithRewrittenId({
         organizationId: orgId,
         name: "Renamed",
       }),
@@ -156,7 +129,7 @@ describe("organizationProcedure", () => {
       ),
       router: testRouter,
       endpoint: "/trpc",
-      createContext: () => testCtx(userId),
+      createContext: () => createTestContext(db, userId),
     });
 
     expect(await response.json()).toMatchObject([

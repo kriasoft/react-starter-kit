@@ -4,48 +4,34 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 
 ## Basic Pattern
 
-An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. `useCreateProject` below is not in the starter: [Add a tRPC Procedure](../recipes/new-procedure.md) builds it.
+An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. The parts that matter, from the form that [Add a Page](../recipes/new-page.md) builds in full:
 
 ```tsx
-import { useTenantScope } from "#components/organization";
-import { useCreateProject } from "#lib/queries/project";
-import { Button, Input, Label } from "@repo/ui";
-import { useId, useState } from "react";
+const [name, setName] = useState("");
+const nameId = useId();
+const createProject = useCreateProject(useTenantScope());
 
-function CreateProjectForm() {
-  const [name, setName] = useState("");
-  const nameId = useId();
-  const createProject = useCreateProject(useTenantScope());
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        // Clearing the input belongs to this form, not to every caller of the
-        // hook, so it rides on the call rather than the module's onSuccess.
-        createProject.mutate({ name }, { onSuccess: () => setName("") });
-      }}
-    >
-      <Label htmlFor={nameId}>Project name</Label>
-      <Input
-        id={nameId}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        readOnly={createProject.isPending} // Or a success would clear what was typed since
-        required
-        aria-invalid={Boolean(createProject.error)}
-      />
-      {createProject.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {createProject.error.message}
-        </p>
-      )}
-      <Button type="submit" disabled={createProject.isPending}>
-        {createProject.isPending ? "Creating..." : "Create"}
-      </Button>
-    </form>
-  );
-}
+<form
+  onSubmit={(event) => {
+    event.preventDefault();
+    // Clearing the input belongs to this form, not to every caller of the hook,
+    // so it rides on the call rather than the module's onSuccess.
+    createProject.mutate({ name }, { onSuccess: () => setName("") });
+  }}
+>
+  <Label htmlFor={nameId}>Project name</Label>
+  <Input
+    id={nameId}
+    value={name}
+    onChange={(event) => setName(event.target.value)}
+    readOnly={createProject.isPending} // Or a success would clear what was typed since
+  />
+  {/* Disabled, it also stops a second submit with Enter */}
+  <Button type="submit" disabled={createProject.isPending}>
+    {createProject.isPending ? "Creating..." : "Create project"}
+  </Button>
+  {createProject.error && <p role="alert">{createProject.error.message}</p>}
+</form>;
 ```
 
 The failure arrives after submit, so `role="alert"` announces it – the same pattern as the create dialog in `apps/app/components/organization/create-organization-dialog.tsx`.
@@ -140,6 +126,21 @@ For mutation errors, check `mutation.error`:
   );
 }
 ```
+
+When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, show the field's own error:
+
+```tsx
+import type { AppRouter } from "@repo/api";
+import { isTRPCClientError } from "@trpc/client";
+
+const fieldErrors: { email?: string[] } | undefined =
+  isTRPCClientError<AppRouter>(mutation.error)
+    ? mutation.error.data?.zodError?.fieldErrors
+    : undefined;
+const message = fieldErrors?.email?.[0] ?? mutation.error?.message;
+```
+
+An empty input is `""`, which an optional `z.email()` refuses too. Send `email || undefined`.
 
 ## Loading States
 

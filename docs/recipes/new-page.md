@@ -1,17 +1,27 @@
 # Add a Page
 
-This recipe walks through adding a new route to the app. All routes live in `apps/app/routes/` and are auto-discovered by [TanStack Router](https://tanstack.com/router/latest).
+This recipe adds a page that lists an organization's projects and creates new ones, then checks it in a browser. All routes live in `apps/app/routes/` and are auto-discovered by [TanStack Router](https://tanstack.com/router/latest).
+
+> [!TIP]
+> **Prerequisites**
+>
+> The example uses the query module from [Add a tRPC Procedure](./new-procedure.md). For a page without data, take only the route and the heading.
 
 ## 1. Create the route file
 
-Add a file under `(app)/$organizationSlug/`. It inherits the shell layout and the guard, and belongs to the [organization in the URL](../auth/organizations.md#urls):
+Add a file under `(app)/$organizationSlug/`. It inherits the layout with the sidebar and the sign-in check, and belongs to the [organization in the URL](../auth/organizations.md#urls):
 
 ```
 apps/app/routes/(app)/$organizationSlug/projects.tsx
 ```
 
 ```tsx
+import { Button, Card, CardContent, Input, Label } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
+import { useId, useState } from "react";
+
+import { useTenantScope } from "#components/organization";
+import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
   staticData: { title: "Projects" }, // In the document title, before the organization
@@ -20,72 +30,150 @@ export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
 
 function Projects() {
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Projects</h1>
-      <p className="text-muted-foreground">Your projects will appear here.</p>
+    <div className="flex max-w-2xl flex-col gap-6 p-6">
+      <h1 className="text-2xl font-bold">Projects</h1>
+      <Card>
+        <CardContent className="flex flex-col gap-6">
+          <CreateProjectForm />
+          <ProjectList />
+        </CardContent>
+      </Card>
     </div>
+  );
+}
+
+function CreateProjectForm() {
+  const [name, setName] = useState("");
+  const nameId = useId();
+  const createProject = useCreateProject(useTenantScope());
+
+  return (
+    <form
+      className="grid gap-1.5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        createProject.mutate({ name }, { onSuccess: () => setName("") });
+      }}
+    >
+      <Label htmlFor={nameId}>Project name</Label>
+      <div className="flex gap-2 max-md:flex-col">
+        <Input
+          id={nameId}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          readOnly={createProject.isPending} // Or a success would clear what was typed since
+          // `required` alone accepts spaces
+          required
+          pattern=".*\S.*"
+          title="Enter at least one non-space character."
+          maxLength={100}
+        />
+        <Button type="submit" disabled={createProject.isPending}>
+          {createProject.isPending ? "Creating..." : "Create project"}
+        </Button>
+      </div>
+      {createProject.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {createProject.error.message}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function ProjectList() {
+  const { data, isPending, error } = useProjectsQuery(useTenantScope());
+
+  if (error) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        Could not load projects.
+      </p>
+    );
+  }
+  if (isPending) {
+    return <p className="text-sm text-muted-foreground">Loading projects...</p>;
+  }
+  if (data.projects.length === 0) {
+    return <p className="text-sm text-muted-foreground">No projects yet.</p>;
+  }
+
+  return (
+    <ul role="list" className="divide-y">
+      {data.projects.map((project) => (
+        <li key={project.id} className="py-3 text-sm wrap-anywhere">
+          {project.name}
+        </li>
+      ))}
+    </ul>
   );
 }
 ```
 
-Run `bun app:dev` – TanStack Router regenerates `lib/routeTree.gen.ts` automatically and the page is available at `/acme/projects`, for an organization with the slug `acme`. The edge needs no change.
+- **Handle `error` and `isPending` before reading `data`.** The app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
+- **For a field with a format**, such as an email address, see [Error Display](../frontend/forms.md#error-display).
+- **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
+- **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
+
+Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you commit too, and the page is at `/<organization>/projects`. Sign in and add `/projects` to the URL of your organization.
 
 ## 2. Add navigation
 
-In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and this link to `ProductNav`, below the one to the Dashboard:
+In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and a link to `ProductNav`:
 
-```tsx
-<>
-  {/* … the Dashboard link */}
-  {current && (
-    <NavLink
-      to="/$organizationSlug/projects"
-      params={{ organizationSlug: current.slug }}
-      icon={Folder}
-      label="Projects"
-      onPick={onPick}
-    />
-  )}
-</>
+```diff
+               label="Dashboard"
+               onPick={onPick}
+             />
+           )}
++          {current && hasDashboard(current) && (
++            <NavLink
++              to="/$organizationSlug/projects"
++              params={{ organizationSlug: current.slug }}
++              icon={Folder}
++              label="Projects"
++              onPick={onPick}
++            />
++          )}
 ```
 
 `to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `SettingsNav` instead, and in `routes/(app)/settings/` or `routes/(app)/$organizationSlug/settings/`.
 
-## 3. Fetch data
+## 3. Check it in a browser
 
-Call a query module rather than `trpcClient`, so the cache key has one owner. `useProjectList` comes from [Add a tRPC Procedure](./new-procedure.md), which builds both the procedure and the module:
+`apps/app/e2e/main-path.e2e.ts` already signs up a user with two organizations. Add this test below "two tabs work in two organizations", which creates the second one, and above the test that deletes both:
 
-```tsx
-import { useTenantScope } from "#components/organization";
-import { useProjectList } from "#lib/queries/project";
+```ts
+test("projects stay in their organization", async () => {
+  const page = ownerPage;
+  const projectName = `Roadmap ${runId}`;
+  const project = page.getByText(projectName, { exact: true });
+  const empty = page.getByText("No projects yet.");
 
-function Projects() {
-  const scope = useTenantScope(); // { userId, organizationId }
-  const { data, isPending, error } = useProjectList(scope);
+  await page.goto(`/${slugOf(acmeName)}`);
+  await page.getByRole("link", { name: "Projects" }).click();
+  await expect(empty).toBeVisible();
+  await page.getByLabel("Project name").fill(projectName);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(project).toBeVisible();
+  await expect(page.getByLabel("Project name")).toHaveValue("");
 
-  if (error) return <p className="p-6">Could not load projects.</p>;
-  if (isPending) return <p className="p-6">Loading...</p>;
+  await switchOrganization(page, betaName);
+  await expect(page).toHaveURL(`/${slugOf(betaName)}/projects`);
+  await expect(empty).toBeVisible();
+  await expect(project).toBeHidden();
 
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Projects</h1>
-      <ul>
-        {data.projects.map((p) => (
-          <li key={p.id}>{p.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+  await switchOrganization(page, acmeName);
+  await page.reload();
+  await expect(project).toBeVisible();
+});
 ```
 
-Handle `error` and `isPending` before reading `data` – the app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
+Stop your `bun dev`, then run the whole file. [Browser Tests](../testing.md#browser-tests) has the one-time setup:
 
-See [State & Data Fetching](../frontend/state.md) for more patterns.
-
-### State of an organization
-
-Switching the organization remounts every page under `$organizationSlug/`, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
+```bash
+bun run test:e2e
+```
 
 ## 4. Add search params (optional)
 
@@ -94,9 +182,11 @@ Validate query string parameters with Zod:
 ```tsx
 import { z } from "zod";
 
+// `catch` replaces a malformed value, which would show an error page. `default`
+// lets a link leave the param out.
 const searchSchema = z.object({
-  page: z.number().default(1),
-  q: z.string().optional(),
+  page: z.number().default(1).catch(1),
+  q: z.string().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
@@ -130,5 +220,7 @@ For a marketing page, add an Astro page to `apps/site/pages/` instead, and its n
 
 ## Reference
 
+- [State & Data Fetching](../frontend/state.md) – query modules, mutations and invalidation
+- [Forms & Validation](../frontend/forms.md) – pending and error states of a form
 - [Routing](../frontend/routing.md) – file conventions, layouts, and route guards
 - [TanStack Router docs](https://tanstack.com/router/latest/docs/framework/react/guide/file-based-routing)

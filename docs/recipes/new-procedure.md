@@ -1,6 +1,6 @@
 # Add a tRPC Procedure
 
-This recipe adds a new tRPC procedure with input validation and wires it up from the API to the frontend.
+This recipe adds procedures that list and create an organization's projects, tests that organizations stay apart, and makes the procedures available to the frontend.
 
 > [!TIP]
 > **Prerequisites**
@@ -27,16 +27,11 @@ export const projectRouter = router({
   }),
 
   create: organizationProcedure
-    .input(
-      z.object({
-        name: z.string().min(1).max(100),
-        description: z.string().max(500).optional(),
-      }),
-    )
+    .input(z.object({ name: z.string().trim().min(1).max(100) }))
     .mutation(async ({ ctx, input }) => {
       const [project] = await ctx.db
         .insert(schema.project)
-        .values({ ...input, organizationId: ctx.organizationId })
+        .values({ name: input.name, organizationId: ctx.organizationId })
         .returning();
       return project;
     }),
@@ -62,9 +57,99 @@ const appRouter = router({
 
 The procedure is now callable at `/api/trpc/project.list` and `/api/trpc/project.create`.
 
-## 3. Call from the frontend
+## 3. Test the isolation
 
-Create a query options helper in `apps/app/lib/queries/`:
+A missing `where` shows every organization's rows to any member, and passes the type and membership checks, so test it. The test runs on an [in-process Postgres](../testing.md#database-tests) with your migration applied:
+
+```ts
+// apps/api/routers/project.test.ts
+import { member, organization, user } from "@repo/db";
+import { createTestDatabase } from "@repo/db/testing";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+
+import { createTestContext } from "../lib/testing";
+import { createCallerFactory } from "../lib/trpc";
+import { projectRouter } from "./project";
+
+const createCaller = createCallerFactory(projectRouter);
+
+const { db, reset, close } = await createTestDatabase();
+
+afterAll(close);
+beforeEach(reset);
+
+async function insertUser(email: string) {
+  const [row] = await db
+    .insert(user)
+    .values({ name: "Test User", email, emailVerified: true })
+    .returning();
+
+  return row.id;
+}
+
+async function insertOrganizationWithMember(slug: string, userId: string) {
+  const [row] = await db
+    .insert(organization)
+    .values({ name: slug, slug })
+    .returning();
+  await db
+    .insert(member)
+    .values({ organizationId: row.id, userId, role: "member" });
+
+  return row.id;
+}
+
+describe("project", () => {
+  it("keeps the projects of a member's organizations apart", async () => {
+    const userId = await insertUser("jane@example.com");
+    const acme = await insertOrganizationWithMember("acme", userId);
+    const globex = await insertOrganizationWithMember("globex", userId);
+    const caller = createCaller(createTestContext(db, userId));
+
+    await caller.create({ organizationId: acme, name: "Roadmap" });
+    await caller.create({ organizationId: globex, name: "Website" });
+
+    await expect(caller.list({ organizationId: acme })).resolves.toMatchObject({
+      projects: [{ name: "Roadmap", organizationId: acme }],
+    });
+    await expect(
+      caller.list({ organizationId: globex }),
+    ).resolves.toMatchObject({
+      projects: [{ name: "Website", organizationId: globex }],
+    });
+  });
+
+  it("refuses a non-member", async () => {
+    const acme = await insertOrganizationWithMember(
+      "acme",
+      await insertUser("jane@example.com"),
+    );
+    const outsider = await insertUser("eve@example.com");
+    await insertOrganizationWithMember("globex", outsider);
+    const caller = createCaller(createTestContext(db, outsider));
+
+    await expect(caller.list({ organizationId: acme })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      caller.create({ organizationId: acme, name: "Intruder" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(await db.query.project.findMany()).toEqual([]);
+  });
+});
+```
+
+```bash
+bun run test --run --project @repo/api project.test
+```
+
+To see that the test works, stop your `bun dev`, so that it does not serve the change, and remove the `where` from `list`. The first case must fail. Put the `where` back, and run the test again.
+
+A procedure that takes the ID of a row needs a case of its own, with a row of the other organization.
+
+## 4. Add the query module
+
+The page does not call `trpcClient` itself. A module in `apps/app/lib/queries/` owns the cache key, the requests and the invalidation:
 
 ```ts
 // apps/app/lib/queries/project.ts
@@ -78,12 +163,9 @@ import { retryUnlessDenied } from "../errors";
 import { trpcClient } from "../trpc";
 import type { TenantScope } from "./session";
 
-// Stable prefix so every project query can be invalidated at once.
-export const projectQueryKey = ["project"] as const;
-
-export function projectListOptions({ userId, organizationId }: TenantScope) {
+export function projectsQueryOptions({ userId, organizationId }: TenantScope) {
   return queryOptions({
-    queryKey: [...projectQueryKey, "list", { userId, organizationId }] as const,
+    queryKey: ["project", "list", { userId, organizationId }] as const,
     queryFn: () =>
       trpcClient.project.list.query(
         { organizationId },
@@ -94,8 +176,8 @@ export function projectListOptions({ userId, organizationId }: TenantScope) {
   });
 }
 
-export function useProjectList(scope: TenantScope) {
-  return useQuery(projectListOptions(scope));
+export function useProjectsQuery(scope: TenantScope) {
+  return useQuery(projectsQueryOptions(scope));
 }
 
 export function useCreateProject({ userId, organizationId }: TenantScope) {
@@ -107,58 +189,21 @@ export function useCreateProject({ userId, organizationId }: TenantScope) {
         { organizationId, name },
         { context: { userId } },
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: projectQueryKey }),
+    onSuccess: async () => {
+      const { queryKey } = projectsQueryOptions({ userId, organizationId });
+      // A first load under way would be reused, and could miss the new project
+      await queryClient.cancelQueries({ queryKey });
+      return queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
 ```
 
-`context` names the user the request is made for, and the API [refuses it](../auth/sessions.md#several-accounts-in-one-browser) if another tab has since signed in as someone else.
+A `TenantScope` is the user and the organization on the page, `{ userId, organizationId }`. Both are in the key, so no list shows under another organization or account. `context` names the user the request is made for, and the API [refuses it](../auth/sessions.md#several-accounts-in-one-browser) if another tab has since signed in as someone else.
 
-Use in a component:
+## 5. Build the page
 
-```tsx
-import { useTenantScope } from "#components/organization";
-import { useProjectList } from "#lib/queries/project";
-
-function ProjectList() {
-  const scope = useTenantScope(); // non-null under /$organizationSlug
-  const { data, isPending, error } = useProjectList(scope);
-
-  if (error) return <p>Could not load projects.</p>;
-  if (isPending) return <p>Loading...</p>;
-
-  return (
-    <ul>
-      {data.projects.map((p) => (
-        <li key={p.id}>{p.name}</li>
-      ))}
-    </ul>
-  );
-}
-```
-
-## 4. Call a mutation
-
-The module owns the request and the invalidation, so the component only passes its scope:
-
-```tsx
-import { useTenantScope } from "#components/organization";
-import { useCreateProject } from "#lib/queries/project";
-
-function CreateProjectButton() {
-  const createProject = useCreateProject(useTenantScope());
-
-  return (
-    <button
-      onClick={() => createProject.mutate({ name: "Roadmap" })}
-      disabled={createProject.isPending}
-    >
-      {createProject.isPending ? "Creating..." : "Create Project"}
-    </button>
-  );
-}
-```
+[Add a Page](./new-page.md) continues with these hooks: it lists the projects and creates new ones.
 
 ## Reference
 

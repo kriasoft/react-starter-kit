@@ -37,6 +37,6 @@ To see it deployed before you install anything, try the [live demo](https://demo
 
 ## How the Docs Are Organized
 
-**[Getting Started](./quick-start.md)** covers setup and orientation. **[Architecture](../architecture/index.md)** explains the worker model and request flow. Feature sections – [Frontend](../frontend/routing.md), [API](../api/index.md), [Auth](../auth/index.md), [Database](../database/index.md), [Billing](../billing/index.md) – document each subsystem. **[Recipes](../recipes/new-page.md)** provide step-by-step guides for common tasks. **[Deployment](../deployment/index.md)** covers shipping to production.
+**[Getting Started](./quick-start.md)** covers setup and orientation. **[Architecture](../architecture/index.md)** explains the worker model and request flow. Feature sections – [Frontend](../frontend/routing.md), [API](../api/index.md), [Auth](../auth/index.md), [Database](../database/index.md), [Billing](../billing/index.md) – document each subsystem. **[Recipes](../recipes/new-feature.md)** provide step-by-step guides for common tasks, starting with your first feature. **[Deployment](../deployment/index.md)** covers shipping to production.
 
 Ready to start? Head to [Quick Start](./quick-start.md).

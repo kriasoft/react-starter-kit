@@ -58,7 +58,10 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 
 ```ts
 if (ctx.memberRole !== "owner" && ctx.memberRole !== "admin") {
-  throw new TRPCError({ code: "FORBIDDEN" });
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message: "Only owners and admins can do this",
+  });
 }
 ```
 
