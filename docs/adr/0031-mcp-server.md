@@ -16,7 +16,9 @@ An assistant that asks “Can I invite three more people to Acme?” needs a use
 
 **The kit disconnects clients itself.** Better Auth's endpoint deletes the consent but leaves the refresh tokens, which would work again once the user reconnects. `disconnectMcpClient()` deletes both. An access token names its consent, so an older one stays refused, and no token is issued without a consent, because an authorization code can outlive it.
 
-**An operator registers the clients.** Anonymous registration lets anyone fill the table and show a trusted name on the consent page. With client ID metadata documents, the server fetches a URL that the client chose, which can lead to an internal address. Checking the host first does not help, because a plain `fetch` resolves it again.
+**An operator registers the clients, and the server never fetches anything about them.** Anonymous registration lets anyone fill the table and show a trusted name on the consent page. A client can still identify itself with the URL of its metadata document (CIMD), as ChatGPT does, once an operator has registered that URL: `bun mcp:client --metadata-url` reads the document on the operator's computer and stores the name and the redirect URIs. No request can make the server fetch a URL, and there is no refresh that could enable a disabled client again.
+
+**Clients prove themselves with PKCE only, and the metadata offers nothing else.** ChatGPT could also sign its requests, but the server would then have to fetch its keys.
 
 **A tool answers one question of a user, with the app's own rules.** It calls the functions that the app's checks use, as `get_invitation_capacity` does with `countPlaces()`, so that the two cannot drift apart. An expected “no” is an ordinary result, not an error.
 
@@ -26,12 +28,15 @@ An assistant that asks “Can I invite three more people to Acme?” needs a use
 - **The organization as a tool argument** – the model would choose the tenant, and one approval would cover all of the user's organizations.
 - **The organization's ID in the grant** – access would come back by itself when someone is invited again.
 - **API keys** – no consent page, but a long-lived secret that the user has to copy.
+- **Fetching the metadata document when a client connects**, as CIMD intends, with an allowlist of URLs – changes would arrive by themselves. But sign-in and every refresh would depend on the client's site: ChatGPT's document has been [missing for half an hour](https://github.com/cloudflare/workers-oauth-provider/issues/333), and `chatgpt.com` answers 403 to `wrangler dev`, though reportedly not to deployed Workers. It would also need a transport for each runtime that connects only to the address it has checked, because a plain `fetch` on Bun resolves the host again.
 - **A separate worker, `apps/mcp`** – the tools share the rules of the API, which would have to move to a package ([ADR-0008](./0008-workspace-layout.md)), and consent and tokens would stay with Better Auth in the API. Reconsider it when MCP measurably slows the API down, or needs its own scaling, releases or database role.
 
 ## Consequences
 
 While MCP is off, its endpoints are closed, but its tables stay and its code makes the API worker larger. A project that will not use it can [remove it](../recipes/mcp-server.md#remove-it).
 
-Assistants that can only register themselves, or only identify themselves with a metadata document, cannot connect. Revisit metadata documents when the runtime has a fetch that connects only to the address it has checked.
+Assistants that can only register themselves cannot connect. The server announces support for metadata documents, so a client whose URL is not registered tries it and gets `invalid_client`.
+
+A registered document is a copy. If the client publishes a new redirect URI, it cannot connect until an operator runs the command again, and one that it withdraws stays allowed until then. Without a key, a stolen refresh token works until the client uses it too. Reconsider keys before adding a tool that changes something.
 
 A new tool must take the organization and the role from its `McpGrant`, never from its input, and a new kind of access needs a new scope.

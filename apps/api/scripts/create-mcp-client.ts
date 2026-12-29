@@ -4,7 +4,8 @@
  * its client ID. See docs/recipes/mcp-server.md.
  *
  * Usage: bun mcp:client --name <name> --redirect-uri <url> [--redirect-uri <url>]
- *   [--env staging|production --app-origin <origin>]
+ *   or:  bun mcp:client --metadata-url <url>
+ *   Both take [--env staging|production --app-origin <origin>]
  */
 
 import { readFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { parseArgs, parseEnv } from "node:util";
 
 import { createDb } from "../lib/db.js";
 import { envSchema } from "../lib/env.js";
-import { createMcpClient } from "../mcp/clients.js";
+import { createMcpClient, readClientMetadata } from "../mcp/clients.js";
 import { getMcpResource } from "../mcp/oauth.js";
 
 const { values: args } = parseArgs({
@@ -21,6 +22,7 @@ const { values: args } = parseArgs({
   options: {
     name: { type: "string" },
     "redirect-uri": { type: "string", multiple: true },
+    "metadata-url": { type: "string" },
     env: { type: "string", default: "development" },
     "app-origin": { type: "string" },
   },
@@ -55,8 +57,13 @@ function readTarget() {
   };
 }
 
-const { name, "redirect-uri": redirectUris } = args;
-if (!name || !redirectUris) fail("Pass --name and --redirect-uri.");
+const {
+  name,
+  "redirect-uri": redirectUris,
+  "metadata-url": metadataUrl,
+} = args;
+const usage = "Pass either --name and --redirect-uri, or only --metadata-url.";
+if (metadataUrl && (name || redirectUris)) fail(usage);
 const { databaseUrl, appOrigin } = readTarget();
 if (!databaseUrl) fail("DATABASE_URL is missing.");
 const origin = envSchema.shape.APP_ORIGIN.safeParse(appOrigin);
@@ -70,13 +77,20 @@ if (
   );
 }
 
+const client = metadataUrl
+  ? await readClientMetadata(metadataUrl)
+  : name && redirectUris
+    ? { name, redirectUris }
+    : fail(usage);
+
 const db = createDb(databaseUrl);
 try {
-  const clientId = await createMcpClient(db, origin.data, {
-    name,
-    redirectUris,
-  });
+  const clientId = await createMcpClient(db, origin.data, client);
   console.log(`Client ID:  ${clientId}`);
+  if (metadataUrl) {
+    console.log(`Name:       ${client.name}`);
+    console.log(`Returns to: ${client.redirectUris.join(", ")}`);
+  }
   console.log(`MCP server: ${getMcpResource(origin.data)}`);
 } finally {
   await db.$client.end();

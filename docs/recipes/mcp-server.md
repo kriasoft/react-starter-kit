@@ -39,6 +39,38 @@ MCP server: http://localhost:5173/mcp
 
 Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret, because the client proves itself with PKCE.
 
+### Clients with a metadata document
+
+Some assistants publish a document that describes them, and use its URL as their client ID ([CIMD](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents)). Register the URL instead of a name and addresses:
+
+```bash
+bun mcp:client --metadata-url https://chatgpt.com/oauth/client.json
+```
+
+```text
+Client ID:  https://chatgpt.com/oauth/client.json
+Name:       ChatGPT
+Returns to: https://chatgpt.com/connector_platform_oauth_redirect
+MCP server: http://localhost:5173/mcp
+```
+
+Register only URLs of a site you trust, and check the name and addresses it prints: users see that name. The command reads the document once, on your computer, and the server never does. When a client changes its document, run the command again. That updates the name and the addresses, keeps everyone connected, and leaves a client that you disabled disabled.
+
+### Connect ChatGPT
+
+ChatGPT needs a deployment with a public HTTPS address.
+
+1. Register `https://chatgpt.com/oauth/client.json` for that deployment, with `--env` and `--app-origin` as below.
+2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. See [OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt).
+3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
+
+> [!NOTE]
+> **Not tested with ChatGPT itself**
+>
+> By hand, a script with ChatGPT's ID, address and published document could connect, call the tool and refresh its token in the local Workers runtime. The automated tests use a similar document. Whether ChatGPT asks for `offline_access` is not known. Without it, users have to approve again every hour.
+
+### Deployed environments
+
 For a deployed environment, the command reads `DATABASE_URL` from `.env.staging.local` or `.env.production.local`, and writes to that database:
 
 ```bash
@@ -50,7 +82,7 @@ A client gets tokens only for the origin it was registered for. After a change o
 
 ## 3. Try it
 
-`apps/api/scripts/mcp-example-client.ts` is a client without a model, built on the official SDK. With `bun dev` running, pass it the client ID:
+`apps/api/scripts/mcp-example-client.ts` is a client without a model, built on the official SDK. With `bun dev` running, pass it the ID of a client that you registered with `--redirect-uri http://127.0.0.1:8090/callback`:
 
 ```bash
 bun mcp:example --client-id <client-id> --count 3
@@ -162,7 +194,8 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 
 ## Limitations
 
-- Assistants that can only register themselves, or that identify themselves with the URL of a metadata document, cannot connect.
+- Assistants that can only register themselves cannot connect, and those with a metadata document only after you have [registered its URL](#clients-with-a-metadata-document). The server metadata announces `client_id_metadata_document_supported`, so other clients try theirs and get `invalid_client`.
+- Clients cannot prove themselves with a key (`private_key_jwt`). The command refuses a document that allows nothing else, and one that mixes addresses on the user's computer with others, as that of VS Code does.
 - A connection covers one organization. Connecting to a second one adds a connection, and the client keeps the tokens of each apart. A client that lost the answer to a refresh can repeat it for 10 seconds. If it uses an old refresh token after that, or revokes one, a sign of theft, it loses the refresh tokens of all its connections for that user, who then has to connect again.
 - Clients that run in a web page of another origin are refused.
 - The server metadata announces DPoP, which the kit does not test.
