@@ -36,12 +36,12 @@ The Stripe plugin looks only for `active` and `trialing` subscriptions, so it wo
 2. It expires the organization's other open checkouts, which could otherwise be paid as well. Clicking **Upgrade** again after abandoning a checkout therefore opens a new one.
 3. It asks Stripe for the organization's subscriptions, and refuses with `409 SUBSCRIPTION_EXISTS` unless all of them are `canceled` or `incomplete_expired`. It takes the status from Stripe, not from the database, because a webhook can be late or lost.
 
-So of several upgrade requests at the same moment, at most one leaves a checkout that can be paid. Whoever is refused can try again, which replaces the other checkout. A request that fails halfway blocks nothing: nobody has the URL of its checkout. Only a subscription that is `incomplete` in Stripe makes everyone wait, until its first payment succeeds or [expires after 23 hours](https://docs.stripe.com/billing/subscriptions/overview#subscription-statuses). [ADR-0033](../adr/0033-settle-checkouts-after-creation.md) has the reasons.
+So of several upgrade requests at the same moment, at most one leaves a checkout that can be paid. After `CHECKOUT_CONFLICT`, trying again replaces the other checkout, unless it has been paid. A request that fails halfway blocks nothing: nobody has the URL of its checkout. Only a subscription that is `incomplete` in Stripe makes everyone wait, until its first payment succeeds or [expires after 23 hours](https://docs.stripe.com/billing/subscriptions/overview#subscription-statuses). [ADR-0033](../adr/0033-settle-checkouts-after-creation.md) has the reasons.
 
 [Switching](#switching-plans) an active or trialing subscription opens no checkout, so it is not affected. A request that names a subscription in any other status by `subscriptionId` is refused with `400 SUBSCRIPTION_NOT_ACTIVE`.
 
 > [!WARNING]
-> Do not turn on Stripe's setting to [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions). It also goes by email address, so whoever pays for one organization could not use the same address to pay for another.
+> Leave Stripe's setting to [limit customers to one subscription](https://docs.stripe.com/payments/checkout/limit-subscriptions) off. It can also go by email address, and then whoever pays for one organization could not use the same address to pay for another.
 
 ## Customer Portal
 

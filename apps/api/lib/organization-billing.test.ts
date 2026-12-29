@@ -365,7 +365,7 @@ describe("upgrading or switching plans", () => {
       const body = new URLSearchParams(String(init?.body));
       switch (request) {
         case "GET /customers/search":
-          // Takes up to a minute to find a new customer
+          // Does not find a customer created just now
           return Response.json({ object: "search_result", data: [] });
         case "POST /customers":
           return Response.json({ id: `cus_new_${customerCount++}` });

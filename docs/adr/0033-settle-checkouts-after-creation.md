@@ -10,7 +10,7 @@ The plugin offers no way to hold a lock from the check to the creation. One take
 
 **A checkout can only be paid by someone who has its URL, and the API holds that back until it has checked.** `settleCheckout()` in `apps/api/lib/stripe.ts` runs in an `after` hook of the upgrade endpoint:
 
-- **The newest open checkout wins, and expires the others.** Of two requests, the one whose checkout was created last sees the other's, so they cannot both pass. "Newest" is by time, then ID, so that all requests agree, also within one second.
+- **The newest open checkout wins, and expires the others.** Of two requests, the one whose checkout was created last sees the other's, and expires it or is refused. "Newest" is by time, then ID, so that all requests agree, also within one second.
 - **Then it looks for subscriptions**, because a checkout paid meanwhile is no longer open.
 - **On any refusal or error, the URL does not go out.** The checkout can stay open in Stripe, but nobody can pay it. There is no claim or lock to release, so a crash blocks nothing.
 - **An organization keeps its first Stripe customer.** `protectBillingWrites()` adds the condition to the plugin's own `UPDATE`. A checkout for another customer is refused.
@@ -19,7 +19,7 @@ The plugin offers no way to hold a lock from the check to the creation. One take
 
 - **An idempotency key from the organization and its latest checkout** – Stripe repeats a saved error for the same key, and refuses other parameters, for at least 24 hours. If the creation fails without a checkout, the key never changes, so one error could block every plan for a day.
 - **A claim in the database** – needs an expiry, a cleanup and a schema change, and blocks upgrades after a crash until it expires.
-- **Stripe's limit of one subscription per customer** – also goes by email address, so one person could not pay for two organizations.
+- **Stripe's limit of one subscription per customer** – a setting in the Dashboard, which the code cannot rely on. It can also go by email address, and then one person could not pay for two organizations.
 
 ## Consequences
 

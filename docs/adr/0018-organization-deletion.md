@@ -16,7 +16,7 @@ Keep the plugin's endpoint and its check, and close the gaps around them in `app
 - **So does an `incomplete` one**, which the plugin lets pass. Its first payment can still succeed. Billing does not show it, so the refusal says to wait until the payment has gone through or expired.
 - **Stripe decides, not the database**, where a lost webhook leaves a stale row. So the page only warns, and still offers the deletion.
 - **While billing is off, the database decides.** A stale row then blocks the deletion until an operator corrects it.
-- **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The check then finds the subscription of a checkout that was paid earlier. That includes one paid at that very moment, which cannot be expired. Any other error from Stripe stops the deletion.
+- **Open checkouts are expired in `beforeDeleteOrganization`**, which the Stripe plugin runs before its own check. The check then finds the subscription of a checkout that was paid earlier. If one cannot be expired, the deletion goes on only if Stripe confirms that it is paid or expired already.
 - **`subscription` rows are removed in `afterDeleteOrganization`**, not before, because the plugin can still refuse. Later webhooks find no organization and change nothing, and Stripe keeps the customer with its invoices.
 - **The deletion is final.** Typing the name guards against accidents.
 
