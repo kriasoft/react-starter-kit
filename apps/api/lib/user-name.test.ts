@@ -109,7 +109,7 @@ it.each([
   expect(await getName()).toBe("Alex");
 });
 
-it("shortens a longer name on sign-up, rather than use up the code", async () => {
+it("shortens a longer name on sign-up, when the code is already used up", async () => {
   await signIn("a".repeat(101));
   expect(await getName()).toBe("a".repeat(100));
 });
