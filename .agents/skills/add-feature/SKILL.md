@@ -25,7 +25,7 @@ The steps are in `docs/recipes/new-feature.md` and the three recipes it lists. R
 
 ## Verify
 
-1. Prove the API test: without the `where` in the list procedure, it must fail. Put the `where` back and run it again.
+1. Prove the API test: without the `where` in the list procedure, it must fail. Do this with `bun dev` stopped, as it would serve the change. Put the `where` back and run it again.
 2. Run every command in "Check the Result". The browser test must cover the new page, and see every field the user asked for after a reload.
 3. Search the diff for leftovers of the example.
 

@@ -8,6 +8,7 @@ An application-owned form keeps input values in `useState` and calls a mutation 
 
 ```tsx
 const [name, setName] = useState("");
+const nameId = useId();
 const createProject = useCreateProject(useTenantScope());
 
 <form
@@ -18,7 +19,9 @@ const createProject = useCreateProject(useTenantScope());
     createProject.mutate({ name }, { onSuccess: () => setName("") });
   }}
 >
+  <Label htmlFor={nameId}>Project name</Label>
   <Input
+    id={nameId}
     value={name}
     onChange={(event) => setName(event.target.value)}
     readOnly={createProject.isPending} // Or a success would clear what was typed since

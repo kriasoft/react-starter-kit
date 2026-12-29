@@ -59,7 +59,7 @@ The procedure is now callable at `/api/trpc/project.list` and `/api/trpc/project
 
 ## 3. Test the isolation
 
-A missing `where` shows every organization's rows and fails no other check, so test it. The test runs on an [in-process Postgres](../testing.md#database-tests) with your migration applied:
+A missing `where` shows every organization's rows to any member, and passes the type and membership checks, so test it. The test runs on an [in-process Postgres](../testing.md#database-tests) with your migration applied:
 
 ```ts
 // apps/api/routers/project.test.ts
@@ -143,7 +143,7 @@ describe("project", () => {
 bun run test --run --project @repo/api project.test
 ```
 
-To see that the test works, remove the `where` from `list`: the first case must fail. Put it back, and run the test again.
+To see that the test works, stop your `bun dev`, which would serve the change, and remove the `where` from `list`: the first case must fail. Put it back, and run the test again.
 
 A procedure that takes the ID of a row needs a case of its own, with a row of the other organization.
 

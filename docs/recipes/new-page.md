@@ -126,7 +126,7 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
                onPick={onPick}
              />
            )}
-+          {current && (
++          {current && hasDashboard(current) && (
 +            <NavLink
 +              to="/$organizationSlug/projects"
 +              params={{ organizationSlug: current.slug }}

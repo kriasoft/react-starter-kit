@@ -60,13 +60,13 @@ export * from "./project";
 bun db:generate --name add-project-table
 ```
 
-This writes a folder to `packages/db/migrations/`. Read its `migration.sql`: it should create the table, its index and its foreign key, and change nothing else. Then apply it to your local database:
+This writes a folder to `packages/db/migrations/`. Read its `migration.sql`: it should create the table, its index and its foreign key, and change nothing else. Then apply it to your development database, which `DATABASE_URL` in `.env.local` or `.env` names:
 
 ```bash
 bun db:migrate
 ```
 
-Commit the whole folder. If `db:generate` finds no changes, the export from step 2 is missing.
+Commit the whole folder. If `db:generate` finds no changes, check the export from step 2 first.
 
 ## 4. Add seed data (optional)
 
