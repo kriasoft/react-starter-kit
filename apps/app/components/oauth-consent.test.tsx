@@ -47,6 +47,7 @@ it("connects the organization that the user picks, and no other", async () => {
   await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(requestsTo("/oauth2/consent")).toEqual([]);
   expect(screen.getByRole("alert")).toHaveTextContent("Choose an organization");
+  expect(screen.getByRole("radiogroup")).toBeInvalid();
   expect(screen.getAllByRole("radio")[0]).toHaveFocus();
   expect(screen.queryByRole("radio", { checked: true })).toBeNull();
 

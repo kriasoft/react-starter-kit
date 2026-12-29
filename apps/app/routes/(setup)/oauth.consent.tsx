@@ -87,9 +87,11 @@ function ConsentForm({
         title="This link is not valid"
         description="Go back to the application and connect again."
       >
-        <Button asChild size="lg" className="max-sm:h-11">
-          <Link to="/">Continue</Link>
-        </Button>
+        <div className={actionsClass}>
+          <Button asChild size="lg" className="max-sm:h-11">
+            <Link to="/">Continue</Link>
+          </Button>
+        </div>
       </Notice>
     );
   }
@@ -160,7 +162,11 @@ function ConsentForm({
       title={`Connect ${client.data.name}`}
       description={
         <>
-          It will act for you, <Strong>{userEmail}</Strong>, in{" "}
+          It will act for you,{" "}
+          <Unbroken>
+            <Strong>{userEmail}</Strong>,
+          </Unbroken>{" "}
+          in{" "}
           {only ? (
             <Strong>{getOrganizationLabel(only, list)}</Strong>
           ) : (
@@ -195,7 +201,8 @@ function ConsentForm({
               required
               aria-labelledby={`${id}-organization`}
               aria-describedby={isMissing ? `${id}-missing` : undefined}
-              className="gap-2"
+              aria-invalid={isMissing || undefined}
+              className="group gap-2"
               value={organizationId ?? ""}
               onValueChange={(value) => {
                 setPicked(value);
@@ -205,7 +212,7 @@ function ConsentForm({
               {list.map((organization) => (
                 <Label
                   key={organization.id}
-                  className="min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 leading-snug font-normal hover:bg-accent/50 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
+                  className="min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 leading-snug font-normal hover:bg-accent/50 group-aria-invalid:border-destructive has-data-[state=checked]:border-primary has-data-[state=checked]:bg-accent"
                 >
                   <RadioGroupItem value={organization.id} className="mt-px" />
                   <span className="min-w-0 wrap-anywhere">
@@ -236,9 +243,12 @@ function ConsentForm({
         </div>
 
         <p className="text-sm wrap-anywhere text-muted-foreground">
-          You’ll go back to <Strong>{redirectUri.host}</Strong>. You can
-          disconnect it at any time under Connected assistants in your account
-          settings.
+          You’ll go back to{" "}
+          <Unbroken>
+            <Strong>{redirectUri.host}</Strong>.
+          </Unbroken>{" "}
+          You can disconnect it at any time under Connected assistants in your
+          account settings.
         </p>
         <p className="text-sm">
           Connect it only if you started this. Another application could be
@@ -266,11 +276,17 @@ const actionsClass = "flex flex-wrap gap-2 max-sm:flex-col";
 const buttonClass =
   "max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
-/** Stands out in muted text, and breaks only if it is longer than a line. */
+/** Stands out in muted text. */
 const Strong = ({ children }: { children: ReactNode }) => (
-  <span className="inline-block max-w-full font-medium text-foreground">
-    {children}
-  </span>
+  <span className="font-medium text-foreground">{children}</span>
+);
+
+/**
+ * For an address, which breaks only if it is longer than a line. Put the punctuation
+ * after it inside too, or that could end up on a line of its own.
+ */
+const Unbroken = ({ children }: { children: ReactNode }) => (
+  <span className="inline-block max-w-full">{children}</span>
 );
 
 function Notice({
