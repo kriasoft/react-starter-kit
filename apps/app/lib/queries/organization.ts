@@ -79,8 +79,8 @@ export function useOrganizationLabel({
 }
 
 /**
- * The API's own answer that the user is not a member. Not any 403, which a
- * firewall can send too: a deletion would count as done.
+ * The API's own answer that the user is not a member. Not any 403: a firewall can
+ * send one, and `useDeleteOrganization()` would take it for a deletion that worked.
  */
 function isNotMemberError(error: { code?: string } | null): boolean {
   return (
@@ -89,7 +89,6 @@ function isNotMemberError(error: { code?: string } | null): boolean {
   );
 }
 
-/** The members, or null without access. */
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
     // Without a `limit`, the API returns as many as an organization can have
