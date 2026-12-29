@@ -314,10 +314,16 @@ describe("upgrading or switching plans", () => {
         items: { data: [{ id: "si_1", price: { id: price } }] },
       }),
     );
-    const newSession = (id: string, customer: string, created: number) => ({
+    const newSession = (
+      id: string,
+      customer: string,
+      created: number,
+      client_reference_id: string | null = null,
+    ) => ({
       object: "checkout.session",
       id,
       customer,
+      client_reference_id,
       created,
       mode: "subscription",
       status: "open",
@@ -389,6 +395,7 @@ describe("upgrading or switching plans", () => {
               `cs_new_${sessions.length}`,
               body.get("customer")!,
               1_000,
+              body.get("client_reference_id"),
             ),
           );
         case "POST /billing_portal/sessions":
@@ -712,23 +719,27 @@ describe("upgrading or switching plans", () => {
       [
         "expired",
         200,
-        (stripe: ReturnType<typeof stubStripe>) =>
-          (stripe.sessions.find(({ id }) => id === "cs_old")!.status =
-            "expired"),
+        { object: "checkout.session" },
+        ({ sessions }: ReturnType<typeof stubStripe>) => {
+          sessions.find(({ id }) => id === "cs_old")!.status = "expired";
+        },
       ],
       [
         "paid",
         409,
+        { code: "SUBSCRIPTION_EXISTS" },
         (stripe: ReturnType<typeof stubStripe>) => stripe.pay("cs_old"),
       ],
     ])(
       "an older checkout can be %s before this request expires it",
-      async (_, status, change) => {
+      async (_, status, result, change) => {
         const stripe = stubStripe({ openSessions: ["cs_old"] });
         const upgrade = await setup();
         stripe.before["POST /checkout/sessions/cs_old/expire"] = async () =>
           change(stripe);
-        expect((await upgrade()).status).toBe(status);
+        const response = await upgrade();
+        expect(response.status).toBe(status);
+        expect(await response.json()).toMatchObject(result);
       },
     );
   });

@@ -644,6 +644,7 @@ describe("the plugin's own writes", () => {
           object: "checkout.session",
           id: "cs_new",
           customer: sub.customer,
+          client_reference_id: organizationId,
           mode: "subscription",
         };
         return Response.json(

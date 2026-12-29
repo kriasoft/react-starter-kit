@@ -201,22 +201,22 @@ function isCheckoutSession(value: unknown): value is Stripe.Checkout.Session {
  *
  * Runs after the plugin has created the checkout, and before anyone gets its URL. A
  * check before that would let two requests at the same moment both pass. Here, the
- * one whose checkout was created last sees the other's. If this throws, nobody can
- * pay the new checkout, and the next attempt expires it. See ADR-0033.
+ * one whose checkout was created last sees the other's. If this throws, the new
+ * checkout can stay open in Stripe, but nobody can pay it. See ADR-0033.
  */
 async function settleCheckout(
   db: Database,
   stripeClient: Stripe,
-  { id, customer }: Stripe.Checkout.Session,
+  { id, customer, client_reference_id }: Stripe.Checkout.Session,
 ) {
-  if (typeof customer !== "string") {
-    throw new Error(`Checkout ${id} without a Stripe customer`);
+  if (typeof customer !== "string" || !client_reference_id) {
+    throw new Error(`Checkout ${id} without a customer or an organization`);
   }
   // Two first upgrades can create a customer each, of which the organization keeps
   // one, see `protectBillingWrites()`
   const organization = await db.query.organization.findFirst({
     columns: { id: true },
-    where: { stripeCustomerId: customer },
+    where: { id: client_reference_id, stripeCustomerId: customer },
   });
   const open = await listOpenCheckouts(stripeClient, customer);
   // Not Stripe's order, which is undocumented for checkouts of the same second: all
