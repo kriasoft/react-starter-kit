@@ -88,7 +88,7 @@ export default defineProject(({ mode, command, isPreview }) => {
         [
           "^/api(/|\\?|$)",
           "^/mcp(\\?|$)",
-          "^/\\.well-known/oauth-(protected-resource/mcp|authorization-server/api/auth)$",
+          "^/\\.well-known/oauth-(protected-resource/mcp|authorization-server/api/auth)(\\?|$)",
         ].map((path) => [
           path,
           {

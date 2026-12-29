@@ -170,7 +170,7 @@ export const REFRESH_TOKEN_PRUNE_BATCH = 100;
  * never does, and each refresh adds one. Rotated ones stay until they expire,
  * because using one again is how theft shows.
  */
-export async function pruneRefreshTokens(db: Database): Promise<void> {
+async function pruneRefreshTokens(db: Database): Promise<void> {
   const expired = db
     .select({ id: oauthRefreshToken.id })
     .from(oauthRefreshToken)

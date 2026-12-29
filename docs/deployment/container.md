@@ -1,6 +1,6 @@
 # Container Image
 
-The API also runs as a Bun server in a container, for hosts other than Cloudflare Workers. It serves the same routes as the API worker, from `apps/api/server.ts`. Serve it under `/api` on the origin set in `APP_ORIGIN`: the SPA calls the API and sends its auth cookies same-origin.
+The API also runs as a Bun server in a container, for hosts other than Cloudflare Workers. It serves the same routes as the API worker, from `apps/api/server.ts`. Serve it under `/api` on the origin set in `APP_ORIGIN`: the SPA calls the API and sends its auth cookies same-origin. The optional [MCP server](../recipes/mcp-server.md#1-turn-it-on) needs three more paths.
 
 ## Build
 

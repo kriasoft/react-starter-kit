@@ -14,7 +14,13 @@ Locally, add this to `.env.local` and restart `bun dev`:
 MCP_ENABLED=true
 ```
 
-Deployed, add `"MCP_ENABLED": "true"` to the `vars` of each environment in `apps/api/wrangler.jsonc`. The database needs the `oauth_*` and `jwks` tables, which are part of the kit's migrations.
+Deployed to Cloudflare, add `"MCP_ENABLED": "true"` to the `vars` of each environment in `apps/api/wrangler.jsonc`. For a [container](../deployment/container.md), set `MCP_ENABLED=true` in its environment, and send it these paths of `APP_ORIGIN` besides `/api`, as the site worker does:
+
+- `/mcp`
+- `/.well-known/oauth-protected-resource/mcp`
+- `/.well-known/oauth-authorization-server/api/auth`
+
+The database needs the `oauth_*` and `jwks` tables, which are part of the kit's migrations.
 
 The server is then at `<APP_ORIGIN>/mcp`. Add a Cloudflare [rate limiting rule](../security/checklist.md#edge-controls) for that path, which has no limit of its own.
 
@@ -173,7 +179,7 @@ To take the code out:
    - in `apps/api`: the folder `mcp`, `routers/mcp.ts`, `scripts/create-mcp-client.ts` and `scripts/mcp-example-client.ts`
    - in `apps/app`: `routes/(setup)/oauth.consent.tsx`, `lib/queries/mcp.ts` and `components/oauth-consent.test.tsx`
    - `packages/db/schema/oauth.ts`, with its export in `schema/index.ts` and its prefixes in `schema/id.ts`
-2. Remove what no error points to, or what the next steps need gone: `MCP_ENABLED` from `apps/api/lib/env.ts`, `/token` from `disabledPaths` in `lib/auth.ts`, `ConnectedAssistantsCard` from the app, `/mcp`, the two `/.well-known/` routes and `oauth` in `apps/site/worker.ts`, the same routes in `apps/app/vite.config.ts`, and the MCP answers in `apps/app/components/test-app.tsx`.
+2. Remove what no error points to, or what the next steps need gone: `MCP_ENABLED` from `apps/api/lib/env.ts`, `/token` from `disabledPaths` in `lib/auth.ts`, `ConnectedAssistantsCard` from the app, `/mcp`, the two `/.well-known/` routes and `oauth` in `apps/site/worker.ts`, the same routes in `apps/app/vite.config.ts`, `mcp` from the reserved slugs in `packages/core/organization-slug.ts` and from the two tests in `apps/app/lib/edge-routing.test.ts` that name it, and the MCP answers in `apps/app/components/test-app.tsx`.
 3. Remove the `mcp:*` scripts from both `package.json` files, and `@better-auth/mcp`, `@modelcontextprotocol/server` and `@modelcontextprotocol/client` from the API's. Run `bun install`.
 4. Run `bun app:build`, which updates `routeTree.gen.ts`, and `bun db:generate`, which writes a migration that drops the tables.
 5. Run `bun typecheck`, `bun lint` and `bun run test --run`, and remove what they report.
