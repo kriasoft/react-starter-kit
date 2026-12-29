@@ -50,7 +50,7 @@ In `apps/api/lib/rate-limit.ts`, add the endpoint to `CLIENT_LIMITED_PATHS`. Not
 
 ## 2. Keep guests out by default
 
-In `apps/api/lib/trpc.ts`, rename `protectedProcedure` to `guestProcedure`, and add a new `protectedProcedure` below it. Every existing procedure then refuses guests:
+In `apps/api/lib/trpc.ts`, rename `protectedProcedure` to `guestProcedure`, and add a new `protectedProcedure` below it. Every procedure built on it then refuses guests:
 
 ```ts
 /** For users only. `guestProcedure` also admits guests. */
@@ -160,7 +160,7 @@ anonymous({
 }),
 ```
 
-If it throws, the sign-in fails and the guest stays, so make several writes in one transaction. The account can be an old one with data of its own, so decide what happens when both have some.
+If it throws, the sign-in fails and the guest stays, so make several writes in one transaction. Throw a plain `Error`, not an `APIError`, with which Better Auth would still send the new session's cookie and strand the guest's data. The account can be an old one with data of its own, so decide what happens when both have some.
 
 ## Before you launch
 
