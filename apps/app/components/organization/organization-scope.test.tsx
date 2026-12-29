@@ -517,6 +517,54 @@ it("drops the roster of an organization the user was removed from, without retry
   expect(requestsTo("/list-members")).toHaveLength(before + 1);
 });
 
+it("keeps the roster hidden when a later refresh fails, until access is back", async () => {
+  const { queryClient } = await renderApp();
+  await screen.findByText("Priya Shah");
+  const roster = server.members[acme.id];
+  server.members[acme.id] = [];
+  returnToTab();
+  await screen.findByText(/^You don’t have access to this organization/);
+
+  server.override = (path) =>
+    path === "/organization/list-members" ? failure(500) : undefined;
+  const before = requestsTo("/list-members").length;
+  returnToTab();
+  // The first attempt and three retries
+  await waitFor(() =>
+    expect(requestsTo("/list-members")).toHaveLength(before + 4),
+  );
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(
+    screen.getByText(/^You don’t have access to this organization/),
+  ).toBeVisible();
+  expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
+
+  server.override = undefined;
+  server.members[acme.id] = roster;
+  returnToTab();
+  expect(await screen.findByText("Priya Shah")).toBeVisible();
+});
+
+it("does not take a firewall's refusal for lost access", async () => {
+  await renderApp();
+  await screen.findByText("Priya Shah");
+  server.override = (path) =>
+    path === "/organization/list-members"
+      ? failure(403, undefined, "Blocked")
+      : undefined;
+  returnToTab();
+  await screen.findByText("Could not load members: Blocked");
+  expect(screen.getByText("Priya Shah")).toBeVisible();
+});
+
+it("shows no member count on the dashboard without access", async () => {
+  server.members[acme.id] = [];
+  await renderApp("/acme");
+  expect(
+    (await screen.findByText("Could not load members")).closest("a"),
+  ).toHaveTextContent("Unavailable");
+});
+
 it("asks for the roster again when the user comes back to the page", async () => {
   const { user } = await renderApp();
   await screen.findByText("Priya Shah");

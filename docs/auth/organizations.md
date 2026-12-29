@@ -169,7 +169,7 @@ Tables of your own need a foreign key to `organization.id` with `onDelete: "casc
 
 ## Members Page
 
-`apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. Owners and admins also get [invitations](#invitations) there.
+`apps/app/routes/(app)/$organizationSlug/settings/members.tsx` is the worked example. It takes the user and the organization from `useTenantScope()` and lists members through `useMembersQuery()` in `apps/app/lib/queries/organization.ts`. When the API says that the user is not a member, the query answers `null`, which replaces the cached roster. An error would leave the roster in the cache, and the next failed refresh could show it again. Owners and admins also get [invitations](#invitations) there.
 
 Owners and admins change roles and remove members, and anyone except the sole owner can leave. `keepLastOwner()` in `apps/api/lib/last-owner.ts` makes sure that an owner stays, even if two leave or step down at the same moment. `apps/app/components/organization/member-list.tsx` hides what `update-member-role`, `remove-member` and `leave` would refuse, and asks for confirmation before removing a member, leaving, changing your own role, or making someone an owner. Leaving opens another organization, or [onboarding](#onboarding) if there is none.
 
