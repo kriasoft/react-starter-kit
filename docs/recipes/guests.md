@@ -112,6 +112,7 @@ it("keeps guests out, and deletes them when they sign in", async () => {
       env,
     );
   const guest = await request("/auth/sign-in/anonymous", "", {});
+  expect(guest.status).toBe(200);
   const cookie = guest.headers.getSetCookie()[0].split(";")[0];
 
   expect((await request("/trpc/invitation.listReceived", cookie)).status).toBe(
@@ -122,8 +123,9 @@ it("keeps guests out, and deletes them when they sign in", async () => {
     (await request("/auth/organization/create", cookie, organization)).status,
   ).toBe(403);
 
-  const signIn = await getSignInBody(auth, "a@example.com", "A");
-  await request("/auth/sign-in/email-otp", cookie, signIn);
+  const body = await getSignInBody(auth, "a@example.com", "A");
+  const signIn = await request("/auth/sign-in/email-otp", cookie, body);
+  expect(signIn.status).toBe(200);
   expect(await db.query.user.findMany()).toMatchObject([
     { email: "a@example.com" },
   ]);
@@ -133,9 +135,10 @@ it("keeps guests out, and deletes them when they sign in", async () => {
 ## 3. Let guests work
 
 - **API:** use `guestProcedure` for what guests may do, and scope it by `ctx.user.id`. Organization data stays behind `organizationProcedure`.
-- **App:** put their page [outside an organization](./new-page.md#5-pages-outside-an-organization-optional), in `(auth)`. A new top-level path needs the two entries described there: `APP_PATHS` in `apps/site/worker.ts`, without which it 404s on direct load, and `RESERVED_SLUGS`. Pages in `(app)` and `(setup)` send guests to the login page. Read the session with `useSessionQuery()` and key queries by its user ID: `isValidSession()` is false for guests, and `useTenantScope()` needs an organization.
+- **App:** put their page in `(auth)`, because `(app)` and `(setup)` send guests to the login page. For a new top-level URL, follow [Pages outside an organization](./new-page.md#5-pages-outside-an-organization-optional): it needs `APP_PATHS` and `RESERVED_SLUGS`, and no workspace may already have it as its slug.
+- **Session:** read it with `useSessionQuery()` and key queries by its user ID. `isValidSession()` is false for guests, and `useTenantScope()` needs an organization.
 
-Create the guest when they start something, not on page load, or every visitor and crawler becomes a user. Check for a session first, because a guest session replaces that of a signed-in user:
+Create the guest when they start something, not on page load, or every visitor and crawler becomes a user. Disable the button while this runs, or two quick clicks can start two sessions. Check for a session first, because a guest session replaces that of a signed-in user:
 
 ```ts
 const session = await queryClient.query({

@@ -18,5 +18,4 @@ A product that needs guests follows the [recipe](../recipes/guests.md). It keeps
 ## Consequences
 
 - Adding guests takes a migration.
-- A project that had the column decides about its existing guests before dropping it: see [the pull request](https://github.com/kriasoft/react-starter-kit/pull/2294).
 - A test in `apps/api/lib/auth.test.ts` fails when the plugin is turned on, and one in `client-limit.test.ts` when its endpoint has no limit.
