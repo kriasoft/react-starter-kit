@@ -54,7 +54,7 @@ The plugin tests its own internals (checkout, portal, authorization). App tests 
 - **Ending early** (`apps/api/lib/end-subscription.test.ts`) – who can end a subscription, what is refused, and that repeating is safe
 - **Webhooks** (`apps/api/lib/subscription-sync.test.ts`) – that a failure is retried, that late, reordered and simultaneous events leave the current state, which row is written, and what is accepted and ignored
 - **Entitlement** (`apps/api/lib/plans.test.ts`) – the plan in each status, which subscription wins, and what counts as a used trial
-- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, when a checkout is refused, that simultaneous upgrades leave one to pay, and that the portal confirms a switch
+- **Stripe endpoints** (`apps/api/lib/organization-billing.test.ts`) – who and what can be billed, when a checkout is refused, that simultaneous upgrades leave one checkout to pay, and that the portal confirms a switch
 - **Deletion** (`apps/api/lib/organization-hooks.test.ts`) – what blocks deleting an organization, and what is cleaned up around it
 - **Member limit** (`apps/api/lib/invitations.test.ts`, `apps/app/components/workspace/invitations.test.tsx`) – which invites and acceptances are refused, and what the Members page shows instead of the form
 - **Query** (`apps/app/lib/queries/billing.test.ts`) – separate cache entries per user and organization, lost access, bulk invalidation
