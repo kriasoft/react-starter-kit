@@ -78,6 +78,18 @@ export function useOrganizationLabel({
     : "this organization";
 }
 
+/**
+ * The API's own answer that the user is not a member. Not any 403, which a
+ * firewall can send too: a deletion would count as done.
+ */
+function isNotMemberError(error: { code?: string } | null): boolean {
+  return (
+    error?.code ===
+    ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION.code
+  );
+}
+
+/** The members, or null without access. */
 async function listMembers(userId: string, organizationId: string) {
   const response = await auth.organization.listMembers({
     // Without a `limit`, the API returns as many as an organization can have
@@ -91,13 +103,20 @@ async function listMembers(userId: string, organizationId: string) {
     },
     fetchOptions: { headers: forUser(userId) },
   });
+  if (isNotMemberError(response.error)) return null;
   if (response.error) throw response.error;
   return response.data;
 }
 
-export type Member = Awaited<ReturnType<typeof listMembers>>["members"][number];
+export type Member = NonNullable<
+  Awaited<ReturnType<typeof listMembers>>
+>["members"][number];
 
-/** Members of the organization in scope. */
+/**
+ * Members of the organization in scope, or null without access. As data rather
+ * than an error, a denial replaces the cached roster, so that a later failure
+ * cannot bring it back.
+ */
 export function useMembersQuery({ userId, organizationId }: TenantScope) {
   return useQuery({
     queryKey: [...membersQueryKey, { userId, organizationId }] as const,
@@ -113,21 +132,14 @@ async function getOwnRole({ userId, organizationId }: TenantScope) {
     query: { organizationId },
     fetchOptions: { headers: forUser(userId) },
   });
-  // Not any 403, which a firewall can send too: a deletion would count as done
-  if (
-    error?.code ===
-    ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION.code
-  ) {
-    return null;
-  }
+  if (isNotMemberError(error)) return null;
   if (error) throw error;
   return data.role;
 }
 
 /**
- * The user's role in the organization in scope, or null without access. As data
- * rather than an error, a denial replaces the old role and survives a later
- * failure.
+ * The user's role in the organization in scope, or null without access, as data
+ * for the same reason as in `useMembersQuery()`.
  */
 export function useOwnRoleQuery({ userId, organizationId }: TenantScope) {
   return useQuery({

@@ -25,7 +25,6 @@ import { type KeyboardEvent, useRef, useState } from "react";
 
 import { authConfig } from "#lib/auth-config";
 import { getAvatarInitial } from "#lib/avatar-initial";
-import { getErrorStatus } from "#lib/errors";
 import { focusFirstReachable } from "#lib/focus";
 import { formatCount } from "#lib/format-count";
 import {
@@ -79,14 +78,13 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   // A failed refresh keeps the roster, so the focused control and the result of the
   // last change stay in place. Losing access does not: the roster is not theirs to see
-  const forbidden = getErrorStatus(error) === 403;
-  const errorMessage = error
-    ? forbidden
+  const errorMessage =
+    data === null
       ? "You don’t have access to this organization. Switch to another one in the sidebar."
-      : `Could not load members: ${error.message || authConfig.errors.genericError}`
-    : undefined;
+      : error &&
+        `Could not load members: ${error.message || authConfig.errors.genericError}`;
 
-  if (!data || forbidden) {
+  if (!data) {
     return errorMessage ? (
       <p role="alert" className="text-sm text-destructive">
         {errorMessage}

@@ -49,6 +49,7 @@ function Dashboard() {
 function MembersRow({ scope }: { scope: TenantScope }) {
   const { data: members, error } = useMembersQuery(scope);
   const organizationLabel = useOrganizationLabel(scope);
+  const isUnavailable = error !== null || members === null;
 
   return (
     <SummaryRow
@@ -57,9 +58,11 @@ function MembersRow({ scope }: { scope: TenantScope }) {
       title="Members"
       // A failed request must not read as a resolved count, so it says so
       // rather than reusing the pending placeholder.
-      value={error ? "Unavailable" : (members?.total ?? "—")}
+      value={isUnavailable ? "Unavailable" : (members?.total ?? "—")}
       description={
-        error ? "Could not load members" : `People in ${organizationLabel}`
+        isUnavailable
+          ? "Could not load members"
+          : `People in ${organizationLabel}`
       }
     />
   );
