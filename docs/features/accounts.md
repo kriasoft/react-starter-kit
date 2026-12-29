@@ -11,7 +11,7 @@
 - ✓ Sign in or sign up with Google, when Google credentials are configured
 - ✓ Sign in with a passkey, without entering an email — not on sign-up
 - ○ Email and password — off by default, [a recipe](../recipes/password-sign-in.md) adds it
-- ◐ Guest sessions — API only
+- ○ Guest sessions — off by default, [a recipe](../recipes/guests.md) adds them
 
 ## Account settings
 

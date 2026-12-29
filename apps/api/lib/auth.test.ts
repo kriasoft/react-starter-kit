@@ -68,7 +68,10 @@ describe("createAuth", () => {
       });
     }
 
-    const signIn = await request("/sign-in/anonymous", {});
+    const signIn = await request(
+      "/sign-in/email-otp",
+      await getSignInBody(createAuth(db, env), "a@example.com", "A"),
+    );
     expect(signIn.status).toBe(200);
     const cookie = signIn.headers.getSetCookie()[0].split(";")[0];
     const { token } = (await signIn.json()) as { token: string };
@@ -222,6 +225,19 @@ describe("createAuth", () => {
       "/email-otp/reset-password": 404,
       "/forget-password/email-otp": 404,
     });
+    expect(await db.query.user.findMany()).toEqual([]);
+  });
+
+  it("has no guest sign-in", async () => {
+    const response = await createAuth(db, env).handler(
+      new Request(`${env.APP_ORIGIN}/api/auth/sign-in/anonymous`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+
+    expect(response.status).toBe(404);
     expect(await db.query.user.findMany()).toEqual([]);
   });
 

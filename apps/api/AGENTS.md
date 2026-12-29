@@ -5,7 +5,7 @@
 - The app never sets `session.activeOrganizationId`, so an endpoint of the organization or Stripe plugin must get an organization ID. See `docs/adr/0020-organization-urls.md`.
 - `organizationHooks` are spread from two objects, `invitationHooks()` and `organizationHooks()`. A hook defined in both would silently win over the other.
 - Stripe config, the paid plans and the checkout rules live in `lib/stripe.ts`; limits in `packages/core/plans.ts`, entitlement in `lib/plans.ts`.
-- Only organizations are billed: `requireOrganizationCustomer()` refuses `/subscription/*` requests of any other customer type, for which the Stripe plugin can skip `authorizeReference` (`docs/adr/0013-every-user-has-an-organization.md`). Guests cannot create organizations.
+- Only organizations are billed: `requireOrganizationCustomer()` refuses `/subscription/*` requests of any other customer type, for which the Stripe plugin can skip `authorizeReference` (`docs/adr/0013-every-user-has-an-organization.md`).
 - Session types: `AuthUser` and `AuthSession` from `Auth["$Infer"]["Session"]`.
 - `hooks.before` limits the anonymous endpoints in `CLIENT_LIMITED_PATHS` per client (`lib/rate-limit.ts`, `docs/adr/0029-client-rate-limits.md`). Add the endpoints of a new sign-in method there: Better Auth's own limiter is off.
 - `hooks.before` also caps auth email requests per email address and, on invites, per recipient and sender (`docs/adr/0010-auth-email-limit.md`). A Better Auth option that adds an email sender (listed at `AUTH_EMAIL_PATHS`) must gate the address it mails before issuance, or it escapes the cap.

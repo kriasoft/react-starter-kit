@@ -2012,19 +2012,6 @@
     {
       "schema": "public",
       "table": "user",
-      "name": "is_anonymous",
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "user",
       "name": "stripe_customer_id",
       "type": "text",
       "typeSchema": null,

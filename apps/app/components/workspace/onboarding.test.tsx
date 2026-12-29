@@ -661,13 +661,6 @@ describe("an invited user", () => {
   });
 });
 
-it("asks a guest to sign in instead of offering a form the API refuses", async () => {
-  startWithoutOrganization({ user: { ...alex, isAnonymous: true } });
-  await renderApp("/");
-  await screen.findByRole("heading", { name: "Create an account to continue" });
-  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-});
-
 it("settles after a redirect instead of asking again and again", async () => {
   startWithoutOrganization();
   await renderApp("/");

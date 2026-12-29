@@ -45,7 +45,6 @@ erDiagram
         text email UK
         boolean email_verified
         text image
-        boolean is_anonymous
         text stripe_customer_id
     }
 
@@ -179,7 +178,6 @@ export const user = snakeCase.table("user", {
   email: text().notNull().unique("user_email_unique"),
   emailVerified: boolean().default(false).notNull(),
   image: text(),
-  isAnonymous: boolean().default(false).notNull(),
   stripeCustomerId: text(),
   createdAt: timestamp({ withTimezone: true, mode: "date" })
     .defaultNow()

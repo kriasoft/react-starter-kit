@@ -74,7 +74,6 @@ export const CLIENT_LIMITED_PATHS: ReadonlySet<string> = new Set([
   "/email-otp/verify-email",
   "/passkey/generate-authenticate-options",
   "/passkey/verify-authentication",
-  "/sign-in/anonymous",
   "/sign-in/email-otp",
   "/sign-in/social",
   // For passwords. Off, but turning them on must not leave these open.

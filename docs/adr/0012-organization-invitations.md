@@ -4,7 +4,7 @@
 
 Better Auth's organization plugin has the invitation endpoints, but leaves gaps:
 
-- Any owner or admin can invite, even with an unverified address or an anonymous user's placeholder address. They can grant roles up to their own, so an admin can grant `admin`.
+- Any owner or admin can invite, even with an unverified address. They can grant roles up to their own, so an admin can grant `admin`.
 - Resending skips the plugin's create hooks, so a check placed only there can be bypassed. With nothing pending it creates an invitation, so an outdated list could invite again someone who declined.
 - Expiry leaves the row `pending`. Two concurrent invites can both pass the check for an existing invitation.
 - Resending keeps the original inviter but hands the email callback the one who resent it. An invitation whose inviter has left cannot be opened.
@@ -16,7 +16,7 @@ Better Auth's organization plugin has the invitation endpoints, but leaves gaps:
 
 Keep the plugin's endpoints and close the gaps around them, in `apps/api/lib/invitations.ts`:
 
-- **Every invite and resend passes one check in `hooks.before`**: a verified address, a user who is not anonymous, the owner or admin role, and `member` as the only role to grant. The recipient's address must be verified to open, accept or reject an invitation, which is set explicitly because the plugin's default depends on the ID generator. `beforeAcceptInvitation` checks the role again, because a stored invitation can predate the rule, and refuses an invitation whose inviter has left, and one to a current member. The plugin checks neither: for a member it would claim the invitation, fail on the unique membership and restore it to pending.
+- **Every invite and resend passes one check in `hooks.before`**: a verified address, the owner or admin role, and `member` as the only role to grant. The recipient's address must be verified to open, accept or reject an invitation, which is set explicitly because the plugin's default depends on the ID generator. `beforeAcceptInvitation` checks the role again, because a stored invitation can predate the rule, and refuses an invitation whose inviter has left, and one to a current member. The plugin checks neither: for a member it would claim the invitation, fail on the unique membership and restore it to pending.
 - **Each member has one role.** `beforeUpdateMemberRole` refuses a comma-separated list, which the plugin accepts, because the app's role rules read one role.
 - **A partial unique index allows one pending invitation per organization and address.** A pending one that can no longer be accepted (expired, its inviter has left or rejoined since, or it grants another role), or will be within a minute, is replaced: it is marked as expired before the endpoint, which ignores expired ones, and canceled in `beforeCreateInvitation`. Canceling it earlier would lose it when the plugin then refuses the new one, for example at `invitationLimit`. The loser of two concurrent invites gets the plugin's own "already invited" answer.
 - **A resend never creates an invitation, except to replace one that can no longer be accepted.** `beforeCreateInvitation` refuses it, at the point of creation, so an answer that comes in during the request cannot slip through. The hook does not get the request, so it reads it with `getCurrentAuthEndpointContext()` from `@better-auth/core/context`. The email names the original inviter, as the invitation page does.

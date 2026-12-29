@@ -17,7 +17,7 @@ import {
   type GenericEndpointContext,
 } from "better-auth";
 import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
-import { anonymous, organization } from "better-auth/plugins";
+import { organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
 
@@ -264,11 +264,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     socialProviders: googleProvider(env),
 
     plugins: [
-      anonymous(),
+      // Not `anonymous()`: a session has to prove who someone is (ADR-0030). To add
+      // guests, see docs/recipes/guests.md.
       organization({
-        // Signing in for real deletes the guest, which would leave the
-        // organization without an owner.
-        allowUserToCreateOrganization: (user) => !user.isAnonymous,
         organizationLimit: 5,
         creatorRole: "owner",
         // Explicit because the default depends on the ID generator. Accepting an

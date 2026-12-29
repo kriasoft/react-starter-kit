@@ -86,8 +86,8 @@ export async function authorizeInvite(
     throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
   }
 
-  // An unverified address may be someone else's. Anonymous users get a placeholder.
-  if (!session.user.emailVerified || session.user.isAnonymous) {
+  // An unverified address may be someone else's.
+  if (!session.user.emailVerified) {
     throw new APIError("FORBIDDEN", {
       code: BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code,
       message: "Verify your email address to invite people",
