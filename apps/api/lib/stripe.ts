@@ -228,7 +228,7 @@ async function settleCheckout(
     throw new APIError("CONFLICT", {
       code: "CHECKOUT_CONFLICT",
       message:
-        "Another checkout was started at the same moment. Continue there, or try again to replace it.",
+        "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it.",
     });
   }
 

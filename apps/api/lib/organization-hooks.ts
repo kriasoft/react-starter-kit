@@ -85,7 +85,7 @@ export function organizationHooks(
             throw new APIError("BAD_REQUEST", {
               code: "SUBSCRIPTION_PAYMENT_PENDING",
               message:
-                "The first payment of a subscription is still pending. Try again once it has gone through or expired, usually within a day.",
+                "The first payment of a subscription is still pending, usually for less than a day. If it expires, try again. If it goes through, the subscription must end first.",
             });
           }
         }
