@@ -357,7 +357,9 @@ describe("received invitations", () => {
       await screen.findByRole("menuitemradio", { name: "Harbor Co" }),
     ).toBeVisible();
     expect(getInvitation("Studio")).toBeVisible();
-    expect(screen.queryByRole("menuitem", { name: "Harbor Co" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Harbor Co Review" }),
+    ).toBeNull();
     await waitFor(() =>
       expect(screen.getByRole("menu")).toContainElement(
         document.activeElement as HTMLElement,

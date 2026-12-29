@@ -1,5 +1,5 @@
 import { Card } from "@repo/ui";
-import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, CreditCard, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -139,13 +139,23 @@ function PlanRow({ scope }: { scope: TenantScope }) {
   );
 }
 
+/** Each destination with its own params, which `LinkProps` would not check. */
+type SummaryRowLink =
+  | {
+      to:
+        | "/$organizationSlug/settings/members"
+        | "/$organizationSlug/settings/billing";
+      params: { organizationSlug: string };
+    }
+  | { to: "/invite/$invitationId"; params: { invitationId: string } };
+
 function SummaryRow({
   icon,
   title,
   value,
   description,
   ...link
-}: Pick<LinkProps, "to" | "params"> & {
+}: SummaryRowLink & {
   icon: ReactNode;
   title: string;
   value: ReactNode;
