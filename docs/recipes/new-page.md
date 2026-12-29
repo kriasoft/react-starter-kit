@@ -141,7 +141,7 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
 
 ## 3. Check it in a browser
 
-`apps/app/e2e/main-path.e2e.ts` already signs up a user with two workspaces. Add this test below "two tabs work in two workspaces", which creates the second one, and above the test that deletes both:
+`apps/app/e2e/main-path.e2e.ts` already signs up a user with two workspaces. Add this test directly below "two tabs work in two workspaces", which creates the second one. Later tests narrow the window, which hides the sidebar, and delete both workspaces:
 
 ```ts
 test("projects stay in their workspace", async () => {
@@ -182,10 +182,9 @@ Validate query string parameters with Zod:
 ```tsx
 import { z } from "zod";
 
-// `catch` replaces a malformed value, which would show an error page. `default`
-// lets a link leave the param out.
+// `catch` drops a malformed value, which would show an error page
 const searchSchema = z.object({
-  page: z.number().default(1).catch(1),
+  page: z.number().optional().catch(undefined),
   q: z.string().optional().catch(undefined),
 });
 
@@ -196,7 +195,7 @@ export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
 });
 
 function Projects() {
-  const { page, q } = Route.useSearch();
+  const { page = 1, q } = Route.useSearch(); // A default in the schema would show in every URL
   // ...
 }
 ```

@@ -89,7 +89,7 @@ EMAIL_FROM='"Acme, Inc." <hello@acme.dev>'
 
 ### Billing (Optional)
 
-Stripe billing is optional – with none of these set the app works normally, the subscription query reports `enabled: false`, and Stripe mutation endpoints return 404. Setting only some of the first four throws when authentication initializes, naming what is missing; `STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional.
+Stripe billing is optional – with none of these set the app works normally, the subscription query reports `enabled: false`, and the Stripe plugin's endpoints return 404. Setting only some of the first four throws when authentication initializes, naming what is missing; `STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional.
 
 | Variable | Required | Description |
 | --- | --- | --- |

@@ -121,7 +121,9 @@ OTP code for you@example.com: 482901
 
 A new account then asks for your name and a [workspace](../auth/organizations.md#onboarding).
 
-To receive the code by email too, see [Local Delivery](../email.md#local-delivery).
+When you invite someone, the terminal prints the path of their link, as `Invitation link for …`. Add it to the app's URL, open that in a private window, and sign up with the address you invited.
+
+To receive these emails too, see [Local Delivery](../email.md#local-delivery).
 
 ## Explore the Stack
 
