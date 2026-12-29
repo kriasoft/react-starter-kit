@@ -83,7 +83,7 @@ bun infra:staging init
 bun infra:staging apply
 ```
 
-**6. Copy the `hyperdrive_id` output** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`, and commit it. Staging's binding is under `env.staging`; production's is at the top level of the file. If the GitHub environment sets `DEPLOY_HYPERDRIVE_ID`, change that too, because it [overrides the file](https://reactstarter.com/deployment/ci-cd#deployment-overrides).
+**6. Copy the `hyperdrive_id` output** into the `HYPERDRIVE` binding in `apps/api/wrangler.jsonc`, and commit it. Staging's binding is under `env.staging`; production's is at the top level of the file. If you keep deployment targets in GitHub instead, set [`DEPLOY_HYPERDRIVE_ID`](https://reactstarter.com/deployment/ci-cd#deployment-overrides) there, which overrides the file.
 
 After production, **schedule drift detection** in the Scalr environment's settings, weekly for example. These runs are free. Scalr pauses the schedule of a workspace after five results in a row that nobody acted on.
 
@@ -101,7 +101,7 @@ bun infra:staging apply     # Shows the plan and asks before changing anything
 - **Read the plan.** An unexpected rename usually means that a `TF_VAR_*` is exported in your shell and the workspace variable is not **Final**.
 - **Upgrade staging first.** Change the version in its workspace and apply, then do the same for production. `import` and `state` commands that write also need a local OpenTofu of the same minor version.
 
-To rotate the database password, update `database_password` in the workspace and start `apply`. When it asks for approval, change the password in Postgres from another terminal, then approve at once: in between, new Hyperdrive connections fail. If the apply fails, run it again at once. Afterwards, sign in to the app to check that the API reaches its database; if it does not, rotate again with a new password. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that Postgres and Hyperdrive differ.
+To rotate the database password, update `database_password` in the workspace and start `apply`. When it asks for approval, change the password in Postgres from another terminal, then approve at once: in between, new Hyperdrive connections fail. If the apply fails, run it again at once; if your terminal disconnects first, approve the waiting run in Scalr. Afterwards, sign in to the app to check that the API reaches its database; if it does not, rotate again with a new password. The Hyperdrive ID stays the same. Cloudflare never returns the password, so a plan cannot tell you that Postgres and Hyperdrive differ.
 
 `prevent_destroy` makes OpenTofu refuse any plan that would delete the Hyperdrive configuration, whose ID deployed Workers use, or the uploads bucket. Deleting the whole resource block removes the protection with it, so read the plan when you refactor. To retire a bucket on purpose, see [Uploads bucket](#uploads-bucket).
 
@@ -145,11 +145,11 @@ A Hyperdrive configuration that `bun hyperdrive:*` created keeps its ID when Ope
    psql "$OWNER_URL" <<< "ALTER ROLE app_staging PASSWORD '${APP_PASSWORD:?is empty}'"
    ```
 
-   Use `app_production` for production, and approve the apply only if this prints `ALTER ROLE`. If the apply fails, run it again at once. Once applied, sign in to the app to check that the API reaches its database, and remove the `import` block.
+   Use `app_production` for production, and approve the apply only if this prints `ALTER ROLE`. If the apply fails, run it again at once; if your terminal disconnects first, approve the waiting run in Scalr. Once applied, sign in to the app to check that the API reaches its database, and remove the `import` block.
 
 From then on, change the configuration only through OpenTofu, and do not run `bun hyperdrive:*`.
 
-For an uploads bucket, turn it on as [below](#uploads-bucket) and import `module.edge.cloudflare_r2_bucket.uploads[0]` with the ID `<account-id>/<bucket-name>/default`. Its CORS policy has no import: the plan shows it as created, which is expected, and the apply replaces the existing one.
+For an uploads bucket, turn it on as [below](#uploads-bucket) and import `module.edge.cloudflare_r2_bucket.uploads[0]` with the ID `<account-id>/<bucket-name>/default`. Its CORS policy has no import: the plan shows it as created, which is expected, and the apply replaces the existing one. Remove the `import` block afterwards.
 
 ## Uploads bucket
 
@@ -165,7 +165,7 @@ module "edge" {
 }
 ```
 
-Apply it, and take the bucket name from `bun infra:staging output uploads_bucket_name`.
+Apply it, and take the bucket name from `bun infra:<environment> output uploads_bucket_name`.
 
 OpenTofu then refuses to delete the bucket, so setting `uploads_enabled` back to `false` fails the plan. To retire it, first follow the [recipe](https://reactstarter.com/recipes/file-uploads#retire-the-bucket) until the bucket is empty. Then:
 

@@ -86,6 +86,8 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: ">=1.13.0 <2.0.0"
+          # The wrapper reports exit code 2, such as a syntax error in `fmt`, as success.
+          tofu_wrapper: false
       - run: bun infra:check
 
       # Fails if migrations of parallel branches conflict. It only warns about a schema

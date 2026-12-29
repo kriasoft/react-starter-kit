@@ -75,7 +75,7 @@ Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `a
 ### Repository and operations
 
 - [ ] Enable branch protection, dependency alerts, and secret scanning on the hosting repository.
-- [ ] Give the deploy token only the scopes documented in [CI/CD](../deployment/ci-cd.md#environments), and OpenTofu's, if you use it, those in the [infrastructure spec](../specs/infra-opentofu.md#credentials).
+- [ ] Give the deploy token only the scopes documented in [CI/CD](../deployment/ci-cd.md#environments), and OpenTofu's, if you use it, those in its [setup](https://github.com/kriasoft/react-starter-kit/blob/main/infra/README.md#setup).
 - [ ] Configure log retention and alerts without recording secrets or sensitive request bodies.
 - [ ] Test database restoration and Worker rollback. A Worker rollback does not reverse a database migration.
 - [ ] Assign an incident contact and rehearse the [incident playbook](./incident-playbook.md) with application-specific details.

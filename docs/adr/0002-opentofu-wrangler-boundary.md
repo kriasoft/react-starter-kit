@@ -31,6 +31,6 @@ Only stable, non-secret identifiers go into `wrangler.jsonc`: the Hyperdrive ID 
 
 ## Consequences
 
-- Application deploys never run OpenTofu. The identifiers are copied by hand, once per environment, into `wrangler.jsonc` or the GitHub variables that override it.
+- Application deploys never run OpenTofu. The identifiers are copied by hand, once per environment, into `wrangler.jsonc`; a GitHub variable can override the Hyperdrive ID.
 - Without OpenTofu, nothing reports a setting changed in the dashboard until someone runs `bun hyperdrive:<environment>`, which refuses a configuration that points to another database or caches queries.
 - The settings exist twice, in the script or the docs and in the module, and must change together.

@@ -75,15 +75,7 @@ Each workspace must set its **working directory** to `envs/<env>`. A root refere
 
 ## Credentials
 
-| Kind | Supplied as |
-| --- | --- |
-| Cloudflare provider | `CLOUDFLARE_API_TOKEN` workspace shell variable, sensitive |
-| Origin database | `database_*` workspace variables, `database_password` sensitive |
-| Application secrets | `wrangler secret put` – never OpenTofu |
-
 Runs execute in Scalr. Of the local environment, only `TF_VAR_*` reaches a run, so the provider token can only come from the workspace. A local `TF_VAR_*` would override a workspace variable, so each one is marked **Final**: Scalr then refuses the run.
-
-The Cloudflare token needs **Account → Hyperdrive → Edit**, plus **Account → Workers R2 Storage → Edit** only when the uploads bucket is enabled. It needs no zone or worker scopes.
 
 GitHub holds no credential for OpenTofu. The worker-deploy workflow has its own Cloudflare token, from the **Edit Cloudflare Workers** template, which grants the worker and route permissions OpenTofu deliberately lacks.
 
@@ -95,7 +87,7 @@ Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.data
 
 ## Checks
 
-CI runs `bun infra:check`: `tofu fmt -check`, then `init -backend=false -lockfile=readonly` and `validate` for each root. It never contacts Scalr, so it needs no credentials, but cannot check the workspace's settings or values. `-lockfile=readonly` fails it when a provider change is missing from the lock file; Dependabot updates both roots in one pull request.
+CI runs `bun infra:check`: `tofu fmt -check`, then `init -backend=false -lockfile=readonly` and `validate` for each root. It never contacts Scalr, so it needs no credentials, but cannot check the workspace's settings or values. `-lockfile=readonly` fails it when the lock file is missing or does not satisfy the configuration; Dependabot updates both roots in one pull request.
 
 CI never plans. Scalr executes the configuration it is handed with the workspace's variables and state, so planning an unmerged branch would run it against real credentials. `plan` and `apply` are started from a terminal, by a person or at their request.
 

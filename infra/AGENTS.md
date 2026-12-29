@@ -4,7 +4,7 @@ Optional OpenTofu for the durable Cloudflare resources the Workers consume; by d
 
 - OpenTofu manages only what the Workers consume: one Hyperdrive configuration per environment and the opt-in R2 uploads bucket. Nothing else. Worker names, code, routes, custom domains, bindings, vars, secrets, and assets belong to `apps/*/wrangler.jsonc` – a `cloudflare_workers_*` or DNS resource here breaks the design, and nothing reports the conflict until a deploy overwrites something.
 - The module creates the same resources as `scripts/hyperdrive.ts` and the Wrangler commands in the [file uploads recipe](../docs/recipes/file-uploads.md). A changed name or setting belongs in both.
-- The handoff is manual and non-secret: the Hyperdrive ID and the R2 bucket name are pasted into `wrangler.jsonc` once per environment. A change to a handoff output is incomplete without the corresponding `wrangler.jsonc` update.
+- The handoff is manual and non-secret: the Hyperdrive ID and the R2 bucket name are pasted into `wrangler.jsonc` once per environment; `DEPLOY_HYPERDRIVE_ID` in GitHub can replace the first. A change to a handoff output is incomplete until that copy is updated.
 
 ## Layout and Naming
 
@@ -32,5 +32,5 @@ bun infra:check
 ```
 
 - **Run `plan` or `apply` only when the user explicitly asks, for the environment they name.** `plan` is not harmless: Scalr executes the uploaded configuration with the workspace's real credentials and state. Show the plan and get approval before you apply it, and never pass `-auto-approve`. Otherwise use `bun infra:check`.
-- Never run `destroy`, `import`, or any state mutation; a person does.
+- Never run `destroy`, `import`, or a `state` command that writes; a person does.
 - Never commit state, `.terraform/`, credentials, or `.tfvars` – state holds the database password. `infra/.gitignore` and, for remote runs, `infra/.terraformignore` exclude the usual files; do not narrow either. The `.terraformignore` at the repository root excludes everything on purpose, so that a workspace with the wrong working directory cannot upload the repository.
