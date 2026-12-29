@@ -31,5 +31,6 @@ Validate locally with the same credential-free check CI runs:
 bun infra:check
 ```
 
-- **Never run `plan`, `apply`, `destroy`, `import`, or any state mutation.** `plan` is not safe either: Scalr executes the uploaded configuration with the workspace's real credentials and state. Use `bun infra:check`; a person runs the rest.
+- **Run `plan` or `apply` only when the user explicitly asks, for the environment they name.** `plan` is not harmless: Scalr executes the uploaded configuration with the workspace's real credentials and state. Show the plan and get approval before you apply it, and never pass `-auto-approve`. Otherwise use `bun infra:check`.
+- Never run `destroy`, `import`, or any state mutation; a person does.
 - Never commit state, `.terraform/`, credentials, or `.tfvars` – state holds the database password. `infra/.gitignore` and, for remote runs, `infra/.terraformignore` exclude the usual files; do not narrow either. The `.terraformignore` at the repository root excludes everything on purpose, so that a workspace with the wrong working directory cannot upload the repository.

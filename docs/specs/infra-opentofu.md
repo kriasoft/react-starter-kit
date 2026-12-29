@@ -89,6 +89,6 @@ Resource identifiers name the concrete thing (`cloudflare_hyperdrive_config.data
 
 CI runs `bun infra:check`: `tofu fmt -check`, then `init -backend=false -lockfile=readonly` and `validate` for each root. It never contacts Scalr, so it needs no credentials. `-lockfile=readonly` means a provider change has to arrive as a reviewed lock-file diff; Dependabot proposes one for both roots together.
 
-CI never plans. Scalr executes the configuration it is handed with the workspace's variables and state, so planning an unmerged branch would run it against real credentials. `plan` and `apply` are run by a person, from a terminal.
+CI never plans. Scalr executes the configuration it is handed with the workspace's variables and state, so planning an unmerged branch would run it against real credentials. `plan` and `apply` are started from a terminal, by a person or at their request.
 
 Between changes, Scalr's scheduled drift detection compares the resources with the state. It cannot see a changed database password, which Cloudflare never returns.

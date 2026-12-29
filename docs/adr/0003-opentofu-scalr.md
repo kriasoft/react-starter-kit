@@ -8,7 +8,7 @@ Hyperdrive stores the database password as a discrete field, and the Cloudflare 
 
 ## Decision
 
-People run `plan` and `apply` from a terminal, and [Scalr](https://scalr.com) executes them. The Cloudflare token and database password are set in the workspace, so nobody needs them to run OpenTofu, and GitHub has neither. Whoever may read the state can still read the password. CI only validates, without credentials.
+`plan` and `apply` are started from a terminal, by a person or at their request, and [Scalr](https://scalr.com) executes them. The Cloudflare token and database password are set in the workspace, so nobody needs them to run OpenTofu, and GitHub has neither. Whoever may read the state can still read the password. CI only validates, without credentials.
 
 OpenTofu rather than Terraform, because Scalr runs no Terraform newer than 1.5, and because its license lets any host run it, so changing the host does not mean changing the tool.
 
