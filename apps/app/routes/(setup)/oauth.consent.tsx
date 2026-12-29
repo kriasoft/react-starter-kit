@@ -29,8 +29,8 @@ const SCOPE_LABELS: Record<string, string> = {
   offline_access: "Keep this access without asking you each time",
 };
 
-// Where the API sends the user of an app that wants to connect, such as an assistant. Behind the
-// layout's guard, which leads through the login page and back.
+// Where the API sends the browser when an app, such as an assistant, asks for access.
+// The layout's guard leads through the login page and back.
 export const Route = createFileRoute("/(setup)/oauth/consent")({
   staticData: { title: "Connect an app" },
   validateSearch: z.object({

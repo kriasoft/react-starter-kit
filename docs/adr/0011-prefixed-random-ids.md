@@ -18,7 +18,7 @@ Primary keys of entity tables are application-generated `text` IDs: a lowercase 
 - **TypeID** – 30 characters and a second encoding to support.
 - **Nano ID's default alphabet** – `-` can interrupt double-click selection, and `_` in the body makes the separator non-unique.
 - **Base62** – mixed case, so IDs are harder to read aloud and compare.
-- **Exactly three letters for every prefix** – IDs of one length, which nothing needs, but codes such as `ocr` and `ocn` that nobody recognizes.
+- **Exactly three letters for every prefix** – IDs of one length, which nothing needs, but codes that nobody recognizes for tables such as `oauth_client_resource`.
 - **A body length per entity** – more rules to remember for little gain.
 - **Separate internal and public IDs** – two keys to keep in sync for every entity.
 

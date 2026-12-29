@@ -52,7 +52,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 └── scripts/                Repository scripts, such as the deploy
 ```
 
-Each app is its own Cloudflare Worker. The site worker routes `/api/*` to the API worker and app routes to the app worker via service bindings.
+Each app is its own Cloudflare Worker. The site worker routes API requests to the API worker and app routes to the app worker via service bindings.
 
 ## Prerequisites
 

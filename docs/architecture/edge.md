@@ -140,11 +140,11 @@ Worker names come from `wrangler.jsonc` alone: the top-level config deploys prod
 
 `bun dev` starts three local development servers:
 
-| Service | Runtime | Port   | Notes                                      |
-| ------- | ------- | ------ | ------------------------------------------ |
-| app     | Vite    | `5173` | Main development entry point               |
-| site    | Astro   | `4321` | Marketing site                             |
-| api     | Bun     | `8787` | Hono server; the app proxies `/api/*` here |
+| Service | Runtime | Port   | Notes                        |
+| ------- | ------- | ------ | ---------------------------- |
+| app     | Vite    | `5173` | Main development entry point |
+| site    | Astro   | `4321` | Marketing site               |
+| api     | Bun     | `8787` | Hono server                  |
 
 These are the defaults; you can [change them](../getting-started/environment-variables.md#application) in `.env.local`.
 

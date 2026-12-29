@@ -32,7 +32,7 @@
 
 - ✓ See the apps you’ve given access to a workspace in **Settings → Account → Connected apps**, and disconnect each from one workspace at once — also after MCP is turned off
 
-Connecting and using an app, such as an AI assistant, needs [MCP turned on](../recipes/mcp-server.md), and each app registered by you.
+Connecting and using an app, such as an AI assistant, needs [MCP turned on](../recipes/mcp-server.md), and each app registered by whoever runs the product.
 
 - ✓ Connect an app to one workspace, after choosing it and seeing what the app can read
 - ✓ Ask an assistant whether you can invite a number of people — by your role and the free places, without changing anything

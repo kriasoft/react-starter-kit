@@ -1,5 +1,5 @@
 // OAuth 2.1 authorization server for the MCP endpoint: signing keys, registered
-// clients, and what users have granted them. Written only while MCP is enabled.
+// clients, and what users have granted them. See docs/adr/0031-mcp-server.md.
 // @see https://www.better-auth.com/docs/plugins/mcp
 
 import {
@@ -258,7 +258,7 @@ export const oauthAccessToken = snakeCase.table(
   ],
 );
 
-/** Used client assertions. Only `private_key_jwt` clients, which MCP does not use, add rows. */
+/** Used client assertions. Unused: only clients with a key of their own add rows. */
 export const oauthClientAssertion = snakeCase.table("oauth_client_assertion", {
   id: text()
     .primaryKey()

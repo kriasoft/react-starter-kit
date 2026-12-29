@@ -102,7 +102,7 @@ routes.on(["GET", "POST"], "/api/auth/*", refuseAnotherUser, async (c) => {
 // MCP endpoint, for AI assistants. A 404 unless it is enabled.
 routes.all("/mcp", handleMcpRequest);
 
-// Only the browser of a user whom an MCP client has sent to sign in
+// Better Auth sends the browser here when an MCP client asks for access
 routes.get(CONSENT_PATH, (c) =>
   isMcpEnabled(c.env)
     ? c.redirect(getConsentPageUrl(new URL(c.req.url).search.slice(1)))

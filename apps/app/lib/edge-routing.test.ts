@@ -247,8 +247,8 @@ describe("edge routing", () => {
   });
 
   it.each(["api", "mcp"])("reserves /%s for the API worker", (name) => {
-    // The site worker forwards both, so an app route there would never load. A
-    // marketing page would not either at `/api`, and at `/mcp` hide the endpoint.
+    // The site worker forwards both, so an app route there would never load. Nor would
+    // a marketing page at `/api`. One at `/mcp` would win, and hide the endpoint.
     expect(topLevelRoutes()).not.toContain(name);
     expect([...MARKETING_OWNED]).not.toContain(name);
   });

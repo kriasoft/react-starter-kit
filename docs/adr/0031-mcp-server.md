@@ -2,7 +2,7 @@
 
 ## Context
 
-An assistant that asks “Can I invite three more people to Acme?” needs a user's permission, for one organization. A session gives neither: its cookie works everywhere the user does, and `activeOrganizationId` need not be the organization the user sees ([ADR-0020](./0020-organization-urls.md)). Most projects made from the kit need no such endpoint.
+An assistant that asks “Can I invite three more people to Acme?” needs a user's permission, for one organization. A session gives neither: it can do all that the user can, in all of their organizations, and its `activeOrganizationId` need not be the one they see ([ADR-0020](./0020-organization-urls.md)). Not every project made from the kit needs such an endpoint.
 
 ## Decision
 
@@ -10,11 +10,11 @@ An assistant that asks “Can I invite three more people to Acme?” needs a use
 
 **Better Auth is the authorization server, with an allowlist of its endpoints.** `@better-auth/mcp` and the official SDK implement the protocols. Some of the provider's endpoints let any signed-in user manage clients, so only those that the kit uses are open (`OAUTH_PATHS`), and an update cannot add one unnoticed.
 
-**The user picks the organization on the consent page, and the grant refers to their `member` row.** The ID of the membership is the `referenceId` of the consent and the refresh tokens, with a foreign key that cascades, and a claim of the access token. Whoever leaves an organization loses the grant with the row, and joining again makes a new one. Consent is asked for each time, because an authorization request cannot say which organization it is for.
+**The user picks the organization on the consent page, and the grant refers to their `member` row.** The ID of the membership is the `referenceId` of the consent and the refresh tokens, with a foreign key that cascades, and a claim of the access token. Whoever leaves an organization loses the grant with the row, and joining again makes a new one. Each authorization asks for consent, even from a client the user has approved before, because the request cannot say which organization it is for.
 
-**A token limits what a client may ask, and the database decides what it gets.** The scopes come from the token. The consent, the client, the membership and its role are read on each request (`findMcpGrant()`), so disconnecting, leaving and a changed role apply at once, before the token expires. A client that only loses its refresh token, by revoking or reusing it, keeps access until then.
+**A token limits what a client may ask, and the database decides what it gets.** The scopes come from the token. The consent, the client, the membership and its role are read on each request (`findMcpGrant()`), so disconnecting, leaving and a changed role apply at once. Only the loss of a refresh token leaves access until the access token expires.
 
-**The kit disconnects clients itself.** Better Auth's endpoint deletes the consent but leaves the refresh tokens, which would work again once the user reconnects. `disconnectMcpClient()` deletes both, and access tokens from before the current consent are refused.
+**The kit disconnects clients itself.** Better Auth's endpoint deletes the consent but leaves the refresh tokens, which would work again once the user reconnects. `disconnectMcpClient()` deletes both. Access tokens from before the current consent are refused, and no token is issued without a consent, because an authorization code can outlive it.
 
 **An operator registers the clients.** Anonymous registration lets anyone fill the table and show a trusted name on the consent page. With client ID metadata documents, the server fetches a URL that the client chose, which can lead to an internal address. Checking the host first does not help, because a plain `fetch` resolves it again.
 
@@ -30,8 +30,8 @@ An assistant that asks “Can I invite three more people to Acme?” needs a use
 
 ## Consequences
 
-Turning MCP off closes its endpoints, but its tables and code stay, and make the API worker larger. A project that will not use it can [remove it](../recipes/mcp-server.md#remove-it).
+While MCP is off, its endpoints are closed, but its tables stay and its code makes the API worker larger. A project that will not use it can [remove it](../recipes/mcp-server.md#remove-it).
 
-Assistants that can only register themselves, or only identify themselves with a metadata document, cannot connect. Revisit this when the runtime has a fetch that connects only to the address it has checked.
+Assistants that can only register themselves, or only identify themselves with a metadata document, cannot connect. Revisit metadata documents when the runtime has a fetch that connects only to the address it has checked.
 
 A new tool must take the organization and the role from its `McpGrant`, never from its input, and a new kind of access needs a new scope.
