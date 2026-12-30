@@ -14,9 +14,6 @@ Transactional email templates built with React Email.
 ```bash
 # Start email preview development server
 bun email:dev
-
-# Export static email templates
-bun email:export
 ```
 
 The preview server runs at <http://localhost:3001>.
@@ -46,5 +43,5 @@ const { html, text } = await renderEmail(element);
 templates/        # React Email component templates
 components/       # Shared layout, link button and styles
 lib/              # Rendering utilities
-emails/           # Preview files for development server
+previews/         # Previews that render the templates with sample props
 ```

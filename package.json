@@ -40,7 +40,6 @@
     "ui:add": "bun --cwd packages/ui add",
     "ui:update": "bun --cwd packages/ui update",
     "email:dev": "bun --cwd packages/email dev",
-    "email:export": "bun --cwd packages/email export",
     "db:generate": "bun --cwd packages/db generate",
     "db:migrate": "bun --cwd packages/db migrate",
     "db:migrate:staging": "bun --cwd packages/db migrate:staging",

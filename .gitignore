@@ -52,7 +52,6 @@ tmp/
 
 # React Email
 .react-email/
-packages/email/out/
 
 # Worktrees that Claude Code and Gemini CLI create inside the repository
 /.claude/worktrees/

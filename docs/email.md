@@ -13,7 +13,7 @@ packages/email/
 ├── templates/
 │   ├── otp-email.tsx            # OTP codes (sign-in, verification, password reset, email change)
 │   └── invitation-email.tsx     # Organization invitation
-├── emails/                      # Preview files for dev server (sample data)
+├── previews/                    # Previews that render the templates with sample props
 ├── lib/
 │   └── render.ts                # renderEmail(): HTML and plain text
 ├── index.ts                     # Public exports
@@ -41,7 +41,7 @@ Preview templates locally with hot reload:
 bun email:dev
 ```
 
-This starts the React Email preview server at `http://localhost:3001`. Files in `emails/` provide sample data for each template – edit them to test different states.
+This starts the React Email preview server at `http://localhost:3001`. Files in `previews/` provide sample data for each template – edit them to test different states.
 
 ## Sending Emails
 
@@ -137,7 +137,7 @@ export function WelcomeEmail({
 export { WelcomeEmail } from "./templates/welcome-email.js";
 ```
 
-3. Add a preview file in `packages/email/emails/` that renders it with sample props. It needs a default export, or the dev server leaves it out.
+3. Add a preview file in `packages/email/previews/` that renders it with sample props. It needs a default export, or the dev server leaves it out.
 
 4. Create a sender function in `apps/api/lib/email.ts` following the same render-then-send pattern.
 
