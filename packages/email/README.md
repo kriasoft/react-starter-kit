@@ -12,7 +12,7 @@ Transactional email templates built with React Email.
 ## Development
 
 ```bash
-# Start email preview development server
+# From the repo root
 bun email:dev
 ```
 

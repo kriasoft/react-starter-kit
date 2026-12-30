@@ -87,7 +87,7 @@ export default defineConfig({
       STRIPE_SECRET_KEY: "",
       STRIPE_WEBHOOK_SECRET: "",
       STRIPE_STARTER_PRICE_ID: "",
-      STRIPE_PRO_PRICE_ID: "",
+      STRIPE_PRO_MONTHLY_PRICE_ID: "",
     },
     // Through the app's proxy, so it answers once both the app and the API do
     url: new URL("/api/health", env.APP_ORIGIN).href,

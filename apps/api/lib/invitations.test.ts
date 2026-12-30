@@ -74,7 +74,7 @@ const billingEnv = {
   STRIPE_SECRET_KEY: "sk_test",
   STRIPE_WEBHOOK_SECRET: "whsec_test",
   STRIPE_STARTER_PRICE_ID: "price_starter",
-  STRIPE_PRO_PRICE_ID: "price_pro",
+  STRIPE_PRO_MONTHLY_PRICE_ID: "price_pro",
 };
 
 /** The counters of the email limits, without those per client. */

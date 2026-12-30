@@ -20,7 +20,7 @@ export type StripeEnv = Pick<
   | "STRIPE_SECRET_KEY"
   | "STRIPE_WEBHOOK_SECRET"
   | "STRIPE_STARTER_PRICE_ID"
-  | "STRIPE_PRO_PRICE_ID"
+  | "STRIPE_PRO_MONTHLY_PRICE_ID"
   | "STRIPE_PRO_ANNUAL_PRICE_ID"
 >;
 
@@ -42,21 +42,21 @@ export function getStripeConfig(env: StripeEnv) {
   const {
     STRIPE_WEBHOOK_SECRET: webhookSecret,
     STRIPE_STARTER_PRICE_ID: starterPriceId,
-    STRIPE_PRO_PRICE_ID: proPriceId,
+    STRIPE_PRO_MONTHLY_PRICE_ID: proMonthlyPriceId,
     STRIPE_SECRET_KEY: secretKey,
   } = env;
 
-  if (!secretKey && !webhookSecret && !starterPriceId && !proPriceId) {
+  if (!secretKey && !webhookSecret && !starterPriceId && !proMonthlyPriceId) {
     return undefined;
   }
 
-  if (!secretKey || !webhookSecret || !starterPriceId || !proPriceId) {
+  if (!secretKey || !webhookSecret || !starterPriceId || !proMonthlyPriceId) {
     const missing = (
       [
         ["STRIPE_SECRET_KEY", secretKey],
         ["STRIPE_WEBHOOK_SECRET", webhookSecret],
         ["STRIPE_STARTER_PRICE_ID", starterPriceId],
-        ["STRIPE_PRO_PRICE_ID", proPriceId],
+        ["STRIPE_PRO_MONTHLY_PRICE_ID", proMonthlyPriceId],
       ] as const
     )
       .filter(([, value]) => !value)
@@ -65,7 +65,7 @@ export function getStripeConfig(env: StripeEnv) {
 
     throw new Error(
       `Stripe billing needs all four of STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ` +
-        `STRIPE_STARTER_PRICE_ID and STRIPE_PRO_PRICE_ID (missing ${missing}). ` +
+        `STRIPE_STARTER_PRICE_ID and STRIPE_PRO_MONTHLY_PRICE_ID (missing ${missing}). ` +
         `Set all four to enable billing, or none to disable it. ` +
         `STRIPE_PRO_ANNUAL_PRICE_ID stays optional either way.`,
     );
@@ -78,7 +78,7 @@ export function getStripeConfig(env: StripeEnv) {
     },
     {
       name: "pro",
-      priceId: proPriceId,
+      priceId: proMonthlyPriceId,
       annualDiscountPriceId: env.STRIPE_PRO_ANNUAL_PRICE_ID,
       freeTrial: { days: PRO_TRIAL_DAYS }, // Once per organization
     },

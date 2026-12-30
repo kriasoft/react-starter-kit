@@ -32,7 +32,7 @@ export const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().startsWith("sk_").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
   STRIPE_STARTER_PRICE_ID: z.string().startsWith("price_").optional(),
-  STRIPE_PRO_PRICE_ID: z.string().startsWith("price_").optional(),
+  STRIPE_PRO_MONTHLY_PRICE_ID: z.string().startsWith("price_").optional(),
   STRIPE_PRO_ANNUAL_PRICE_ID: z.string().startsWith("price_").optional(),
   // Lets AI assistants connect through MCP (optional – off without it, see mcp/)
   MCP_ENABLED: z.enum(["true", "false"]).optional(),
