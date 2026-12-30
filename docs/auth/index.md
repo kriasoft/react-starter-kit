@@ -23,7 +23,7 @@ Better Auth's functionality is extended through plugins. The server and client m
 | `passkey` | `passkey()` | `passkeyClient()` | WebAuthn authentication |
 | `stripe` | `stripe()` | `stripeClient()` | Subscription billing |
 
-The Stripe plugin is conditionally loaded – it activates only when all four required `STRIPE_*` variables are set. With none of them the app works normally, the protected `billing.subscription` query reports the integration disabled, and Stripe mutation endpoints return 404. With some of them `createAuth` throws, so a half-configured deployment fails loudly instead of looking like a missing feature.
+The Stripe plugin is conditionally loaded – it activates only when all four required `STRIPE_*` variables are set. With none of them the app works normally, the protected `billing.subscription` query reports the integration disabled, and the Stripe plugin's endpoints return 404. With some of them `createAuth` throws, so a half-configured deployment fails loudly instead of looking like a missing feature.
 
 ## Server Configuration
 

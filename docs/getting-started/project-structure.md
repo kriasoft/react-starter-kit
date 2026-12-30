@@ -12,7 +12,7 @@ my-app/
 │   ├── db/            # Drizzle ORM schemas and migrations
 │   ├── email/         # React Email templates
 │   ├── ui/            # shadcn/ui component library
-│   ├── core/          # Shared utilities
+│   ├── shared/        # Code shared at runtime
 │   ├── ws-protocol/   # WebSocket protocol template
 │   └── typescript-config/  # Shared tsconfig presets
 ├── infra/             # Optional OpenTofu (Hyperdrive, R2)

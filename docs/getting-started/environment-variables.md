@@ -77,7 +77,7 @@ See [Authentication](../auth/index.md) for provider setup details.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Staging and production | [Resend](https://resend.com) API key for sending emails; in development, sign-in codes are printed to the terminal |
+| `RESEND_API_KEY` | Staging and production | [Resend](https://resend.com) API key for sending emails; in development, sign-in codes and invitation links are printed to the terminal |
 | `EMAIL_FROM` | Yes | Sender: `hello@acme.dev`, or `Acme <hello@acme.dev>` for inboxes to show a name |
 
 In `.env.local` and in a shell, put quotes around a sender with a name. If the name has a comma, it needs double quotes of its own. A file for [`docker run --env-file`](../deployment/container.md#run) takes no outer quotes.
@@ -89,7 +89,7 @@ EMAIL_FROM='"Acme, Inc." <hello@acme.dev>'
 
 ### Billing (Optional)
 
-Stripe billing is optional – with none of these set the app works normally, the subscription query reports `enabled: false`, and Stripe mutation endpoints return 404. Setting only some of the first four throws when authentication initializes, naming what is missing; `STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional.
+Stripe billing is optional – with none of these set the app works normally, the subscription query reports `enabled: false`, and the Stripe plugin's endpoints return 404. Setting only some of the first four throws when authentication initializes, naming what is missing; `STRIPE_PRO_ANNUAL_PRICE_ID` is independently optional.
 
 | Variable | Required | Description |
 | --- | --- | --- |
