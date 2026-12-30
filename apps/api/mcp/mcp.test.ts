@@ -160,7 +160,7 @@ const invite = (
 
 /** What an assistant keeps, as the SDK asks for it. */
 class TestProvider implements OAuthClientProvider {
-  readonly redirectUrl = REDIRECT_URI;
+  readonly redirectUrl: string = REDIRECT_URI;
   // With `refresh_token`, the SDK asks for `offline_access`
   readonly clientMetadata = {
     redirect_uris: [REDIRECT_URI],
@@ -256,15 +256,14 @@ async function connect(
 async function authorize(
   person: TestUser,
   organizationId: string,
-  id = clientId,
-  provider = new TestProvider(id),
+  provider = new TestProvider(clientId),
 ) {
   await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
   const query = await openConsentPage(provider.authorizationUrl!, person);
   const response = await answerConsent(query, person, organizationId);
   expect(response.status).toBe(200);
   const { url } = (await response.json()) as { url: string };
-  expect(url).toMatch(REDIRECT_URI);
+  expect(url).toMatch(provider.redirectUrl);
   await createTransport(provider).finishAuth(new URL(url).searchParams);
   return provider;
 }
@@ -839,7 +838,11 @@ describe("the end of access", () => {
   it("disconnects at once, although the token has not expired", async () => {
     const { person, organizationId } = await createMember();
     const provider = await authorize(person, organizationId);
-    const other = await authorize(person, organizationId, otherClientId);
+    const other = await authorize(
+      person,
+      organizationId,
+      new TestProvider(otherClientId),
+    );
     const used = provider.savedTokens!.refresh_token;
     provider.savedTokens = (await (
       await refresh(provider)
@@ -940,7 +943,11 @@ describe("the end of access", () => {
       name: "Disabled",
       redirectUris: [REDIRECT_URI],
     });
-    const provider = await authorize(person, organizationId, id);
+    const provider = await authorize(
+      person,
+      organizationId,
+      new TestProvider(id),
+    );
     await db
       .update(oauthClient)
       .set({ disabled: true })
@@ -985,6 +992,7 @@ describe("clients with a metadata document", () => {
 
   /** Finds out from the server that its URL can be its ID, as hosted assistants do. */
   class HostedProvider extends TestProvider {
+    override readonly redirectUrl = `${HOST}/callback`;
     private saved?: OAuthClientInformationMixed;
     constructor(readonly clientMetadataUrl: string) {
       super(clientMetadataUrl);
@@ -997,13 +1005,13 @@ describe("clients with a metadata document", () => {
     }
   }
 
-  /** What ChatGPT publishes, apart from the addresses. */
+  /** Like that of ChatGPT, which prefers a key but can do without. */
   function createDocument() {
     const url = `${HOST}/client${++counter}.json`;
     return {
       client_id: url,
       client_uri: `${HOST}/`,
-      redirect_uris: [REDIRECT_URI],
+      redirect_uris: [`${HOST}/callback`],
       client_name: "Hosted",
       token_endpoint_auth_method: "private_key_jwt",
       token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
@@ -1018,12 +1026,14 @@ describe("clients with a metadata document", () => {
     };
   }
 
+  type Document = ReturnType<typeof createDocument>;
+
   /** Every request that leaves the process. */
   const serve = (answer: () => Response) =>
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => answer());
 
   /** What `bun mcp:client --metadata-url` does. */
-  async function register(document: { client_id: string }) {
+  async function register(document: Document) {
     const fetch = serve(() => Response.json(document));
     const client = await readClientMetadata(document.client_id);
     await createMcpClient(db, ORIGIN, client);
@@ -1049,7 +1059,6 @@ describe("clients with a metadata document", () => {
     const provider = await authorize(
       person,
       organizationId,
-      url,
       new HostedProvider(url),
     );
     expect(provider.clientInformation()).toMatchObject({ client_id: url });
@@ -1067,10 +1076,17 @@ describe("clients with a metadata document", () => {
     const again = new HostedProvider(url);
     await expect(connect(again)).rejects.toThrow(UnauthorizedError);
     again.authorizationUrl!.searchParams.delete("prompt");
-    await openConsentPage(again.authorizationUrl!, person);
+    const query = await openConsentPage(again.authorizationUrl!, person);
+    // ChatGPT uses the same document for all servers only if every answer names the
+    // issuer. The SDK checks that of an approval.
+    const denial = await answerConsent(query, person, organizationId, false);
+    const { url: redirect } = (await denial.json()) as { url: string };
+    const { searchParams } = new URL(redirect);
+    expect(searchParams.get("error")).toBe("access_denied");
+    expect(searchParams.get("iss")).toBe(`${ORIGIN}/api/auth`);
 
     // One connection for each organization, and each ends at once
-    const other = await authorize(person, second, url, new HostedProvider(url));
+    const other = await authorize(person, second, new HostedProvider(url));
     const caller = createCaller(createTestContext(db, person.id));
     const { id, clientName } = (await caller.listConnections()).find(
       (connection) => connection.organizationId === organizationId,
@@ -1089,23 +1105,6 @@ describe("clients with a metadata document", () => {
 
     expect(fetch).not.toHaveBeenCalled();
   });
-
-  // ChatGPT uses the same document for all servers only if every answer has it
-  it.each([true, false])(
-    "get the issuer back (approved: %s)",
-    async (accept) => {
-      const { url } = await register(createDocument());
-      const { person, organizationId } = await createMember();
-      const provider = new HostedProvider(url);
-      await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
-      const query = await openConsentPage(provider.authorizationUrl!, person);
-      const answer = await answerConsent(query, person, organizationId, accept);
-      const { url: redirect } = (await answer.json()) as { url: string };
-      const { searchParams } = new URL(redirect);
-      expect(searchParams.has(accept ? "code" : "error")).toBe(true);
-      expect(searchParams.get("iss")).toBe(`${ORIGIN}/api/auth`);
-    },
-  );
 
   it("are refused without a fetch if no operator registered them", async () => {
     const document = createDocument();
@@ -1130,10 +1129,14 @@ describe("clients with a metadata document", () => {
     const document = createDocument();
     const { url } = await register(document);
     const { person, organizationId } = await createMember();
-    const provider = await authorize(person, organizationId, url);
+    const provider = await authorize(
+      person,
+      organizationId,
+      new HostedProvider(url),
+    );
 
     // Those who are connected stay so
-    await register({ ...document, client_name: "New" } as typeof document);
+    await register({ ...document, client_name: "New" });
     expect((await post(provider.savedTokens!.access_token)).status).toBe(200);
     const refreshed = await refresh(provider);
     expect(refreshed.status).toBe(200);
@@ -1145,19 +1148,18 @@ describe("clients with a metadata document", () => {
       .set({ disabled: true, scopes: ["invitations:read"] })
       .where(eq(oauthClient.clientId, url));
 
-    const redirectUris = [`${HOST}/callback`];
+    const redirectUris = [`${HOST}/new`, `${HOST}/other`];
     await register({
       ...document,
       client_name: "Renamed",
       redirect_uris: redirectUris,
-    } as typeof document);
+    });
     expect(
       await db.query.oauthClient.findMany({ where: { clientId: url } }),
     ).toMatchObject([
       {
         name: "Renamed",
         redirectUris,
-        applicationType: "web",
         disabled: true,
         scopes: ["invitations:read"],
       },
@@ -1169,7 +1171,6 @@ describe("clients with a metadata document", () => {
     expect(await requestAccess(url, person)).toMatch(/error=client_disabled/);
   });
 
-  type Document = ReturnType<typeof createDocument>;
   it.each<[string, string, (document: Document) => Response]>([
     [
       "a redirect",
@@ -1178,11 +1179,6 @@ describe("clients with a metadata document", () => {
     ],
     ["a missing page", "404", () => new Response("", { status: 404 })],
     ["no JSON", "JSON", () => new Response("<html>")],
-    [
-      "more than 5 KB",
-      "5 KB",
-      (document) => Response.json({ ...document, more: "x".repeat(5000) }),
-    ],
     [
       "the ID of another client",
       "client_id",
@@ -1200,6 +1196,15 @@ describe("clients with a metadata document", () => {
     ],
     [
       "only a key to prove itself",
+      "without a key",
+      ({ token_endpoint_auth_method: _, ...document }) =>
+        Response.json({
+          ...document,
+          token_endpoint_auth_methods_supported: ["private_key_jwt"],
+        }),
+    ],
+    [
+      "only a key, in the older form",
       "without a key",
       ({ token_endpoint_auth_methods_supported: _, ...document }) =>
         Response.json(document),

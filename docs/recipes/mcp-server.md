@@ -37,7 +37,7 @@ Client ID:  29e8ddf2-f851-4673-91f9-f4e5707edf74
 MCP server: http://localhost:5173/mcp
 ```
 
-Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret, because the client proves itself with PKCE.
+Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret: clients use PKCE instead.
 
 ### Clients with a metadata document
 
@@ -58,16 +58,16 @@ Register only URLs of a site you trust, and check the name and addresses it prin
 
 ### Connect ChatGPT
 
-ChatGPT needs a deployment with a public HTTPS address.
+These steps are for a deployment with a public HTTPS address.
 
-1. Register `https://chatgpt.com/oauth/client.json` for that deployment, with `--env` and `--app-origin` as below.
-2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR), which the kit does not have. Then review the risk warning to continue. See [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+1. Register `https://chatgpt.com/oauth/client.json` for that deployment, with `--env` and `--app-origin` as [below](#deployed-environments).
+2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR), which the kit does not have. Then review the risk warning, and create and install the plugin as in [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
 
 > [!NOTE]
 > **Not tested with ChatGPT itself**
 >
-> By hand, a script with ChatGPT's ID, address and published document could connect, call the tool and refresh its token in the local Workers runtime. The automated tests use a similar document. Whether ChatGPT asks for `offline_access` is not known. Without it, users have to approve again every hour.
+> By hand, a script with ChatGPT's ID, address and published document could connect, call the tool and refresh its token in the local Workers runtime. The automated tests use a similar document. Whether ChatGPT asks for `offline_access` is not known. If it asks only for other scopes, users have to approve again every hour.
 
 ### Deployed environments
 

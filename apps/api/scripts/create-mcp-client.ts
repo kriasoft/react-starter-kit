@@ -62,8 +62,13 @@ const {
   "redirect-uri": redirectUris,
   "metadata-url": metadataUrl,
 } = args;
-const usage = "Pass either --name and --redirect-uri, or only --metadata-url.";
-if (metadataUrl && (name || redirectUris)) fail(usage);
+const client =
+  metadataUrl && name === undefined && redirectUris === undefined
+    ? await readClientMetadata(metadataUrl)
+    : name && redirectUris && metadataUrl === undefined
+      ? { name, redirectUris }
+      : fail("Pass either --name and --redirect-uri, or only --metadata-url.");
+
 const { databaseUrl, appOrigin } = readTarget();
 if (!databaseUrl) fail("DATABASE_URL is missing.");
 const origin = envSchema.shape.APP_ORIGIN.safeParse(appOrigin);
@@ -76,12 +81,6 @@ if (
     "Pass the public origin of the app, as in --app-origin https://example.com",
   );
 }
-
-const client = metadataUrl
-  ? await readClientMetadata(metadataUrl)
-  : name && redirectUris
-    ? { name, redirectUris }
-    : fail(usage);
 
 const db = createDb(databaseUrl);
 try {

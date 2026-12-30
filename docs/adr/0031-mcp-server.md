@@ -18,7 +18,7 @@ An assistant that asks “Can I invite three more people to Acme?” needs a use
 
 **An operator registers the clients, and the server never fetches anything about them.** Anonymous registration lets anyone fill the table and show a trusted name on the consent page. A client can still identify itself with the URL of its metadata document (CIMD), as ChatGPT does, once an operator has registered that URL: `bun mcp:client --metadata-url` reads the document on the operator's computer and stores the name and the redirect URIs. No request can make the server fetch a URL, and there is no refresh that could enable a disabled client again.
 
-**Clients prove themselves with PKCE only, and the metadata offers nothing else.** ChatGPT could also sign its requests, but the server would then have to fetch its keys.
+**Clients get their tokens without a secret or key, and the metadata says so.** PKCE ties a code to the client that asked for it, and the registered redirect URIs decide where the code goes. ChatGPT could also sign its requests, but the server would then have to fetch its keys.
 
 **A tool answers one question of a user, with the app's own rules.** It calls the functions that the app's checks use, as `get_invitation_capacity` does with `countPlaces()`, so that the two cannot drift apart. An expected “no” is an ordinary result, not an error.
 
@@ -37,6 +37,6 @@ While MCP is off, its endpoints are closed, but its tables stay and its code mak
 
 Assistants that can only register themselves cannot connect. The server announces support for metadata documents, so a client whose URL is not registered tries it and gets `invalid_client`.
 
-A registered document is a copy. If the client publishes a new redirect URI, it cannot connect until an operator runs the command again, and one that it withdraws stays allowed until then. Without a key, a stolen refresh token works until the client uses it too. Reconsider keys before adding a tool that changes something.
+A registered document is a copy. If the client starts to use a new redirect URI, it cannot connect with it until an operator runs the command again, and one that it withdraws stays allowed until then. Without a key, whoever steals a refresh token can use it, and the theft shows only when an old token is used again. Reconsider keys before adding a tool that changes something.
 
 A new tool must take the organization and the role from its `McpGrant`, never from its input, and a new kind of access needs a new scope.

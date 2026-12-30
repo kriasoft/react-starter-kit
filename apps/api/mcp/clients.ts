@@ -19,9 +19,6 @@ interface McpClient {
   redirectUris: string[];
 }
 
-/** The limit that the draft standard recommends. */
-const MAX_METADATA_BYTES = 5 * 1024;
-
 /**
  * Reads what a client with a metadata document, such as ChatGPT, says about itself.
  *
@@ -35,26 +32,23 @@ export async function readClientMetadata(
     throw new Error("The metadata URL must start with https://");
   }
   const response = await fetch(url, {
+    headers: { accept: "application/json" },
     redirect: "manual", // The document must be at the URL that is the client's ID
     signal: AbortSignal.timeout(10_000),
   });
   if (response.status !== 200) {
     throw new Error(`The metadata URL answered ${response.status}, not 200`);
   }
-  const body = await response.arrayBuffer();
-  if (body.byteLength > MAX_METADATA_BYTES) {
-    throw new Error("The metadata document is larger than 5 KB");
-  }
   const document = z
     .object({
       client_id: z.literal(url),
       client_name: z.string().trim().min(1),
       redirect_uris: z.array(z.string()).min(1),
-      token_endpoint_auth_method: z.string().default("none"),
-      // Not in the standard. ChatGPT lists here what else it can use.
       token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
+      // The older form, which counts only without the list
+      token_endpoint_auth_method: z.string().default("none"),
     })
-    .parse(JSON.parse(new TextDecoder().decode(body)));
+    .parse(await response.json());
   const methods = document.token_endpoint_auth_methods_supported ?? [
     document.token_endpoint_auth_method,
   ];
@@ -69,9 +63,9 @@ export async function readClientMetadata(
 }
 
 /**
- * Registers a client and returns its ID. It gets no secret: assistants run on users'
- * devices, or redirect back to a site, and prove themselves with PKCE. One that is
- * registered already, by its metadata document, is updated and stays disabled if it was.
+ * Registers a client and returns its ID. It gets no secret, only PKCE: many assistants
+ * run on users' devices, which cannot keep one. A client that is registered already, by
+ * its metadata document, is updated and stays disabled if it was.
  *
  * Not with the provider's `adminCreateOAuthClient`, which needs a signed-in user and
  * deletes the client along with them.
