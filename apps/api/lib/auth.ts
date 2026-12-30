@@ -65,6 +65,9 @@ import { userNameHooks } from "./user-name";
 // __Host- prefix requires Secure; use plain name in HTTP dev
 const AUTH_HINT_VALUE = "1";
 
+/** `BETTER_AUTH_SECRET` in the committed `.env`. Anyone can sign sessions with it. */
+const PUBLIC_SECRET = "local-development-only-not-a-secret";
+
 export type AuthEnv = Pick<
   Env,
   | "ENVIRONMENT"
@@ -193,6 +196,16 @@ async function enforceClientLimit(db: Database, ctx: GenericEndpointContext) {
  * runtime error on the first auth request, not here.
  */
 export function createAuth(db: Database, env: AuthEnv): Auth {
+  // Not in `serverEnvSchema`: Workers bindings are not parsed.
+  if (
+    env.ENVIRONMENT !== "development" &&
+    env.BETTER_AUTH_SECRET === PUBLIC_SECRET
+  ) {
+    throw new Error(
+      "BETTER_AUTH_SECRET is the public placeholder from .env. Generate your own with `bunx auth@latest secret`, and set it for this environment.",
+    );
+  }
+
   const { hostname: rpID, port } = new URL(env.APP_ORIGIN);
   // Off in development, where one developer signs in with one address all day.
   const enforceRateLimits = env.ENVIRONMENT !== "development";
