@@ -109,7 +109,8 @@ The command reads the document once, on your computer, and the server never does
 
 1. Register `https://chatgpt.com/oauth/client.json` as above, with your own origin.
 2. In ChatGPT, add a custom MCP server as in [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt), with the address `https://example.com/mcp`, again with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR).
-3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
+3. Before you save it, add `offline_access` to the base scopes in the advanced OAuth settings. Without it, the user has to approve again every hour. If you missed this, add the server again.
+4. If ChatGPT shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
 
 ### Connect Claude
 
@@ -117,9 +118,9 @@ The command reads the document once, on your computer, and the server never does
 2. In Claude, add a custom connector as in [Anthropic's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), with the address `https://example.com/mcp`, again with your own origin. For sign-in, use OAuth with Claude's own client (CIMD).
 
 > [!NOTE]
-> **Not tested with ChatGPT or Claude themselves**
+> **Connecting Claude is not tested**
 >
-> The kit's tests connect a client with a document like theirs. If an assistant does not ask for `offline_access`, users have to approve again every hour. Claude does ask, according to [its documentation](https://claude.com/docs/connectors/building/authentication).
+> Only registering it is. According to [its documentation](https://claude.com/docs/connectors/building/authentication), Claude asks for `offline_access` by itself.
 
 ## What the client gets
 
