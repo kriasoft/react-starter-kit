@@ -148,7 +148,7 @@ it.each([
 });
 
 /** What the browser reports on a first load, or on Back to a page it kept. */
-function showPage(persisted: boolean) {
+function firePageShow(persisted: boolean) {
   const event = new Event("pageshow");
   Object.assign(event, { persisted });
   act(() => void window.dispatchEvent(event));
@@ -170,13 +170,13 @@ it.each([
     error: null,
   });
   await act(async () => void fireEvent.click(google));
-  showPage(false);
+  firePageShow(false);
   expectBusy();
-  showPage(true);
+  firePageShow(true);
   buttons.forEach((b) => expect(b).toBeEnabled());
 
   // This request is still running, so Back must not unlock the form
   fireEvent.click(google);
-  showPage(true);
+  firePageShow(true);
   expectBusy();
 });
