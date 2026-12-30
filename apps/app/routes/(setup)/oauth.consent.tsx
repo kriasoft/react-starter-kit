@@ -182,7 +182,7 @@ function ConsentForm({
 
   return (
     <Notice
-      title={`Connect ${client.data.name}`}
+      title={`Connect ${client.data.name} to ${import.meta.env.VITE_APP_NAME}`}
       description={
         <>
           You’re signed in as{" "}
