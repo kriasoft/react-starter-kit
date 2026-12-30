@@ -61,7 +61,7 @@ Register only URLs of a site you trust, and check the name and addresses it prin
 ChatGPT needs a deployment with a public HTTPS address.
 
 1. Register `https://chatgpt.com/oauth/client.json` for that deployment, with `--env` and `--app-origin` as below.
-2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. See [OpenAI's guide](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt).
+2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR), which the kit does not have. Then review the risk warning to continue. See [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
 
 > [!NOTE]
@@ -78,7 +78,7 @@ bun mcp:client --name "Example assistant" --redirect-uri https://assistant.examp
   --env production --app-origin https://example.com
 ```
 
-A client gets tokens only for the origin it was registered for. After a change of `APP_ORIGIN`, register it again, or it fails with `invalid_target`.
+A client gets tokens only for the origin it was registered for. After a change of `APP_ORIGIN`, register it again, or it fails with `invalid_target`. Users then have to connect again, to the new address.
 
 ## 3. Try it
 
