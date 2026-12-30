@@ -14,7 +14,7 @@ To see it deployed before you install anything, try the [live demo](https://demo
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | [Cloudflare Workers](https://developers.cloudflare.com/workers/) |
+| Production runtime | [Cloudflare Workers](https://developers.cloudflare.com/workers/) |
 | Toolchain | [Bun](https://bun.sh) 1.4+, TypeScript 7.1, ESM |
 | Frontend | [React](https://react.dev) 19, [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), [Tailwind CSS](https://tailwindcss.com) v4 |
 | UI | [shadcn/ui](https://ui.shadcn.com) (new-york style) |
