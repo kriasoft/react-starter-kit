@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import {
   useQueryClient,
@@ -13,6 +14,7 @@ import {
   isModuleLoadError,
   isUnauthenticatedError,
 } from "#lib/errors";
+import { translate } from "#lib/i18n";
 import { revalidateSession, sessionQueryKey } from "#lib/queries/session";
 
 interface ResetProps {
@@ -21,7 +23,8 @@ interface ResetProps {
 
 // Fallback for auth errors in protected routes
 function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
-  useDocumentTitle("Authentication required");
+  const { t } = useLingui();
+  useDocumentTitle(t`Authentication required`);
   const queryClient = useQueryClient();
 
   const handleRetry = () => {
@@ -40,9 +43,11 @@ function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
     <main className="flex min-h-svh flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
         <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
-        <h1 className="mb-2 text-2xl font-bold">Authentication required</h1>
+        <h1 className="mb-2 text-2xl font-bold">
+          <Trans>Authentication required</Trans>
+        </h1>
         <p className="mb-6 text-muted-foreground">
-          Please sign in to access this page.
+          <Trans>Please sign in to access this page.</Trans>
         </p>
         <div className="flex justify-center gap-3">
           <Button
@@ -51,10 +56,10 @@ function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
             className="max-sm:h-11"
             onClick={handleRetry}
           >
-            Try again
+            <Trans>Try again</Trans>
           </Button>
           <Button size="lg" className="max-sm:h-11" onClick={handleSignIn}>
-            Sign in
+            <Trans>Sign in</Trans>
           </Button>
         </div>
       </div>
@@ -72,7 +77,8 @@ function GenericErrorFallback({
   error,
   resetErrorBoundary,
 }: ErrorFallbackProps) {
-  useDocumentTitle("Something went wrong");
+  const { t, i18n } = useLingui();
+  useDocumentTitle(t`Something went wrong`);
   // The router keeps a failed import, so rendering again cannot help
   const needsReload = isModuleLoadError(error);
 
@@ -80,11 +86,13 @@ function GenericErrorFallback({
     <main className="flex min-h-svh flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
         <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
-        <h1 className="mb-2 text-2xl font-bold">Something went wrong</h1>
+        <h1 className="mb-2 text-2xl font-bold">
+          <Trans>Something went wrong</Trans>
+        </h1>
         <p className="mb-6 text-muted-foreground">
           {needsReload
-            ? "This page could not be loaded. Check your connection, then reload the page."
-            : getErrorMessage(error)}
+            ? t`This page could not be loaded. Check your connection, then reload the page.`
+            : translate(i18n, getErrorMessage(error))}
         </p>
         <Button
           size="lg"
@@ -93,7 +101,7 @@ function GenericErrorFallback({
             needsReload ? () => window.location.reload() : resetErrorBoundary
           }
         >
-          {needsReload ? "Reload page" : "Try again"}
+          {needsReload ? t`Reload page` : t`Try again`}
         </Button>
       </div>
     </main>

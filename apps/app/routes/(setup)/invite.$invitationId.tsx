@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -29,7 +31,7 @@ import { useSessionQuery } from "#lib/queries/session";
 // and `returnTo` leads back here. Not in `(app)`, because the recipient may have
 // no organization yet.
 export const Route = createFileRoute("/(setup)/invite/$invitationId")({
-  staticData: { title: "Invitation" },
+  staticData: { title: msg`Invitation` },
   // The URL already says what the ID is of, so it leaves out the prefix.
   params: {
     parse: ({ invitationId }) => ({ invitationId: `inv_${invitationId}` }),
@@ -64,6 +66,7 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
+  const { t } = useLingui();
   const reject = useRejectInvitation(userId, invitationId);
   const isRejecting = useIsRejectingInvitation(userId, invitationId);
   const isAccepting = useIsAcceptingInvitation(userId);
@@ -96,15 +99,15 @@ function Invitation({
         },
         organizations,
       )
-    : "the workspace";
+    : ""; // Not shown without one
 
   const accept = useAcceptInvitation(userId);
 
   if (reject.isSuccess) {
     return (
       <Notice
-        title="Invitation declined"
-        description={`You declined to join ${organizationLabel}.`}
+        title={t`Invitation declined`}
+        description={t`You declined to join ${organizationLabel}.`}
       >
         <ContinueLink />
       </Notice>
@@ -121,10 +124,10 @@ function Invitation({
     ) {
       return (
         <Notice
-          title="This invitation is for another account"
-          description={`You’re signed in as ${userEmail}. Log in with the email address that received the invitation.`}
+          title={t`This invitation is for another account`}
+          description={t`You’re signed in as ${userEmail}. Log in with the email address that received the invitation.`}
         >
-          <SignInAgain label="Use another account">
+          <SignInAgain label={t`Use another account`}>
             <ContinueLink variant="outline" />
           </SignInAgain>
         </Notice>
@@ -136,10 +139,10 @@ function Invitation({
     ) {
       return (
         <Notice
-          title="Verify your email address"
-          description={`To open this invitation, log in again and choose “Continue with email”. The code sent to ${userEmail} verifies your address.`}
+          title={t`Verify your email address`}
+          description={t`To open this invitation, log in again and choose “Continue with email”. The code sent to ${userEmail} verifies your address.`}
         >
-          <SignInAgain label="Log in again">
+          <SignInAgain label={t`Log in again`}>
             <ContinueLink variant="outline" />
           </SignInAgain>
         </Notice>
@@ -151,8 +154,8 @@ function Invitation({
     // Even with a loaded invitation: it may be the previous account's, or used.
     return (
       <Notice
-        title="Could not load the invitation"
-        description={shownError.message || "Something went wrong."}
+        title={t`Could not load the invitation`}
+        description={shownError.message || t`Something went wrong.`}
       >
         <div className="flex flex-wrap gap-2">
           <Button
@@ -163,7 +166,7 @@ function Invitation({
               if (!isFetching) void refetch();
             }}
           >
-            {isFetching ? "Loading..." : "Try again"}
+            {isFetching ? t`Loading...` : t`Try again`}
           </Button>
           <ContinueLink variant="outline" />
         </div>
@@ -174,8 +177,12 @@ function Invitation({
   if (!invitation) {
     return (
       <>
-        <h1 className="sr-only">Invitation</h1>
-        <p className="text-sm text-muted-foreground">Loading invitation...</p>
+        <h1 className="sr-only">
+          <Trans>Invitation</Trans>
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          <Trans>Loading invitation...</Trans>
+        </p>
       </>
     );
   }
@@ -187,15 +194,18 @@ function Invitation({
   // failure leaves the buttons in place.
   const isLocked = isRejecting || isAccepting;
   const failure = accept.error ?? reject.error;
+  const { inviterEmail } = invitation;
 
   return (
     <Notice
-      title={`Join ${organizationLabel}`}
-      description={`${invitation.inviterEmail} invited you to join as a member.`}
+      title={t`Join ${organizationLabel}`}
+      description={t`${inviterEmail} invited you to join as a member.`}
     >
       <p className="text-sm wrap-anywhere text-muted-foreground">
-        You’re signed in as{" "}
-        <span className="inline-block max-w-full">{userEmail}</span>.
+        <Trans>
+          You’re signed in as{" "}
+          <span className="inline-block max-w-full">{userEmail}</span>.
+        </Trans>
       </p>
       <div className="flex flex-wrap gap-2 max-sm:flex-col">
         <Button
@@ -208,7 +218,7 @@ function Invitation({
             accept.mutate(invitation);
           }}
         >
-          {isAccepting ? "Joining..." : "Accept invitation"}
+          {isAccepting ? t`Joining...` : t`Accept invitation`}
         </Button>
         <Button
           variant="outline"
@@ -221,13 +231,13 @@ function Invitation({
             reject.mutate(invitation);
           }}
         >
-          {isRejecting ? "Declining..." : "Decline"}
+          {isRejecting ? t`Declining...` : t`Decline`}
         </Button>
-        <ContinueLink variant="ghost" label="Not now" disabled={isLocked} />
+        <ContinueLink variant="ghost" label={t`Not now`} disabled={isLocked} />
       </div>
       {failure && (
         <p role="alert" className="text-sm text-destructive">
-          {failure.message || "Something went wrong."}
+          {failure.message || t`Something went wrong.`}
         </p>
       )}
     </Notice>
@@ -235,10 +245,12 @@ function Invitation({
 }
 
 function InvalidInvitation() {
+  const { t } = useLingui();
+
   return (
     <Notice
-      title="This invitation is no longer valid"
-      description="It has expired, was canceled or has already been used. If you still need access, ask for a new one."
+      title={t`This invitation is no longer valid`}
+      description={t`It has expired, was canceled or has already been used. If you still need access, ask for a new one.`}
     >
       <ContinueLink />
     </Notice>
@@ -285,11 +297,11 @@ function Notice({
  */
 function ContinueLink({
   variant,
-  label = "Continue",
+  label = <Trans>Continue</Trans>,
   disabled,
 }: {
   variant?: "outline" | "ghost";
-  label?: string;
+  label?: ReactNode;
   disabled?: boolean;
 }) {
   return (

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 
@@ -28,7 +29,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   if (error && (!valid || isUnauthenticatedError(error))) throw error;
   if (isPending || !valid) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading...</p>;
+    return (
+      <p className="p-6 text-sm text-muted-foreground">
+        <Trans>Loading...</Trans>
+      </p>
+    );
   }
 
   return children;

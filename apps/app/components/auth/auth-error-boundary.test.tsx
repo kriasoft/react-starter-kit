@@ -1,5 +1,6 @@
 /** @file The ways out that the error screens offer. */
 
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -12,6 +13,8 @@ import {
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+
+import { i18n } from "#lib/i18n";
 
 import { AppErrorBoundary, AuthErrorBoundary } from "./auth-error-boundary";
 
@@ -53,9 +56,11 @@ async function renderError(
     history: createMemoryHistory({ initialEntries: ["/", "/broken"] }),
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
   await screen.findByRole("heading", { name: "Something went wrong" });
   return router;

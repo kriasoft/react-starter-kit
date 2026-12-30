@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 
@@ -23,6 +24,8 @@ export function MembershipGate({ children }: { children: ReactNode }) {
   return canEnter ? (
     children
   ) : (
-    <p className="p-6 text-sm text-muted-foreground">Loading...</p>
+    <p className="p-6 text-sm text-muted-foreground">
+      <Trans>Loading...</Trans>
+    </p>
   );
 }

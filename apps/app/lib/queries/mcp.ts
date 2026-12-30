@@ -1,5 +1,6 @@
 /** @file Apps that connect through MCP, such as AI assistants. See docs/adr/0031-mcp-server.md. */
 
+import { msg } from "@lingui/core/macro";
 import {
   queryOptions,
   skipToken,
@@ -11,6 +12,7 @@ import {
 import { auth } from "../auth";
 import { getErrorStatus, retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
+import { UiError } from "../i18n";
 import { trpcClient } from "../trpc";
 import { useInvalidateOrganizationAccess } from "./organization";
 import { useSignOut } from "./session";
@@ -68,7 +70,7 @@ export function useOAuthClientQuery(
               headers: forUser(userId),
             });
             if (error) throw error;
-            return { name: data.client_name || "Unnamed app" };
+            return { name: data.client_name };
           }
         : skipToken,
     // A 404 is an answer too: there is no such client, or MCP is off
@@ -124,7 +126,9 @@ export function useAnswerConsent(userId: string | undefined, request: string) {
       }
       // A `javascript:` one would run here. `auth.$fetch` checks this too.
       if (!["http:", "https:"].includes(url.protocol)) {
-        throw new Error("This app has an address that is not safe to open.");
+        throw new UiError(
+          msg`This app has an address that is not safe to open.`,
+        );
       }
       window.location.assign(url.href);
     },

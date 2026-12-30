@@ -1,3 +1,4 @@
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Dialog,
@@ -44,6 +45,7 @@ export function DeleteAccountDialog({
   user: User;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   const [isOpen, setIsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const deletion = useDeleteAccount(user.id);
@@ -56,7 +58,9 @@ export function DeleteAccountDialog({
   const isSignInTooOld = isSignInTooOldError(deletion.error);
   // After a failed refetch, `data` is still the earlier answer
   const found = preview.isSuccess ? preview.data : undefined;
-  const isBlocked = !isSignInTooOld && !!found && found.blocking.length > 0;
+  const blockingCount = found?.blocking.length ?? 0;
+  const toDeleteCount = found?.toDelete.length ?? 0;
+  const isBlocked = !isSignInTooOld && !!found && blockingCount > 0;
   const hasFailed = preview.isError && !preview.isFetching;
   // To tell apart equal names. The preview can be newer than the list
   const allOrganizations = [
@@ -67,7 +71,7 @@ export function DeleteAccountDialog({
   const closeButton = (
     <DialogClose asChild>
       <Button variant="outline" size="lg" className="max-sm:h-11">
-        Close
+        <Trans>Close</Trans>
       </Button>
     </DialogClose>
   );
@@ -94,9 +98,11 @@ export function DeleteAccountDialog({
       >
         <DialogHeader className="text-left">
           <DialogTitle className="leading-snug">
-            {isBlocked
-              ? "You can’t delete your account yet"
-              : "Delete your account?"}
+            {isBlocked ? (
+              <Trans>You can’t delete your account yet</Trans>
+            ) : (
+              <Trans>Delete your account?</Trans>
+            )}
           </DialogTitle>
           {/* The alerts have a key: only a new element is announced */}
           {isSignInTooOld ? (
@@ -105,22 +111,33 @@ export function DeleteAccountDialog({
               role="alert"
               className="text-destructive"
             >
-              You logged in more than a day ago. Log in again to delete your
-              account.
+              <Trans>
+                You logged in more than a day ago. Log in again to delete your
+                account.
+              </Trans>
             </DialogDescription>
           ) : isBlocked ? (
             <DialogDescription key="blocked" role="alert">
-              {found.blocking.length === 1
-                ? "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
-                : "You are the only owner of workspaces that others belong to. For each workspace listed below, make someone else an owner or delete the workspace."}
+              <Plural
+                value={blockingCount}
+                _1="You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
+                other="You are the only owner of workspaces that others belong to. For each workspace listed below, make someone else an owner or delete the workspace."
+              />
             </DialogDescription>
           ) : found ? (
             <DialogDescription>
-              This deletes your profile, passkeys, and the invitations you sent
-              or received.
-              {found.hasSharedOrganizations &&
-                " Workspaces with other members stay, without you."}{" "}
-              It cannot be undone.
+              {found.hasSharedOrganizations ? (
+                <Trans>
+                  This deletes your profile, passkeys, and the invitations you
+                  sent or received. Workspaces with other members stay, without
+                  you. It cannot be undone.
+                </Trans>
+              ) : (
+                <Trans>
+                  This deletes your profile, passkeys, and the invitations you
+                  sent or received. It cannot be undone.
+                </Trans>
+              )}
             </DialogDescription>
           ) : hasFailed ? (
             <DialogDescription
@@ -128,10 +145,12 @@ export function DeleteAccountDialog({
               role="alert"
               className="text-destructive"
             >
-              Couldn’t check your workspaces.
+              <Trans>Couldn’t check your workspaces.</Trans>
             </DialogDescription>
           ) : (
-            <DialogDescription key="loading">Loading...</DialogDescription>
+            <DialogDescription key="loading">
+              <Trans>Loading...</Trans>
+            </DialogDescription>
           )}
         </DialogHeader>
         {isSignInTooOld ? (
@@ -144,7 +163,7 @@ export function DeleteAccountDialog({
               className="max-sm:h-11"
               onClick={() => void preview.refetch()}
             >
-              Retry
+              <Trans>Retry</Trans>
             </Button>
           </DialogFooter>
         ) : !found || isBlocked ? (
@@ -159,12 +178,14 @@ export function DeleteAccountDialog({
           </>
         ) : (
           <>
-            {found.toDelete.length > 0 && (
+            {toDeleteCount > 0 && (
               <div className="grid gap-1.5 text-sm">
                 <p>
-                  {found.toDelete.length === 1
-                    ? "Nobody else belongs to this workspace, so it is deleted too, with all its data:"
-                    : "Nobody else belongs to these workspaces, so they are deleted too, with all their data:"}
+                  <Plural
+                    value={toDeleteCount}
+                    _1="Nobody else belongs to this workspace, so it is deleted too, with all its data:"
+                    other="Nobody else belongs to these workspaces, so they are deleted too, with all their data:"
+                  />
                 </p>
                 <ul className="list-disc pl-5 font-medium wrap-anywhere">
                   {found.toDelete.map((organization) => (
@@ -179,7 +200,7 @@ export function DeleteAccountDialog({
               // Asks again when a refetch changes what is about to be deleted
               key={found.toDelete.map(({ id }) => id).join()}
               confirmationText={user.email}
-              submitLabel="Delete account"
+              submitLabel={t`Delete account`}
               contentRef={contentRef}
               isDeleting={isDeleting}
               error={
@@ -221,7 +242,11 @@ function LogInAgainFooter({ children }: { children: ReactNode }) {
             if (!signOut.isPending) signOut.mutate({ returnTo: href });
           }}
         >
-          {signOut.isPending ? "Signing out..." : "Log in again"}
+          {signOut.isPending ? (
+            <Trans>Signing out...</Trans>
+          ) : (
+            <Trans>Log in again</Trans>
+          )}
         </Button>
       </DialogFooter>
     </>
@@ -235,6 +260,8 @@ function BlockingWorkspaces({
   organizations: Organization[];
   allOrganizations: Organization[];
 }) {
+  const { t } = useLingui();
+
   return (
     <ul className="divide-y border-y text-sm">
       {organizations.map((organization) => {
@@ -248,17 +275,17 @@ function BlockingWorkspaces({
                 to="/$organizationSlug/settings/members"
                 params={params}
                 className={linkStyles}
-                aria-label={`Choose another owner of ${label}`}
+                aria-label={t`Choose another owner of ${label}`}
               >
-                Choose another owner
+                <Trans>Choose another owner</Trans>
               </Link>
               <Link
                 to="/$organizationSlug/settings/general"
                 params={params}
                 className={linkStyles}
-                aria-label={`Delete workspace ${label}`}
+                aria-label={t`Delete workspace ${label}`}
               >
-                Delete workspace
+                <Trans>Delete workspace</Trans>
               </Link>
             </p>
           </li>
@@ -279,12 +306,13 @@ function DeletionError({
   organizations: Organization[];
   allOrganizations: Organization[];
 }) {
+  const { t } = useLingui();
   // The API adds the organization that Stripe has a subscription for
   const organization =
     isLiveSubscriptionError(error) &&
     "organizationId" in error &&
     organizations.find(({ id }) => id === error.organizationId);
-  if (!organization) return error.message || authConfig.errors.genericError;
+  if (!organization) return error.message || t(authConfig.errors.genericError);
 
   return (
     <LiveSubscriptionError
@@ -304,6 +332,7 @@ function LiveSubscriptionError({
   organization: Organization;
   label: string;
 }) {
+  const { t, i18n } = useLingui();
   const billing = useBillingQuery({ userId, organizationId: organization.id });
   // Not from the cache: renewal can have been resumed since
   const subscription =
@@ -317,52 +346,63 @@ function LiveSubscriptionError({
     (subscription.status === "active" || subscription.status === "trialing") &&
     subscription.cancelAt;
 
-  const params = { organizationSlug: organization.slug };
-  const billingLink = (
-    <Link
-      to="/$organizationSlug/settings/billing"
-      params={params}
-      className={linkStyles}
-    >
-      Billing
-    </Link>
-  );
-  const membersLink = (
-    <Link
-      to="/$organizationSlug/settings/members"
-      params={params}
-      className={linkStyles}
-    >
-      Members
-    </Link>
-  );
+  const link = {
+    params: { organizationSlug: organization.slug },
+    className: linkStyles,
+  };
+  // A date in the past means that the row is outdated: Stripe has just refused
+  const endDate =
+    endsAt &&
+    new Date(endsAt).getTime() > billing.dataUpdatedAt &&
+    formatDate(i18n, endsAt);
 
   return (
     <>
-      Not deleted: the subscription of {label} has to end first.{" "}
-      {/* A date in the past means that the row is outdated: Stripe has just refused */}
-      {endsAt && new Date(endsAt).getTime() > billing.dataUpdatedAt ? (
-        <>
-          It is already set to end on {formatDate(endsAt)}, and its plan stays
-          until then. Come back after that to delete your account,{" "}
-          {subscription.endNow ? (
-            <>
-              end the subscription now in {billingLink}, or add another owner in{" "}
-              {membersLink}.
-            </>
-          ) : (
-            <>
-              or add another owner in {membersLink}. See {billingLink}.
-            </>
-          )}
-        </>
+      {t`Not deleted: the subscription of ${label} has to end first.`}{" "}
+      {endDate ? (
+        subscription.endNow ? (
+          <Trans>
+            It is already set to end on {endDate}, and its plan stays until
+            then. Come back after that to delete your account, end the
+            subscription now in{" "}
+            <Link to="/$organizationSlug/settings/billing" {...link}>
+              Billing
+            </Link>
+            , or add another owner in{" "}
+            <Link to="/$organizationSlug/settings/members" {...link}>
+              Members
+            </Link>
+            .
+          </Trans>
+        ) : (
+          <Trans>
+            It is already set to end on {endDate}, and its plan stays until
+            then. Come back after that to delete your account, or add another
+            owner in{" "}
+            <Link to="/$organizationSlug/settings/members" {...link}>
+              Members
+            </Link>
+            . See{" "}
+            <Link to="/$organizationSlug/settings/billing" {...link}>
+              Billing
+            </Link>
+            .
+          </Trans>
+        )
       ) : (
         // Not before the first answer: they may have canceled already
         (billing.isFetchedAfterMount || billing.failureCount > 0) && (
-          <>
-            You can cancel it or see its end date in {billingLink}, or add
-            another owner in {membersLink}.
-          </>
+          <Trans>
+            You can cancel it or see its end date in{" "}
+            <Link to="/$organizationSlug/settings/billing" {...link}>
+              Billing
+            </Link>
+            , or add another owner in{" "}
+            <Link to="/$organizationSlug/settings/members" {...link}>
+              Members
+            </Link>
+            .
+          </Trans>
         )
       )}
     </>

@@ -79,6 +79,7 @@ jobs:
       - run: bun run format:check
       - run: bun lint
       - run: bun docs:check
+      - run: bun i18n:check
 
       # Validates both roots without remote state or provider credentials.
       #

@@ -6,6 +6,7 @@ import {
   getErrorStatus,
   isUnauthenticatedError,
 } from "./errors";
+import { i18n, translate } from "./i18n";
 
 describe("getErrorStatus", () => {
   it("returns undefined for non-objects", () => {
@@ -96,15 +97,12 @@ describe("getErrorMessage", () => {
   });
 
   it("returns fallback for unknown error shapes", () => {
-    expect(getErrorMessage(null)).toBe("An unexpected error occurred");
-    expect(getErrorMessage(undefined)).toBe("An unexpected error occurred");
-    expect(getErrorMessage({})).toBe("An unexpected error occurred");
-    expect(getErrorMessage({ statusText: {} })).toBe(
-      "An unexpected error occurred",
-    );
-    expect(getErrorMessage({ statusText: "" })).toBe(
-      "An unexpected error occurred",
-    );
+    const text = (error: unknown) => translate(i18n, getErrorMessage(error));
+    expect(text(null)).toBe("An unexpected error occurred");
+    expect(text(undefined)).toBe("An unexpected error occurred");
+    expect(text({})).toBe("An unexpected error occurred");
+    expect(text({ statusText: {} })).toBe("An unexpected error occurred");
+    expect(text({ statusText: "" })).toBe("An unexpected error occurred");
   });
 });
 

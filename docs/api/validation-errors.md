@@ -131,11 +131,12 @@ if (isUnauthenticatedError(error)) {
 
 ### `getErrorMessage(error)`
 
-Safely extracts a human-readable message from any thrown value:
+Gets what any thrown value tells the user: a string from the API, or a [message of the app](../frontend/i18n.md#messages-in-state-and-lookup-tables), which `translate()` shows in the current language:
 
 ```ts
 import { getErrorMessage } from "#lib/errors";
+import { translate } from "#lib/i18n";
 
-const message = getErrorMessage(error);
+const message = translate(i18n, getErrorMessage(error)); // `i18n` from `useLingui()`
 // "Project name already taken" or "An unexpected error occurred"
 ```

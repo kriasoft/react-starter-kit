@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import {
   createContext,
@@ -58,14 +61,15 @@ function SwitcherStateProvider({
   fallbackFocusRef,
   children,
 }: ProviderProps & { userId: string | undefined }) {
+  const { t } = useLingui();
   const switcher = useSwitcherState(userId, fallbackFocusRef);
 
   // What the page shows changes without a new heading, also on Back
   const { current, labelOf } = switcher;
   const { organizationSlug } = useParams({ strict: false });
   const [announcedId, setAnnouncedId] = useState(current?.id);
-  // Kept as text, or a rename would announce a switch
-  const [announcement, setAnnouncement] = useState("");
+  // Kept with the name it had, or a rename would announce a switch
+  const [announcement, setAnnouncement] = useState<MessageDescriptor>();
   // Only once it is open: the switcher also falls back to one the user has not opened
   if (
     current &&
@@ -73,7 +77,10 @@ function SwitcherStateProvider({
     (!announcedId || current.slug === organizationSlug)
   ) {
     setAnnouncedId(current.id);
-    if (announcedId) setAnnouncement(`Switched to ${labelOf(current)}`);
+    if (announcedId) {
+      const label = labelOf(current);
+      setAnnouncement(msg`Switched to ${label}`);
+    }
   }
 
   return (
@@ -84,7 +91,7 @@ function SwitcherStateProvider({
           `aria-live` repeats what the role implies, because it is what keeps Radix
           from hiding the element while the create dialog closes. */}
       <output aria-live="polite" className="sr-only">
-        {announcement}
+        {announcement && t(announcement)}
       </output>
     </SwitcherContext>
   );

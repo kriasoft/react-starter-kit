@@ -1,13 +1,16 @@
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import { KeyRound } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { auth } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
+import type { UiMessage } from "#lib/i18n";
 
 interface PasskeyLoginProps {
   onSuccess: () => void;
-  onError: (error: string | null) => void;
+  onError: (error: UiMessage | null) => void;
   onLoadingChange?: (loading: boolean) => void;
   isDisabled?: boolean;
 }
@@ -43,7 +46,7 @@ export function PasskeyLogin({
     if (isLoading) return;
     // Check WebAuthn support before attempting
     if (!window.PublicKeyCredential) {
-      onError(authConfig.errors.passkeyNotSupported);
+      onError(msg`Your browser doesn’t support passkeys.`);
       return;
     }
 
@@ -67,19 +70,19 @@ export function PasskeyLogin({
           errorCode === "ERROR_CEREMONY_ABORTED" ||
           errorCode === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
         ) {
-          onError("Passkey authentication was canceled or timed out.");
+          onError(msg`Passkey authentication was canceled or timed out.`);
         } else if (
           errorCode === "AUTH_CANCELLED" ||
           errorCode?.startsWith("ERROR_")
         ) {
-          onError("Passkey login could not be completed. Try again.");
+          onError(msg`Passkey login could not be completed. Try again.`);
         } else {
           onError(result.error.message || authConfig.errors.genericError);
         }
       }
     } catch {
       // Network-level failures (offline, DNS, connection refused)
-      onError(authConfig.errors.networkError);
+      onError(msg`Network error. Please check your connection and try again.`);
     } finally {
       setLoading(false);
     }
@@ -97,7 +100,7 @@ export function PasskeyLogin({
       className="w-full max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
     >
       <KeyRound className="mr-2 h-4 w-4" />
-      Log in with passkey
+      <Trans>Log in with passkey</Trans>
     </Button>
   );
 }

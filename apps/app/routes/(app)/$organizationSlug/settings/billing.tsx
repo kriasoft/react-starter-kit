@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -21,8 +24,8 @@ import {
 import { EndSubscription } from "#components/end-subscription";
 import { useTenantScope } from "#components/workspace";
 import { getErrorStatus } from "#lib/errors";
-import { formatCount } from "#lib/format-count";
 import { formatDate } from "#lib/format-date";
+import { getUiMessage, translate } from "#lib/i18n";
 import {
   type BillingInterval,
   billingQueryOptions,
@@ -41,20 +44,23 @@ import type { TenantScope } from "#lib/queries/session";
 export const Route = createFileRoute(
   "/(app)/$organizationSlug/settings/billing",
 )({
-  staticData: { title: "Billing" },
+  staticData: { title: msg`Billing` },
   component: Billing,
 });
 
 function Billing() {
+  const { t } = useLingui();
   const scope = useTenantScope();
   const organizationLabel = useOrganizationLabel(scope);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
       <div>
-        <h1 className="text-2xl font-bold">Billing</h1>
+        <h1 className="text-2xl font-bold">
+          <Trans>Billing</Trans>
+        </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          Subscription of {organizationLabel}.
+          {t`Subscription of ${organizationLabel}.`}
         </p>
       </div>
       <BillingCard scope={scope} organizationLabel={organizationLabel} />
@@ -77,9 +83,13 @@ function Code({ children }: { children: string }) {
 
 function BillingNotSetUp() {
   // In production no link leads here, but a bookmark can. Customers cannot do
-  // anything about it, so the instructions are for developers only.
+  // anything about it, so the instructions are for developers only, in English.
   if (!import.meta.env.DEV) {
-    return <BillingNotice>Billing is not set up for this app.</BillingNotice>;
+    return (
+      <BillingNotice>
+        <Trans>Billing is not set up for this app.</Trans>
+      </BillingNotice>
+    );
   }
 
   return (
@@ -107,6 +117,7 @@ function BillingCard({
   scope: TenantScope;
   organizationLabel: string;
 }) {
+  const { t } = useLingui();
   const {
     data: billing,
     isPending,
@@ -174,17 +185,24 @@ function BillingCard({
     return (
       <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this workspace. Switch to another one in the sidebar."
+          ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
           : end.isSuccess
-            ? "The subscription has ended, but its new state could not be loaded. Reload the page."
-            : "Could not load billing."}
+            ? t`The subscription has ended, but its new state could not be loaded. Reload the page.`
+            : t`Could not load billing.`}
       </p>
     );
   }
-  if (isPending) return <BillingNotice>Loading...</BillingNotice>;
+  if (isPending)
+    return (
+      <BillingNotice>
+        <Trans>Loading...</Trans>
+      </BillingNotice>
+    );
   if (!billing.enabled) return <BillingNotSetUp />;
 
   const { subscription } = billing;
+  const planName = formatPlan(subscription?.plan ?? billing.plan);
+  const memberLimit = billing.limits.members;
   const isPlanKnown = subscription !== null || !wasRefused;
   const hasOffers = isPlanKnown && billing.offers.length > 0;
   const canOpenPortal =
@@ -201,13 +219,13 @@ function BillingCard({
       <CardHeader>
         <CardTitle>
           <h2 ref={headingRef} tabIndex={-1} className="outline-none">
-            Subscription
+            <Trans>Subscription</Trans>
           </h2>
         </CardTitle>
         {/* `canManage` mirrors `authorizeReference` in the Stripe plugin config */}
         {!billing.canManage && (
           <CardDescription>
-            Only owners and admins can manage billing.
+            <Trans>Only owners and admins can manage billing.</Trans>
           </CardDescription>
         )}
       </CardHeader>
@@ -218,13 +236,13 @@ function BillingCard({
           aria-live="polite"
           className={end.isSuccess && !subscription ? "text-sm" : "sr-only"}
         >
-          {end.isSuccess && !subscription && "The subscription has ended."}
+          {end.isSuccess && !subscription && t`The subscription has ended.`}
         </output>
 
         {isPlanKnown && (
           <div className="flex flex-col gap-1">
             <p className="text-lg font-semibold">
-              {formatPlan(subscription?.plan ?? billing.plan)} plan
+              <Trans>{planName} plan</Trans>
               {subscription && (
                 <>
                   {" "}
@@ -238,17 +256,21 @@ function BillingCard({
                         : "text-muted-foreground",
                     )}
                   >
-                    {subscriptionStatusLabels[subscription.status]}
+                    {t(subscriptionStatusLabels[subscription.status])}
                   </span>
                 </>
               )}
             </p>
             <p className="text-sm text-muted-foreground">
-              Current limit: {formatCount(billing.limits.members, "member")}
+              <Plural
+                value={memberLimit}
+                one="Current limit: # member"
+                other="Current limit: # members"
+              />
             </p>
             {subscription?.interval && (
               <p className="text-sm text-muted-foreground">
-                {intervalLabels[subscription.interval]}
+                {t(intervalLabels[subscription.interval])}
               </p>
             )}
             {subscription ? (
@@ -258,7 +280,7 @@ function BillingCard({
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                No active subscription
+                <Trans>No active subscription</Trans>
               </p>
             )}
           </div>
@@ -270,76 +292,93 @@ function BillingCard({
               id={offersId}
               className="mb-2 text-sm font-medium text-muted-foreground"
             >
-              {subscription ? "Switch plan" : "Available plans"}
+              {subscription ? t`Switch plan` : t`Available plans`}
             </h3>
             {subscription?.status === "trialing" && (
               <p className="text-sm">
-                Switching can end the trial, and payment is then due right away.
+                <Trans>
+                  Switching can end the trial, and payment is then due right
+                  away.
+                </Trans>
               </p>
             )}
             <ul role="list" className="divide-y" aria-labelledby={offersId}>
-              {billing.offers.map((offer) => (
-                <li
-                  key={offer.plan}
-                  className="flex flex-col items-start gap-3 py-4 last:pb-0 @md:flex-row @md:justify-between @md:gap-6"
-                >
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium">
-                      {offer.plan === subscription?.plan
-                        ? intervalLabels[offer.intervals[0]]
-                        : formatPlan(offer.plan)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {offer.plan === subscription?.plan
-                        ? `Stays on ${formatPlan(offer.plan)}`
-                        : `Up to ${formatCount(offer.limits.members, "member")}`}
-                    </p>
-                    {offer.trialDays !== null && (
+              {billing.offers.map((offer) => {
+                const offerName = formatPlan(offer.plan);
+                const memberLimit = offer.limits.members;
+                const { trialDays } = offer;
+                return (
+                  <li
+                    key={offer.plan}
+                    className="flex flex-col items-start gap-3 py-4 last:pb-0 @md:flex-row @md:justify-between @md:gap-6"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {offer.plan === subscription?.plan
+                          ? t(intervalLabels[offer.intervals[0]])
+                          : offerName}
+                      </p>
                       <p className="text-sm text-muted-foreground">
-                        Free for {offer.trialDays} days, then paid
+                        {offer.plan === subscription?.plan
+                          ? t`Stays on ${offerName}`
+                          : t`${plural(memberLimit, {
+                              one: "Up to # member",
+                              other: "Up to # members",
+                            })}`}
                       </p>
-                    )}
-                    {offer.wouldExceedMemberLimit && (
-                      <p className="text-sm">
-                        You have more members than {formatPlan(offer.plan)}{" "}
-                        includes. Everyone stays, but nobody can join until
-                        there is room.
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex w-full shrink-0 flex-col gap-2 @md:w-56">
-                    {offer.intervals.map((interval) => (
-                      <StripeButton
-                        key={interval}
-                        isBusy={isBusy}
-                        onClick={() => {
-                          portal.reset(); // Its error is outdated
-                          upgrade.mutate(
-                            { plan: offer.plan, interval },
-                            {
-                              onSuccess: (url) =>
-                                openStripe(url, upgrade.reset),
-                            },
-                          );
-                        }}
-                      >
-                        {isOpeningOffer &&
-                        upgrade.variables.plan === offer.plan &&
-                        upgrade.variables.interval === interval
-                          ? subscription
-                            ? "Opening portal..."
-                            : "Opening checkout..."
-                          : getOfferLabel(offer, interval, subscription)}
-                      </StripeButton>
-                    ))}
-                  </div>
-                </li>
-              ))}
+                      {trialDays !== null && (
+                        <p className="text-sm text-muted-foreground">
+                          <Plural
+                            value={trialDays}
+                            one="Free for # day, then paid"
+                            other="Free for # days, then paid"
+                          />
+                        </p>
+                      )}
+                      {offer.wouldExceedMemberLimit && (
+                        <p className="text-sm">
+                          <Trans>
+                            You have more members than {offerName} includes.
+                            Everyone stays, but nobody can join until there is
+                            room.
+                          </Trans>
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex w-full shrink-0 flex-col gap-2 @md:w-56">
+                      {offer.intervals.map((interval) => (
+                        <StripeButton
+                          key={interval}
+                          isBusy={isBusy}
+                          onClick={() => {
+                            portal.reset(); // Its error is outdated
+                            upgrade.mutate(
+                              { plan: offer.plan, interval },
+                              {
+                                onSuccess: (url) =>
+                                  openStripe(url, upgrade.reset),
+                              },
+                            );
+                          }}
+                        >
+                          {isOpeningOffer &&
+                          upgrade.variables.plan === offer.plan &&
+                          upgrade.variables.interval === interval
+                            ? subscription
+                              ? t`Opening portal...`
+                              : t`Opening checkout...`
+                            : t(getOfferLabel(offer, interval, subscription))}
+                        </StripeButton>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             <p className="mt-4 text-sm text-muted-foreground">
               {subscription
-                ? "Stripe shows the price before you confirm."
-                : "Checkout shows the price and any trial before you pay."}
+                ? t`Stripe shows the price before you confirm.`
+                : t`Checkout shows the price and any trial before you pay.`}
             </p>
           </section>
         )}
@@ -363,7 +402,7 @@ function BillingCard({
                 });
               }}
             >
-              {isOpeningPortal ? "Opening portal..." : "Manage billing"}
+              {isOpeningPortal ? t`Opening portal...` : t`Manage billing`}
             </StripeButton>
           )}
           {/* Not in the condition: its dialog outlives the subscription */}
@@ -385,21 +424,36 @@ function BillingCard({
 }
 
 const intervalLabels = {
-  month: "Monthly billing",
-  year: "Annual billing",
+  month: msg`Monthly billing`,
+  year: msg`Annual billing`,
 } as const;
 
 function getOfferLabel(
   { plan, intervals }: { plan: PaidPlan; intervals: BillingInterval[] },
   interval: BillingInterval,
   subscription: Subscription | null,
-): string {
-  const term = interval === "year" ? "annual" : "monthly";
-  if (plan === subscription?.plan) return `Switch to ${term} billing`;
+): MessageDescriptor {
+  const isAnnual = interval === "year";
+  if (plan === subscription?.plan) {
+    return isAnnual
+      ? msg`Switch to annual billing`
+      : msg`Switch to monthly billing`;
+  }
 
-  const action = subscription ? "Switch" : "Upgrade";
-  const label = `${action} to ${formatPlan(plan)}`;
-  return intervals.length > 1 ? `${label} ${term}` : label;
+  const planName = formatPlan(plan);
+  if (intervals.length === 1) {
+    return subscription
+      ? msg`Switch to ${planName}`
+      : msg`Upgrade to ${planName}`;
+  }
+  if (isAnnual) {
+    return subscription
+      ? msg`Switch to ${planName} annual`
+      : msg`Upgrade to ${planName} annual`;
+  }
+  return subscription
+    ? msg`Switch to ${planName} monthly`
+    : msg`Upgrade to ${planName} monthly`;
 }
 
 function StripeButton({
@@ -428,10 +482,13 @@ function StripeButton({
 }
 
 function RedirectError({ error }: { error: Error }) {
+  const { t, i18n } = useLingui();
+
   return (
     <p role="alert" className="text-sm text-destructive">
       {/* An unexpected failure of the API comes without a message */}
-      {error.message || "Could not open Stripe. Try again."}
+      {translate(i18n, getUiMessage(error)) ||
+        t`Could not open Stripe. Try again.`}
     </p>
   );
 }
@@ -451,9 +508,15 @@ function SubscriptionState({
   subscription: Subscription;
   canManage: boolean;
 }) {
+  const { t, i18n } = useLingui();
+  const planName = formatPlan(plan);
+  const endDate = cancelAt && formatDate(i18n, cancelAt);
+  const renewalDate = periodEnd && formatDate(i18n, periodEnd);
+  const trialEndDate = trialEnd && formatDate(i18n, trialEnd);
+
   const endsOn = cancelAt && (
     <p className="text-sm text-muted-foreground">
-      Ends on {formatDate(cancelAt)}
+      <Trans>Ends on {endDate}</Trans>
     </p>
   );
   const endsOnWithHint = cancelAt && (
@@ -461,18 +524,17 @@ function SubscriptionState({
       {endsOn}
       <p className="text-sm">
         {canManage
-          ? "You can keep the subscription from the billing portal, and then switch plans here."
-          : "An owner or admin can keep the subscription from the billing portal."}
+          ? t`You can keep the subscription from the billing portal, and then switch plans here.`
+          : t`An owner or admin can keep the subscription from the billing portal.`}
       </p>
     </>
   );
 
   const scheduledChange = isChangeScheduled && (
     <p className="text-sm">
-      A change to the subscription is scheduled.{" "}
       {canManage
-        ? "Check it in the billing portal."
-        : "An owner or admin can check it in the billing portal."}
+        ? t`A change to the subscription is scheduled. Check it in the billing portal.`
+        : t`A change to the subscription is scheduled. An owner or admin can check it in the billing portal.`}
     </p>
   );
 
@@ -486,7 +548,7 @@ function SubscriptionState({
             !isChangeScheduled &&
             (!cancelAt || cancelAt > periodEnd) && (
               <p className="text-sm text-muted-foreground">
-                Renews on {formatDate(periodEnd)}
+                <Trans>Renews on {renewalDate}</Trans>
               </p>
             )}
           {endsOnWithHint}
@@ -499,8 +561,9 @@ function SubscriptionState({
         <>
           {trialEnd && (!cancelAt || cancelAt > trialEnd) && (
             <p className="text-sm text-muted-foreground">
-              Trial ends on {formatDate(trialEnd)}, then the paid subscription
-              starts
+              <Trans>
+                Trial ends on {trialEndDate}, then the paid subscription starts
+              </Trans>
             </p>
           )}
           {endsOnWithHint}
@@ -511,11 +574,9 @@ function SubscriptionState({
       return (
         <>
           <p className="text-sm text-destructive">
-            The last payment did not go through.{" "}
             {canManage
-              ? "Settle it in the billing portal"
-              : "Ask an owner or admin to settle it in the billing portal"}{" "}
-            to keep the {formatPlan(plan)} plan.
+              ? t`The last payment did not go through. Settle it in the billing portal to keep the ${planName} plan.`
+              : t`The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the ${planName} plan.`}
           </p>
           {endsOn}
         </>
@@ -524,11 +585,9 @@ function SubscriptionState({
       return (
         <>
           <p className="text-sm text-destructive">
-            The subscription is unpaid, so the limits of the Free plan apply.{" "}
             {canManage
-              ? "Settle the payment in the billing portal"
-              : "Ask an owner or admin to settle the payment in the billing portal"}{" "}
-            to get the {formatPlan(plan)} plan back.
+              ? t`The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the ${planName} plan back.`
+              : t`The subscription is unpaid, so the limits of the Free plan apply. Ask an owner or admin to settle the payment in the billing portal to get the ${planName} plan back.`}
           </p>
           {endsOn}
         </>
@@ -537,10 +596,9 @@ function SubscriptionState({
       return (
         <>
           <p className="text-sm">
-            The subscription is paused, so the limits of the Free plan apply.{" "}
             {canManage
-              ? "Check it in the billing portal."
-              : "Ask an owner or admin to check it in the billing portal."}
+              ? t`The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.`
+              : t`The subscription is paused, so the limits of the Free plan apply. Ask an owner or admin to check it in the billing portal.`}
           </p>
           {endsOn}
         </>

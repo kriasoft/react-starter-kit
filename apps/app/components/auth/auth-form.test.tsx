@@ -1,3 +1,4 @@
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -14,6 +15,7 @@ import {
 import { expect, it, vi } from "vitest";
 
 import { auth } from "#lib/auth";
+import { i18n } from "#lib/i18n";
 import { socialProvidersQueryKey } from "#lib/queries/config";
 import { sessionQueryKey } from "#lib/queries/session";
 import { routeTree } from "#lib/routeTree.gen";
@@ -46,9 +48,11 @@ function renderAuthPage(url: string, providers: string[] = []) {
   });
 
   render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
 
   return router;

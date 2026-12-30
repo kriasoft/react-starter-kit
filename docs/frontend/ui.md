@@ -114,6 +114,7 @@ export function FeatureCard({
 Use `cn()` (from `clsx` + `tailwind-merge`) for conditional and merged class names:
 
 ```tsx
+import { Trans } from "@lingui/react/macro";
 import { Button, cn } from "@repo/ui";
 
 export function SaveButton({ isActive }: { isActive: boolean }) {
@@ -124,7 +125,7 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
         isActive && "bg-primary text-primary-foreground",
       )}
     >
-      Save
+      <Trans>Save</Trans>
     </Button>
   );
 }
@@ -172,17 +173,20 @@ In the app, people can choose the theme, so dark mode uses a custom Tailwind var
 `apps/app/lib/theme.tsx` owns that class. The user picks a `theme` – `light`, `dark`, or `system` – and the app renders the `resolvedTheme`, which is only ever `light` or `dark`. The names are those of shadcn/ui and `next-themes`, so code copied from there fits:
 
 ```tsx
+import { useLingui } from "@lingui/react/macro";
+
 import { useTheme } from "#lib/theme";
 
 function ThemeButton() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { t } = useLingui();
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      {theme === "system" ? `System (${resolvedTheme})` : theme}
+      {resolvedTheme === "dark" ? t`Use light theme` : t`Use dark theme`}
     </button>
   );
 }

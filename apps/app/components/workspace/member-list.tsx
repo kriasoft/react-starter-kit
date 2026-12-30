@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural, select } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Avatar,
   AvatarFallback,
@@ -27,12 +30,12 @@ import { type KeyboardEvent, useRef, useState } from "react";
 import { authConfig } from "#lib/auth-config";
 import { getAvatarInitial } from "#lib/avatar-initial";
 import { focusFirstReachable } from "#lib/focus";
-import { formatCount } from "#lib/format-count";
+import { translate } from "#lib/i18n";
 import {
   assignableRoles,
   canManage,
+  getRoleLabel,
   hasRole,
-  ROLE_LABELS,
 } from "#lib/member-roles";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
@@ -48,9 +51,9 @@ import {
 import type { TenantScope } from "#lib/queries/session";
 
 interface Confirmation {
-  title: string;
-  description: string;
-  confirmLabel: string;
+  title: MessageDescriptor;
+  description: MessageDescriptor;
+  confirmLabel: MessageDescriptor;
   isDestructive: boolean;
   onConfirm: () => void;
 }
@@ -64,6 +67,7 @@ interface Confirmation {
  * confirmation. Other role changes do not.
  */
 export function MemberList({ scope }: { scope: TenantScope }) {
+  const { t, i18n } = useLingui();
   const { data, error } = useMembersQuery(scope);
   const { limit } = useMemberLimit(scope);
   const organizationLabel = useOrganizationLabel(scope);
@@ -73,17 +77,17 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   const [confirmation, setConfirmation] = useState<Confirmation>();
   // Separate from `confirmation`, which stays while the dialog animates out
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<MessageDescriptor>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const confirmationTriggerRef = useRef<HTMLElement>(null);
 
   // A failed refresh keeps the roster, so the focused control and the result of the
   // last change stay in place. Losing access does not: the roster is not theirs to see
+  const reason = error && (error.message || t(authConfig.errors.genericError));
   const errorMessage =
     data === null
-      ? "You don’t have access to this workspace. Switch to another one in the sidebar."
-      : error &&
-        `Could not load members: ${error.message || authConfig.errors.genericError}`;
+      ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
+      : reason && t`Could not load members: ${reason}`;
 
   if (!data) {
     return errorMessage ? (
@@ -91,7 +95,9 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         {errorMessage}
       </p>
     ) : (
-      <p className="text-sm text-muted-foreground">Loading members...</p>
+      <p className="text-sm text-muted-foreground">
+        <Trans>Loading members...</Trans>
+      </p>
     );
   }
 
@@ -136,7 +142,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     updateRole.reset();
     remove.reset();
     leave.reset();
-    setAnnouncement("");
+    setAnnouncement(undefined);
     return true;
   }
 
@@ -159,6 +165,8 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   function changeRole(trigger: HTMLElement, member: Member, role: string) {
     const label = labelOf(member);
+    const name = getName(member);
+    const { email } = member.user;
     const isSelf = member.userId === scope.userId;
     const save = () =>
       updateRole.mutate(
@@ -166,7 +174,19 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         {
           onSuccess: () => {
             setAnnouncement(
-              `${isSelf ? "Your role" : `The role of ${label}`} is now ${ROLE_LABELS[role]}.`,
+              isSelf
+                ? msg`${select(role, {
+                    owner: "Your role is now Owner.",
+                    admin: "Your role is now Admin.",
+                    member: "Your role is now Member.",
+                    other: `Your role is now ${role}.`,
+                  })}`
+                : msg`${select(role, {
+                    owner: `The role of ${label} is now Owner.`,
+                    admin: `The role of ${label} is now Admin.`,
+                    member: `The role of ${label} is now Member.`,
+                    other: `The role of ${label} is now ${role}.`,
+                  })}`,
             );
             if (isSelf) focusHeadingFrom(trigger);
           },
@@ -175,18 +195,25 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
     if (isSelf) {
       openConfirmation(trigger, {
-        title: `Change your role to ${ROLE_LABELS[role]}?`,
-        description:
-          "You lose permissions right away, and cannot give them back to yourself.",
-        confirmLabel: "Change role",
+        title: msg`${select(role, {
+          admin: "Change your role to Admin?",
+          member: "Change your role to Member?",
+          other: `Change your role to ${role}?`,
+        })}`,
+        description: msg`You lose permissions right away, and cannot give them back to yourself.`,
+        confirmLabel: msg`Change role`,
         isDestructive: true,
         onConfirm: save,
       });
     } else if (role === "owner") {
       openConfirmation(trigger, {
-        title: `Make ${getName(member)} an owner?`,
-        description: `${subjectOf(member)} gets full control of ${organizationLabel}, and can remove you.`,
-        confirmLabel: "Make owner",
+        title: msg`Make ${name} an owner?`,
+        // The title already shows the email of a member without a name
+        description:
+          name === email
+            ? msg`This member gets full control of ${organizationLabel}, and can remove you.`
+            : msg`${email} gets full control of ${organizationLabel}, and can remove you.`,
+        confirmLabel: msg`Make owner`,
         isDestructive: false,
         onConfirm: save,
       });
@@ -197,17 +224,22 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   function confirmRemoval(trigger: HTMLElement, member: Member) {
     const label = labelOf(member);
+    const name = getName(member);
+    const { email } = member.user;
     openConfirmation(trigger, {
-      title: `Remove ${getName(member)}?`,
-      description: `${subjectOf(member)} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
-      confirmLabel: "Remove",
+      title: msg`Remove ${name}?`,
+      description:
+        name === email
+          ? msg`This member loses access to ${organizationLabel}. To come back, they need a new invitation.`
+          : msg`${email} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
+      confirmLabel: msg`Remove`,
       isDestructive: true,
       onConfirm: () =>
         remove.mutate(
           { memberId: member.id },
           {
             onSuccess: () => {
-              setAnnouncement(`${label} removed.`);
+              setAnnouncement(msg`${label} removed.`);
               focusHeadingFrom(trigger);
             },
           },
@@ -217,9 +249,9 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   function confirmLeave(trigger: HTMLElement) {
     openConfirmation(trigger, {
-      title: `Leave ${organizationLabel}?`,
-      description: "You’ll lose access to this workspace immediately.",
-      confirmLabel: "Leave",
+      title: msg`Leave ${organizationLabel}?`,
+      description: msg`You’ll lose access to this workspace immediately.`,
+      confirmLabel: msg`Leave`,
       isDestructive: true,
       onConfirm: () => leave.mutate(),
     });
@@ -230,11 +262,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
       <CardHeader>
         <CardTitle>
           <h2 ref={headingRef} tabIndex={-1} className="outline-none">
-            Team
+            <Trans>Team</Trans>
           </h2>
         </CardTitle>
         <CardDescription>
-          {memberCount(data.members.length, data.total, limit)}
+          {t(memberCount(data.members.length, data.total, limit))}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -242,12 +274,12 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         <div aria-live="assertive">
           {(failure || errorMessage) && (
             <p className="mb-2 text-sm text-destructive">
-              {failure?.message || errorMessage || "Something went wrong."}
+              {failure?.message || errorMessage || t`Something went wrong.`}
             </p>
           )}
         </div>
         <output aria-live="polite" className="sr-only">
-          {announcement}
+          {announcement && t(announcement)}
         </output>
         <ul role="list" className="@container divide-y">
           {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
@@ -283,7 +315,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                       {isSelf && (
                         <span className="font-normal text-muted-foreground">
                           {" "}
-                          (you)
+                          <Trans>(you)</Trans>
                         </span>
                       )}
                     </p>
@@ -317,7 +349,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             hasActions && "sm:px-3",
                           )}
                         >
-                          {ROLE_LABELS[member.role] ?? member.role}
+                          {translate(i18n, getRoleLabel(member.role))}
                         </span>
                       )}
                     </div>
@@ -328,14 +360,18 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             variant="ghost"
                             className="text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
                             // The visible word stays first, so a voice user can still find the control
-                            aria-label={`Remove ${label}${isRemoving ? " (removing)" : ""}`}
+                            aria-label={
+                              isRemoving
+                                ? t`Remove ${label} (removing)`
+                                : t`Remove ${label}`
+                            }
                             aria-disabled={isBusy}
                             onClick={({ currentTarget }) =>
                               confirmRemoval(currentTarget, member)
                             }
                           >
                             {/* Same text while busy: a longer one reflows the row */}
-                            Remove
+                            <Trans>Remove</Trans>
                           </Button>
                         )}
                         {canLeave && (
@@ -344,7 +380,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground"
                             aria-label={
                               leave.isPending
-                                ? `Leave ${organizationLabel} (leaving)`
+                                ? t`Leave ${organizationLabel} (leaving)`
                                 : undefined
                             }
                             aria-disabled={isBusy}
@@ -352,7 +388,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                               confirmLeave(currentTarget)
                             }
                           >
-                            Leave
+                            <Trans>Leave</Trans>
                           </Button>
                         )}
                       </div>
@@ -380,16 +416,16 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         >
           <DialogHeader>
             <DialogTitle className="leading-snug wrap-anywhere">
-              {confirmation?.title}
+              {confirmation && t(confirmation.title)}
             </DialogTitle>
             <DialogDescription className="wrap-anywhere">
-              {confirmation?.description}
+              {confirmation && t(confirmation.description)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" size="lg" className="max-sm:h-11">
-                Cancel
+                <Trans>Cancel</Trans>
               </Button>
             </DialogClose>
             <Button
@@ -402,7 +438,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                 confirmation?.onConfirm();
               }}
             >
-              {confirmation?.confirmLabel}
+              {confirmation && t(confirmation.confirmLabel)}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -412,10 +448,6 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 }
 
 const getName = ({ user }: Member) => user.name?.trim() || user.email;
-
-/** The subject of a confirmation sentence: the email, or "This member" when the title shows it. */
-const subjectOf = (member: Member) =>
-  getName(member) === member.user.email ? "This member" : member.user.email;
 
 /** The name with its email, so members who share a name stay apart. The email alone when it is the name. */
 const labelOf = (member: Member) => {
@@ -449,6 +481,7 @@ function RoleSelect({
   isBusy: boolean;
   onChange: (role: string, trigger: HTMLElement) => void;
 }) {
+  const { t, i18n } = useLingui();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -464,7 +497,7 @@ function RoleSelect({
     >
       <SelectTrigger
         ref={triggerRef}
-        aria-label={`Role of ${label}`}
+        aria-label={t`Role of ${label}`}
         aria-disabled={isBusy}
         // Radix chooses on a letter typed at the closed picker, which would grant a
         // role without the menu opening. Inside the open menu, letters still match.
@@ -483,7 +516,7 @@ function RoleSelect({
       >
         {options.map((option) => (
           <SelectItem key={option} value={option} className="max-sm:min-h-11">
-            {ROLE_LABELS[option]}
+            {translate(i18n, getRoleLabel(option))}
           </SelectItem>
         ))}
       </SelectContent>
@@ -492,12 +525,18 @@ function RoleSelect({
 }
 
 /** Says when only part of the team is loaded, rather than a total the list cannot show. */
-function memberCount(shown: number, total: number, limit?: number): string {
-  if (shown < total) return `Showing ${shown} of ${total}`;
-  if (limit === undefined) return formatCount(total, "member");
+function memberCount(
+  shown: number,
+  total: number,
+  limit?: number,
+): MessageDescriptor {
+  if (shown < total) return msg`Showing ${shown} of ${total}`;
+  if (limit === undefined) {
+    return msg`${plural(total, { one: "# member", other: "# members" })}`;
+  }
   // After a downgrade, "7 of 5" would read as a mistake
   if (total > limit) {
-    return `${formatCount(total, "member")}, but the plan includes ${limit}. Everyone keeps access.`;
+    return msg`${plural(total, { one: "# member", other: "# members" })}, but the plan includes ${limit}. Everyone keeps access.`;
   }
-  return `${total} of ${formatCount(limit, "member")}`;
+  return msg`${total} of ${plural(limit, { one: "# member", other: "# members" })}`;
 }

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   getOrganizationSlugError,
   MAX_ORGANIZATION_NAME_LENGTH,
@@ -19,14 +20,14 @@ import {
   Label,
 } from "@repo/ui";
 import { Link, useParams } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 import { DeleteForm } from "#components/delete-form";
 import { authConfig } from "#lib/auth-config";
 import { formatDate } from "#lib/format-date";
 import { type Subscription, useBillingQuery } from "#lib/queries/billing";
 import {
-  getSlugErrorMessage,
+  useSlugErrorMessage,
   isLiveSubscriptionError,
   useDeleteOrganization,
   useOrganization,
@@ -44,6 +45,7 @@ export function WorkspaceNameCard({
   scope: TenantScope;
   canRename: boolean;
 }) {
+  const { t } = useLingui();
   const id = useId();
   const organization = useOrganization(scope);
   const rename = useUpdateOrganization(scope);
@@ -68,12 +70,14 @@ export function WorkspaceNameCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Name</h2>
+          <h2>
+            <Trans>Name</Trans>
+          </h2>
         </CardTitle>
         <CardDescription>
           {canRename
-            ? "Shown to everyone in the workspace, and in its invitations."
-            : "Only owners and admins can change it."}
+            ? t`Shown to everyone in the workspace, and in its invitations.`
+            : t`Only owners and admins can change it.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -86,7 +90,9 @@ export function WorkspaceNameCard({
               rename.mutate({ name: (draft ?? name).trim() });
             }}
           >
-            <Label htmlFor={`${id}-name`}>Workspace name</Label>
+            <Label htmlFor={`${id}-name`}>
+              <Trans>Workspace name</Trans>
+            </Label>
             <div className="flex gap-2 max-md:flex-col">
               <Input
                 id={`${id}-name`}
@@ -100,7 +106,7 @@ export function WorkspaceNameCard({
                 // `required` alone accepts spaces. The browser says what is wrong.
                 required
                 pattern=".*\S.*"
-                title="Enter at least one non-space character."
+                title={t`Enter at least one non-space character.`}
                 maxLength={MAX_ORGANIZATION_NAME_LENGTH}
                 autoComplete="organization"
               />
@@ -110,7 +116,7 @@ export function WorkspaceNameCard({
                 className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 aria-disabled={!canSave} // Keeps the focus, unlike `disabled`
               >
-                {rename.isPending ? "Saving..." : "Save name"}
+                {rename.isPending ? t`Saving...` : t`Save name`}
               </Button>
             </div>
           </form>
@@ -119,14 +125,14 @@ export function WorkspaceNameCard({
         )}
         {rename.error && draft !== undefined && (
           <p role="alert" className="text-sm text-destructive">
-            {rename.error.message || authConfig.errors.genericError}
+            {rename.error.message || t(authConfig.errors.genericError)}
           </p>
         )}
         {/* Mounted before the message, or the first one is not announced */}
         <output
           className={isSaved ? "text-sm text-muted-foreground" : "sr-only"}
         >
-          {isSaved && "Name saved."}
+          {isSaved && t`Name saved.`}
         </output>
       </CardContent>
     </Card>
@@ -140,6 +146,7 @@ export function WorkspaceSlugCard({
   scope: TenantScope;
   canChange: boolean;
 }) {
+  const { t } = useLingui();
   const organization = useOrganization(scope);
   const update = useUpdateOrganization(scope);
   // Follows the slug until edited
@@ -149,7 +156,7 @@ export function WorkspaceSlugCard({
     update.variables && "slug" in update.variables
       ? update.variables.slug
       : undefined;
-  const slugError = getSlugErrorMessage(update.error, submitted);
+  const slugError = useSlugErrorMessage(update.error, submitted);
   // Saving an untouched URL could undo a change this page has not loaded yet
   const canSave = !update.isPending && (draft ?? slug) !== slug;
   // By slug, for the same reasons as the name
@@ -161,21 +168,22 @@ export function WorkspaceSlugCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>URL</h2>
+          <h2>
+            <Trans>URL</Trans>
+          </h2>
         </CardTitle>
         <CardDescription>
           {canChange
-            ? "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
-            : "Only owners and admins can change it."}
+            ? t`The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address.`
+            : t`Only owners and admins can change it.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {slug && getOrganizationSlugError(slug) && (
           <p className="text-sm text-destructive">
-            This URL is not allowed any more, so some pages do not open.{" "}
             {canChange
-              ? "Choose another."
-              : "Ask an owner or admin to change it."}
+              ? t`This URL is not allowed any more, so some pages do not open. Choose another.`
+              : t`This URL is not allowed any more, so some pages do not open. Ask an owner or admin to change it.`}
           </p>
         )}
         {canChange ? (
@@ -204,7 +212,7 @@ export function WorkspaceSlugCard({
               className="max-sm:h-11 md:justify-self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
               aria-disabled={!canSave} // Keeps the focus, unlike `disabled`
             >
-              {update.isPending ? "Saving..." : "Save URL"}
+              {update.isPending ? t`Saving...` : t`Save URL`}
             </Button>
           </form>
         ) : (
@@ -214,14 +222,14 @@ export function WorkspaceSlugCard({
         )}
         {update.error && !slugError && draft !== undefined && (
           <p role="alert" className="text-sm text-destructive">
-            {update.error.message || authConfig.errors.genericError}
+            {update.error.message || t(authConfig.errors.genericError)}
           </p>
         )}
         {/* Mounted before the message, or the first one is not announced */}
         <output
           className={isSaved ? "text-sm text-muted-foreground" : "sr-only"}
         >
-          {isSaved && "URL saved."}
+          {isSaved && t`URL saved.`}
         </output>
       </CardContent>
     </Card>
@@ -229,6 +237,7 @@ export function WorkspaceSlugCard({
 }
 
 export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
+  const { t } = useLingui();
   const organization = useOrganization(scope);
   const label = useOrganizationLabel(scope);
   const billing = useBillingQuery(scope);
@@ -247,10 +256,12 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
     <Card className="border-destructive/50">
       <CardHeader>
         <CardTitle>
-          <h2>Delete workspace</h2>
+          <h2>
+            <Trans>Delete workspace</Trans>
+          </h2>
         </CardTitle>
         <CardDescription className="wrap-anywhere">
-          Permanently deletes {label} for everyone in it.
+          {t`Permanently deletes ${label} for everyone in it.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
@@ -269,7 +280,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
               size="lg"
               className="max-md:w-full max-sm:h-11"
             >
-              Delete workspace
+              <Trans>Delete workspace</Trans>
             </Button>
           </DialogTrigger>
           <DialogContent
@@ -279,29 +290,31 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           >
             <DialogHeader className="text-left">
               <DialogTitle className="leading-snug wrap-anywhere">
-                Delete {label}?
+                {t`Delete ${label}?`}
               </DialogTitle>
               <DialogDescription>
-                All its members lose access but keep their accounts. Its data
-                and pending invitations are deleted. This cannot be undone.
+                <Trans>
+                  All its members lose access but keep their accounts. Its data
+                  and pending invitations are deleted. This cannot be undone.
+                </Trans>
               </DialogDescription>
             </DialogHeader>
             <DeleteForm
               confirmationText={organization.name}
-              submitLabel="Delete workspace"
+              submitLabel={t`Delete workspace`}
               contentRef={contentRef}
               isDeleting={isDeleting}
               error={
                 deletion.error &&
                 (isLiveSubscriptionError(deletion.error) ? (
-                  <>
+                  <Trans>
                     Not deleted: this workspace’s Stripe subscription must end
-                    first. In <BillingLink />, you can cancel it or see when it
-                    ends. A new subscription can take a few minutes to appear
-                    there.
-                  </>
+                    first. In <BillingLink>Billing</BillingLink>, you can cancel
+                    it or see when it ends. A new subscription can take a few
+                    minutes to appear there.
+                  </Trans>
                 ) : (
-                  deletion.error.message || authConfig.errors.genericError
+                  deletion.error.message || t(authConfig.errors.genericError)
                 ))
               }
               onSubmit={() => {
@@ -316,7 +329,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
   );
 }
 
-function BillingLink() {
+function BillingLink({ children }: { children: ReactNode }) {
   const { organizationSlug } = useParams({ from: "/(app)/$organizationSlug" });
 
   return (
@@ -325,7 +338,7 @@ function BillingLink() {
       params={{ organizationSlug }}
       className="rounded-sm underline underline-offset-4 outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      Billing
+      {children}
     </Link>
   );
 }
@@ -335,20 +348,28 @@ function SubscriptionNotice({
 }: {
   subscription: Subscription;
 }) {
+  const { i18n } = useLingui();
+  const endDate = cancelAt && formatDate(i18n, cancelAt);
+
   return (
     <p className="text-sm">
-      {cancelAt ? (
-        <>
-          The subscription ends on {formatDate(cancelAt)}. You can delete the
-          workspace after that
-          {endNow ? ", or end the subscription now in " : ". See "}
-          <BillingLink />.
-        </>
+      {!endDate ? (
+        <Trans>
+          The workspace still has a subscription. Cancel it in{" "}
+          <BillingLink>Billing</BillingLink> first, and delete the workspace
+          once it has ended.
+        </Trans>
+      ) : endNow ? (
+        <Trans>
+          The subscription ends on {endDate}. You can delete the workspace after
+          that, or end the subscription now in{" "}
+          <BillingLink>Billing</BillingLink>.
+        </Trans>
       ) : (
-        <>
-          The workspace still has a subscription. Cancel it in <BillingLink />{" "}
-          first, and delete the workspace once it has ended.
-        </>
+        <Trans>
+          The subscription ends on {endDate}. You can delete the workspace after
+          that. See <BillingLink>Billing</BillingLink>.
+        </Trans>
       )}
     </p>
   );

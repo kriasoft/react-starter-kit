@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment } from "react";
 
@@ -12,20 +14,23 @@ import {
 import { useSessionQuery } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(app)/settings/account")({
-  staticData: { title: "Account" },
+  staticData: { title: msg`Account` },
   component: Account,
 });
 
 function Account() {
   const { data: session } = useSessionQuery();
+  const email = session?.user.email;
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
       <div>
-        <h1 className="text-2xl font-bold">Account</h1>
+        <h1 className="text-2xl font-bold">
+          <Trans>Account</Trans>
+        </h1>
         {session && (
           <p className="wrap-anywhere text-muted-foreground">
-            Signed in as {session.user.email}
+            <Trans>Signed in as {email}</Trans>
           </p>
         )}
       </div>

@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -21,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { getErrorStatus } from "#lib/errors";
+import { getUiMessage, translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   sortOrganizations,
@@ -29,17 +33,18 @@ import { useAnswerConsent, useOAuthClientQuery } from "#lib/queries/mcp";
 import { useOrganizationsQuery } from "#lib/queries/organization";
 import { useSessionQuery } from "#lib/queries/session";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME;
+
 /** What each scope of `mcp/oauth.ts` in the API means to the user. */
-const SCOPE_LABELS: Record<string, string> = {
-  "invitations:read":
-    "See whether you can invite people, and how many places are free",
-  offline_access: "Keep this access without asking you each time",
+const SCOPE_LABELS: Record<string, MessageDescriptor> = {
+  "invitations:read": msg`See whether you can invite people, and how many places are free`,
+  offline_access: msg`Keep this access without asking you each time`,
 };
 
 // Where the API sends the browser when an app, such as an assistant, asks for access.
 // The layout's guard leads through the login page and back.
 export const Route = createFileRoute("/(setup)/oauth/consent")({
-  staticData: { title: "Connect an app" },
+  staticData: { title: msg`Connect an app` },
   validateSearch: z.object({
     /** The signed query of the authorization request, as one opaque value */
     request: z.string().catch(""),
@@ -71,6 +76,7 @@ function ConsentForm({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
+  const { t, i18n } = useLingui();
   const id = useId();
   // Only shown. A changed query fails the API's check of its signature.
   const params = new URLSearchParams(request);
@@ -103,12 +109,14 @@ function ConsentForm({
   ) {
     return (
       <Notice
-        title="This link is not valid"
-        description="Go back to the app you came from and connect again."
+        title={t`This link is not valid`}
+        description={t`Go back to the app you came from and connect again.`}
       >
         <div className={actionsClass}>
           <Button asChild size="lg" className="max-sm:h-11">
-            <Link to="/">Continue</Link>
+            <Link to="/">
+              <Trans>Continue</Trans>
+            </Link>
           </Button>
         </div>
       </Notice>
@@ -120,12 +128,17 @@ function ConsentForm({
   if (!client.data || !organizations.data) {
     return (
       <>
-        <h1 className="sr-only">Connect an app</h1>
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <h1 className="sr-only">
+          <Trans>Connect an app</Trans>
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          <Trans>Loading...</Trans>
+        </p>
       </>
     );
   }
 
+  const clientName = client.data.name || t`Unnamed app`;
   const list = sortOrganizations(organizations.data);
   // Also after success, while the browser leaves
   const isLocked = answer.isPending || answer.isSuccess;
@@ -145,26 +158,29 @@ function ConsentForm({
         answer.mutate({ accept: false });
       }}
     >
-      {isLocked && !answer.variables?.accept ? "Canceling..." : "Cancel"}
+      {isLocked && !answer.variables?.accept ? t`Canceling...` : t`Cancel`}
     </Button>
   );
   const answerError = answer.error && (
     <p role="alert" className="text-sm text-destructive">
       {isStale
-        ? "This request is no longer valid. Go back to the app you came from and connect again."
-        : answer.error.message || "Something went wrong."}
+        ? t`This request is no longer valid. Go back to the app you came from and connect again.`
+        : translate(i18n, getUiMessage(answer.error)) ||
+          t`Something went wrong.`}
     </p>
   );
 
   if (list.length === 0) {
     return (
       <Notice
-        title="You need a workspace first"
-        description={`${client.data.name} connects to one workspace. Create or join one, then connect again.`}
+        title={t`You need a workspace first`}
+        description={t`${clientName} connects to one workspace. Create or join one, then connect again.`}
       >
         <div className={actionsClass}>
           <Button asChild size="lg" className="max-sm:h-11">
-            <Link to="/">Set up a workspace</Link>
+            <Link to="/">
+              <Trans>Set up a workspace</Trans>
+            </Link>
           </Button>
           {cancelButton}
         </div>
@@ -178,25 +194,33 @@ function ConsentForm({
       ? list[0]
       : undefined;
   // No default among several, which would be easy to approve by mistake
+  // An element, because `<Trans>` would read `<b>a</b>` in a string as a tag
+  const onlyWorkspace = only && (
+    <Strong>{getOrganizationLabel(only, list)}</Strong>
+  );
   const organizationId = only?.id ?? list.find((o) => o.id === picked)?.id;
 
   return (
     <Notice
-      title={`Connect ${client.data.name} to ${import.meta.env.VITE_APP_NAME}`}
+      title={t`Connect ${clientName} to ${APP_NAME}`}
       description={
-        <>
-          You’re signed in as{" "}
-          <Unbroken>
-            <Strong>{userEmail}</Strong>.
-          </Unbroken>{" "}
-          The app gets access only to{" "}
-          {only ? (
-            <Strong>{getOrganizationLabel(only, list)}</Strong>
-          ) : (
-            "the workspace you choose"
-          )}
-          .
-        </>
+        onlyWorkspace ? (
+          <Trans>
+            You’re signed in as{" "}
+            <Unbroken>
+              <Strong>{userEmail}</Strong>.
+            </Unbroken>{" "}
+            The app gets access only to {onlyWorkspace}.
+          </Trans>
+        ) : (
+          <Trans>
+            You’re signed in as{" "}
+            <Unbroken>
+              <Strong>{userEmail}</Strong>.
+            </Unbroken>{" "}
+            The app gets access only to the workspace you choose.
+          </Trans>
+        )
       }
     >
       <form
@@ -218,7 +242,7 @@ function ConsentForm({
         {!only && (
           <div className="space-y-2">
             <p id={`${id}-workspace`} className="text-sm font-medium">
-              Workspace
+              <Trans>Workspace</Trans>
             </p>
             <RadioGroup
               ref={groupRef}
@@ -252,32 +276,40 @@ function ConsentForm({
                 role="alert"
                 className="text-sm text-destructive"
               >
-                Choose a workspace to connect.
+                <Trans>Choose a workspace to connect.</Trans>
               </p>
             )}
           </div>
         )}
 
         <div className="space-y-2">
-          <p className="text-sm font-medium">It will be able to</p>
+          <p className="text-sm font-medium">
+            <Trans>It will be able to</Trans>
+          </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             {scopes.map((scope) => (
-              <li key={scope}>{SCOPE_LABELS[scope] ?? scope}</li>
+              <li key={scope}>
+                {translate(i18n, SCOPE_LABELS[scope] ?? scope)}
+              </li>
             ))}
           </ul>
         </div>
 
         <p className="text-sm wrap-anywhere text-muted-foreground">
-          You’ll go back to{" "}
-          <Unbroken>
-            <Strong>{redirectHost}</Strong>.
-          </Unbroken>{" "}
-          You can disconnect it at any time in Settings → Account → Connected
-          apps.
+          <Trans>
+            You’ll go back to{" "}
+            <Unbroken>
+              <Strong>{redirectHost}</Strong>.
+            </Unbroken>{" "}
+            You can disconnect it at any time in Settings → Account → Connected
+            apps.
+          </Trans>
         </p>
         <p className="text-sm">
-          Connect it only if you started this. Another app could be using its
-          name.
+          <Trans>
+            Connect it only if you started this. Another app could be using its
+            name.
+          </Trans>
         </p>
 
         <div className={actionsClass}>
@@ -287,7 +319,9 @@ function ConsentForm({
             className={buttonClass}
             aria-disabled={isLocked}
           >
-            {isLocked && answer.variables?.accept ? "Connecting..." : "Connect"}
+            {isLocked && answer.variables?.accept
+              ? t`Connecting...`
+              : t`Connect`}
           </Button>
           {cancelButton}
         </div>

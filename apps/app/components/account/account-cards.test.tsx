@@ -3,6 +3,7 @@
  * mocked; some errors are plain objects, as the passkey plugin's are.
  */
 
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,6 +11,7 @@ import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { User } from "#lib/auth";
+import { i18n } from "#lib/i18n";
 import { sessionQueryKey, useSessionQuery } from "#lib/queries/session";
 
 import { PasskeysCard, ProfileCard, SessionsCard } from ".";
@@ -56,7 +58,11 @@ function renderCard(ui: ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retryDelay: 0 } },
   });
-  render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  render(
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    </I18nProvider>,
+  );
   return { queryClient, user: userEvent.setup() };
 }
 

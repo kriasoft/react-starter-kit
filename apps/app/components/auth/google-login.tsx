@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,10 +11,11 @@ import {
 } from "react";
 
 import { auth } from "#lib/auth";
+import type { UiMessage } from "#lib/i18n";
 import { sessionQueryKey } from "#lib/queries/session";
 
 interface GoogleLoginProps {
-  onError: (error: string | null) => void;
+  onError: (error: UiMessage | null) => void;
   isDisabled?: boolean;
   onLoadingChange?: (loading: boolean) => void;
   /** Post-auth redirect destination (already validated by caller). */
@@ -70,7 +73,7 @@ export function GoogleLogin({
       });
 
       if (result?.error) {
-        onError(result.error.message || "Failed to sign in with Google");
+        onError(result.error.message || msg`Failed to sign in with Google`);
         setLoading(false);
       } else if (result?.data?.redirect) {
         isRedirectingRef.current = true; // Stay busy until the browser leaves
@@ -79,7 +82,7 @@ export function GoogleLogin({
       }
     } catch (err) {
       console.error("Google login error:", err);
-      onError("Failed to sign in with Google");
+      onError(msg`Failed to sign in with Google`);
       setLoading(false);
     }
   };
@@ -103,7 +106,7 @@ export function GoogleLogin({
           fill="currentColor"
         />
       </svg>
-      Continue with Google
+      <Trans>Continue with Google</Trans>
     </Button>
   );
 }

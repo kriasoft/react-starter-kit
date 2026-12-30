@@ -7,6 +7,7 @@
  */
 
 import { STRIPE_ERROR_CODES } from "@better-auth/stripe/client";
+import { useLingui } from "@lingui/react/macro";
 import {
   type QueryClient,
   queryOptions,
@@ -71,11 +72,16 @@ export function useOrganizationLabel({
   userId,
   organizationId,
 }: TenantScope): string {
+  const { t } = useLingui();
   const { data: organizations = [] } = useOrganizationsQuery(userId);
   const organization = organizations.find(({ id }) => id === organizationId);
   return organization
     ? getOrganizationLabel(organization, organizations)
-    : "this workspace";
+    : t({
+        message: "this workspace",
+        comment:
+          "Stands in for the name of a workspace, inside other sentences",
+      });
 }
 
 /**
@@ -378,12 +384,13 @@ function isSlugTakenError(error: unknown): boolean {
 }
 
 /** What to say at the slug field, or `undefined` for an error about something else. */
-export function getSlugErrorMessage(
+export function useSlugErrorMessage(
   error: Error | null,
   slug: string | undefined,
 ): string | undefined {
+  const { t } = useLingui();
   if (isSlugTakenError(error)) {
-    return `“${slug}” is already taken. Try adding a word, such as your city or team.`;
+    return t`“${slug}” is already taken. Try adding a word, such as your city or team.`;
   }
   // The API's own code. It says which rule the slug breaks.
   return error && "code" in error && error.code === "INVALID_ORGANIZATION_SLUG"

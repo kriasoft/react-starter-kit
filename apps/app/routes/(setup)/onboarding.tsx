@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   MAX_ORGANIZATION_NAME_LENGTH,
   MAX_USER_NAME_LENGTH,
@@ -38,7 +40,7 @@ import { getOrganizationLabel } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
-  getSlugErrorMessage,
+  useSlugErrorMessage,
   useCreateOrganization,
   useOrganizationsQuery,
 } from "#lib/queries/organization";
@@ -48,10 +50,12 @@ import {
   useSessionQuery,
 } from "#lib/queries/session";
 
+const APP_NAME = import.meta.env.VITE_APP_NAME;
+
 // Where the guard of `(app)` sends users without an organization. This guard applies
 // the same rule, so the two cannot redirect to each other forever.
 export const Route = createFileRoute("/(setup)/onboarding")({
-  staticData: { title: "Get started" },
+  staticData: { title: msg`Get started` },
   beforeLoad: async (args) => {
     if (await hasOrganization(args)) throw redirect({ to: "/" });
   },
@@ -81,12 +85,14 @@ function Onboarding() {
 }
 
 function OnboardingOptions({ user }: { user: User }) {
+  const { t } = useLingui();
   const invitationsQuery = useReceivedInvitationsQuery(user.id);
   const organizationsQuery = useOrganizationsQuery(user.id);
   const invitations = invitationsQuery.data ?? [];
   // All that are named here, to tell apart equal names
   const invitedOrganizations = invitations.map((i) => i.organization);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const { email } = user;
 
   // Not while retrying, which would drop a draft.
   const isLoading =
@@ -113,23 +119,23 @@ function OnboardingOptions({ user }: { user: User }) {
         tabIndex={-1}
         className="mb-6 text-center text-2xl font-bold outline-none"
       >
-        Welcome to {import.meta.env.VITE_APP_NAME}
+        <Trans>Welcome to {APP_NAME}</Trans>
       </h1>
 
       {organizationsQuery.isError && (
         <RetryNotice
           query={organizationsQuery}
-          label="Retry loading workspaces"
+          label={t`Retry loading workspaces`}
           headingRef={headingRef}
         >
-          Couldn’t refresh your workspaces.
+          <Trans>Couldn’t refresh your workspaces.</Trans>
         </RetryNotice>
       )}
 
       {invitations.length > 0 && (
         <Section
-          title="You’re invited"
-          description="Open an invitation to join its workspace."
+          title={t`You’re invited`}
+          description={t`Open an invitation to join its workspace.`}
         >
           <ul className="space-y-2">
             {invitations.map(({ id, organization }) => (
@@ -147,17 +153,18 @@ function OnboardingOptions({ user }: { user: User }) {
       {(invitationsQuery.isPending || invitationsQuery.isError) && (
         <RetryNotice
           query={invitationsQuery}
-          label="Retry checking for invitations"
+          label={t`Retry checking for invitations`}
           headingRef={headingRef}
         >
-          Couldn’t check for invitations.
+          <Trans>Couldn’t check for invitations.</Trans>
         </RetryNotice>
       )}
 
       {/* For whoever followed a colleague's link, or signed in to the wrong account */}
       <p className="px-3 text-center text-sm wrap-anywhere text-muted-foreground">
-        To join {invitations.length > 0 ? "another" : "an existing"} workspace,
-        ask to be invited as {user.email}, the address you’re signed in with.
+        {invitations.length > 0
+          ? t`To join another workspace, ask to be invited as ${email}, the address you’re signed in with.`
+          : t`To join an existing workspace, ask to be invited as ${email}, the address you’re signed in with.`}
       </p>
 
       {form === "closed" ? (
@@ -167,7 +174,7 @@ function OnboardingOptions({ user }: { user: User }) {
           className="w-full max-sm:h-11"
           onClick={() => setForm("requested")}
         >
-          Create a new workspace
+          <Trans>Create a new workspace</Trans>
         </Button>
       ) : (
         <CreateForm
@@ -184,7 +191,7 @@ function OnboardingOptions({ user }: { user: User }) {
           variant="ghost"
           className="w-full text-muted-foreground max-sm:h-11"
         >
-          Delete account
+          <Trans>Delete account</Trans>
         </Button>
       </DeleteAccountDialog>
     </div>
@@ -198,11 +205,13 @@ function CreateForm({
   user: User;
   focusOnMount: boolean;
 }) {
+  const { t } = useLingui();
   const id = useId();
   const [name, setName] = useState(user.name.trim());
   // Follows the user's name until edited.
   const [editedOrganizationName, setOrganizationName] = useState<string>();
-  const suggestion = name.trim() && `${name.trim()}’s workspace`;
+  const trimmedName = name.trim();
+  const suggestion = trimmedName && t`${trimmedName}’s workspace`;
   // `maxLength` limits only typing. Left empty rather than cut off.
   const organizationName =
     editedOrganizationName ??
@@ -239,14 +248,14 @@ function CreateForm({
     onSettled: () =>
       void queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
   });
-  const slugError = getSlugErrorMessage(submit.error, submit.variables?.slug);
+  const slugError = useSlugErrorMessage(submit.error, submit.variables?.slug);
   // Until the guard has opened the organization
   const isLocked = submit.isPending || submit.isSuccess;
 
   return (
     <Section
-      title="Create your workspace"
-      description="Start on your own or invite others to work with you. Your work and billing belong to the workspace."
+      title={t`Create your workspace`}
+      description={t`Start on your own or invite others to work with you. Your work and billing belong to the workspace.`}
     >
       <form
         className="grid gap-4"
@@ -262,7 +271,9 @@ function CreateForm({
         }}
       >
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-name`}>Your name</Label>
+          <Label htmlFor={`${id}-name`}>
+            <Trans>Your name</Trans>
+          </Label>
           <Input
             id={`${id}-name`}
             className="h-11 sm:h-10"
@@ -274,10 +285,13 @@ function CreateForm({
             autoFocus={focusOnMount}
             maxLength={MAX_USER_NAME_LENGTH}
             {...notBlank}
+            title={t`Enter at least one non-space character.`}
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-workspace`}>Workspace name</Label>
+          <Label htmlFor={`${id}-workspace`}>
+            <Trans>Workspace name</Trans>
+          </Label>
           <Input
             id={`${id}-workspace`}
             className="h-11 sm:h-10"
@@ -307,6 +321,7 @@ function CreateForm({
             autoComplete="organization"
             maxLength={MAX_ORGANIZATION_NAME_LENGTH}
             {...notBlank}
+            title={t`Enter at least one non-space character.`}
           />
         </div>
         <WorkspaceSlugField
@@ -323,18 +338,17 @@ function CreateForm({
           className="max-sm:h-11 aria-disabled:opacity-50"
           aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
         >
-          {isLocked ? "Creating..." : "Create workspace"}
+          {isLocked ? t`Creating...` : t`Create workspace`}
         </Button>
       </form>
     </Section>
   );
 }
 
-// `required` alone accepts spaces. The browser says what is wrong.
+// `required` alone accepts spaces. The browser says what is wrong, with the `title`.
 const notBlank = {
   required: true,
   pattern: ".*\\S.*",
-  title: "Enter at least one non-space character.",
 };
 
 function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
@@ -354,7 +368,11 @@ function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
 }
 
 function Loading() {
-  return <p className="text-sm text-muted-foreground">Loading...</p>;
+  return (
+    <p className="text-sm text-muted-foreground">
+      <Trans>Loading...</Trans>
+    </p>
+  );
 }
 
 function RetryNotice({
@@ -399,17 +417,18 @@ function RetryNotice({
           if (!query.isFetching) void retry(currentTarget);
         }}
       >
-        Retry
+        <Trans>Retry</Trans>
       </Button>
     </div>
   );
 }
 
 function ErrorMessage({ error }: { error: Error | null }) {
+  const { t } = useLingui();
   if (!error) return null;
   return (
     <p role="alert" className="text-sm text-destructive">
-      {error.message || authConfig.errors.genericError}
+      {error.message || t(authConfig.errors.genericError)}
     </p>
   );
 }

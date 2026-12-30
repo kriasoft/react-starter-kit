@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { Button, DialogClose, DialogFooter, Input } from "@repo/ui";
 import {
   type ReactNode,
@@ -51,6 +52,9 @@ export function DeleteForm({
     }
   }, [isDeleting, hasError, contentRef]);
 
+  // An element, because `<Trans>` would read `<b>a</b>` in a string as a tag
+  const phrase = <strong className="wrap-anywhere">{confirmationText}</strong>;
+
   return (
     <form
       className="grid gap-4"
@@ -65,8 +69,7 @@ export function DeleteForm({
       <div className="grid gap-1.5">
         {/* Not a <label>, whose click would undo selecting the text to copy it */}
         <p id={`${id}-label`} className="text-sm leading-snug font-medium">
-          Type <strong className="wrap-anywhere">{confirmationText}</strong> to
-          confirm
+          <Trans>Type {phrase} to confirm</Trans>
         </p>
         <Input
           ref={inputRef}
@@ -101,7 +104,7 @@ export function DeleteForm({
             className="max-sm:h-11"
             disabled={isDeleting}
           >
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
         </DialogClose>
         <Button
@@ -111,7 +114,7 @@ export function DeleteForm({
           className="max-sm:h-11"
           disabled={!canSubmit}
         >
-          {isDeleting ? "Deleting..." : submitLabel}
+          {isDeleting ? <Trans>Deleting...</Trans> : submitLabel}
         </Button>
       </DialogFooter>
     </form>

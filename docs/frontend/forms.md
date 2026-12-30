@@ -7,6 +7,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. The parts that matter, from the form that [Add a Page](../recipes/new-page.md) builds in full:
 
 ```tsx
+const { t } = useLingui();
 const [name, setName] = useState("");
 const nameId = useId();
 const createProject = useCreateProject(useTenantScope());
@@ -19,7 +20,9 @@ const createProject = useCreateProject(useTenantScope());
     createProject.mutate({ name }, { onSuccess: () => setName("") });
   }}
 >
-  <Label htmlFor={nameId}>Project name</Label>
+  <Label htmlFor={nameId}>
+    <Trans>Project name</Trans>
+  </Label>
   <Input
     id={nameId}
     value={name}
@@ -28,7 +31,7 @@ const createProject = useCreateProject(useTenantScope());
   />
   {/* Disabled, it also stops a second submit with Enter */}
   <Button type="submit" disabled={createProject.isPending}>
-    {createProject.isPending ? "Creating..." : "Create project"}
+    {createProject.isPending ? t`Creating...` : t`Create project`}
   </Button>
   {createProject.error && <p role="alert">{createProject.error.message}</p>}
 </form>;
@@ -71,6 +74,8 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
     returnTo,
   });
 
+  const { i18n } = useLingui();
+
   return (
     <div className="flex flex-col gap-6 w-full">
       {error && (
@@ -78,7 +83,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
           role="alert"
           className="text-center text-sm text-balance text-destructive"
         >
-          {error}
+          {translate(i18n, error)}
         </div>
       )}
 
@@ -109,11 +114,13 @@ Errors have `role="alert"`, so that screen readers announce them:
       role="alert"
       className="text-center text-sm text-balance text-destructive"
     >
-      {error}
+      {translate(i18n, error)}
     </div>
   );
 }
 ```
+
+`error` is a `UiMessage`: the app’s own words, which `translate()` puts in the current language, or the API’s, which stay as they are. See [Text & Languages](./i18n.md#messages-in-state-and-lookup-tables).
 
 For mutation errors, check `mutation.error`:
 
@@ -121,7 +128,7 @@ For mutation errors, check `mutation.error`:
 {
   mutation.error && (
     <div role="alert" className="text-sm text-destructive">
-      {mutation.error.message}
+      {translate(i18n, getUiMessage(mutation.error))}
     </div>
   );
 }
@@ -164,7 +171,7 @@ For mutations, use `isPending` from the mutation object:
 
 ```tsx
 <Button type="submit" disabled={mutation.isPending}>
-  {mutation.isPending ? "Saving..." : "Save"}
+  {mutation.isPending ? t`Saving...` : t`Save`}
 </Button>
 ```
 

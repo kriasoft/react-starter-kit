@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useParams, useRouter, useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 
@@ -79,7 +80,9 @@ export function OrganizationGate({ children }: { children: ReactNode }) {
   if (!userId || !organizationId) {
     // While navigating, it was left or deleted, and the next page is on its way
     return isNavigating ? (
-      <p className="p-6 text-sm text-muted-foreground">Loading...</p>
+      <p className="p-6 text-sm text-muted-foreground">
+        <Trans>Loading...</Trans>
+      </p>
     ) : (
       <NotFound />
     );

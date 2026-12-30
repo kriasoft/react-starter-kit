@@ -71,15 +71,18 @@ it("logs in with a password that was set with an emailed code", async () => {
 Create `apps/app/components/auth/password-login.tsx`:
 
 ```tsx
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Button, Input, Label } from "@repo/ui";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { auth } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
+import type { UiMessage } from "#lib/i18n";
 
 interface PasswordLoginProps {
   onSuccess: () => void;
-  onError: (error: string | null) => void;
+  onError: (error: UiMessage | null) => void;
   onLoadingChange: (loading: boolean) => void;
   isDisabled: boolean;
 }
@@ -105,7 +108,7 @@ export function PasswordLogin({
       if (data) onSuccess();
       else onError(error.message || authConfig.errors.genericError);
     } catch {
-      onError(authConfig.errors.networkError);
+      onError(msg`Network error. Please check your connection and try again.`);
     } finally {
       onLoadingChange(false);
     }
@@ -113,7 +116,9 @@ export function PasswordLogin({
 
   return (
     <form onSubmit={logIn} className="flex flex-col gap-3">
-      <Label htmlFor={`${id}-email`}>Email address</Label>
+      <Label htmlFor={`${id}-email`}>
+        <Trans>Email address</Trans>
+      </Label>
       <Input
         id={`${id}-email`}
         type="email"
@@ -124,7 +129,9 @@ export function PasswordLogin({
         disabled={isDisabled}
         required
       />
-      <Label htmlFor={`${id}-password`}>Password</Label>
+      <Label htmlFor={`${id}-password`}>
+        <Trans>Password</Trans>
+      </Label>
       <Input
         id={`${id}-password`}
         type="password"
@@ -141,11 +148,13 @@ export function PasswordLogin({
         className="w-full max-sm:h-11"
         disabled={isDisabled}
       >
-        Log in with password
+        <Trans>Log in with password</Trans>
       </Button>
       <p className="text-center text-sm text-balance text-muted-foreground">
-        No password, or forgot it? Continue with email, then set one in
-        Settings.
+        <Trans>
+          No password, or forgot it? Continue with email, then set one in
+          Settings.
+        </Trans>
       </p>
     </form>
   );
@@ -174,6 +183,7 @@ In `apps/app/components/auth/auth-form.tsx`, import it and show it below the pas
 Create `apps/app/components/account/password-card.tsx`:
 
 ```tsx
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -190,13 +200,17 @@ import { useId, useState } from "react";
 import { auth, type User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
 import { forUser } from "#lib/for-user";
+import { getUiMessage, translate, UiError } from "#lib/i18n";
 
 /** Better Auth answers a refusal with `error`; a mutation needs it thrown. */
 function check({ error }: { error: { message?: string } | null }) {
-  if (error) throw new Error(error.message || authConfig.errors.genericError);
+  if (!error) return;
+  if (error.message) throw new Error(error.message);
+  throw new UiError(authConfig.errors.genericError);
 }
 
 export function PasswordCard({ user }: { user: User }) {
+  const { t, i18n } = useLingui();
   const { email } = user;
   const fetchOptions = { headers: forUser(user.id) };
   const id = useId();
@@ -238,11 +252,15 @@ export function PasswordCard({ user }: { user: User }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Password</h2>
+          <h2>
+            <Trans>Password</Trans>
+          </h2>
         </CardTitle>
         <CardDescription>
-          Set or change the password you can log in with. We email you a code to
-          confirm it is you.
+          <Trans>
+            Set or change the password you can log in with. We email you a code
+            to confirm it is you.
+          </Trans>
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -263,7 +281,9 @@ export function PasswordCard({ user }: { user: User }) {
               readOnly
               hidden
             />
-            <Label htmlFor={`${id}-otp`}>6-digit code</Label>
+            <Label htmlFor={`${id}-otp`}>
+              <Trans>6-digit code</Trans>
+            </Label>
             <Input
               id={`${id}-otp`}
               inputMode="numeric"
@@ -276,7 +296,9 @@ export function PasswordCard({ user }: { user: User }) {
               disabled={isPending}
               required
             />
-            <Label htmlFor={`${id}-password`}>New password</Label>
+            <Label htmlFor={`${id}-password`}>
+              <Trans>New password</Trans>
+            </Label>
             <Input
               id={`${id}-password`}
               type="password"
@@ -290,17 +312,17 @@ export function PasswordCard({ user }: { user: User }) {
               required
             />
             <Button type="submit" className="self-start" disabled={isPending}>
-              Save password
+              <Trans>Save password</Trans>
             </Button>
           </form>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error.message}
+            {translate(i18n, getUiMessage(error))}
           </p>
         )}
         <output className="text-sm text-muted-foreground">
-          {save.isSuccess && "Password saved."}
+          {save.isSuccess && t`Password saved.`}
         </output>
         <Button
           variant="outline"
@@ -311,7 +333,7 @@ export function PasswordCard({ user }: { user: User }) {
             send.mutate();
           }}
         >
-          {isCodeSent ? "Resend code" : "Email me a code"}
+          {isCodeSent ? t`Resend code` : t`Email me a code`}
         </Button>
       </CardContent>
     </Card>
@@ -326,6 +348,8 @@ Export it from `apps/app/components/account/index.ts`, and show it in `apps/app/
 +          <PasswordCard user={session.user} />
            <SessionsCard user={session.user} />
 ```
+
+Run `bun i18n:extract`, which adds the new text to the [catalog](../frontend/i18n.md).
 
 A new password does not sign out other sessions. People can do that on the same page.
 

@@ -2,9 +2,7 @@
 
 import { cn } from "@repo/ui";
 
-import { formatCount } from "#lib/format-count";
-
-/** Decorative: `withInvitationCount()` puts it into words. */
+/** Decorative: the accessible name of its button puts it into words. */
 export function InvitationDot({ className }: { className?: string }) {
   return (
     <span
@@ -25,7 +23,3 @@ export function InvitationCount({ count }: { count: number }) {
     </span>
   );
 }
-
-/** For the accessible name of the button with the dot or the count. */
-export const withInvitationCount = (label: string, count: number) =>
-  count > 0 ? `${label}, ${formatCount(count, "invitation")}` : label;

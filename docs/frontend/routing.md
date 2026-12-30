@@ -123,21 +123,22 @@ function LoginPage() {
 Use the `<Link>` component for type-safe navigation:
 
 ```tsx
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 
-<Link to="/settings/account">Settings</Link>
+<Link to="/settings/account"><Trans>Settings</Trans></Link>
 
 // Active styling
 <Link
   to="/settings/account"
   activeProps={{ className: "font-bold text-primary" }}
 >
-  Settings
+  <Trans>Settings</Trans>
 </Link>
 
 // With search params
 <Link to="/login" search={{ returnTo: "/settings/account" }}>
-  Log in
+  <Trans>Log in</Trans>
 </Link>
 ```
 
@@ -154,17 +155,21 @@ await router.navigate({ to: "/settings/account" });
 
 ```tsx
 // apps/app/routes/(app)/$organizationSlug/projects.tsx
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
-  staticData: { title: "Projects" }, // The document title
+  staticData: { title: msg`Projects` }, // The document title
   component: Projects,
 });
 
 function Projects() {
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold">Projects</h1>
+      <h1 className="text-2xl font-bold">
+        <Trans>Projects</Trans>
+      </h1>
     </div>
   );
 }

@@ -146,6 +146,7 @@ Pure functions need no mocking – just import and assert:
 // apps/app/lib/errors.test.ts
 import { describe, expect, it } from "vitest";
 import { getErrorMessage, isUnauthenticatedError } from "./errors";
+import { i18n, translate } from "./i18n";
 
 describe("getErrorMessage", () => {
   it("extracts message from Error instances", () => {
@@ -155,7 +156,9 @@ describe("getErrorMessage", () => {
   });
 
   it("returns fallback for unknown shapes", () => {
-    expect(getErrorMessage(null)).toBe("An unexpected error occurred");
+    expect(translate(i18n, getErrorMessage(null))).toBe(
+      "An unexpected error occurred",
+    );
   });
 });
 ```
@@ -216,6 +219,8 @@ describe("MyComponent", () => {
   });
 });
 ```
+
+A component with text of its own needs the language around it: `<I18nProvider i18n={i18n}>`, from `@lingui/react` and `#lib/i18n`. `renderApp()` in `components/test-app.tsx`, which opens the whole app, has it.
 
 > [!TIP]
 > Use `userEvent` over `fireEvent` for user interactions – it simulates real browser behavior (focus, keyboard events, pointer events) rather than dispatching synthetic events.

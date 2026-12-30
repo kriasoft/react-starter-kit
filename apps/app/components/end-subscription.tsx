@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Dialog,
@@ -42,6 +43,7 @@ export function EndSubscription({
   /** Gets the focus once the button is gone. */
   headingRef: RefObject<HTMLElement | null>;
 }) {
+  const { t, i18n } = useLingui();
   const [isOpen, setIsOpen] = useState(false);
   // As it was when the dialog opened, so that what is confirmed is what is sent
   const [shown, setShown] = useState<{
@@ -56,6 +58,9 @@ export function EndSubscription({
   // whether the subscription has ended, which only another attempt can tell.
   const status = getErrorStatus(end.error);
   const isRefused = status !== undefined && status < 500;
+
+  const planName = shown && formatPlan(shown.plan);
+  const endDate = shown && formatDate(i18n, shown.endNow.expectedCancelAt);
 
   return (
     <Dialog
@@ -79,7 +84,7 @@ export function EndSubscription({
             className="text-destructive px-3 hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             aria-disabled={isBusy} // Keeps the focus, unlike `disabled`
           >
-            End subscription now
+            <Trans>End subscription now</Trans>
           </Button>
         </DialogTrigger>
       )}
@@ -99,8 +104,8 @@ export function EndSubscription({
           <DialogHeader className="text-left">
             <DialogTitle className="leading-snug wrap-anywhere">
               {isRefused
-                ? "The subscription was not ended"
-                : `End the subscription for ${organizationLabel} now?`}
+                ? t`The subscription was not ended`
+                : t`End the subscription for ${organizationLabel} now?`}
             </DialogTitle>
             {isRefused ? (
               <DialogDescription key="refusal" role="alert">
@@ -108,25 +113,40 @@ export function EndSubscription({
               </DialogDescription>
             ) : (
               <DialogDescription>
-                The {formatPlan(shown.plan)} plan is paid until{" "}
-                {formatDate(shown.endNow.expectedCancelAt)} and does not renew.
-                If you end it now:
+                <Trans>
+                  The {planName} plan is paid until {endDate} and does not
+                  renew. If you end it now:
+                </Trans>
               </DialogDescription>
             )}
           </DialogHeader>
           {!isRefused && (
             <ul className="list-disc space-y-1.5 pl-5 text-sm">
-              <li>All members lose the paid benefits at once.</li>
-              <li>There is no automatic refund or credit for the time left.</li>
-              <li>Nothing is deleted: the workspace and your account stay.</li>
-              <li>This cannot be undone.</li>
+              <li>
+                <Trans>All members lose the paid benefits at once.</Trans>
+              </li>
+              <li>
+                <Trans>
+                  There is no automatic refund or credit for the time left.
+                </Trans>
+              </li>
+              <li>
+                <Trans>
+                  Nothing is deleted: the workspace and your account stay.
+                </Trans>
+              </li>
+              <li>
+                <Trans>This cannot be undone.</Trans>
+              </li>
             </ul>
           )}
 
           {end.error && !isRefused && (
             <p role="alert" className="text-sm text-destructive">
-              We could not confirm that the subscription has ended. Try again:
-              if it has, nothing more happens.
+              <Trans>
+                We could not confirm that the subscription has ended. Try again:
+                if it has, nothing more happens.
+              </Trans>
             </p>
           )}
 
@@ -142,9 +162,7 @@ export function EndSubscription({
                 className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-sm:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:whitespace-normal"
                 aria-disabled={end.isPending}
               >
-                {end.error
-                  ? "Close"
-                  : `Keep access until ${formatDate(shown.endNow.expectedCancelAt)}`}
+                {end.error ? t`Close` : t`Keep access until ${endDate}`}
               </Button>
             </DialogClose>
             {!isRefused && (
@@ -170,10 +188,10 @@ export function EndSubscription({
                 }}
               >
                 {end.isPending
-                  ? "Ending subscription..." // As wide as the label, so nothing moves
+                  ? t`Ending subscription...` // As wide as the label, so nothing moves
                   : end.error
-                    ? "Try again"
-                    : "End subscription now"}
+                    ? t`Try again`
+                    : t`End subscription now`}
               </Button>
             )}
           </DialogFooter>

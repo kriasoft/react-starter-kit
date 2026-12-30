@@ -33,6 +33,7 @@ steps:
   - run: bun run format:check
   - run: bun lint
   - run: bun docs:check # dead links and anchors, ADR numbers
+  - run: bun i18n:check # messages that are not in the catalogs
 
   # Optional OpenTofu: fmt + validate, without credentials or state
   - uses: opentofu/setup-opentofu@...

@@ -1,7 +1,10 @@
+import { I18nProvider } from "@lingui/react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { MouseEventHandler, ReactNode } from "react";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
+
+import { i18n } from "#lib/i18n";
 
 import { Layout } from ".";
 
@@ -56,6 +59,13 @@ beforeEach(() => {
   onTestFinished(() => resizeTo(initialWidth));
 });
 
+const renderLayout = () =>
+  render(
+    <I18nProvider i18n={i18n}>
+      <Layout>Page</Layout>
+    </I18nProvider>,
+  );
+
 const getOpenButton = () =>
   screen.getByRole("button", { name: "Open sidebar" });
 const getCloseButton = () =>
@@ -66,19 +76,19 @@ const expectSidebarOpen = (isOpen: boolean) =>
 
 it("starts closed below `md`, where it is a drawer, and open from there on", () => {
   resizeTo(767);
-  const { unmount } = render(<Layout>Page</Layout>);
+  const { unmount } = renderLayout();
   expect(getOpenButton()).toBeVisible();
   expectSidebarOpen(false);
   unmount();
 
   resizeTo(768);
-  render(<Layout>Page</Layout>);
+  renderLayout();
   expectSidebarOpen(true);
 });
 
 it("has no header while the sidebar is beside the page", async () => {
   const user = userEvent.setup();
-  render(<Layout>Page</Layout>);
+  renderLayout();
   expect(screen.queryByRole("banner")).not.toBeInTheDocument();
 
   // Each button takes the focus from the other, by keyboard as well
@@ -93,7 +103,7 @@ it("has no header while the sidebar is beside the page", async () => {
 });
 
 it("closes the sidebar when the window becomes narrow, but does not reopen it", () => {
-  render(<Layout>Page</Layout>);
+  renderLayout();
   resizeTo(1281); // Happy DOM reports a change only from its second resize on
   screen.getByRole("button", { name: "Dashboard" }).focus();
 
@@ -105,7 +115,7 @@ it("closes the sidebar when the window becomes narrow, but does not reopen it", 
 
 it("closes the sidebar when a link is clicked, on a narrow window only", async () => {
   const user = userEvent.setup();
-  render(<Layout>Page</Layout>);
+  renderLayout();
   await user.click(screen.getByRole("button", { name: "Dashboard" }));
   expectSidebarOpen(true);
 
@@ -120,7 +130,7 @@ it.each(["Meta", "Control"])(
   "keeps the sidebar open when %s opens the link in a new tab",
   async (key) => {
     const user = userEvent.setup();
-    render(<Layout>Page</Layout>);
+    renderLayout();
     resizeTo(1281);
     resizeTo(390);
     await user.click(getOpenButton());
@@ -132,7 +142,7 @@ it.each(["Meta", "Control"])(
 
 async function renderWithOpenDrawer() {
   const user = userEvent.setup();
-  render(<Layout>Page</Layout>);
+  renderLayout();
   resizeTo(1281);
   resizeTo(390);
   await user.click(getOpenButton());
