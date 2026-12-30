@@ -59,7 +59,7 @@ const VALID_TRANSITIONS: Record<AuthStep, AuthStep[]> = {
 };
 ```
 
-Invalid step jumps are ignored, keeping navigation within the declared state machine. Passkey completes outside that sequence, so a separate success guard runs the post-auth work once per form – disabling is state-backed, and two completions can land before React rerenders. Google leaves the page entirely and resolves on return.
+Invalid step jumps are ignored, keeping navigation within the declared state machine. Passkey completes outside that sequence, so a separate success guard runs the post-auth work once per form – disabling is state-backed, and two completions can land before React rerenders. Google leaves the page, and the login page checks the session on return. If the user goes Back instead and the browser restores the page, the form unlocks.
 
 ### Sending the OTP
 

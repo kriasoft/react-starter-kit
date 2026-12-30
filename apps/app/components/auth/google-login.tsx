@@ -36,8 +36,8 @@ export function GoogleLogin({
     [onLoadingChange],
   );
 
-  // Back from Google can restore the page as it was left, with the form busy. A request
-  // that is still running then ends the busy state itself.
+  // Back from Google can restore the page as it was left, with the form busy. Unlock it
+  // only after a redirect: a request that is still running unlocks it itself, or redirects.
   const isRedirectingRef = useRef(false);
   const handlePageShow = useEffectEvent(
     ({ persisted }: PageTransitionEvent) => {
