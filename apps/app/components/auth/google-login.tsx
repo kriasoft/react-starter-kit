@@ -36,8 +36,8 @@ export function GoogleLogin({
     [onLoadingChange],
   );
 
-  // Back from Google can restore the page as it was left, with the form busy. Unlock it
-  // only after a redirect: a request that is still running unlocks it itself, or redirects.
+  // Back from Google can restore the page as it was left, with the form busy. Leave it
+  // busy for a request that is still running, which settles on its own.
   const isRedirectingRef = useRef(false);
   const handlePageShow = useEffectEvent(
     ({ persisted }: PageTransitionEvent) => {
@@ -75,7 +75,6 @@ export function GoogleLogin({
       } else if (result?.data?.redirect) {
         isRedirectingRef.current = true; // Stay busy until the browser leaves
       } else {
-        // No redirect (popup blocked, misconfigured provider, etc.) - reset loading
         setLoading(false);
       }
     } catch (err) {
