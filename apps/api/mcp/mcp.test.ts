@@ -41,7 +41,7 @@ import { createAuth, type AuthEnv } from "../lib/auth";
 import { createTestContext, getSignInBody } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { mcpRouter } from "../routers/mcp";
-import { createMcpClient } from "./clients";
+import { createMcpClient, readClientMetadata } from "./clients";
 import { REFRESH_TOKEN_PRUNE_BATCH } from "./oauth";
 
 const ORIGIN = "https://example.com";
@@ -160,7 +160,7 @@ const invite = (
 
 /** What an assistant keeps, as the SDK asks for it. */
 class TestProvider implements OAuthClientProvider {
-  readonly redirectUrl = REDIRECT_URI;
+  readonly redirectUrl: string = REDIRECT_URI;
   // With `refresh_token`, the SDK asks for `offline_access`
   readonly clientMetadata = {
     redirect_uris: [REDIRECT_URI],
@@ -173,7 +173,7 @@ class TestProvider implements OAuthClientProvider {
 
   constructor(private readonly id: string) {}
 
-  clientInformation(): OAuthClientInformationMixed {
+  clientInformation(): OAuthClientInformationMixed | undefined {
     return { client_id: this.id };
   }
   tokens() {
@@ -256,15 +256,14 @@ async function connect(
 async function authorize(
   person: TestUser,
   organizationId: string,
-  id = clientId,
+  provider = new TestProvider(clientId),
 ) {
-  const provider = new TestProvider(id);
   await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
   const query = await openConsentPage(provider.authorizationUrl!, person);
   const response = await answerConsent(query, person, organizationId);
   expect(response.status).toBe(200);
   const { url } = (await response.json()) as { url: string };
-  expect(url).toMatch(REDIRECT_URI);
+  expect(url).toMatch(provider.redirectUrl);
   await createTransport(provider).finishAuth(new URL(url).searchParams);
   return provider;
 }
@@ -306,7 +305,7 @@ const refresh = (provider: TestProvider, token?: string) =>
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      client_id: provider.clientInformation().client_id,
+      client_id: provider.clientInformation()!.client_id,
       refresh_token: token ?? provider.savedTokens!.refresh_token!,
       resource: RESOURCE,
     }),
@@ -344,7 +343,7 @@ describe("registration", () => {
     ["https://example.com/callback#done"],
     ["https://user:password@example.com/callback"],
     ["http://example.com/callback"],
-    [REDIRECT_URI, "https://example.com/callback"],
+    [REDIRECT_URI, "http://example.com/callback"],
   ])("refuses the redirect URI %s", async (...redirectUris) => {
     await expect(
       createMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
@@ -379,6 +378,8 @@ describe("discovery", () => {
       code_challenge_methods_supported: ["S256"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       token_endpoint_auth_methods_supported: ["none"],
+      client_id_metadata_document_supported: true,
+      authorization_response_iss_parameter_supported: true,
     });
     expect(metadata).not.toHaveProperty("registration_endpoint");
     expect((await fetchApp(String(metadata.jwks_uri))).status).toBe(200);
@@ -837,7 +838,11 @@ describe("the end of access", () => {
   it("disconnects at once, although the token has not expired", async () => {
     const { person, organizationId } = await createMember();
     const provider = await authorize(person, organizationId);
-    const other = await authorize(person, organizationId, otherClientId);
+    const other = await authorize(
+      person,
+      organizationId,
+      new TestProvider(otherClientId),
+    );
     const used = provider.savedTokens!.refresh_token;
     provider.savedTokens = (await (
       await refresh(provider)
@@ -938,7 +943,11 @@ describe("the end of access", () => {
       name: "Disabled",
       redirectUris: [REDIRECT_URI],
     });
-    const provider = await authorize(person, organizationId, id);
+    const provider = await authorize(
+      person,
+      organizationId,
+      new TestProvider(id),
+    );
     await db
       .update(oauthClient)
       .set({ disabled: true })
@@ -975,5 +984,282 @@ describe("the end of access", () => {
 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 3_601_000 });
     expect((await post(provider.savedTokens!.access_token)).status).toBe(401);
+  });
+});
+
+describe("clients with a metadata document", () => {
+  const HOST = "https://assistant.example.net";
+
+  /** Finds out from the server that its URL can be its ID, as hosted assistants do. */
+  class HostedProvider extends TestProvider {
+    private saved?: OAuthClientInformationMixed;
+    constructor(
+      readonly clientMetadataUrl: string,
+      override readonly redirectUrl = `${HOST}/callback`,
+    ) {
+      super(clientMetadataUrl);
+    }
+    override clientInformation() {
+      return this.saved;
+    }
+    saveClientInformation(information: OAuthClientInformationMixed) {
+      this.saved = information;
+    }
+  }
+
+  /** Like that of ChatGPT, which prefers a key but can do without. */
+  function createDocument() {
+    const url = `${HOST}/client${++counter}.json`;
+    return {
+      client_id: url,
+      client_uri: `${HOST}/`,
+      redirect_uris: [`${HOST}/callback`],
+      client_name: "Hosted",
+      token_endpoint_auth_method: "private_key_jwt",
+      token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+      grant_types: [
+        "authorization_code",
+        "refresh_token",
+        "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      ],
+      response_types: ["code"],
+      token_endpoint_auth_signing_alg: "RS256",
+      jwks_uri: "https://elsewhere.example.org/jwks.json",
+    };
+  }
+
+  type Document = ReturnType<typeof createDocument>;
+
+  /** Every request that leaves the process. */
+  const serve = (answer: () => Response) =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => answer());
+
+  /** What `bun mcp:client --metadata-url` does. */
+  async function register(document: Document) {
+    const fetch = serve(() => Response.json(document));
+    const client = await readClientMetadata(document.client_id);
+    await createMcpClient(db, ORIGIN, client);
+    fetch.mockClear();
+    return { url: document.client_id, fetch };
+  }
+
+  async function requestAccess(
+    url: string,
+    { cookie }: TestUser,
+    redirectUrl?: string,
+  ) {
+    const provider = new HostedProvider(url, redirectUrl);
+    await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+    const { headers } = await fetchApp(provider.authorizationUrl!, {
+      headers: { cookie },
+    });
+    return headers.get("location");
+  }
+
+  it("connect without the server fetching anything", async () => {
+    const { url, fetch } = await register(createDocument());
+    const { person, organizationId } = await createMember("owner", "First");
+
+    const provider = await authorize(
+      person,
+      organizationId,
+      new HostedProvider(url),
+    );
+    expect(provider.clientInformation()).toMatchObject({ client_id: url });
+    expect((await checkCapacity(provider)).structuredContent).toMatchObject({
+      organizationName: "First",
+    });
+    const refreshed = await refresh(provider);
+    expect(refreshed.status).toBe(200);
+    provider.savedTokens = (await refreshed.json()) as OAuthTokens;
+    expect((await checkCapacity(provider)).structuredContent).toMatchObject({
+      organizationName: "First",
+    });
+
+    const again = new HostedProvider(url);
+    await expect(connect(again)).rejects.toThrow(UnauthorizedError);
+    const query = await openConsentPage(again.authorizationUrl!, person);
+    // An assistant with one callback for all servers tells by the issuer which one
+    // answered, also when it is a refusal. The SDK checks that of an approval.
+    const denial = await answerConsent(query, person, organizationId, false);
+    const { url: redirect } = (await denial.json()) as { url: string };
+    const { searchParams } = new URL(redirect);
+    expect(searchParams.get("error")).toBe("access_denied");
+    expect(searchParams.get("iss")).toBe(`${ORIGIN}/api/auth`);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("connect on the user's computer and through a site, as VS Code does", async () => {
+    const { url } = await register({
+      ...createDocument(),
+      redirect_uris: ["http://127.0.0.1:33418/", `${HOST}/redirect`],
+    });
+    const { person, organizationId } = await createMember();
+    // Only the port on the user's computer may differ
+    for (const redirectUrl of ["http://127.0.0.1:50000/", `${HOST}/redirect`]) {
+      const provider = await authorize(
+        person,
+        organizationId,
+        new HostedProvider(url, redirectUrl),
+      );
+      expect((await post(provider.savedTokens!.access_token)).status).toBe(200);
+    }
+    for (const redirectUrl of [
+      "http://127.0.0.1:33418/other",
+      "https://assistant.example.net:8443/redirect",
+    ]) {
+      expect(await requestAccess(url, person, redirectUrl)).toMatch(
+        /error=invalid_redirect/,
+      );
+    }
+  });
+
+  it("are refused without a fetch if no operator registered them", async () => {
+    const document = createDocument();
+    const fetch = serve(() => Response.json(document));
+    const { person } = await createMember();
+    expect(await requestAccess(document.client_id, person)).toMatch(
+      /error=invalid_client/,
+    );
+    const refused = await refresh(new TestProvider(document.client_id), "x");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: "invalid_client" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(
+      await db.$count(
+        oauthClient,
+        eq(oauthClient.clientId, document.client_id),
+      ),
+    ).toBe(0);
+  });
+
+  it("stay disabled when registered again, which updates the rest", async () => {
+    const document = createDocument();
+    const { url } = await register(document);
+    const { person, organizationId } = await createMember();
+    const provider = await authorize(
+      person,
+      organizationId,
+      new HostedProvider(url),
+    );
+
+    // Those who are connected stay so
+    await register({ ...document, client_name: "New" });
+    expect((await post(provider.savedTokens!.access_token)).status).toBe(200);
+    const refreshed = await refresh(provider);
+    expect(refreshed.status).toBe(200);
+    provider.savedTokens = (await refreshed.json()) as OAuthTokens;
+    expect((await post(provider.savedTokens.access_token)).status).toBe(200);
+
+    await db
+      .update(oauthClient)
+      .set({ disabled: true, scopes: ["invitations:read"] })
+      .where(eq(oauthClient.clientId, url));
+
+    const redirectUris = [`${HOST}/new`, `${HOST}/other`];
+    await register({
+      ...document,
+      client_name: "Renamed",
+      redirect_uris: redirectUris,
+    });
+    expect(
+      await db.query.oauthClient.findMany({ where: { clientId: url } }),
+    ).toMatchObject([
+      {
+        name: "Renamed",
+        redirectUris,
+        disabled: true,
+        scopes: ["invitations:read"],
+      },
+    ]);
+    expect((await post(provider.savedTokens.access_token)).status).toBe(401);
+    const refused = await refresh(provider);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: "invalid_client" });
+    expect(await requestAccess(url, person)).toMatch(/error=client_disabled/);
+  });
+
+  it.each<[string, string, (document: Document) => Response]>([
+    [
+      "a redirect",
+      "302",
+      () => Response.redirect("https://elsewhere.example.org/", 302),
+    ],
+    ["a missing page", "404", () => new Response("", { status: 404 })],
+    [
+      "the ID of another client",
+      "client_id",
+      (document) => Response.json({ ...document, client_id: `${HOST}/other` }),
+    ],
+    [
+      "no name",
+      "client_name",
+      (document) => Response.json({ ...document, client_name: " " }),
+    ],
+    [
+      "a name that can erase what the command prints",
+      "client_name",
+      (document) =>
+        Response.json({ ...document, client_name: "Hosted\u001b[1A" }),
+    ],
+    [
+      "a redirect URI that looks like another",
+      "redirect_uris",
+      (document) =>
+        Response.json({
+          ...document,
+          redirect_uris: ["https://\u0430ssistant.example.net/callback"],
+        }),
+    ],
+    [
+      "no redirect URI",
+      "redirect_uris",
+      (document) => Response.json({ ...document, redirect_uris: [] }),
+    ],
+    [
+      "no grant that the server supports for sign-in",
+      "grant_types",
+      (document) =>
+        Response.json({ ...document, grant_types: ["client_credentials"] }),
+    ],
+    [
+      "no response type that the server supports",
+      "response_types",
+      (document) => Response.json({ ...document, response_types: ["token"] }),
+    ],
+    [
+      "only a key to prove itself",
+      "without a key",
+      ({ token_endpoint_auth_method: _, ...document }) =>
+        Response.json({
+          ...document,
+          token_endpoint_auth_methods_supported: ["private_key_jwt"],
+        }),
+    ],
+    [
+      "only a key, without a list of methods",
+      "without a key",
+      ({ token_endpoint_auth_methods_supported: _, ...document }) =>
+        Response.json(document),
+    ],
+  ])("are not registered from %s", async (_, message, answer) => {
+    const document = createDocument();
+    const fetch = serve(() => answer(document));
+    await expect(readClientMetadata(document.client_id)).rejects.toThrow(
+      message,
+    );
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      document.client_id,
+      expect.objectContaining({ redirect: "manual" }),
+    );
+  });
+
+  it("are not registered from an address without TLS", async () => {
+    const fetch = serve(() => new Response());
+    await expect(
+      readClientMetadata("http://assistant.example.net/client.json"),
+    ).rejects.toThrow("https://");
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

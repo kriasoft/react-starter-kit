@@ -83,6 +83,11 @@ export function mcpPlugins(
       // Registered clients have no secret, see `createMcpClient()`. The provider
       // would leave this out, and clients then take it for unsupported.
       advertisedMetadata: { token_endpoint_auth_methods_supported: ["none"] },
+      // Clients then send the URL of their metadata document as their ID. It works
+      // once an operator has registered it, see `readClientMetadata()`.
+      extensions: [
+        { metadata: () => ({ client_id_metadata_document_supported: true }) },
+      ],
       // When the user or an operator ends access, `findMcpGrant()` does so at once.
       // Only losing the refresh token leaves access until this. Some clients refresh
       // five minutes early, so with a very short life they would do it on every use.

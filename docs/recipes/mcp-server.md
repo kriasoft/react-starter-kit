@@ -20,13 +20,13 @@ Deployed to Cloudflare, add `"MCP_ENABLED": "true"` to the `vars` of each enviro
 - `/.well-known/oauth-protected-resource/mcp`
 - `/.well-known/oauth-authorization-server/api/auth`
 
-The database needs the `oauth_*` and `jwks` tables, which are part of the kit's migrations.
+A deployed database needs the `oauth_*` and `jwks` tables, so [migrate it](../deployment/production-database.md#running-migrations) first if they are missing.
 
-The server is then at `<APP_ORIGIN>/mcp`. Add a Cloudflare [rate limiting rule](../security/checklist.md#edge-controls) for that path, which has [no limit of its own](#limitations).
+After a restart or deploy, the server is at `<APP_ORIGIN>/mcp`. To check, run `curl -i -X POST <APP_ORIGIN>/mcp`: it answers 401 when MCP is on, and 404 when it is off. For a deployment, add a Cloudflare [rate limiting rule](../security/checklist.md#edge-controls) for that path, which has [no limit of its own](#limitations).
 
 ## 2. Register a client
 
-Clients cannot register themselves. You add each one, with every address it may send the user back to:
+Clients cannot register themselves. You add each one, with every address it may send the user back to (repeat `--redirect-uri`):
 
 ```bash
 bun mcp:client --name "Example assistant" --redirect-uri http://127.0.0.1:8090/callback
@@ -37,20 +37,11 @@ Client ID:  29e8ddf2-f851-4673-91f9-f4e5707edf74
 MCP server: http://localhost:5173/mcp
 ```
 
-Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret, because the client proves itself with PKCE.
-
-For a deployed environment, the command reads `DATABASE_URL` from `.env.staging.local` or `.env.production.local`, and writes to that database:
-
-```bash
-bun mcp:client --name "Example assistant" --redirect-uri https://assistant.example.com/callback \
-  --env production --app-origin https://example.com
-```
-
-A client gets tokens only for the origin it was registered for. After a change of `APP_ORIGIN`, register it again, or it fails with `invalid_target`.
+Users see the name when they connect. Each redirect URI is either `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), where the client may use any port, or `https://` on another host. There is no client secret: clients use PKCE instead.
 
 ## 3. Try it
 
-`apps/api/scripts/mcp-example-client.ts` is a client without a model, built on the official SDK. With `bun dev` running, pass it the client ID:
+`apps/api/scripts/mcp-example-client.ts` is a client without a model, built on the official SDK. With `bun dev` running, pass it the client ID from step 2:
 
 ```bash
 bun mcp:example --client-id <client-id> --count 3
@@ -83,6 +74,53 @@ Open the link that it prints, sign in, choose a workspace and select **Connect**
 
 A client of your own needs `refresh_token` in the `grant_types` of its metadata, as in the script. Without it, the SDK does not ask to stay connected, and the user has to approve again every hour.
 
+## Connect to a deployment
+
+For a deployed environment, `bun mcp:client` reads `DATABASE_URL` from `.env.staging.local` or `.env.production.local`, and writes to that database:
+
+```bash
+bun mcp:client --name "Example assistant" --redirect-uri https://assistant.example.com/callback \
+  --env production --app-origin https://example.com
+```
+
+A client gets tokens only for the origin it was registered for. After a change of `APP_ORIGIN`, register it again, or it fails with `invalid_target`. Unless it has a metadata document, it gets a new ID, which you have to enter in the assistant. Users then have to connect again, to the new address.
+
+### Clients with a metadata document
+
+Some assistants publish a document that describes them, and use its URL as their client ID ([CIMD](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents)). Register the URL instead of a name and addresses:
+
+```bash
+bun mcp:client --metadata-url https://chatgpt.com/oauth/client.json \
+  --env production --app-origin https://example.com
+```
+
+```text
+Client ID:  https://chatgpt.com/oauth/client.json
+Name:       ChatGPT
+Returns to: https://chatgpt.com/connector_platform_oauth_redirect
+MCP server: https://example.com/mcp
+```
+
+Register only URLs of a site you trust, and check the name and addresses it prints: users see that name, and are sent back to one of those addresses. The client is saved by then, so if something looks wrong, [disable it](#how-access-ends).
+
+The command reads the document once, on your computer, and the server never does. When a client changes its document, run the same command again, or an address that is not registered fails with `invalid_redirect`. Running it again updates the name and the addresses, keeps everyone connected, and leaves a disabled client disabled.
+
+### Connect ChatGPT
+
+1. Register `https://chatgpt.com/oauth/client.json` as above, with your own origin.
+2. In ChatGPT, add a custom MCP server as in [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt), with the address `https://example.com/mcp`, again with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR).
+3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
+
+### Connect Claude
+
+1. Register `https://claude.ai/oauth/mcp-oauth-client-metadata` as above, with your own origin. For Claude Code, register `https://claude.ai/oauth/claude-code-client-metadata`.
+2. In Claude, add a custom connector as in [Anthropic's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), with the address `https://example.com/mcp`, again with your own origin. For sign-in, use OAuth with Claude's own client (CIMD).
+
+> [!NOTE]
+> **Not tested with ChatGPT or Claude themselves**
+>
+> The kit's tests connect a client with a document like theirs. If an assistant does not ask for `offline_access`, users have to approve again every hour. Claude does ask, according to [its documentation](https://claude.com/docs/connectors/building/authentication).
+
 ## What the client gets
 
 | Situation | Response |
@@ -91,10 +129,10 @@ A client of your own needs `refresh_token` in the `grant_types` of its metadata,
 | The user has disconnected the client or left the organization, or you have disabled the client | 401 with `invalid_token` |
 | The token lacks the tool's scope | 403 with `insufficient_scope` and the scope to ask for |
 | The user's role may not invite, their address is not verified, or there is no room | A normal result with `canInvite: false` and the reason |
-| Invalid input, or an unexpected failure | A result with `isError: true` |
+| Invalid input to a tool, or a failure in it | A result with `isError: true` |
 | A web page of another origin | 403 |
 
-`places` is `null` for members, who do not see pending invitations in the app either. Expired and canceled invitations hold no place, and an organization over its limit has 0 free. Without billing, the limit is 100 members. The app then still sends invitations beyond it, but nobody can accept one while the organization has 100 members.
+`places` is `null` for members, who do not see pending invitations in the app either. Expired and canceled invitations hold no place, and an organization over its limit has 0 free. Without billing, the limit is [100 members](../billing/plans.md#member-limit).
 
 ## How access ends
 
@@ -108,7 +146,11 @@ A client of your own needs `refresh_token` in the `grant_types` of its metadata,
 
 Signing out of the browser does not disconnect an assistant.
 
-Private signing keys are encrypted with `BETTER_AUTH_SECRET`. After changing it, run `delete from jwks;`, or no client can get a token: `/api/auth/oauth2/token` answers 500, and the log says `Failed to decrypt private key`. The API makes a new key when it needs one, and clients refresh their tokens by themselves. A client that tries between the two steps can lose its refresh token to the failed request, and its user then has to connect again. To avoid that, [turn MCP off](#remove-it) first, and on again afterwards.
+## After changing `BETTER_AUTH_SECRET`
+
+The keys that sign access tokens are encrypted with this secret. After changing it, run `delete from jwks;`, or no client can get a token: `/api/auth/oauth2/token` answers 500, and the log says `Failed to decrypt private key`. The API then makes a new key, and clients refresh their tokens by themselves.
+
+A client that refreshes between the two steps can lose its connection. To avoid that, [turn MCP off](#remove-it) first, and on again afterwards.
 
 ## Add a tool
 
@@ -153,25 +195,26 @@ export function registerMemberCount(server: McpServer, context: ToolContext) {
 Then call it in `createServer()` in `mcp/endpoint.ts`.
 
 1. Take the organization and the role from `grant`, never from the input. Check the role as the app does, with a function that both use.
-2. For a new kind of access, add a scope to `MCP_SCOPES` in `mcp/oauth.ts`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Clients that are registered already need it in `oauth_client.scopes`, and their users have to connect again.
+2. A new kind of access needs a scope. For this example, export `MEMBERS_READ_SCOPE = "members:read"` from `mcp/oauth.ts`, add it to `MCP_SCOPES`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Clients that are registered already need it too, and their users have to connect again: `update oauth_client set scopes = array_append(scopes, 'members:read') where client_id = '…';`.
 3. Return an expected “no” as a normal result, and names that people chose as data, in quotes.
 4. Limit the input, and leave out personal data that the answer does not need.
-5. Test it with the SDK's client, as in `mcp/mcp.test.ts`, also as a user of two organizations.
+5. Test it with the SDK's client, as in `mcp/mcp.test.ts`, also as a user of two organizations. Its existing tests list every tool and scope, so add yours there.
 
 Annotations such as `readOnlyHint` only inform the client. A tool that changes something also needs a scope of its own, a check of the role in its code, and protection against running twice.
 
 ## Limitations
 
-- Assistants that can only register themselves, or that identify themselves with the URL of a metadata document, cannot connect.
-- A connection covers one organization. Connecting to a second one adds a connection, and the client keeps the tokens of each apart. A client that lost the answer to a refresh can repeat it for 10 seconds. If it uses an old refresh token after that, or revokes one, a sign of theft, it loses the refresh tokens of all its connections for that user, who then has to connect again.
-- Clients that run in a web page of another origin are refused.
+- Assistants that can only register themselves cannot connect. Those with a metadata document try their URL, because the server announces `client_id_metadata_document_supported`, and get `invalid_client` until you have [registered it](#clients-with-a-metadata-document).
+- Clients cannot prove themselves with a key (`private_key_jwt`), so the command refuses the document of one that needs to.
+- A connection covers one organization. Connecting the same client to a second one adds a connection and keeps the first. Whether it can use both is up to the client.
+- A client that lost the answer to a refresh can repeat it for 10 seconds. Using a replaced refresh token after that, or revoking one, counts as theft: the client loses its refresh tokens for all of that user's organizations, and the user has to connect again.
 - The server metadata announces DPoP, which the kit does not test.
 - In development, Vite's proxy passes on the origin of the page, so the check of other origins does nothing there.
 - The kit does not limit requests to `/mcp` or `/api/auth/oauth2/*` ([ADR-0029](../adr/0029-client-rate-limits.md)). In a Cloudflare rule against floods, leave room for hosted assistants, which send the requests of all their users from a few addresses.
 
 ## Remove it
 
-To turn it off, remove `MCP_ENABLED`. All of its endpoints answer 404 at once, and users can still disconnect apps in their settings. Connections that they keep work again if you turn it back on, until the refresh tokens expire. To prevent that, run `delete from oauth_client;`.
+To turn it off, remove `MCP_ENABLED`, and restart or deploy the API. All MCP endpoints then answer 404, and users can still disconnect apps in their settings. Connections that they keep work again if you turn it back on, until the refresh tokens expire. To prevent that, run `delete from oauth_client;`.
 
 To take the code out:
 
@@ -179,7 +222,11 @@ To take the code out:
    - in `apps/api`: the folder `mcp`, `routers/mcp.ts`, `scripts/create-mcp-client.ts` and `scripts/mcp-example-client.ts`
    - in `apps/app`: `routes/(setup)/oauth.consent.tsx`, `lib/queries/mcp.ts` and `components/oauth-consent.test.tsx`
    - `packages/db/schema/oauth.ts`, with its export in `schema/index.ts` and its prefixes in `schema/id.ts`
-2. Remove what no error points to, or what the next steps need gone: `MCP_ENABLED` from `apps/api/lib/env.ts`, `/token` from `disabledPaths` in `lib/auth.ts`, `ConnectedAppsCard` from the app, the hint for `/oauth/consent` in `apps/app/components/auth/auth-form.tsx`, `/mcp`, the two `/.well-known/` routes and `oauth` in `apps/site/worker.ts`, the same routes in `apps/app/vite.config.ts`, `mcp` from the reserved slugs in `packages/shared/organization-slug.ts` and from the two tests in `apps/app/lib/edge-routing.test.ts` that name it, and the MCP answers in `apps/app/components/test-app.tsx`.
+2. Remove what no error points to, or what the next steps need gone:
+   - in `apps/api`: `MCP_ENABLED` from `lib/env.ts`, and `/token` from `disabledPaths` in `lib/auth.ts`
+   - in `apps/app`: `ConnectedAppsCard`, the hint for `/oauth/consent` in `components/auth/auth-form.tsx`, the MCP routes in `vite.config.ts`, `mcp` from the two tests in `lib/edge-routing.test.ts` that name it, and the MCP answers in `components/test-app.tsx`, with `connections` and `consentAnswer`
+   - in `apps/site/worker.ts`: `/mcp`, the two `/.well-known/` routes and `oauth`
+   - in `packages/shared/organization-slug.ts`: the reserved slug `mcp`
 3. Remove the `mcp:*` scripts from both `package.json` files, and `@better-auth/mcp`, `@modelcontextprotocol/server` and `@modelcontextprotocol/client` from the API's. Run `bun install`.
 4. Run `bun app:build`, which updates `routeTree.gen.ts`, and `bun db:generate`, which writes a migration that drops the tables.
 5. Run `bun typecheck`, `bun lint` and `bun run test --run`, and remove what they report. Then remove what is left in comments and docs: `git grep -i mcp` finds most of it, and `bun docs:check` the links to pages you deleted.
