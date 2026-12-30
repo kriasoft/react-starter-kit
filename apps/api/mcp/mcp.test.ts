@@ -1073,8 +1073,8 @@ describe("clients with a metadata document", () => {
     const again = new HostedProvider(url);
     await expect(connect(again)).rejects.toThrow(UnauthorizedError);
     const query = await openConsentPage(again.authorizationUrl!, person);
-    // ChatGPT uses the same document for all servers only if every answer names the
-    // issuer. The SDK checks that of an approval.
+    // An assistant with one callback for all servers tells by the issuer which one
+    // answered, also when it is a refusal. The SDK checks that of an approval.
     const denial = await answerConsent(query, person, organizationId, false);
     const { url: redirect } = (await denial.json()) as { url: string };
     const { searchParams } = new URL(redirect);
@@ -1196,7 +1196,7 @@ describe("clients with a metadata document", () => {
         }),
     ],
     [
-      "only a key, in the older form",
+      "only a key, without a list of methods",
       "without a key",
       ({ token_endpoint_auth_methods_supported: _, ...document }) =>
         Response.json(document),
