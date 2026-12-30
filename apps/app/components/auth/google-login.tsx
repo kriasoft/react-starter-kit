@@ -1,6 +1,12 @@
 import { Button } from "@repo/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 
 import { auth } from "#lib/auth";
 import { sessionQueryKey } from "#lib/queries/session";
@@ -30,6 +36,21 @@ export function GoogleLogin({
     [onLoadingChange],
   );
 
+  // Back from Google can restore the page as it was left, with the form busy. A request
+  // that is still running then ends the busy state itself.
+  const isRedirectingRef = useRef(false);
+  const handlePageShow = useEffectEvent(
+    ({ persisted }: PageTransitionEvent) => {
+      if (!persisted || !isRedirectingRef.current) return;
+      isRedirectingRef.current = false;
+      setLoading(false);
+    },
+  );
+  useEffect(() => {
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   const handleGoogleLogin = async () => {
     setLoading(true);
     onError(null);
@@ -51,11 +72,12 @@ export function GoogleLogin({
       if (result?.error) {
         onError(result.error.message || "Failed to sign in with Google");
         setLoading(false);
-      } else if (!result?.data?.redirect) {
+      } else if (result?.data?.redirect) {
+        isRedirectingRef.current = true; // Stay busy until the browser leaves
+      } else {
         // No redirect (popup blocked, misconfigured provider, etc.) - reset loading
         setLoading(false);
       }
-      // On redirect, page navigates away - component unmounts, no cleanup needed
     } catch (err) {
       console.error("Google login error:", err);
       onError("Failed to sign in with Google");

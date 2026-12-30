@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import { auth } from "#lib/auth";
 import { socialProvidersQueryKey } from "#lib/queries/config";
 import { sessionQueryKey } from "#lib/queries/session";
 import { routeTree } from "#lib/routeTree.gen";
@@ -144,4 +145,71 @@ it.each([
     fireEvent.click(anchor);
   }
   expect(navigate).not.toHaveBeenCalled();
+});
+
+/** What the browser reports on a first load, or on Back to a page it kept. */
+function showPage(persisted: boolean) {
+  const event = new Event("pageshow");
+  Object.assign(event, { persisted });
+  act(() => void window.dispatchEvent(event));
+}
+
+/** Answers the next Google sign-in when told to. */
+function holdGoogle() {
+  const answer =
+    Promise.withResolvers<Awaited<ReturnType<typeof auth.signIn.social>>>();
+  vi.mocked(auth.signIn.social).mockReturnValueOnce(answer.promise);
+  return (value: object) =>
+    act(async () => answer.resolve(value as Awaited<typeof answer.promise>));
+}
+
+const redirect = {
+  data: { url: "https://accounts.google.com/", redirect: true },
+};
+const failure = { error: { message: "No Google" } };
+
+it.each([
+  ["/login", ["Google", "email", "passkey"]],
+  ["/signup", ["Google", "email"]],
+])(
+  "lets the user sign in again after Back from Google on %s",
+  async (path, methods) => {
+    renderAuthPage(path, ["google"]);
+    const google = await screen.findByRole("button", { name: /Google$/ });
+    const buttons = methods.map((name) =>
+      screen.getByRole("button", { name: new RegExp(`${name}$`) }),
+    );
+    const expectBusy = () => buttons.forEach((b) => expect(b).toBeDisabled());
+    const expectReady = () => buttons.forEach((b) => expect(b).toBeEnabled());
+
+    let answer = holdGoogle();
+    fireEvent.click(google);
+    await answer(redirect);
+    showPage(false);
+    expectBusy();
+    showPage(true);
+    expectReady();
+
+    // The first redirect is over, so it must not end the second attempt early
+    answer = holdGoogle();
+    fireEvent.click(google);
+    showPage(true);
+    expectBusy();
+    await answer(failure);
+    expectReady();
+  },
+);
+
+it("stays busy after Back while the Google request is still running", async () => {
+  renderAuthPage("/login", ["google"]);
+  const google = await screen.findByRole("button", { name: /Google$/ });
+  const email = screen.getByRole("button", { name: /email$/ });
+  const answer = holdGoogle();
+  fireEvent.click(google);
+  showPage(true);
+  expect(email).toBeDisabled();
+
+  await answer(failure);
+  expect(email).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("No Google");
 });
