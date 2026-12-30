@@ -42,8 +42,13 @@ export async function readClientMetadata(
   const document = z
     .object({
       client_id: z.literal(url),
-      client_name: z.string().trim().min(1),
-      redirect_uris: z.array(z.string()).min(1),
+      // The operator checks both as printed, so nothing in them may hide or look alike:
+      // no control characters, and only ASCII in addresses
+      client_name: z
+        .string()
+        .trim()
+        .regex(/^\P{C}+$/u),
+      redirect_uris: z.array(z.string().regex(/^[!-~]+$/)).min(1),
       token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
       // The older form, which counts only without the list
       token_endpoint_auth_method: z.string().default("none"),

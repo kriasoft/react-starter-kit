@@ -39,36 +39,6 @@ MCP server: http://localhost:5173/mcp
 
 Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), or all `https://` on another host. There is no client secret: clients use PKCE instead.
 
-### Clients with a metadata document
-
-Some assistants publish a document that describes them, and use its URL as their client ID ([CIMD](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents)). Register the URL instead of a name and addresses:
-
-```bash
-bun mcp:client --metadata-url https://chatgpt.com/oauth/client.json
-```
-
-```text
-Client ID:  https://chatgpt.com/oauth/client.json
-Name:       ChatGPT
-Returns to: https://chatgpt.com/connector_platform_oauth_redirect
-MCP server: http://localhost:5173/mcp
-```
-
-Register only URLs of a site you trust, and check the name and addresses it prints: users see that name. The command reads the document once, on your computer, and the server never does. When a client changes its document, run the command again. That updates the name and the addresses, keeps everyone connected, and leaves a client that you disabled disabled.
-
-### Connect ChatGPT
-
-These steps are for a deployment with a public HTTPS address.
-
-1. Register `https://chatgpt.com/oauth/client.json` for that deployment, with `--env` and `--app-origin` as [below](#deployed-environments).
-2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR), which the kit does not have. Then review the risk warning, and create and install the plugin as in [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
-3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
-
-> [!NOTE]
-> **Not tested with ChatGPT itself**
->
-> By hand, a script with ChatGPT's ID, address and published document could connect, call the tool and refresh its token in the local Workers runtime. The automated tests use a similar document. Whether ChatGPT asks for `offline_access` is not known. If it asks only for other scopes, users have to approve again every hour.
-
 ### Deployed environments
 
 For a deployed environment, the command reads `DATABASE_URL` from `.env.staging.local` or `.env.production.local`, and writes to that database:
@@ -79,6 +49,39 @@ bun mcp:client --name "Example assistant" --redirect-uri https://assistant.examp
 ```
 
 A client gets tokens only for the origin it was registered for. After a change of `APP_ORIGIN`, register it again, or it fails with `invalid_target`. Users then have to connect again, to the new address.
+
+### Clients with a metadata document
+
+Some assistants publish a document that describes them, and use its URL as their client ID ([CIMD](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents)). Register the URL instead of a name and addresses:
+
+```bash
+bun mcp:client --metadata-url https://chatgpt.com/oauth/client.json \
+  --env production --app-origin https://example.com
+```
+
+```text
+Client ID:  https://chatgpt.com/oauth/client.json
+Name:       ChatGPT
+Returns to: https://chatgpt.com/connector_platform_oauth_redirect
+MCP server: https://example.com/mcp
+```
+
+Register only URLs of a site you trust, and check the name and addresses it prints: users see that name, and are sent back to one of those addresses. The client is saved by then, so if something looks wrong, [disable it](#how-access-ends).
+
+The command reads the document once, on your computer, and the server never does. When a client changes its document, run the same command again, or an address that is not registered fails with `invalid_redirect`. Running it again updates the name and the addresses, keeps everyone connected, and leaves a disabled client disabled.
+
+### Connect ChatGPT
+
+These steps are for a deployment with a public HTTPS address.
+
+1. Register `https://chatgpt.com/oauth/client.json` with the command above and your own origin.
+2. In ChatGPT, open [Plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**, and enter `https://example.com/mcp` with your own origin. For authentication, use OAuth with a metadata document (CIMD), not dynamic registration (DCR). Then review the risk warning, and create and install the plugin as in [OpenAI's guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+3. If it shows another metadata URL, such as `https://chatgpt.com/oauth/<id>/client.json`, register that one too.
+
+> [!NOTE]
+> **Not tested with ChatGPT itself**
+>
+> The flow was tested with a script that uses ChatGPT's published document. If ChatGPT does not ask for `offline_access`, users may have to approve again every hour.
 
 ## 3. Try it
 

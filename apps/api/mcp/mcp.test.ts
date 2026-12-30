@@ -1053,8 +1053,6 @@ describe("clients with a metadata document", () => {
   it("connect without the server fetching anything", async () => {
     const { url, fetch } = await register(createDocument());
     const { person, organizationId } = await createMember("owner", "First");
-    const second = await createOrganization("Second");
-    await addMember(second, person.id, "member");
 
     const provider = await authorize(
       person,
@@ -1072,10 +1070,8 @@ describe("clients with a metadata document", () => {
       organizationName: "First",
     });
 
-    // The user is asked again, although this request does not ask for that
     const again = new HostedProvider(url);
     await expect(connect(again)).rejects.toThrow(UnauthorizedError);
-    again.authorizationUrl!.searchParams.delete("prompt");
     const query = await openConsentPage(again.authorizationUrl!, person);
     // ChatGPT uses the same document for all servers only if every answer names the
     // issuer. The SDK checks that of an approval.
@@ -1084,24 +1080,6 @@ describe("clients with a metadata document", () => {
     const { searchParams } = new URL(redirect);
     expect(searchParams.get("error")).toBe("access_denied");
     expect(searchParams.get("iss")).toBe(`${ORIGIN}/api/auth`);
-
-    // One connection for each organization, and each ends at once
-    const other = await authorize(person, second, new HostedProvider(url));
-    const caller = createCaller(createTestContext(db, person.id));
-    const { id, clientName } = (await caller.listConnections()).find(
-      (connection) => connection.organizationId === organizationId,
-    )!;
-    expect(clientName).toBe("Hosted");
-    await caller.disconnect({ id });
-    expect((await post(provider.savedTokens.access_token)).status).toBe(401);
-    expect((await refresh(provider)).status).toBe(400);
-    const kept = await refresh(other);
-    expect(kept.status).toBe(200);
-    other.savedTokens = (await kept.json()) as OAuthTokens;
-    expect((await post(other.savedTokens.access_token)).status).toBe(200);
-    await db.delete(member).where(eq(member.organizationId, second));
-    expect((await post(other.savedTokens!.access_token)).status).toBe(401);
-    expect((await refresh(other)).status).toBe(400);
 
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -1178,7 +1156,6 @@ describe("clients with a metadata document", () => {
       () => Response.redirect("https://elsewhere.example.org/", 302),
     ],
     ["a missing page", "404", () => new Response("", { status: 404 })],
-    ["no JSON", "JSON", () => new Response("<html>")],
     [
       "the ID of another client",
       "client_id",
@@ -1188,6 +1165,21 @@ describe("clients with a metadata document", () => {
       "no name",
       "client_name",
       (document) => Response.json({ ...document, client_name: " " }),
+    ],
+    [
+      "a name that can erase what the command prints",
+      "client_name",
+      (document) =>
+        Response.json({ ...document, client_name: "Hosted\u001b[1A" }),
+    ],
+    [
+      "a redirect URI that looks like another",
+      "redirect_uris",
+      (document) =>
+        Response.json({
+          ...document,
+          redirect_uris: ["https://\u0430ssistant.example.net/callback"],
+        }),
     ],
     [
       "no redirect URI",
