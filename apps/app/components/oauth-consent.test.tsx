@@ -42,7 +42,9 @@ const consentHeaders = () =>
 it("connects the workspace that the user picks, and no other", async () => {
   const assign = spyOnLeaving();
   const { user } = await renderApp(page);
-  await screen.findByRole("heading", { name: "Connect Helper" });
+  await screen.findByRole("heading", {
+    name: `Connect Helper to ${import.meta.env.VITE_APP_NAME}`,
+  });
   expect(screen.getByText("127.0.0.1:8090")).toBeVisible();
 
   // Nothing is picked for a user of several
@@ -202,7 +204,9 @@ it("explains a request that has expired", async () => {
   server.override = (path) =>
     path === "/oauth2/consent" ? failure(400) : undefined;
   const { user } = await renderApp(page);
-  await screen.findByRole("heading", { name: "Connect Helper" });
+  await screen.findByRole("heading", {
+    name: `Connect Helper to ${import.meta.env.VITE_APP_NAME}`,
+  });
   // Nothing to choose with one organization
   expect(screen.getByText(acme.name)).toBeVisible();
   expect(screen.queryByRole("radio")).toBeNull();
