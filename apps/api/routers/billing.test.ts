@@ -69,7 +69,7 @@ function testCtx({
           STRIPE_SECRET_KEY: "sk_test",
           STRIPE_WEBHOOK_SECRET: "whsec_test",
           STRIPE_STARTER_PRICE_ID: "price_starter",
-          STRIPE_PRO_PRICE_ID: "price_pro",
+          STRIPE_PRO_MONTHLY_PRICE_ID: "price_pro",
           STRIPE_PRO_ANNUAL_PRICE_ID: annualPriceId,
         }
       : {}) as TRPCContext["env"],

@@ -30,7 +30,7 @@ const { options } = createAuth(db, {
   STRIPE_SECRET_KEY: "sk_test_mock",
   STRIPE_WEBHOOK_SECRET: "whsec_mock",
   STRIPE_STARTER_PRICE_ID: "price_mock_starter",
-  STRIPE_PRO_PRICE_ID: "price_mock_pro",
+  STRIPE_PRO_MONTHLY_PRICE_ID: "price_mock_pro",
   STRIPE_PRO_ANNUAL_PRICE_ID: "price_mock_pro_annual",
   MCP_ENABLED: "true",
 });

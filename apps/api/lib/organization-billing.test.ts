@@ -62,7 +62,7 @@ const env: AuthEnv = {
   STRIPE_SECRET_KEY: "sk_test",
   STRIPE_WEBHOOK_SECRET: "whsec_test",
   STRIPE_STARTER_PRICE_ID: "price_starter",
-  STRIPE_PRO_PRICE_ID: "price_pro",
+  STRIPE_PRO_MONTHLY_PRICE_ID: "price_pro",
   STRIPE_PRO_ANNUAL_PRICE_ID: "price_annual",
 };
 
@@ -282,9 +282,18 @@ describe("subscription endpoints", () => {
   });
 });
 
+it("refuses to start with only some of the Stripe values, and names the missing one", () => {
+  expect(() =>
+    createAuth(db, { ...env, STRIPE_PRO_MONTHLY_PRICE_ID: undefined }),
+  ).toThrow("(missing STRIPE_PRO_MONTHLY_PRICE_ID)");
+});
+
 it.each([
-  ["plans", { STRIPE_PRO_PRICE_ID: env.STRIPE_STARTER_PRICE_ID }],
-  ["intervals", { STRIPE_PRO_ANNUAL_PRICE_ID: env.STRIPE_PRO_PRICE_ID }],
+  ["plans", { STRIPE_PRO_MONTHLY_PRICE_ID: env.STRIPE_STARTER_PRICE_ID }],
+  [
+    "intervals",
+    { STRIPE_PRO_ANNUAL_PRICE_ID: env.STRIPE_PRO_MONTHLY_PRICE_ID },
+  ],
 ])("refuses to start with the same price for two %s", (_, copied) => {
   expect(() => createAuth(db, { ...env, ...copied })).toThrow(
     "have the same value",

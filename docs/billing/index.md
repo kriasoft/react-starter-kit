@@ -74,11 +74,11 @@ The billing query key holds the user ID and the same `organizationId` the reques
 
 Three tiers. The member counts are configuration, returned by the API as `limits` and [enforced when inviting and accepting](./plans.md#member-limit):
 
-| Plan    | Members | Trial   | Price ID env var          |
-| ------- | ------- | ------- | ------------------------- |
-| Free    | 2       | –       | –                         |
-| Starter | 5       | –       | `STRIPE_STARTER_PRICE_ID` |
-| Pro     | 50      | 14 days | `STRIPE_PRO_PRICE_ID`     |
+| Plan    | Members | Trial   | Price ID env var              |
+| ------- | ------- | ------- | ----------------------------- |
+| Free    | 2       | –       | –                             |
+| Starter | 5       | –       | `STRIPE_STARTER_PRICE_ID`     |
+| Pro     | 50      | 14 days | `STRIPE_PRO_MONTHLY_PRICE_ID` |
 
 See [Plans & Pricing](./plans.md) for configuration details.
 
@@ -89,7 +89,7 @@ See [Plans & Pricing](./plans.md) for configuration details.
 | `STRIPE_SECRET_KEY` | For billing | Stripe secret key (`sk_test_...` / `sk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | For billing | Webhook signing secret (`whsec_...`) |
 | `STRIPE_STARTER_PRICE_ID` | For billing | Stripe price ID for Starter plan (`price_...`) |
-| `STRIPE_PRO_PRICE_ID` | For billing | Stripe price ID for Pro plan (`price_...`) |
+| `STRIPE_PRO_MONTHLY_PRICE_ID` | For billing | Stripe price ID for Pro plan (`price_...`) |
 | `STRIPE_PRO_ANNUAL_PRICE_ID` | Optional | Annual discount price for Pro plan (`price_...`) |
 
 Set in `.env.local` for development, Cloudflare secrets for staging/production. See [Environment Variables](../getting-started/environment-variables.md).
