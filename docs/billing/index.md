@@ -88,9 +88,9 @@ See [Plans & Pricing](./plans.md) for configuration details.
 | --- | --- | --- |
 | `STRIPE_SECRET_KEY` | For billing | Stripe secret key (`sk_test_...` / `sk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | For billing | Webhook signing secret (`whsec_...`) |
-| `STRIPE_STARTER_PRICE_ID` | For billing | Stripe price ID for Starter plan (`price_...`) |
-| `STRIPE_PRO_MONTHLY_PRICE_ID` | For billing | Stripe price ID for Pro plan (`price_...`) |
-| `STRIPE_PRO_ANNUAL_PRICE_ID` | Optional | Annual discount price for Pro plan (`price_...`) |
+| `STRIPE_STARTER_PRICE_ID` | For billing | Stripe price ID for the Starter plan, monthly (`price_...`) |
+| `STRIPE_PRO_MONTHLY_PRICE_ID` | For billing | Stripe price ID for the Pro plan, monthly (`price_...`) |
+| `STRIPE_PRO_ANNUAL_PRICE_ID` | Optional | Stripe price ID for the Pro plan, annual (`price_...`) |
 
 Set in `.env.local` for development, Cloudflare secrets for staging/production. See [Environment Variables](../getting-started/environment-variables.md).
 
