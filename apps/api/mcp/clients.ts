@@ -91,15 +91,11 @@ export async function createMcpClient(
     throw new Error("Redirect URIs cannot have a fragment or credentials");
   }
   const isLoopback = ({ hostname }: URL) => LOOPBACK_HOSTS.includes(hostname);
-  const isNative = urls.every(
-    (url) => url.protocol === "http:" && isLoopback(url),
-  );
-  const isWeb = urls.every(
-    (url) => url.protocol === "https:" && !isLoopback(url),
-  );
-  if (!isNative && !isWeb) {
+  if (
+    urls.some((url) => url.protocol !== (isLoopback(url) ? "http:" : "https:"))
+  ) {
     throw new Error(
-      "Redirect URIs must all be http:// on this computer, or all https:// on another host",
+      "Redirect URIs must be http:// on this computer, or https:// on another host",
     );
   }
 
@@ -113,8 +109,9 @@ export async function createMcpClient(
     const described = {
       name,
       redirectUris,
-      // Native clients may listen on any port, which the provider then ignores
-      applicationType: isNative ? "native" : "web",
+      // Native clients may listen on any port of the user's computer. The provider
+      // still compares their other redirect URIs exactly.
+      applicationType: urls.some(isLoopback) ? "native" : "web",
     };
     await tx
       .insert(oauthClient)

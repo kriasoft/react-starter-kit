@@ -37,7 +37,7 @@ Client ID:  29e8ddf2-f851-4673-91f9-f4e5707edf74
 MCP server: http://localhost:5173/mcp
 ```
 
-Users see the name when they connect. Redirect URIs are either all `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), where the client may use any port, or all `https://` on another host. There is no client secret: clients use PKCE instead.
+Users see the name when they connect. Each redirect URI is either `http://` on the user's computer (`127.0.0.1`, `[::1]` or `localhost`), where the client may use any port, or `https://` on another host. There is no client secret: clients use PKCE instead.
 
 ## 3. Try it
 
@@ -201,7 +201,6 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 
 - Assistants that can only register themselves cannot connect. Those with a metadata document try their URL, because the server announces `client_id_metadata_document_supported`, and get `invalid_client` until you have [registered it](#clients-with-a-metadata-document).
 - Clients cannot prove themselves with a key (`private_key_jwt`), so the command refuses the document of one that needs to.
-- The command also refuses a document that mixes addresses on the user's computer with others, such as that of VS Code.
 - A connection covers one organization. Connecting the same client to a second one adds a connection and keeps the first. Whether it can use both is up to the client.
 - A client that lost the answer to a refresh can repeat it for 10 seconds. Using a replaced refresh token after that, or revoking one, counts as theft: the client loses its refresh tokens for all of that user's organizations, and the user has to connect again.
 - The server metadata announces DPoP, which the kit does not test.

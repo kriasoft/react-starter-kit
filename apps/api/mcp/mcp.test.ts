@@ -343,7 +343,7 @@ describe("registration", () => {
     ["https://example.com/callback#done"],
     ["https://user:password@example.com/callback"],
     ["http://example.com/callback"],
-    [REDIRECT_URI, "https://example.com/callback"],
+    [REDIRECT_URI, "http://example.com/callback"],
   ])("refuses the redirect URI %s", async (...redirectUris) => {
     await expect(
       createMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
@@ -992,9 +992,11 @@ describe("clients with a metadata document", () => {
 
   /** Finds out from the server that its URL can be its ID, as hosted assistants do. */
   class HostedProvider extends TestProvider {
-    override readonly redirectUrl = `${HOST}/callback`;
     private saved?: OAuthClientInformationMixed;
-    constructor(readonly clientMetadataUrl: string) {
+    constructor(
+      readonly clientMetadataUrl: string,
+      override readonly redirectUrl = `${HOST}/callback`,
+    ) {
       super(clientMetadataUrl);
     }
     override clientInformation() {
@@ -1041,8 +1043,12 @@ describe("clients with a metadata document", () => {
     return { url: document.client_id, fetch };
   }
 
-  async function requestAccess(url: string, { cookie }: TestUser) {
-    const provider = new HostedProvider(url);
+  async function requestAccess(
+    url: string,
+    { cookie }: TestUser,
+    redirectUrl?: string,
+  ) {
+    const provider = new HostedProvider(url, redirectUrl);
     await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
     const { headers } = await fetchApp(provider.authorizationUrl!, {
       headers: { cookie },
@@ -1082,6 +1088,31 @@ describe("clients with a metadata document", () => {
     expect(searchParams.get("iss")).toBe(`${ORIGIN}/api/auth`);
 
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("connect on the user's computer and through a site, as VS Code does", async () => {
+    const { url } = await register({
+      ...createDocument(),
+      redirect_uris: ["http://127.0.0.1:33418/", `${HOST}/redirect`],
+    });
+    const { person, organizationId } = await createMember();
+    // Only the port on the user's computer may differ
+    for (const redirectUrl of ["http://127.0.0.1:50000/", `${HOST}/redirect`]) {
+      const provider = await authorize(
+        person,
+        organizationId,
+        new HostedProvider(url, redirectUrl),
+      );
+      expect((await post(provider.savedTokens!.access_token)).status).toBe(200);
+    }
+    for (const redirectUrl of [
+      "http://127.0.0.1:33418/other",
+      "https://assistant.example.net:8443/redirect",
+    ]) {
+      expect(await requestAccess(url, person, redirectUrl)).toMatch(
+        /error=invalid_redirect/,
+      );
+    }
   });
 
   it("are refused without a fetch if no operator registered them", async () => {
