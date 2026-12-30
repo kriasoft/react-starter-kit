@@ -1,4 +1,6 @@
-import { inspect } from "node:util";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { inspect, parseEnv } from "node:util";
 
 import { organization } from "@repo/db";
 import { createTestDatabase } from "@repo/db/testing";
@@ -42,6 +44,19 @@ describe("createAuth", () => {
     const { authCookies } = await auth.$context;
 
     expect(authCookies.sessionToken.name).toBe(name);
+  });
+
+  // Read from the file, so that the refused value cannot drift from it.
+  it("refuses the secret in .env outside development", () => {
+    const { BETTER_AUTH_SECRET = "" } = parseEnv(
+      readFileSync(resolve(import.meta.dirname, "../../../.env"), "utf8"),
+    );
+    const create = (ENVIRONMENT: AuthEnv["ENVIRONMENT"]) => () =>
+      createAuth(db, { ...env, ENVIRONMENT, BETTER_AUTH_SECRET });
+
+    expect(create("development")).not.toThrow();
+    expect(create("staging")).toThrow("public placeholder");
+    expect(create("production")).toThrow("public placeholder");
   });
 
   // Drizzle puts query parameters in its error message. Better Auth logs failed
