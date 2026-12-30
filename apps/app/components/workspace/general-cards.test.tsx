@@ -53,12 +53,12 @@ async function prepareDeletion(user: UserEvent, typed = "Acme Inc") {
 describe("rename", () => {
   it("shows the new name everywhere, without the spaces around it", async () => {
     const { user } = await renderPage();
-    await rename(user, "  Globex ");
-    await findSwitcher("Globex");
-    await screen.findByText("Settings of Globex.");
+    await rename(user, "  Globex Inc. ");
+    await findSwitcher("Globex Inc.");
+    await screen.findByText("Settings of Globex Inc.");
     await screen.findByText("Name saved.");
     expect(requestsTo("/organization/update")).toEqual([
-      { organizationId: acme.id, data: { name: "Globex" } },
+      { organizationId: acme.id, data: { name: "Globex Inc." } },
     ]);
     expect(userIdHeadersTo("/organization/update")).toEqual([alex.id]);
     expect(new Set(userIdHeadersTo("/get-active-member-role"))).toEqual(
@@ -75,7 +75,7 @@ describe("rename", () => {
   it("tells apart names that become equal", async () => {
     const { user } = await renderPage();
     await rename(user, "northwind labs");
-    await screen.findByText(`Settings of northwind labs (${acme.slug}).`);
+    await screen.findByText(`Settings of northwind labs (${acme.slug})`);
   });
 
   it("keeps the new name when the refetch fails", async () => {

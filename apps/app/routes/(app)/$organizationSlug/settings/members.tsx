@@ -21,7 +21,7 @@ function Members() {
       <div>
         <h1 className="text-2xl font-bold">Members</h1>
         <p className="wrap-anywhere text-muted-foreground">
-          People with access to {organizationLabel}.
+          People with access to {organizationLabel}
         </p>
       </div>
 

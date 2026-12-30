@@ -199,7 +199,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
     const label = labelOf(member);
     openConfirmation(trigger, {
       title: `Remove ${getName(member)}?`,
-      description: `${subjectOf(member)} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
+      description: `${subjectOf(member)} loses access to ${organizationLabel} and needs a new invitation to come back.`,
       confirmLabel: "Remove",
       isDestructive: true,
       onConfirm: () =>
