@@ -1218,6 +1218,17 @@ describe("clients with a metadata document", () => {
       (document) => Response.json({ ...document, redirect_uris: [] }),
     ],
     [
+      "no grant that the server supports for sign-in",
+      "grant_types",
+      (document) =>
+        Response.json({ ...document, grant_types: ["client_credentials"] }),
+    ],
+    [
+      "no response type that the server supports",
+      "response_types",
+      (document) => Response.json({ ...document, response_types: ["token"] }),
+    ],
+    [
       "only a key to prove itself",
       "without a key",
       ({ token_endpoint_auth_method: _, ...document }) =>

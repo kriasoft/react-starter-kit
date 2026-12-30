@@ -49,6 +49,18 @@ export async function readClientMetadata(
         .trim()
         .regex(/^\P{C}+$/u),
       redirect_uris: z.array(z.string().regex(/^[!-~]+$/)).min(1),
+      // Both default to what the server needs, and may list more than it supports
+      grant_types: z
+        .array(z.string())
+        .refine(
+          (types) => types.includes("authorization_code"),
+          'Must include "authorization_code"',
+        )
+        .optional(),
+      response_types: z
+        .array(z.string())
+        .refine((types) => types.includes("code"), 'Must include "code"')
+        .optional(),
       token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
       // Counts only without the list
       token_endpoint_auth_method: z.string().default("none"),
