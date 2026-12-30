@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import { auth } from "#lib/auth";
 import { socialProvidersQueryKey } from "#lib/queries/config";
 import { sessionQueryKey } from "#lib/queries/session";
 import { routeTree } from "#lib/routeTree.gen";
@@ -144,4 +145,38 @@ it.each([
     fireEvent.click(anchor);
   }
   expect(navigate).not.toHaveBeenCalled();
+});
+
+/** What the browser reports on a first load, or on Back to a page it kept. */
+function firePageShow(persisted: boolean) {
+  const event = new Event("pageshow");
+  Object.assign(event, { persisted });
+  act(() => void window.dispatchEvent(event));
+}
+
+it.each([
+  ["/login", ["Google", "email", "passkey"]],
+  ["/signup", ["Google", "email"]],
+])("unlocks the form after Back from Google on %s", async (path, methods) => {
+  renderAuthPage(path, ["google"]);
+  const google = await screen.findByRole("button", { name: /Google$/ });
+  const buttons = methods.map((name) =>
+    screen.getByRole("button", { name: new RegExp(`${name}$`) }),
+  );
+  const expectBusy = () => buttons.forEach((b) => expect(b).toBeDisabled());
+
+  vi.mocked(auth.signIn.social).mockResolvedValueOnce({
+    data: { url: "https://accounts.google.com/", redirect: true },
+    error: null,
+  });
+  await act(async () => void fireEvent.click(google));
+  firePageShow(false);
+  expectBusy();
+  firePageShow(true);
+  buttons.forEach((b) => expect(b).toBeEnabled());
+
+  // This request is still running, so Back must not unlock the form
+  fireEvent.click(google);
+  firePageShow(true);
+  expectBusy();
 });
