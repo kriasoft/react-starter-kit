@@ -63,7 +63,9 @@ MB=$(git log --format='%H %T' "$KIT/main" | awk -v t="$(git rev-parse "$ROOT^{tr
 
 If this prints several roots, or no upstream commit, stop and ask.
 
-Read `git log --oneline "$MB..$KIT/main"`. If it is empty, the project is up to date: stop.
+Read `git log "$MB..$KIT/main"` in full, in parts if the output is cut off. If it is empty, the project is up to date: stop.
+
+The messages name what a merge can't do or show, such as data to check first, a sign-in method that goes away, or a deploy that must follow the migration at once. Before you merge, tell the user which of these apply to this project, and ask for the decisions they need. Repeat what is still open in your final report.
 
 Check whether the merge upgrades Drizzle from 0.x:
 
