@@ -27,11 +27,11 @@ import { authConfig } from "#lib/auth-config";
 import { formatDate } from "#lib/format-date";
 import { type Subscription, useBillingQuery } from "#lib/queries/billing";
 import {
-  useSlugErrorMessage,
   isLiveSubscriptionError,
   useDeleteOrganization,
   useOrganization,
   useOrganizationLabel,
+  useSlugErrorMessage,
   useUpdateOrganization,
 } from "#lib/queries/organization";
 import type { TenantScope } from "#lib/queries/session";

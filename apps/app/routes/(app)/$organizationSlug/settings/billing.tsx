@@ -192,12 +192,13 @@ function BillingCard({
       </p>
     );
   }
-  if (isPending)
+  if (isPending) {
     return (
       <BillingNotice>
         <Trans>Loading...</Trans>
       </BillingNotice>
     );
+  }
   if (!billing.enabled) return <BillingNotSetUp />;
 
   const { subscription } = billing;
@@ -305,7 +306,7 @@ function BillingCard({
             <ul role="list" className="divide-y" aria-labelledby={offersId}>
               {billing.offers.map((offer) => {
                 const offerName = formatPlan(offer.plan);
-                const memberLimit = offer.limits.members;
+                const offerLimit = offer.limits.members;
                 const { trialDays } = offer;
                 return (
                   <li
@@ -323,7 +324,7 @@ function BillingCard({
                           t`Stays on ${offerName}`
                         ) : (
                           <Plural
-                            value={memberLimit}
+                            value={offerLimit}
                             one="Up to # member"
                             other="Up to # members"
                           />

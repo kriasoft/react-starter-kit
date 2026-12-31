@@ -199,11 +199,11 @@ function ConsentForm({
     list.length === 1 && (!picked || picked === list[0].id)
       ? list[0]
       : undefined;
-  // No default among several, which would be easy to approve by mistake
   // An element, because `<Trans>` would read `<b>a</b>` in a string as a tag
   const onlyWorkspace = only && (
     <Strong>{getOrganizationLabel(only, list)}</Strong>
   );
+  // No default among several, which would be easy to approve by mistake
   const organizationId = only?.id ?? list.find((o) => o.id === picked)?.id;
 
   return (

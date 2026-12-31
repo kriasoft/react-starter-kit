@@ -40,9 +40,9 @@ import { getOrganizationLabel } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
 import {
-  useSlugErrorMessage,
   useCreateOrganization,
   useOrganizationsQuery,
+  useSlugErrorMessage,
 } from "#lib/queries/organization";
 import {
   sessionQueryKey,

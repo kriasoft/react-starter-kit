@@ -60,16 +60,16 @@ msgid "{memberLimit, plural, one {Current limit: # member} other {Current limit:
 msgstr "{memberLimit, plural, one {Current limit: # member} other {Current limit: # members}}"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "{memberLimit, plural, one {Up to # member} other {Up to # members}}"
-msgstr "{memberLimit, plural, one {Up to # member} other {Up to # members}}"
+msgid "{offerLimit, plural, one {Up to # member} other {Up to # members}}"
+msgstr "{offerLimit, plural, one {Up to # member} other {Up to # members}}"
 
 #: components/workspace/invitations.tsx
 msgid "{organizationLabel} has no free places."
 msgstr "{organizationLabel} has no free places."
 
 #: components/account/account-cards.tsx
-msgid "{passkeyName} removed."
-msgstr "{passkeyName} removed."
+msgid "{passkeyLabel} removed."
+msgstr "{passkeyLabel} removed."
 
 #: components/workspace/invitations.tsx
 msgid "{placesLeft} of {limit, plural, one {# place} other {# places}} left, counting pending invitations."
@@ -958,12 +958,12 @@ msgid "Remove {name}?"
 msgstr "Remove {name}?"
 
 #: components/account/account-cards.tsx
-msgid "Remove {passkeyName}, added {addedAt}"
-msgstr "Remove {passkeyName}, added {addedAt}"
+msgid "Remove {passkeyLabel}, added {addedAt}"
+msgstr "Remove {passkeyLabel}, added {addedAt}"
 
 #: components/account/account-cards.tsx
-msgid "Remove {passkeyName}, added {addedAt} (removing)"
-msgstr "Remove {passkeyName}, added {addedAt} (removing)"
+msgid "Remove {passkeyLabel}, added {addedAt} (removing)"
+msgstr "Remove {passkeyLabel}, added {addedAt} (removing)"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Renews on {renewalDate}"

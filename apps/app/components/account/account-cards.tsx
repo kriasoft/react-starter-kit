@@ -248,7 +248,7 @@ export function PasskeysCard({ user }: { user: User }) {
       ) : (
         <ul role="list" className="divide-y">
           {passkeys.map((passkey) => {
-            const passkeyName = passkey.name || t`Unnamed passkey`;
+            const passkeyLabel = passkey.name || t`Unnamed passkey`;
             const addedAt = formatDate(i18n, passkey.createdAt, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -262,7 +262,7 @@ export function PasskeysCard({ user }: { user: User }) {
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium wrap-anywhere">
-                    {passkeyName}
+                    {passkeyLabel}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <Trans>Added {addedAt}</Trans>
@@ -274,8 +274,8 @@ export function PasskeysCard({ user }: { user: User }) {
                   // With the date, so that two passkeys with one name can be told apart
                   aria-label={
                     isRemoving
-                      ? t`Remove ${passkeyName}, added ${addedAt} (removing)`
-                      : t`Remove ${passkeyName}, added ${addedAt}`
+                      ? t`Remove ${passkeyLabel}, added ${addedAt} (removing)`
+                      : t`Remove ${passkeyLabel}, added ${addedAt}`
                   }
                   aria-disabled={isBusy}
                   onClick={({ currentTarget }) => {
@@ -284,7 +284,7 @@ export function PasskeysCard({ user }: { user: User }) {
                       onSuccess: () => {
                         setAnnouncement(
                           passkey.name
-                            ? msg`${passkeyName} removed.`
+                            ? msg`${passkeyLabel} removed.`
                             : msg`Unnamed passkey removed.`,
                         );
                         // The button went with its row. Move focus there only if it still had it.
