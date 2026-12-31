@@ -70,7 +70,10 @@ export const geminiDiscovery: ClientDiscovery = {
   },
 };
 
-/** Google accounts that one user can have connected at a time. */
+/**
+ * Google accounts that one user can have connected at a time. Approvals at the same
+ * moment can exceed it, which only adds a few rows.
+ */
 export const GEMINI_ACCOUNT_LIMIT = 10;
 
 /**
@@ -121,20 +124,19 @@ export async function saveGeminiClient(
       });
     }
 
-    const { id: _, createdAt: _1, updatedAt: _2, ...settings } = registration;
+    const { id: _, createdAt: _1, ...settings } = registration;
+    const client = {
+      ...settings,
+      clientId,
+      clientDiscoveryId: GEMINI_ID,
+      redirectUris: [redirectUri],
+      // Keeps `pruneGeminiClients()` away until the consent exists
+      updatedAt: new Date(),
+    };
     await tx
       .insert(oauthClient)
-      .values({
-        ...settings,
-        clientId,
-        clientDiscoveryId: GEMINI_ID,
-        redirectUris: [redirectUri],
-      })
-      // Keeps `pruneGeminiClients()` away until the consent exists
-      .onConflictDoUpdate({
-        target: oauthClient.clientId,
-        set: { updatedAt: new Date() },
-      });
+      .values(client)
+      .onConflictDoUpdate({ target: oauthClient.clientId, set: client });
     const links = await tx.query.oauthClientResource.findMany({
       columns: { resourceId: true },
       where: { clientId: GEMINI_ID },
