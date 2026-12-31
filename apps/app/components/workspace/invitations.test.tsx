@@ -849,7 +849,9 @@ describe("the invitation page", () => {
     expect(
       await screen.findByRole("heading", { name: "Invitation declined" }),
     ).toHaveFocus();
-    expect(screen.getByText("You declined to join Harbor Co.")).toBeVisible();
+    expect(
+      screen.getByText("You declined to join Harbor Co as a member."),
+    ).toBeVisible();
     expect(requestsTo("/reject-invitation")).toEqual([
       { invitationId: "inv_harbor" },
     ]);

@@ -31,7 +31,7 @@ function General() {
       <div>
         <h1 className="text-2xl font-bold">General</h1>
         <p className="wrap-anywhere text-muted-foreground">
-          Settings of {organizationLabel}.
+          Settings of {organizationLabel}
         </p>
       </div>
 

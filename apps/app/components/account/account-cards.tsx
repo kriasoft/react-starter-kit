@@ -441,7 +441,7 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                     disconnect.mutate(connection.id, {
                       onSuccess: () => {
                         setEnded({
-                          text: `Disconnected ${name} from ${label}.`,
+                          text: `Disconnected ${name} from ${label}`,
                           ids: connections.map(({ id }) => id),
                         });
                         // As for passkeys: the button goes with its row

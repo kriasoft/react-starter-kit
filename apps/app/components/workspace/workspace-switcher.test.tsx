@@ -119,7 +119,7 @@ it("switches to a workspace, keeping the section but not the search params", asy
   expect(await findSwitcher("Northwind Labs")).toHaveFocus();
   await expectAnnouncement("Switched to Northwind Labs");
   expect(
-    await screen.findByText("People with access to Northwind Labs."),
+    await screen.findByText("People with access to Northwind Labs"),
   ).toBeVisible();
   // Not even until the members arrive
   expect(screen.queryByText("Priya Shah")).not.toBeInTheDocument();
@@ -185,7 +185,7 @@ it("tells apart workspaces with ambiguous names", async () => {
   const { user } = await renderApp();
 
   expect(
-    await screen.findByText("People with access to Acme Inc (acme)."),
+    await screen.findByText("People with access to Acme Inc (acme)"),
   ).toBeVisible();
   // Next to the field too: the heading can be scrolled away
   expect(

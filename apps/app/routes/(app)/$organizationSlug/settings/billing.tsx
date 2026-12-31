@@ -54,7 +54,7 @@ function Billing() {
       <div>
         <h1 className="text-2xl font-bold">Billing</h1>
         <p className="wrap-anywhere text-muted-foreground">
-          Subscription of {organizationLabel}.
+          Subscription of {organizationLabel}
         </p>
       </div>
       <BillingCard scope={scope} organizationLabel={organizationLabel} />

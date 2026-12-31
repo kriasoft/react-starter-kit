@@ -189,11 +189,13 @@ function ConsentForm({
           <Unbroken>
             <Strong>{userEmail}</Strong>.
           </Unbroken>{" "}
-          The app gets access only to{" "}
+          The app gets access{" "}
           {only ? (
-            <Strong>{getOrganizationLabel(only, list)}</Strong>
+            <>
+              to <Strong>{getOrganizationLabel(only, list)}</Strong> only
+            </>
           ) : (
-            "the workspace you choose"
+            "only to the workspace you choose"
           )}
           .
         </>
