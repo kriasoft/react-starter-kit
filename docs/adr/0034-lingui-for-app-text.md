@@ -2,26 +2,28 @@
 
 ## Context
 
-Most projects that start here never leave English, and a second language is expensive to add later: text sits in JSX, in state, in lookup tables and in sentences built from pieces, which no translation can reorder.
+Most projects that start here never leave English. But a second language is expensive to add later: text sits in JSX, in state and in lookup tables, and sentences are built from pieces, which a translation cannot reorder.
 
 ## Decision
 
-Every text of `apps/app` is a [Lingui](https://lingui.dev) message, written in English where it is used. The kit ships the English catalog, `apps/app/locales/en.po`, and activates it at startup in `lib/i18n.ts`. A language is one more catalog and its activation ([recipe](../recipes/new-language.md)); no component changes.
+The text of `apps/app` is written in English where it is used, in whole sentences, as [Lingui](https://lingui.dev) messages. The kit ships and activates only the English catalog. To [add a language](../recipes/new-language.md) is to add a catalog and activate it, without rewriting components.
 
-- **IDs come from the text.** Nobody invents or looks up keys, and changed English, or a changed context, counts as a new message, so a translation cannot silently say something else.
-- **The catalogs are committed and checked.** A production build keeps only the IDs, so a message missing from the catalog would show as its ID, such as `xGVfLh`. The app's `build` therefore runs `i18n:check` first, also for a deploy that skips CI. Development and tests keep the English text and hide this mistake.
-- **State holds messages, not translated text**: a `UiMessage` in `lib/i18n.ts`. What is already on screen then follows a change of language, and a plain string is always the API's or a user's.
-- **In English, the browser formats dates**, so people outside the US see theirs. In another language, that language does.
+- **IDs come from the text.** Nobody invents or looks up keys. Changed English, or a changed context, is a new message, so an old translation cannot silently say something else.
+- **The catalogs are committed and checked.** Production code keeps only the IDs, so users would see the ID of a message that is missing from the catalog. Development and most tests hide this mistake, because they fall back to the English in the code. The app's `build` therefore runs `i18n:check` first, also for a deploy that skips CI.
+- **State and lookup tables hold messages, not translated text.** They are translated when they show, so what is already on screen follows a change of language. A plain string, such as an API's message, shows as it is.
+- **In English, the browser formats dates**, because `en` would give everyone the US format. In another language, that language does, so that dates match the sentences around them.
 
-The API's messages, emails, the marketing site and the shared packages stay in English and outside of this. So do detecting, choosing and storing a language: they depend on the product, and with one language there is nothing to choose.
+The API's messages, emails, the marketing site and the shared packages stay in English, and so do [a few texts of the app](../frontend/i18n.md#what-stays-in-english). The kit does not detect, choose or store a language: that depends on the product.
 
 ## Alternatives
 
 - **Keys, such as `t("billing.title")`** – hide the text from whoever reads the component, and most readers never need a second language.
-- **Plain English, until a project needs more** – leaves each project to find every text and every sentence built from pieces.
+- **Plain English, until a project needs more** – leaves each project to find every text and rewrite every sentence built from pieces.
 - **Compiled catalogs in the repository** – one more generated file per language. The Vite plugin compiles the `.po` files.
-- **An ignored English catalog, extracted at build time** – nothing to commit or merge, but translations need it as their source, and development and tests would have to extract first.
+- **An ignored English catalog, extracted at build time** – nothing to commit or merge, but a new checkout would have to extract before it can run or test the app.
 
 ## Consequences
 
-Changing text means running `bun i18n:extract` and committing the catalog. The app loads Lingui's runtime and the English catalog at startup, also when it never gets another language.
+- A change of text needs an updated catalog in the same commit.
+- Once there is a second language, even a fixed typo in English discards the translation, and the message shows in English until someone translates it again.
+- The app loads Lingui's runtime and the English catalog at startup, also when it never gets another language.

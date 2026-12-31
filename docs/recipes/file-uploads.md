@@ -315,7 +315,10 @@ const appRouter = router({
 ## 4. Upload from the frontend
 
 ```tsx
+import { msg } from "@lingui/core/macro";
 import { isUploadContentType } from "@repo/shared";
+
+import { UiError } from "#lib/i18n";
 import type { TenantScope } from "#lib/queries/session";
 import { trpcClient } from "#lib/trpc";
 
@@ -328,7 +331,7 @@ async function uploadFile(file: File, scope: TenantScope) {
   // guess the type. Narrow it here so the mutation typechecks and the user gets
   // a real message instead of a rejected round-trip.
   if (!isUploadContentType(file.type)) {
-    throw new Error(`Unsupported file type: ${file.type || "unknown"}`);
+    throw new UiError(msg`This type of file is not supported.`);
   }
 
   // 1. Get a presigned URL from the API

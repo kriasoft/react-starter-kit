@@ -30,7 +30,7 @@ For data that belongs to a user, whatever the organization:
 ## Check the Result
 
 ```bash
-bun i18n:extract   # Adds the new text to the catalogs
+bun i18n:extract   # Adds the new text to the catalog
 bun run format
 bun run test --run   # Before typecheck: it also regenerates the route tree
 bun db:check

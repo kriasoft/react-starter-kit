@@ -68,13 +68,12 @@ Each step renders conditionally based on the current state:
 
 ```tsx
 export function AuthForm({ mode = "login", onSuccess, returnTo }) {
+  const { i18n } = useLingui();
   const { step, email, isDisabled, error /* actions */ } = useAuthForm({
     onSuccess,
     mode,
     returnTo,
   });
-
-  const { i18n } = useLingui();
 
   return (
     <div className="flex flex-col gap-6 w-full">
@@ -102,28 +101,11 @@ Key design decisions in `useAuthForm`:
 - **Reload** – returns to the code step while the code is valid (`otp-request.ts`)
 - **Success guard** (`hasSucceededRef`) – prevents concurrent auth completion from multiple methods
 - **Email normalization** – trims whitespace and lowercases before API calls
-- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level, except that the email step shows them at its field, and the code step has its own
+- **One error for the form** – shown above the steps, or at the field in the email step. The code step also has errors of its own
 
 ## Error Display
 
-Errors have `role="alert"`, so that screen readers announce them:
-
-```tsx
-{
-  error && (
-    <div
-      role="alert"
-      className="text-center text-sm text-balance text-destructive"
-    >
-      {translate(i18n, error)}
-    </div>
-  );
-}
-```
-
-`error` is a `UiMessage`: the app’s own words, which `translate()` puts in the current language, or the API’s, which stay as they are. See [Text & Languages](./i18n.md#messages-in-state-and-lookup-tables).
-
-For mutation errors, check `mutation.error`:
+Errors have `role="alert"`, so that screen readers announce them. For a mutation, check `mutation.error`:
 
 ```tsx
 {
@@ -134,6 +116,8 @@ For mutation errors, check `mutation.error`:
   );
 }
 ```
+
+`getUiMessage()` is for a mutation that can throw the app's own `UiError`. If only the API's errors can arrive, `mutation.error.message` is enough. See [Text & Languages](./i18n.md#messages-in-state-and-lookup-tables).
 
 When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, show the field's own error:
 

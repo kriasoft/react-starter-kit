@@ -126,7 +126,7 @@ function ProjectList() {
 ```
 
 - **Handle `error` and `isPending` before reading `data`.** The app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
-- **Text goes through [Lingui](../frontend/i18n.md)**, so that the app can get another language.
+- **Text goes through [Lingui](../frontend/i18n.md)**, so that it can be translated.
 - **For a field with a format**, such as an email address, see [Error Display](../frontend/forms.md#error-display).
 - **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
 - **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
@@ -155,7 +155,7 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
 
 `to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `SettingsNav` instead, and in `routes/(app)/settings/` or `routes/(app)/$organizationSlug/settings/`.
 
-Then add the new text to the catalog, and commit it. The build fails without it:
+Then add the text of the page and the link to the catalog, and commit it. The build fails without it:
 
 ```bash
 bun i18n:extract
