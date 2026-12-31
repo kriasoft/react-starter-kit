@@ -105,7 +105,7 @@ function EmailChoice({ token }: { token: string }) {
       >
         <Button
           size="lg"
-          className="max-sm:h-11 aria-disabled:opacity-50"
+          className="self-start max-sm:h-11 aria-disabled:opacity-50"
           aria-disabled={isFetching} // Keeps the focus, unlike `disabled`
           onClick={() => {
             if (!isFetching) void refetch();

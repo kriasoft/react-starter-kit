@@ -313,6 +313,8 @@ function ContinueLink({
         "max-sm:h-11 aria-disabled:opacity-50",
         // Or "Declining..." would push it to the next row
         variant === "ghost" && "px-4",
+        // Alone in the card, which would stretch it. The others are in rows.
+        !variant && "self-start",
       )}
     >
       <Link to="/" replace disabled={disabled}>

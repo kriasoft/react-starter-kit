@@ -263,7 +263,7 @@ An inline script in `apps/app/index.html` settles all three before first paint â
 
 The theme control is a single-select `ToggleGroup` on the account page and a row of `DropdownMenuRadioItem`s in the account menu, where a `ToggleGroup` would break the menu's Up and Down keys. Both bring radio semantics and keyboard navigation, except for Left and Right in the menu: Radix keeps those for submenus, so `account-menu.tsx` handles them.
 
-The marketing site has no theme control. It follows the system setting in CSS alone, with `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, which is why `packages/ui/styles.css` must not define one, so it can differ from a theme chosen in the app.
+The marketing site has no theme control. It follows the system setting in CSS alone, so it can differ from the theme chosen in the app. It uses `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, so `packages/ui/styles.css` must not define a `dark` variant of its own.
 
 ## Tailwind Content Scanning
 
