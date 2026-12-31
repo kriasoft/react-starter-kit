@@ -339,7 +339,7 @@ function CreateForm({
         <Button
           type="submit"
           size="lg"
-          className="max-sm:h-11 aria-disabled:opacity-50"
+          className="max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal aria-disabled:opacity-50"
           aria-disabled={isLocked} // Keeps the focus, unlike `disabled`
         >
           {isLocked ? t`Creating...` : t`Create workspace`}

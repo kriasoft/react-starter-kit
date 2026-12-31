@@ -570,7 +570,7 @@ export function AppearanceCard() {
               if (option) setTheme(option.value);
             }}
             aria-labelledby={themeLabelId}
-            className="shrink-0 rounded-lg border bg-muted p-1"
+            className="flex-wrap rounded-lg border bg-muted p-1"
           >
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
               <ToggleGroupItem

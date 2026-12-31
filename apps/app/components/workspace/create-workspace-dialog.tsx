@@ -184,7 +184,7 @@ function CreateWorkspaceForm({
           <Button
             type="submit"
             size="lg"
-            className="max-sm:h-11"
+            className="max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal"
             // Not for an empty field: the browser says which one is missing
             disabled={isLocked}
           >

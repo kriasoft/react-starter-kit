@@ -269,7 +269,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {t(memberCountMessage(data.members.length, data.total, limit))}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="@container">
         {/* Always mounted: a live region must exist before its text changes to be announced */}
         <div aria-live="assertive">
           {(failure || errorMessage) && (
@@ -281,7 +281,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         <output aria-live="polite" className="sr-only">
           {announcement && t(announcement)}
         </output>
-        <ul role="list" className="@container divide-y">
+        {/* Once rows fit on one line, they share columns as wide as their longest text */}
+        <ul
+          role="list"
+          className="gap-x-3 divide-y @lg:grid @lg:grid-cols-[auto_1fr_auto_auto]"
+        >
           {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
             const { email } = member.user;
             const name = getName(member);
@@ -295,7 +299,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
             return (
               <li
                 key={member.id}
-                className="flex items-start gap-3 py-3 @lg:items-center"
+                className="flex items-start gap-3 py-3 @lg:col-span-full @lg:grid @lg:grid-cols-subgrid @lg:items-center"
               >
                 <Avatar aria-hidden>
                   <AvatarFallback>
@@ -308,7 +312,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                   </AvatarFallback>
                 </Avatar>
                 {/* Wraps the controls under the name, not under the avatar */}
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2 @lg:contents">
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="text-sm font-medium wrap-anywhere">
                       {name}
@@ -325,10 +329,14 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                       </p>
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    {/* Fixed widths keep the columns aligned across rows */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 @lg:contents">
                     <div
-                      className={cn("shrink-0", hasActions && "w-26 sm:w-28")}
+                      className={cn(
+                        "shrink-0",
+                        hasActions
+                          ? "min-w-26 sm:min-w-28"
+                          : "@lg:col-span-2 @lg:justify-self-end",
+                      )}
                     >
                       {roleOptions.length > 0 ? (
                         <RoleSelect
@@ -354,7 +362,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                       )}
                     </div>
                     {hasActions && (
-                      <div className="flex items-center justify-end sm:min-w-22">
+                      <div className="flex items-center justify-end sm:min-w-22 @lg:-ms-1">
                         {canRemove && (
                           <Button
                             variant="ghost"
