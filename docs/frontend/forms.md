@@ -78,7 +78,8 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
 
   return (
     <div className="flex flex-col gap-6 w-full">
-      {error && (
+      {/* The email step shows its error at the field */}
+      {error && step !== "email" && (
         <div
           role="alert"
           className="text-center text-sm text-balance text-destructive"
@@ -101,7 +102,7 @@ Key design decisions in `useAuthForm`:
 - **Reload** – returns to the code step while the code is valid (`otp-request.ts`)
 - **Success guard** (`hasSucceededRef`) – prevents concurrent auth completion from multiple methods
 - **Email normalization** – trims whitespace and lowercases before API calls
-- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level. Only the code step shows its own
+- **Error orthogonal to steps** – errors can occur at any step and are displayed at the form level, except that the email step shows them at its field, and the code step has its own
 
 ## Error Display
 
@@ -163,7 +164,7 @@ Apply to all interactive elements:
 ```tsx
 <Input disabled={isDisabled} />
 <Button type="submit" disabled={isDisabled || !email.trim()}>
-  Continue
+  <Trans>Continue with email</Trans>
 </Button>
 ```
 

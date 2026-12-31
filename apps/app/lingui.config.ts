@@ -8,8 +8,14 @@ export default defineConfig({
   catalogs: [
     {
       path: "<rootDir>/locales/{locale}",
-      include: ["<rootDir>/components", "<rootDir>/lib", "<rootDir>/routes"],
-      exclude: ["**/*.test.*", "**/*.gen.ts"],
+      // All of it: the check cannot miss a message in a file that is not listed
+      include: ["<rootDir>"],
+      exclude: [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/*.test.*",
+        "**/*.gen.ts",
+      ],
     },
   ],
   // Line numbers would put the catalogs out of date with every edit above a message

@@ -8,7 +8,7 @@ Most projects that start here never leave English, and a second language is expe
 
 Every text of `apps/app` is a [Lingui](https://lingui.dev) message, written in English where it is used. The kit ships the English catalog, `apps/app/locales/en.po`, and activates it at startup in `lib/i18n.ts`. A language is one more catalog and its activation ([recipe](../recipes/new-language.md)); no component changes.
 
-- **IDs come from the text.** Nobody invents or looks up keys, and changed English counts as a new message, so a translation cannot silently say something else.
+- **IDs come from the text.** Nobody invents or looks up keys, and changed English, or a changed context, counts as a new message, so a translation cannot silently say something else.
 - **The catalogs are committed and checked.** A production build keeps only the IDs, so a message missing from the catalog would show as its ID, such as `xGVfLh`. The app's `build` therefore runs `i18n:check` first, also for a deploy that skips CI. Development and tests keep the English text and hide this mistake.
 - **State holds messages, not translated text**: a `UiMessage` in `lib/i18n.ts`. What is already on screen then follows a change of language, and a plain string is always the API's or a user's.
 - **In English, the browser formats dates**, so people outside the US see theirs. In another language, that language does.

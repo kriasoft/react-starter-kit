@@ -31,7 +31,11 @@ msgstr "{total, plural, one {# członek} few {# członkowie} many {# członków}
 
 Keep the `{names}` and the `<0>tags</0>`, in any order. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
 
-An empty `msgstr` shows the English text. So does a message whose English you change later: it counts as a new one, and `i18n:extract` removes the old translation. To let no translation go missing, make the check in `apps/app/package.json` strict:
+An empty `msgstr` shows the English text. So does a message whose English or context you change later: it counts as a new one, and `i18n:extract` removes the old translation.
+
+Then run `bun i18n:extract` again, and commit the catalogs. It writes them in the one format that `i18n:check` accepts, whatever your editor or service made of it.
+
+To let no translation go missing, make the check in `apps/app/package.json` strict:
 
 ```diff
 -    "i18n:check": "lingui check sync --clean --overwrite",

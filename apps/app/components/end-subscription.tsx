@@ -188,7 +188,7 @@ export function EndSubscription({
                 }}
               >
                 {end.isPending
-                  ? t`Ending subscription...` // As wide as the label, so nothing moves
+                  ? t`Ending subscription...`
                   : end.error
                     ? t`Try again`
                     : t`End subscription now`}

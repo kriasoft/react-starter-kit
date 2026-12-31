@@ -181,4 +181,6 @@ function Projects() {
 
 4. Link to it from `ProductNav` in `apps/app/components/layout/sidebar-nav.tsx`, or from `SettingsNav` if it configures the account or the organization ([ADR-0016](../adr/0016-settings-in-the-app-shell.md)). See [State & Data Fetching](./state.md) for loading data in your new route.
 
+5. Run `bun i18n:extract`, and commit the catalog with the page ([Text & Languages](./i18n.md)).
+
 For more on TanStack Router, see the [official docs](https://tanstack.com/router/latest/docs/framework/react/overview).

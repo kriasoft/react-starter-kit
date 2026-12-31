@@ -88,3 +88,5 @@ return {
 **3. Create a login button component** following the `GoogleLogin` pattern – clear session cache, call `auth.signIn.social({ provider: "github" })`, and handle errors.
 
 **4. Render the button** in `MethodSelection` only when `socialProviders.includes("github")`.
+
+**5. Run `bun i18n:extract`**, and commit the catalog with the button’s [text](../frontend/i18n.md).
