@@ -86,7 +86,7 @@ export function mcpPlugins(
       consentPage: CONSENT_PATH,
       scopes: [...MCP_SCOPES, "offline_access"],
       grantTypes: ["authorization_code", "refresh_token"],
-      // Registered clients have no secret, see `createMcpClient()`. The provider
+      // Registered clients have no secret, see `registerMcpClient()`. The provider
       // would leave this out, and clients then take it for unsupported.
       advertisedMetadata: { token_endpoint_auth_methods_supported: ["none"] },
       // Clients then send the URL of their metadata document as their ID. It works
@@ -114,7 +114,7 @@ export function mcpPlugins(
       postLogin: {
         page: CONSENT_PATH,
         shouldRedirect: () => false, // The consent page asks for the organization
-        consentReferenceId: ({ user }) => findApprovedMember(db, user.id),
+        consentReferenceId: ({ user }) => prepareConsent(db, user.id),
       },
       // A code outlives the consent it was issued for, when the user disconnects or
       // leaves before the client exchanges it. Its refresh token would then work
@@ -155,8 +155,10 @@ export function mcpPlugins(
  *
  * An authorization request names none, so it finds no earlier consent and always
  * leads to the consent page.
+ *
+ * On approval, it also saves a client of Gemini, which the consent refers to.
  */
-async function findApprovedMember(
+async function prepareConsent(
   db: Database,
   userId: string,
 ): Promise<string | undefined> {

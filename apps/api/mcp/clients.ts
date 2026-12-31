@@ -9,7 +9,7 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { GEMINI_ID } from "./gemini";
+import { GEMINI_REGISTRATION_ID } from "./gemini";
 import { getMcpResource, MCP_SCOPES } from "./oauth";
 
 const LOOPBACK_HOSTS = ["127.0.0.1", "[::1]", "localhost"];
@@ -89,7 +89,7 @@ export async function readClientMetadata(
  * Not with the provider's `adminCreateOAuthClient`, which needs a signed-in user and
  * deletes the client along with them.
  */
-export async function createMcpClient(
+export async function registerMcpClient(
   db: Database,
   appOrigin: string,
   { clientId = crypto.randomUUID(), name, redirectUris }: McpClient,
@@ -161,8 +161,8 @@ export async function registerGemini(
   db: Database,
   appOrigin: string,
 ): Promise<string> {
-  await createMcpClient(db, appOrigin, {
-    clientId: GEMINI_ID,
+  await registerMcpClient(db, appOrigin, {
+    clientId: GEMINI_REGISTRATION_ID,
     name: "Gemini",
     redirectUris: [],
   });
@@ -170,7 +170,7 @@ export async function registerGemini(
   const saved = await db
     .select({ clientId: oauthClient.clientId })
     .from(oauthClient)
-    .where(eq(oauthClient.clientDiscoveryId, GEMINI_ID));
+    .where(eq(oauthClient.clientDiscoveryId, GEMINI_REGISTRATION_ID));
   const resourceId = getMcpResource(appOrigin);
   const links = saved.map(({ clientId }) => ({ clientId, resourceId }));
   // PostgreSQL limits the parameters of a query
@@ -180,5 +180,5 @@ export async function registerGemini(
       .values(links.slice(i, i + 1000))
       .onConflictDoNothing();
   }
-  return GEMINI_ID;
+  return GEMINI_REGISTRATION_ID;
 }

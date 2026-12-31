@@ -16,9 +16,9 @@ import { parseArgs, parseEnv } from "node:util";
 import { createDb } from "../lib/db.js";
 import { envSchema } from "../lib/env.js";
 import {
-  createMcpClient,
   readClientMetadata,
   registerGemini,
+  registerMcpClient,
 } from "../mcp/clients.js";
 import { getMcpResource } from "../mcp/oauth.js";
 
@@ -69,11 +69,11 @@ const {
   "metadata-url": metadataUrl,
   gemini,
 } = args;
-const isNamed = name !== undefined || redirectUris !== undefined;
+const isManual = name !== undefined || redirectUris !== undefined;
 const client =
-  gemini && !isNamed && metadataUrl === undefined
+  gemini && !isManual && metadataUrl === undefined
     ? "gemini"
-    : metadataUrl && !isNamed && !gemini
+    : metadataUrl && !isManual && !gemini
       ? await readClientMetadata(metadataUrl)
       : name && redirectUris && metadataUrl === undefined && !gemini
         ? { name, redirectUris }
@@ -99,7 +99,7 @@ try {
   const clientId =
     client === "gemini"
       ? await registerGemini(db, origin.data)
-      : await createMcpClient(db, origin.data, client);
+      : await registerMcpClient(db, origin.data, client);
   console.log(`Client ID:  ${clientId}`);
   if (client !== "gemini" && metadataUrl) {
     console.log(`Name:       ${client.name}`);

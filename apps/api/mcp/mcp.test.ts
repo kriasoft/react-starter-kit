@@ -41,8 +41,12 @@ import { createAuth, type AuthEnv } from "../lib/auth";
 import { createTestContext, getSignInBody } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { mcpRouter } from "../routers/mcp";
-import { createMcpClient, readClientMetadata, registerGemini } from "./clients";
-import { GEMINI_ACCOUNT_LIMIT } from "./gemini";
+import {
+  readClientMetadata,
+  registerGemini,
+  registerMcpClient,
+} from "./clients";
+import { MAX_GEMINI_ACCOUNTS } from "./gemini";
 import { REFRESH_TOKEN_PRUNE_BATCH } from "./oauth";
 
 const ORIGIN = "https://example.com";
@@ -84,11 +88,11 @@ let clientId: string;
 let otherClientId: string;
 beforeAll(async () => {
   const redirectUris = [REDIRECT_URI];
-  clientId = await createMcpClient(db, ORIGIN, {
+  clientId = await registerMcpClient(db, ORIGIN, {
     name: "Assistant",
     redirectUris,
   });
-  otherClientId = await createMcpClient(db, ORIGIN, {
+  otherClientId = await registerMcpClient(db, ORIGIN, {
     name: "Other",
     redirectUris,
   });
@@ -347,7 +351,7 @@ describe("registration", () => {
     [REDIRECT_URI, "http://example.com/callback"],
   ])("refuses the redirect URI %s", async (...redirectUris) => {
     await expect(
-      createMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
+      registerMcpClient(db, ORIGIN, { name: "Refused", redirectUris }),
     ).rejects.toThrow("Redirect URIs");
   });
 });
@@ -940,7 +944,7 @@ describe("the end of access", () => {
 
   it("ends for a disabled client", async () => {
     const { person, organizationId } = await createMember();
-    const id = await createMcpClient(db, ORIGIN, {
+    const id = await registerMcpClient(db, ORIGIN, {
       name: "Disabled",
       redirectUris: [REDIRECT_URI],
     });
@@ -1039,7 +1043,7 @@ describe("clients with a metadata document", () => {
   async function register(document: Document) {
     const fetch = serve(() => Response.json(document));
     const client = await readClientMetadata(document.client_id);
-    await createMcpClient(db, ORIGIN, client);
+    await registerMcpClient(db, ORIGIN, client);
     fetch.mockClear();
     return { url: document.client_id, fetch };
   }
@@ -1265,7 +1269,7 @@ describe("clients with a metadata document", () => {
   });
 
   describe("of the Gemini app", () => {
-    const PREFIX =
+    const CLIENT_ID_PREFIX =
       "https://accountlinking.google.com/clientidmetadata/user_bound_provider/user_bound_custom-mcp-";
     const REDIRECT_PREFIX =
       "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-";
@@ -1273,7 +1277,7 @@ describe("clients with a metadata document", () => {
     /** What Gemini uses for one more Google account. */
     function createAccount() {
       const hex = (++counter).toString(16).padStart(24, "0");
-      return { id: PREFIX + hex, redirectUri: REDIRECT_PREFIX + hex };
+      return { id: CLIENT_ID_PREFIX + hex, redirectUri: REDIRECT_PREFIX + hex };
     }
     type Account = ReturnType<typeof createAccount>;
 
@@ -1292,14 +1296,14 @@ describe("clients with a metadata document", () => {
         .where(eq(oauthClient.clientId, id));
 
     /** The API's answer to the consent page, which shows the name. */
-    const getClient = (id: string, { cookie }: Partial<TestUser> = {}) =>
+    const getPublicClient = (id: string, { cookie }: Partial<TestUser> = {}) =>
       fetchApp(
         `${ORIGIN}/api/auth/oauth2/public-client?client_id=${encodeURIComponent(id)}`,
         { headers: cookie ? { cookie } : {} },
       );
 
     /** Makes the last approval old enough for the client to be deleted. */
-    const age = (id: string) =>
+    const backdate = (id: string) =>
       db
         .update(oauthClient)
         .set({ updatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
@@ -1318,7 +1322,7 @@ describe("clients with a metadata document", () => {
       expect(await requestAccess(id, person, redirectUri)).toMatch(
         /error=invalid_client/,
       );
-      expect((await getClient(id, person)).status).toBe(404);
+      expect((await getPublicClient(id, person)).status).toBe(404);
     });
 
     describe("once it is registered", () => {
@@ -1358,11 +1362,11 @@ describe("clients with a metadata document", () => {
 
         // One account's ID does not work with the other's refresh token
         const [[, first], [other]] = connected;
-        const stolen = await refresh(
+        const refused = await refresh(
           new TestProvider(other.id),
           first.savedTokens!.refresh_token,
         );
-        expect(stolen.status).toBe(400);
+        expect(refused.status).toBe(400);
         expect(fetch).not.toHaveBeenCalled();
       });
 
@@ -1378,7 +1382,7 @@ describe("clients with a metadata document", () => {
         expect(anonymous.headers.get("location")).toContain(
           "/api/oauth/consent?",
         );
-        expect((await getClient(id)).status).toBe(401);
+        expect((await getPublicClient(id)).status).toBe(401);
         expect((await refresh(new TestProvider(id), "x")).status).toBe(400);
         const revoked = await fetchApp(`${ORIGIN}/api/auth/oauth2/revoke`, {
           method: "POST",
@@ -1391,7 +1395,7 @@ describe("clients with a metadata document", () => {
         });
 
         const query = await openConsentPage(provider.authorizationUrl!, person);
-        expect(await (await getClient(id, person)).json()).toMatchObject({
+        expect(await (await getPublicClient(id, person)).json()).toMatchObject({
           client_name: "Gemini",
         });
         const denied = await answerConsent(query, person, undefined, false);
@@ -1470,11 +1474,11 @@ describe("clients with a metadata document", () => {
         const location = headers.get("location");
         expect(location).toMatch(/error=invalid_client/);
         expect(location).not.toContain("googleusercontent");
-        expect((await getClient(id, person)).status).toBe(404);
+        expect((await getPublicClient(id, person)).status).toBe(404);
         expect(await countClients(id)).toBe(0);
       });
 
-      it("go back only to their own address", async () => {
+      it("return only to their own address", async () => {
         const { id, redirectUri } = createAccount();
         const { person, organizationId } = await createMember();
         const check = async () => {
@@ -1533,7 +1537,7 @@ describe("clients with a metadata document", () => {
           expect(
             await requestAccess(unusable.id, person, unusable.redirectUri),
           ).toMatch(/error=client_disabled/);
-          expect((await getClient(unusable.id, person)).status).toBe(404);
+          expect((await getPublicClient(unusable.id, person)).status).toBe(404);
         }
         // Others are not affected
         const manual = await authorize(person, organizationId);
@@ -1555,16 +1559,16 @@ describe("clients with a metadata document", () => {
         );
         expect((await refresh(provider)).status).toBe(400);
 
-        await age(account.id); // Must not be deleted while connecting again
+        await backdate(account.id); // Must not be deleted while connecting again
         const again = await connectAccount(account, person, organizationId);
         await db.delete(member).where(eq(member.userId, person.id));
         expect((await post(again.savedTokens!.access_token)).status).toBe(401);
         expect((await refresh(again)).status).toBe(400);
       });
 
-      it("work without Gemini if an operator registered their own URL", async () => {
+      it("work with Gemini off if an operator registered their URL", async () => {
         const { id, redirectUri } = createAccount();
-        await createMcpClient(db, ORIGIN, {
+        await registerMcpClient(db, ORIGIN, {
           clientId: id,
           name: "Google",
           redirectUris: [redirectUri],
@@ -1588,7 +1592,7 @@ describe("clients with a metadata document", () => {
         const { person, organizationId } = await createMember();
         const provider = await connectAccount(account, person, organizationId);
         const otherUri = account.redirectUri.replace("/r/", "/a/");
-        await createMcpClient(db, ORIGIN, {
+        await registerMcpClient(db, ORIGIN, {
           clientId: account.id,
           name: "Google",
           redirectUris: [account.redirectUri, otherUri],
@@ -1619,7 +1623,7 @@ describe("clients with a metadata document", () => {
         expect(await countClients(id)).toBe(0);
       });
 
-      it("stay disabled if that happens before another approval", async () => {
+      it("stay disabled when an older consent page is approved", async () => {
         const account = createAccount();
         const { person, organizationId } = await createMember();
         await connectAccount(account, person, organizationId);
@@ -1637,7 +1641,7 @@ describe("clients with a metadata document", () => {
       it("are limited for each user", async () => {
         const { person, organizationId } = await createMember();
         const accounts = Array.from(
-          { length: GEMINI_ACCOUNT_LIMIT + 1 },
+          { length: MAX_GEMINI_ACCOUNTS + 1 },
           createAccount,
         );
         const extra = accounts.pop()!;
@@ -1656,7 +1660,7 @@ describe("clients with a metadata document", () => {
         await connectAccount(extra, other.person, other.organizationId);
       });
 
-      it("connect at a new origin once Gemini is registered for it", async () => {
+      it("may ask for access at a new origin once Gemini is registered for it", async () => {
         const account = createAccount();
         const { person, organizationId } = await createMember();
         const provider = await connectAccount(account, person, organizationId);
@@ -1676,23 +1680,25 @@ describe("clients with a metadata document", () => {
       });
 
       it("are deleted once nobody is connected through them, unless recent or disabled", async () => {
-        const [connected, left, disabled, recent] = Array.from(
+        const [connected, unused, disabled, recent] = Array.from(
           { length: 4 },
           createAccount,
         );
         const { person, organizationId } = await createMember();
         const leaver = await createMember();
         await connectAccount(connected, person, organizationId);
-        for (const account of [left, disabled, recent]) {
+        for (const account of [unused, disabled, recent]) {
           await connectAccount(account, leaver.person, leaver.organizationId);
         }
         await setDisabled(disabled.id, true);
         await db.delete(user).where(eq(user.id, leaver.person.id));
-        for (const { id } of [connected, left, disabled]) await age(id);
+        for (const { id } of [connected, unused, disabled]) await backdate(id);
 
         await connectAccount(createAccount(), person, organizationId);
         const counts = await Promise.all(
-          [connected, left, disabled, recent].map(({ id }) => countClients(id)),
+          [connected, unused, disabled, recent].map(({ id }) =>
+            countClients(id),
+          ),
         );
         expect(counts).toEqual([1, 0, 1, 1]);
         expect(await countClients("gemini")).toBe(1);

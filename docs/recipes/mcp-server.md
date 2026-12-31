@@ -251,7 +251,7 @@ To turn it off, remove `MCP_ENABLED`, and restart or deploy the API. All MCP end
 To take the code out:
 
 1. Delete these files:
-   - in `apps/api`: the folder `mcp`, `routers/mcp.ts`, `scripts/create-mcp-client.ts` and `scripts/mcp-example-client.ts`
+   - in `apps/api`: the folder `mcp`, `routers/mcp.ts`, `scripts/register-mcp-client.ts` and `scripts/mcp-example-client.ts`
    - in `apps/app`: `routes/(setup)/oauth.consent.tsx`, `lib/queries/mcp.ts` and `components/oauth-consent.test.tsx`
    - `packages/db/schema/oauth.ts`, with its export in `schema/index.ts` and its prefixes in `schema/id.ts`
 2. Remove what no error points to, or what the next steps need gone:

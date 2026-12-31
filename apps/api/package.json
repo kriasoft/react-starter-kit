@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "bun --no-env-file ../../scripts/worktree.ts --strict && bun run --watch --env-file ../../.env --env-file ../../.env.local ./dev.ts",
     "build": "bun build server.ts --outdir dist --target bun --sourcemap=linked",
-    "mcp:client": "bun --no-env-file ../../scripts/worktree.ts --strict && bun --env-file ../../.env --env-file ../../.env.local scripts/create-mcp-client.ts",
+    "mcp:client": "bun --no-env-file ../../scripts/worktree.ts --strict && bun --env-file ../../.env --env-file ../../.env.local scripts/register-mcp-client.ts",
     "mcp:example": "bun --env-file ../../.env --env-file ../../.env.local scripts/mcp-example-client.ts",
     "test": "bun --bun vitest",
     "typecheck": "tsc --build"

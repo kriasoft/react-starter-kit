@@ -24,22 +24,25 @@ type ClientDiscovery = Exclude<
  * The client ID of the operator's registration, and the `clientDiscoveryId` of the
  * clients saved under it. It has no redirect URI, so nobody can connect with it.
  */
-export const GEMINI_ID = "gemini";
+export const GEMINI_REGISTRATION_ID = "gemini";
 
 /**
  * As observed in December 2026. Google does not document it. Exact, because Google's
  * account linking also serves other products, and each part ends up in a redirect URI.
  */
-const GEMINI_CLIENT_ID =
+const GEMINI_CLIENT_ID_PATTERN =
   /^https:\/\/accountlinking\.google\.com\/clientidmetadata\/user_bound_provider\/(user_bound_custom-mcp-[0-9a-f]{24})$/;
 
 export const isGeminiClientId = (clientId: string) =>
-  GEMINI_CLIENT_ID.test(clientId);
+  GEMINI_CLIENT_ID_PATTERN.test(clientId);
 
 /** The one address that Gemini uses of the six in its metadata document. */
 function getRedirectUri(clientId: string): string | undefined {
-  const account = GEMINI_CLIENT_ID.exec(clientId)?.[1];
-  return account && `https://oauth-redirect.googleusercontent.com/r/${account}`;
+  const lastSegment = GEMINI_CLIENT_ID_PATTERN.exec(clientId)?.[1];
+  return (
+    lastSegment &&
+    `https://oauth-redirect.googleusercontent.com/r/${lastSegment}`
+  );
 }
 
 /**
@@ -47,7 +50,7 @@ function getRedirectUri(clientId: string): string | undefined {
  * anonymous requests too, so a client is saved by `saveGeminiClient()` instead.
  */
 export const geminiDiscovery: ClientDiscovery = {
-  id: GEMINI_ID,
+  id: GEMINI_REGISTRATION_ID,
   matches: isGeminiClientId,
   async resolve(ctx, clientId, saved) {
     const redirectUri = getRedirectUri(clientId);
@@ -55,7 +58,7 @@ export const geminiDiscovery: ClientDiscovery = {
       NonNullable<typeof saved>
     >({
       model: "oauthClient",
-      where: [{ field: "clientId", value: GEMINI_ID }],
+      where: [{ field: "clientId", value: GEMINI_REGISTRATION_ID }],
     });
     if (!registration || !redirectUri) return null;
     return {
@@ -74,7 +77,7 @@ export const geminiDiscovery: ClientDiscovery = {
  * Google accounts that one user can have connected at a time. Approvals at the same
  * moment can exceed it, which only adds a few rows.
  */
-export const GEMINI_ACCOUNT_LIMIT = 10;
+export const MAX_GEMINI_ACCOUNTS = 10;
 
 /**
  * Saves the client that a user is approving, which the consent and tokens refer to.
@@ -93,14 +96,14 @@ export async function saveGeminiClient(
       where: { clientId },
     });
     // An operator registered this very ID, which works without Gemini's registration
-    if (saved && saved.clientDiscoveryId !== GEMINI_ID) return;
+    if (saved && saved.clientDiscoveryId !== GEMINI_REGISTRATION_ID) return;
 
     // Locked, so that `registerGemini()` waits and then links this client to a new
     // origin too. Approvals do not wait for each other.
     const [registration] = await tx
       .select()
       .from(oauthClient)
-      .where(eq(oauthClient.clientId, GEMINI_ID))
+      .where(eq(oauthClient.clientId, GEMINI_REGISTRATION_ID))
       .for("share");
     if (!registration || registration.disabled || saved?.disabled) {
       throw new APIError("FORBIDDEN", {
@@ -110,29 +113,29 @@ export async function saveGeminiClient(
 
     // The server cannot tell whether Google issued an ID, so a script could go on
     // approving made-up ones, each with a new client
-    const others = await tx
+    const otherAccounts = await tx
       .selectDistinct({ clientId: oauthConsent.clientId })
       .from(oauthConsent)
       .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
       .where(
         and(
           eq(oauthConsent.userId, userId),
-          eq(oauthClient.clientDiscoveryId, GEMINI_ID),
+          eq(oauthClient.clientDiscoveryId, GEMINI_REGISTRATION_ID),
           ne(oauthClient.clientId, clientId),
         ),
       );
-    if (others.length >= GEMINI_ACCOUNT_LIMIT) {
+    if (otherAccounts.length >= MAX_GEMINI_ACCOUNTS) {
       throw new APIError("FORBIDDEN", {
         message:
           "You’ve connected Gemini from too many Google accounts. Disconnect one first.",
       });
     }
 
-    const { id: _, createdAt: _1, ...settings } = registration;
+    const { id, createdAt, ...settings } = registration;
     const client = {
       ...settings,
       clientId,
-      clientDiscoveryId: GEMINI_ID,
+      clientDiscoveryId: GEMINI_REGISTRATION_ID,
       redirectUris: [redirectUri],
       // Keeps `pruneGeminiClients()` away until the consent exists
       updatedAt: new Date(),
@@ -145,13 +148,13 @@ export async function saveGeminiClient(
         set: client,
         // An operator can have disabled or taken over the client since it was read
         setWhere: and(
-          eq(oauthClient.clientDiscoveryId, GEMINI_ID),
+          eq(oauthClient.clientDiscoveryId, GEMINI_REGISTRATION_ID),
           eq(oauthClient.disabled, false),
         ),
       });
     const links = await tx.query.oauthClientResource.findMany({
       columns: { resourceId: true },
-      where: { clientId: GEMINI_ID },
+      where: { clientId: GEMINI_REGISTRATION_ID },
     });
     await tx
       .insert(oauthClientResource)
@@ -170,7 +173,7 @@ export async function pruneGeminiClients(db: Database): Promise<void> {
     .delete(oauthClient)
     .where(
       and(
-        eq(oauthClient.clientDiscoveryId, GEMINI_ID),
+        eq(oauthClient.clientDiscoveryId, GEMINI_REGISTRATION_ID),
         eq(oauthClient.disabled, false),
         lt(oauthClient.updatedAt, new Date(Date.now() - 24 * 60 * 60 * 1000)),
         notExists(
