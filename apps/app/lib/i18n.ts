@@ -25,7 +25,7 @@ export function translate(i18n: I18n, message: UiMessage): string {
   return typeof message === "string" ? message : i18n._(message);
 }
 
-/** An error in the app's own words. Show it with `getUiMessage()`. */
+/** An error in the app's own words. Read them with `getUiMessage()`. */
 export class UiError extends Error {
   readonly uiMessage: MessageDescriptor;
 
