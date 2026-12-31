@@ -1708,6 +1708,10 @@ msgstr "You are not allowed to update this workspace."
 msgid "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
 msgstr "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
 
+#: lib/error-messages.ts
+msgid "You belong to too many workspaces to create another one."
+msgstr "You belong to too many workspaces to create another one."
+
 #: components/account/delete-account-dialog.tsx
 msgid "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
 msgstr "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
@@ -1737,10 +1741,6 @@ msgstr "You don’t have access to this workspace. Switch to another one in the 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
 msgstr "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
-
-#: lib/error-messages.ts
-msgid "You have reached the maximum number of workspaces."
-msgstr "You have reached the maximum number of workspaces."
 
 #: components/account/delete-account-dialog.tsx
 msgid "You logged in more than a day ago. Log in again to delete your account."

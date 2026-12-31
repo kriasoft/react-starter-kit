@@ -112,7 +112,7 @@ it("only lets the user close the dialog at the workspace limit", async () => {
   await user.type(input, "Harbor Studio{Enter}");
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "You have reached the maximum number of workspaces.",
+    "You belong to too many workspaces to create another one.",
   );
   expect(input).toBeDisabled();
   expect(

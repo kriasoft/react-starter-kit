@@ -27,7 +27,7 @@ const providerMessages: Partial<Record<ProviderCode, MessageDescriptor>> = {
   YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION: msg`You are not a member of this workspace.`,
   YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION: msg`You are not allowed to update this workspace.`,
   YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION: msg`You are not allowed to delete this workspace.`,
-  YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS: msg`You have reached the maximum number of workspaces.`,
+  YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_ORGANIZATIONS: msg`You belong to too many workspaces to create another one.`,
   ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION: msg`The subscription of this workspace has to end first.`,
 
   // The user or the other member, whoever has left
@@ -106,6 +106,7 @@ const unexplained: ReadonlySet<unknown> = new Set<
 /** The fields of an error of Better Auth or tRPC that can say what happened. */
 interface ServerError {
   message?: unknown;
+  status?: unknown;
   /** Better Auth */
   code?: unknown;
   /** tRPC, whose own `code` tells only the kind of error */
@@ -127,8 +128,19 @@ export function getUiMessage(
   if (error instanceof UiError) return error.uiMessage;
   if (!(error instanceof Object)) return fallback;
 
-  const { message, code: ownCode, data, ...values }: ServerError = error;
-  const code = ownCode ?? data?.reason ?? data?.code;
+  const {
+    message,
+    status,
+    code: ownCode,
+    data,
+    ...values
+  }: ServerError = error;
+  const code =
+    ownCode ??
+    data?.reason ??
+    data?.code ??
+    // Better Auth often sends no code when the session has ended
+    (status === 401 ? "UNAUTHORIZED" : undefined);
   if (unexplained.has(code)) return fallback;
   return (
     getMessageWithValue(code, values) ??

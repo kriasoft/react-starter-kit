@@ -84,10 +84,7 @@ export async function authorizeInvite(
 ) {
   const session = await getSessionFromCtx(ctx);
   if (!session) {
-    throw new APIError("UNAUTHORIZED", {
-      code: "UNAUTHORIZED",
-      message: "Authentication required",
-    });
+    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
   }
 
   // An unverified address may be someone else's.
@@ -350,10 +347,7 @@ export async function cancelInvitationsBeforeLeave(
   // endpoint, which would then leave without the cancellation
   const session = await getSessionFromCtx(ctx);
   if (!session) {
-    throw new APIError("UNAUTHORIZED", {
-      code: "UNAUTHORIZED",
-      message: "Authentication required",
-    });
+    throw new APIError("UNAUTHORIZED", { message: "Authentication required" });
   }
   const organizationId: unknown = ctx.body?.organizationId;
   if (typeof organizationId !== "string") return; // The endpoint rejects it

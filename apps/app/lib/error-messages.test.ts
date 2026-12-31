@@ -18,6 +18,10 @@ it("says a known error of Better Auth in the app's words", () => {
     message: "User is already invited to this organization",
   };
   expect(textOf(error)).toBe("User is already invited to this workspace.");
+  // Without a code
+  expect(textOf({ status: 401, message: "User not found" })).toMatch(
+    /^You’re signed out/,
+  );
 });
 
 it("knows a tRPC error by its reason, not by its kind", () => {
