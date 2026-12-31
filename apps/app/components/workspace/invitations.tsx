@@ -364,7 +364,7 @@ export function Invitations({
                         aria-disabled={isBusy}
                         onClick={() => cancelInvitation(invitation)}
                       >
-                        <Trans>Cancel</Trans>
+                        <Trans context="Withdraw an invitation">Cancel</Trans>
                       </Button>
                     </div>
                   </li>

@@ -212,7 +212,9 @@ export function WorkspaceSwitcher({
                     />
                     {/* Or it would look like an organization to switch to */}
                     <span className="ml-auto shrink-0 text-xs opacity-70">
-                      <Trans>Review</Trans>
+                      <Trans comment="Open an invitation, to accept or decline it">
+                        Review
+                      </Trans>
                     </span>
                   </Link>
                 </DropdownMenuItem>

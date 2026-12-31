@@ -513,6 +513,7 @@ function SubscriptionState({
 }) {
   const { t, i18n } = useLingui();
   const planName = formatPlan(plan);
+  const freePlanName = formatPlan("free");
   const endDate = cancelAt && formatDate(i18n, cancelAt);
   const renewalDate = periodEnd && formatDate(i18n, periodEnd);
   const trialEndDate = trialEnd && formatDate(i18n, trialEnd);
@@ -589,8 +590,8 @@ function SubscriptionState({
         <>
           <p className="text-sm text-destructive">
             {canManage
-              ? t`The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the ${planName} plan back.`
-              : t`The subscription is unpaid, so the limits of the Free plan apply. Ask an owner or admin to settle the payment in the billing portal to get the ${planName} plan back.`}
+              ? t`The subscription is unpaid, so the limits of the ${freePlanName} plan apply. Settle the payment in the billing portal to get the ${planName} plan back.`
+              : t`The subscription is unpaid, so the limits of the ${freePlanName} plan apply. Ask an owner or admin to settle the payment in the billing portal to get the ${planName} plan back.`}
           </p>
           {endsOn}
         </>
@@ -600,8 +601,8 @@ function SubscriptionState({
         <>
           <p className="text-sm">
             {canManage
-              ? t`The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal.`
-              : t`The subscription is paused, so the limits of the Free plan apply. Ask an owner or admin to check it in the billing portal.`}
+              ? t`The subscription is paused, so the limits of the ${freePlanName} plan apply. Check it in the billing portal.`
+              : t`The subscription is paused, so the limits of the ${freePlanName} plan apply. Ask an owner or admin to check it in the billing portal.`}
           </p>
           {endsOn}
         </>

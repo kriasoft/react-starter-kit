@@ -35,10 +35,16 @@ import { useSessionQuery } from "#lib/queries/session";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME;
 
-/** What each scope of `mcp/oauth.ts` in the API means to the user. */
+/** What each scope of `mcp/oauth.ts` in the API lets the app do. */
 const SCOPE_LABELS: Record<string, MessageDescriptor> = {
-  "invitations:read": msg`See whether you can invite people, and how many places are free`,
-  offline_access: msg`Keep this access without asking you each time`,
+  "invitations:read": msg({
+    message: "See whether you can invite people, and how many places are free",
+    comment: "In a list after “It will be able to”, of a connected app",
+  }),
+  offline_access: msg({
+    message: "Keep this access without asking you each time",
+    comment: "In a list after “It will be able to”, of a connected app",
+  }),
 };
 
 // Where the API sends the browser when an app, such as an assistant, asks for access.

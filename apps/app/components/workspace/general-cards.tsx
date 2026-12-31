@@ -77,7 +77,10 @@ export function WorkspaceNameCard({
         <CardDescription>
           {canRename
             ? t`Shown to everyone in the workspace, and in its invitations.`
-            : t`Only owners and admins can change it.`}
+            : t({
+                message: "Only owners and admins can change it.",
+                context: "The workspace’s name",
+              })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -175,7 +178,10 @@ export function WorkspaceSlugCard({
         <CardDescription>
           {canChange
             ? t`The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address.`
-            : t`Only owners and admins can change it.`}
+            : t({
+                message: "Only owners and admins can change it.",
+                context: "The workspace’s URL",
+              })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

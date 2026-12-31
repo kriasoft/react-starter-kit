@@ -241,9 +241,13 @@ msgstr "Billing is not set up for this app."
 
 #: components/delete-form.tsx
 #: components/workspace/create-workspace-dialog.tsx
-#: components/workspace/invitations.tsx
 #: components/workspace/member-list.tsx
 #: routes/(setup)/oauth.consent.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: components/workspace/invitations.tsx
+msgctxt "Withdraw an invitation"
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -650,9 +654,6 @@ msgid "It will be able to"
 msgstr "It will be able to"
 
 #: routes/(app)/$organizationSlug/index.tsx
-msgid "Join {label}"
-msgstr "Join {label}"
-
 #: routes/(setup)/invite.$invitationId.tsx
 msgid "Join {organizationLabel}"
 msgstr "Join {organizationLabel}"
@@ -665,6 +666,7 @@ msgstr "Joining..."
 msgid "Keep access until {endDate}"
 msgstr "Keep access until {endDate}"
 
+#. In a list after “It will be able to”, of a connected app
 #: routes/(setup)/oauth.consent.tsx
 msgid "Keep this access without asking you each time"
 msgstr "Keep this access without asking you each time"
@@ -822,6 +824,12 @@ msgid "Nothing is deleted: the workspace and your account stay."
 msgstr "Nothing is deleted: the workspace and your account stay."
 
 #: components/workspace/general-cards.tsx
+msgctxt "The workspace’s name"
+msgid "Only owners and admins can change it."
+msgstr "Only owners and admins can change it."
+
+#: components/workspace/general-cards.tsx
+msgctxt "The workspace’s URL"
 msgid "Only owners and admins can change it."
 msgstr "Only owners and admins can change it."
 
@@ -991,6 +999,7 @@ msgstr "Retry checking for invitations"
 msgid "Retry loading workspaces"
 msgstr "Retry loading workspaces"
 
+#. Open an invitation, to accept or decline it
 #: components/workspace/workspace-switcher.tsx
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Review"
@@ -1023,6 +1032,7 @@ msgstr "Saved in this browser only."
 msgid "Saving..."
 msgstr "Saving..."
 
+#. In a list after “It will be able to”, of a connected app
 #: routes/(setup)/oauth.consent.tsx
 msgid "See whether you can invite people, and how many places are free"
 msgstr "See whether you can invite people, and how many places are free"
@@ -1262,20 +1272,20 @@ msgid "The subscription has ended."
 msgstr "The subscription has ended."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "The subscription is paused, so the limits of the Free plan apply. Ask an owner or admin to check it in the billing portal."
-msgstr "The subscription is paused, so the limits of the Free plan apply. Ask an owner or admin to check it in the billing portal."
+msgid "The subscription is paused, so the limits of the {freePlanName} plan apply. Ask an owner or admin to check it in the billing portal."
+msgstr "The subscription is paused, so the limits of the {freePlanName} plan apply. Ask an owner or admin to check it in the billing portal."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal."
-msgstr "The subscription is paused, so the limits of the Free plan apply. Check it in the billing portal."
+msgid "The subscription is paused, so the limits of the {freePlanName} plan apply. Check it in the billing portal."
+msgstr "The subscription is paused, so the limits of the {freePlanName} plan apply. Check it in the billing portal."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "The subscription is unpaid, so the limits of the Free plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
-msgstr "The subscription is unpaid, so the limits of the Free plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
+msgid "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
+msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the {planName} plan back."
-msgstr "The subscription is unpaid, so the limits of the Free plan apply. Settle the payment in the billing portal to get the {planName} plan back."
+msgid "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
+msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
 
 #: components/end-subscription.tsx
 msgid "The subscription was not ended"

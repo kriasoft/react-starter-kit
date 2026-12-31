@@ -69,14 +69,17 @@ function ReceivedInvitations() {
     <Card className="overflow-hidden py-0">
       <ul role="list" aria-label={t`Invitations`} className="divide-y">
         {receivedInvitations.map(({ id, organization }) => {
-          const label = getOrganizationLabel(organization, listedOrganizations);
+          const organizationLabel = getOrganizationLabel(
+            organization,
+            listedOrganizations,
+          );
           return (
             <SummaryRow
               key={id}
               to="/invite/$invitationId"
               params={{ invitationId: id }}
               icon={<WorkspaceAvatar name={organization.name} />}
-              title={t`Join ${label}`}
+              title={t`Join ${organizationLabel}`}
               value={
                 <span className="text-sm font-medium">
                   <Trans>Review</Trans>
