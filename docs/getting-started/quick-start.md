@@ -4,7 +4,7 @@
 > **TL;DR**
 >
 > ```bash
-> git clone -o seed -b main --single-branch \
+> git clone -o seed -b main --single-branch --no-tags \
 >   https://github.com/kriasoft/react-starter-kit.git my-app
 > cd my-app
 > bun run setup
@@ -39,10 +39,10 @@ cd YOUR_PROJECT
 
 ### Option B: Git Clone
 
-Clone with a custom remote name so you can pull template updates later:
+Clone with a custom remote name so you can pull template updates later, and without the kit's release tags, which would mix with yours:
 
 ```bash
-git clone -o seed -b main --single-branch \
+git clone -o seed -b main --single-branch --no-tags \
   https://github.com/kriasoft/react-starter-kit.git my-app
 cd my-app
 ```

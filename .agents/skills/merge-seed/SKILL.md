@@ -23,8 +23,8 @@ When a hunk mixes both, take upstream's structure and reapply local values. **Ne
 git status --short   # must be clean
 git replace -l       # must be empty: stop and ask, an interrupted sync may have left a graft
 
-git remote get-url seed || git remote add seed https://github.com/kriasoft/react-starter-kit.git
-git fetch seed
+git remote get-url seed || git remote add --no-tags seed https://github.com/kriasoft/react-starter-kit.git
+git fetch --no-tags seed   # upstream's release tags would mix with this project's
 
 MB=$(git merge-base main seed/main); echo "$MB"
 ```
