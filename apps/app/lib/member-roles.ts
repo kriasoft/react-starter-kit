@@ -5,14 +5,14 @@ import { msg } from "@lingui/core/macro";
 
 import type { UiMessage } from "./i18n";
 
-const roleLabels: Record<string, MessageDescriptor> = {
+const ROLE_LABELS: Record<string, MessageDescriptor> = {
   owner: msg`Owner`,
   admin: msg`Admin`,
   member: msg`Member`,
 };
 
 export const getRoleLabel = (role: string): UiMessage =>
-  roleLabels[role] ?? role;
+  ROLE_LABELS[role] ?? role;
 
 /** Better Auth stores roles as a comma-separated list, and the plugin reads it so. */
 export const hasRole = (role: string | undefined, name: string) =>

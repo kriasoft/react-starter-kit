@@ -248,7 +248,7 @@ export function PasskeysCard({ user }: { user: User }) {
       ) : (
         <ul role="list" className="divide-y">
           {passkeys.map((passkey) => {
-            const label = passkey.name || t`Unnamed passkey`;
+            const passkeyName = passkey.name || t`Unnamed passkey`;
             const addedAt = formatDate(i18n, passkey.createdAt, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -261,7 +261,9 @@ export function PasskeysCard({ user }: { user: User }) {
                 className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium wrap-anywhere">{label}</p>
+                  <p className="text-sm font-medium wrap-anywhere">
+                    {passkeyName}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     <Trans>Added {addedAt}</Trans>
                   </p>
@@ -272,8 +274,8 @@ export function PasskeysCard({ user }: { user: User }) {
                   // With the date, so that two passkeys with one name can be told apart
                   aria-label={
                     isRemoving
-                      ? t`Remove ${label}, added ${addedAt} (removing)`
-                      : t`Remove ${label}, added ${addedAt}`
+                      ? t`Remove ${passkeyName}, added ${addedAt} (removing)`
+                      : t`Remove ${passkeyName}, added ${addedAt}`
                   }
                   aria-disabled={isBusy}
                   onClick={({ currentTarget }) => {
@@ -282,7 +284,7 @@ export function PasskeysCard({ user }: { user: User }) {
                       onSuccess: () => {
                         setAnnouncement(
                           passkey.name
-                            ? msg`${label} removed.`
+                            ? msg`${passkeyName} removed.`
                             : msg`Unnamed passkey removed.`,
                         );
                         // The button went with its row. Move focus there only if it still had it.
@@ -452,13 +454,13 @@ export function ConnectedAppsCard({ user }: { user: User }) {
       {connections?.length ? (
         <ul role="list" className="divide-y">
           {connections.map((connection) => {
-            const name = connection.clientName || t`Unnamed app`;
-            const label = getOrganizationLabel(
+            const clientName = connection.clientName || t`Unnamed app`;
+            const organizationLabel = getOrganizationLabel(
               toOrganization(connection),
               namesakes,
             );
             // An element, because `<Trans>` would read `<b>a</b>` in a string as a tag
-            const workspace = <>{label}</>;
+            const workspace = <>{organizationLabel}</>;
             const connectedAt = formatDate(i18n, connection.connectedAt);
             const isDisconnecting =
               disconnect.isPending && disconnect.variables === connection.id;
@@ -468,7 +470,9 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                 className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium wrap-anywhere">{name}</p>
+                  <p className="text-sm font-medium wrap-anywhere">
+                    {clientName}
+                  </p>
                   <p className="text-xs wrap-anywhere text-muted-foreground">
                     <Trans>
                       {workspace}, connected{" "}
@@ -481,8 +485,8 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                   className="-mr-3 px-3 text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   aria-label={
                     isDisconnecting
-                      ? t`Disconnect ${name} from ${label} (disconnecting)`
-                      : t`Disconnect ${name} from ${label}`
+                      ? t`Disconnect ${clientName} from ${organizationLabel} (disconnecting)`
+                      : t`Disconnect ${clientName} from ${organizationLabel}`
                   }
                   aria-disabled={disconnect.isPending} // Keeps the focus, unlike `disabled`
                   onClick={({ currentTarget }) => {
@@ -492,8 +496,8 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                       onSuccess: () => {
                         setEnded({
                           text: connection.clientName
-                            ? msg`Disconnected ${name} from ${label}`
-                            : msg`Disconnected Unnamed app from ${label}`,
+                            ? msg`Disconnected ${clientName} from ${organizationLabel}`
+                            : msg`Disconnected Unnamed app from ${organizationLabel}`,
                           ids: connections.map(({ id }) => id),
                         });
                         // As for passkeys: the button goes with its row

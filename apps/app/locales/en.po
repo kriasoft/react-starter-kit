@@ -47,14 +47,13 @@ msgstr "{invitationCount, plural, =0 {Open sidebar} one {Open sidebar, # invitat
 msgid "{inviterEmail} invited you to join as a member."
 msgstr "{inviterEmail} invited you to join as a member."
 
-#: components/account/account-cards.tsx
-#: components/workspace/member-list.tsx
-msgid "{label} removed."
-msgstr "{label} removed."
-
 #: components/auth/otp-verification.tsx
 msgid "{lifetimeInMinutes, plural, one {The code lasts # minute.} other {The code lasts # minutes.}}"
 msgstr "{lifetimeInMinutes, plural, one {The code lasts # minute.} other {The code lasts # minutes.}}"
+
+#: components/workspace/member-list.tsx
+msgid "{memberLabel} removed."
+msgstr "{memberLabel} removed."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "{memberLimit, plural, one {Current limit: # member} other {Current limit: # members}}"
@@ -67,6 +66,10 @@ msgstr "{memberLimit, plural, one {Up to # member} other {Up to # members}}"
 #: components/workspace/invitations.tsx
 msgid "{organizationLabel} has no free places."
 msgstr "{organizationLabel} has no free places."
+
+#: components/account/account-cards.tsx
+msgid "{passkeyName} removed."
+msgstr "{passkeyName} removed."
 
 #: components/workspace/invitations.tsx
 msgid "{placesLeft} of {limit, plural, one {# place} other {# places}} left, counting pending invitations."
@@ -89,8 +92,8 @@ msgid "{role, select, admin {Change your role to Admin?} member {Change your rol
 msgstr "{role, select, admin {Change your role to Admin?} member {Change your role to Member?} other {Change your role to {role}?}}"
 
 #: components/workspace/member-list.tsx
-msgid "{role, select, owner {The role of {label} is now Owner.} admin {The role of {label} is now Admin.} member {The role of {label} is now Member.} other {The role of {label} is now {role}.}}"
-msgstr "{role, select, owner {The role of {label} is now Owner.} admin {The role of {label} is now Admin.} member {The role of {label} is now Member.} other {The role of {label} is now {role}.}}"
+msgid "{role, select, owner {The role of {memberLabel} is now Owner.} admin {The role of {memberLabel} is now Admin.} member {The role of {memberLabel} is now Member.} other {The role of {memberLabel} is now {role}.}}"
+msgstr "{role, select, owner {The role of {memberLabel} is now Owner.} admin {The role of {memberLabel} is now Admin.} member {The role of {memberLabel} is now Member.} other {The role of {memberLabel} is now {role}.}}"
 
 #: components/workspace/member-list.tsx
 msgid "{role, select, owner {Your role is now Owner.} admin {Your role is now Admin.} member {Your role is now Member.} other {Your role is now {role}.}}"
@@ -280,8 +283,8 @@ msgid "Choose another owner"
 msgstr "Choose another owner"
 
 #: components/account/delete-account-dialog.tsx
-msgid "Choose another owner of {label}"
-msgstr "Choose another owner of {label}"
+msgid "Choose another owner of {organizationLabel}"
+msgstr "Choose another owner of {organizationLabel}"
 
 #: components/account/account-cards.tsx
 msgid "Choose light, dark, or follow your OS setting."
@@ -359,8 +362,8 @@ msgid "Could not load members"
 msgstr "Could not load members"
 
 #: components/workspace/member-list.tsx
-msgid "Could not load members: {reason}"
-msgstr "Could not load members: {reason}"
+msgid "Could not load members: {message}"
+msgstr "Could not load members: {message}"
 
 #: components/account/account-cards.tsx
 msgid "Could not load passkeys."
@@ -375,8 +378,8 @@ msgid "Could not load your choice"
 msgstr "Could not load your choice"
 
 #: routes/(app)/$organizationSlug/settings/general.tsx
-msgid "Could not load your role: {reason}"
-msgstr "Could not load your role: {reason}"
+msgid "Could not load your role: {message}"
+msgstr "Could not load your role: {message}"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Could not open Stripe. Try again."
@@ -452,8 +455,8 @@ msgid "Declining..."
 msgstr "Declining..."
 
 #: components/workspace/general-cards.tsx
-msgid "Delete {label}?"
-msgstr "Delete {label}?"
+msgid "Delete {organizationLabel}?"
+msgstr "Delete {organizationLabel}?"
 
 #: components/account/account-cards.tsx
 #: components/account/delete-account-dialog.tsx
@@ -467,8 +470,8 @@ msgid "Delete workspace"
 msgstr "Delete workspace"
 
 #: components/account/delete-account-dialog.tsx
-msgid "Delete workspace {label}"
-msgstr "Delete workspace {label}"
+msgid "Delete workspace {organizationLabel}"
+msgstr "Delete workspace {organizationLabel}"
 
 #: components/account/delete-account-dialog.tsx
 msgid "Delete your account?"
@@ -483,20 +486,20 @@ msgid "Disconnect"
 msgstr "Disconnect"
 
 #: components/account/account-cards.tsx
-msgid "Disconnect {name} from {label}"
-msgstr "Disconnect {name} from {label}"
+msgid "Disconnect {clientName} from {organizationLabel}"
+msgstr "Disconnect {clientName} from {organizationLabel}"
 
 #: components/account/account-cards.tsx
-msgid "Disconnect {name} from {label} (disconnecting)"
-msgstr "Disconnect {name} from {label} (disconnecting)"
+msgid "Disconnect {clientName} from {organizationLabel} (disconnecting)"
+msgstr "Disconnect {clientName} from {organizationLabel} (disconnecting)"
 
 #: components/account/account-cards.tsx
-msgid "Disconnected {name} from {label}"
-msgstr "Disconnected {name} from {label}"
+msgid "Disconnected {clientName} from {organizationLabel}"
+msgstr "Disconnected {clientName} from {organizationLabel}"
 
 #: components/account/account-cards.tsx
-msgid "Disconnected Unnamed app from {label}"
-msgstr "Disconnected Unnamed app from {label}"
+msgid "Disconnected Unnamed app from {organizationLabel}"
+msgstr "Disconnected Unnamed app from {organizationLabel}"
 
 #: components/auth/auth-form.tsx
 msgid "Don’t have an account?"
@@ -804,8 +807,8 @@ msgid "No passkeys yet."
 msgstr "No passkeys yet."
 
 #: components/account/delete-account-dialog.tsx
-msgid "Not deleted: the subscription of {label} has to end first."
-msgstr "Not deleted: the subscription of {label} has to end first."
+msgid "Not deleted: the subscription of {organizationLabel} has to end first."
+msgstr "Not deleted: the subscription of {organizationLabel} has to end first."
 
 #: components/workspace/general-cards.tsx
 msgid "Not deleted: this workspace’s Stripe subscription must end first. In <0>Billing</0>, you can cancel it or see when it ends. A new subscription can take a few minutes to appear there."
@@ -910,8 +913,8 @@ msgid "People with access to {organizationLabel}"
 msgstr "People with access to {organizationLabel}"
 
 #: components/workspace/general-cards.tsx
-msgid "Permanently deletes {label} for everyone in it."
-msgstr "Permanently deletes {label} for everyone in it."
+msgid "Permanently deletes {organizationLabel} for everyone in it."
+msgstr "Permanently deletes {organizationLabel} for everyone in it."
 
 #: components/account/account-cards.tsx
 msgid "Permanently deletes your account, and the workspaces that only you belong to."
@@ -943,24 +946,24 @@ msgid "Remove"
 msgstr "Remove"
 
 #: components/workspace/member-list.tsx
-msgid "Remove {label}"
-msgstr "Remove {label}"
+msgid "Remove {memberLabel}"
+msgstr "Remove {memberLabel}"
 
 #: components/workspace/member-list.tsx
-msgid "Remove {label} (removing)"
-msgstr "Remove {label} (removing)"
-
-#: components/account/account-cards.tsx
-msgid "Remove {label}, added {addedAt}"
-msgstr "Remove {label}, added {addedAt}"
-
-#: components/account/account-cards.tsx
-msgid "Remove {label}, added {addedAt} (removing)"
-msgstr "Remove {label}, added {addedAt} (removing)"
+msgid "Remove {memberLabel} (removing)"
+msgstr "Remove {memberLabel} (removing)"
 
 #: components/workspace/member-list.tsx
 msgid "Remove {name}?"
 msgstr "Remove {name}?"
+
+#: components/account/account-cards.tsx
+msgid "Remove {passkeyName}, added {addedAt}"
+msgstr "Remove {passkeyName}, added {addedAt}"
+
+#: components/account/account-cards.tsx
+msgid "Remove {passkeyName}, added {addedAt} (removing)"
+msgstr "Remove {passkeyName}, added {addedAt} (removing)"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Renews on {renewalDate}"
@@ -1006,8 +1009,8 @@ msgid "Review"
 msgstr "Review"
 
 #: components/workspace/member-list.tsx
-msgid "Role of {label}"
-msgstr "Role of {label}"
+msgid "Role of {memberLabel}"
+msgstr "Role of {memberLabel}"
 
 #: components/workspace/general-cards.tsx
 msgid "Save name"
@@ -1180,8 +1183,8 @@ msgid "Switch workspace, current: {currentLabel}, {invitationCount, plural, one 
 msgstr "Switch workspace, current: {currentLabel}, {invitationCount, plural, one {# invitation} other {# invitations}}"
 
 #: components/workspace/workspace-switcher-context.tsx
-msgid "Switched to {label}"
-msgstr "Switched to {label}"
+msgid "Switched to {organizationLabel}"
+msgstr "Switched to {organizationLabel}"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Switching can end the trial, and payment is then due right away."

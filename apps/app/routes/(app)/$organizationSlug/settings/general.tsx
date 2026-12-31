@@ -28,7 +28,7 @@ function General() {
   const organizationLabel = useOrganizationLabel(scope);
   // A failed refresh keeps the role, so the cards stay, and with them a draft
   const { data: role, error, isPending } = useOwnRoleQuery(scope);
-  const reason = error && (error.message || t(authConfig.errors.genericError));
+  const message = error && (error.message || t(authConfig.errors.genericError));
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
@@ -49,9 +49,9 @@ function General() {
           </Trans>
         </p>
       ) : (
-        reason && (
+        message && (
           <p role="alert" className="text-sm text-destructive">
-            {t`Could not load your role: ${reason}`}
+            {t`Could not load your role: ${message}`}
           </p>
         )
       )}

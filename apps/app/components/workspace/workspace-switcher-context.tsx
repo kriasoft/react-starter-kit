@@ -78,8 +78,8 @@ function SwitcherStateProvider({
   ) {
     setAnnouncedId(current.id);
     if (announcedId) {
-      const label = labelOf(current);
-      setAnnouncement(msg`Switched to ${label}`);
+      const organizationLabel = labelOf(current);
+      setAnnouncement(msg`Switched to ${organizationLabel}`);
     }
   }
 

@@ -265,17 +265,20 @@ function BlockingWorkspaces({
   return (
     <ul className="divide-y border-y text-sm">
       {organizations.map((organization) => {
-        const label = getOrganizationLabel(organization, allOrganizations);
+        const organizationLabel = getOrganizationLabel(
+          organization,
+          allOrganizations,
+        );
         const params = { organizationSlug: organization.slug };
         return (
           <li key={organization.id} className="grid gap-1 py-3">
-            <p className="font-medium wrap-anywhere">{label}</p>
+            <p className="font-medium wrap-anywhere">{organizationLabel}</p>
             <p className="flex flex-wrap gap-x-4 gap-y-2">
               <Link
                 to="/$organizationSlug/settings/members"
                 params={params}
                 className={linkStyles}
-                aria-label={t`Choose another owner of ${label}`}
+                aria-label={t`Choose another owner of ${organizationLabel}`}
               >
                 <Trans>Choose another owner</Trans>
               </Link>
@@ -283,7 +286,7 @@ function BlockingWorkspaces({
                 to="/$organizationSlug/settings/general"
                 params={params}
                 className={linkStyles}
-                aria-label={t`Delete workspace ${label}`}
+                aria-label={t`Delete workspace ${organizationLabel}`}
               >
                 <Trans>Delete workspace</Trans>
               </Link>
@@ -318,7 +321,7 @@ function DeletionError({
     <LiveSubscriptionError
       userId={userId}
       organization={organization}
-      label={getOrganizationLabel(organization, allOrganizations)}
+      organizationLabel={getOrganizationLabel(organization, allOrganizations)}
     />
   );
 }
@@ -326,11 +329,11 @@ function DeletionError({
 function LiveSubscriptionError({
   userId,
   organization,
-  label,
+  organizationLabel,
 }: {
   userId: string;
   organization: Organization;
-  label: string;
+  organizationLabel: string;
 }) {
   const { t, i18n } = useLingui();
   const billing = useBillingQuery({ userId, organizationId: organization.id });
@@ -358,7 +361,7 @@ function LiveSubscriptionError({
 
   return (
     <>
-      {t`Not deleted: the subscription of ${label} has to end first.`}{" "}
+      {t`Not deleted: the subscription of ${organizationLabel} has to end first.`}{" "}
       {endDate ? (
         subscription.endNow ? (
           <Trans>

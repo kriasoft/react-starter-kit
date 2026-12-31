@@ -245,7 +245,7 @@ export function WorkspaceSlugCard({
 export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
   const { t } = useLingui();
   const organization = useOrganization(scope);
-  const label = useOrganizationLabel(scope);
+  const organizationLabel = useOrganizationLabel(scope);
   const billing = useBillingQuery(scope);
   const deletion = useDeleteOrganization(scope);
   const isDeleting = deletion.isPending || deletion.isSuccess;
@@ -267,7 +267,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           </h2>
         </CardTitle>
         <CardDescription className="wrap-anywhere">
-          {t`Permanently deletes ${label} for everyone in it.`}
+          {t`Permanently deletes ${organizationLabel} for everyone in it.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4">
@@ -296,7 +296,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           >
             <DialogHeader className="text-left">
               <DialogTitle className="leading-snug wrap-anywhere">
-                {t`Delete ${label}?`}
+                {t`Delete ${organizationLabel}?`}
               </DialogTitle>
               <DialogDescription>
                 <Trans>

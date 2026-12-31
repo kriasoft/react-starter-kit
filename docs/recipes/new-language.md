@@ -29,7 +29,7 @@ msgid "{total, plural, one {# member} other {# members}}"
 msgstr "{total, plural, one {# członek} few {# członkowie} many {# członków} other {# członka}}"
 ```
 
-Keep the `{names}` and the `<0>tags</0>`, in any order. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
+Keep the `{names}` and the `<0>tags</0>`, in any order. `{organizationLabel}` is the name of a workspace. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
 
 Then run `bun i18n:extract` again, which restores the format that `i18n:check` expects, and commit the catalogs.
 

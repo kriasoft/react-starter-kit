@@ -83,11 +83,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   // A failed refresh keeps the roster, so the focused control and the result of the
   // last change stay in place. Losing access does not: the roster is not theirs to see
-  const reason = error && (error.message || t(authConfig.errors.genericError));
+  const message = error && (error.message || t(authConfig.errors.genericError));
   const errorMessage =
     data === null
       ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
-      : reason && t`Could not load members: ${reason}`;
+      : message && t`Could not load members: ${message}`;
 
   if (!data) {
     return errorMessage ? (
@@ -164,7 +164,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   }
 
   function changeRole(trigger: HTMLElement, member: Member, role: string) {
-    const label = labelOf(member);
+    const memberLabel = labelOf(member);
     const name = getName(member);
     const { email } = member.user;
     const isSelf = member.userId === scope.userId;
@@ -182,10 +182,10 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                     other: `Your role is now ${role}.`,
                   })}`
                 : msg`${select(role, {
-                    owner: `The role of ${label} is now Owner.`,
-                    admin: `The role of ${label} is now Admin.`,
-                    member: `The role of ${label} is now Member.`,
-                    other: `The role of ${label} is now ${role}.`,
+                    owner: `The role of ${memberLabel} is now Owner.`,
+                    admin: `The role of ${memberLabel} is now Admin.`,
+                    member: `The role of ${memberLabel} is now Member.`,
+                    other: `The role of ${memberLabel} is now ${role}.`,
                   })}`,
             );
             if (isSelf) focusHeadingFrom(trigger);
@@ -223,7 +223,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
   }
 
   function confirmRemoval(trigger: HTMLElement, member: Member) {
-    const label = labelOf(member);
+    const memberLabel = labelOf(member);
     const name = getName(member);
     const { email } = member.user;
     openConfirmation(trigger, {
@@ -239,7 +239,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           { memberId: member.id },
           {
             onSuccess: () => {
-              setAnnouncement(msg`${label} removed.`);
+              setAnnouncement(msg`${memberLabel} removed.`);
               focusHeadingFrom(trigger);
             },
           },
@@ -266,7 +266,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           </h2>
         </CardTitle>
         <CardDescription>
-          {t(memberCount(data.members.length, data.total, limit))}
+          {t(memberCountMessage(data.members.length, data.total, limit))}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -285,7 +285,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
             const { email } = member.user;
             const name = getName(member);
-            const label = labelOf(member);
+            const memberLabel = labelOf(member);
             const isUpdating =
               updateRole.isPending &&
               updateRole.variables.memberId === member.id;
@@ -332,7 +332,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                     >
                       {roleOptions.length > 0 ? (
                         <RoleSelect
-                          label={label}
+                          memberLabel={memberLabel}
                           role={
                             isUpdating ? updateRole.variables.role : member.role
                           }
@@ -362,8 +362,8 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             // The visible word stays first, so a voice user can still find the control
                             aria-label={
                               isRemoving
-                                ? t`Remove ${label} (removing)`
-                                : t`Remove ${label}`
+                                ? t`Remove ${memberLabel} (removing)`
+                                : t`Remove ${memberLabel}`
                             }
                             aria-disabled={isBusy}
                             onClick={({ currentTarget }) =>
@@ -469,13 +469,13 @@ const isTypeaheadKey = (event: KeyboardEvent) =>
  * would drop the focus; while busy it does not open.
  */
 function RoleSelect({
-  label,
+  memberLabel,
   role,
   options,
   isBusy,
   onChange,
 }: {
-  label: string;
+  memberLabel: string;
   role: string;
   options: string[];
   isBusy: boolean;
@@ -497,7 +497,7 @@ function RoleSelect({
     >
       <SelectTrigger
         ref={triggerRef}
-        aria-label={t`Role of ${label}`}
+        aria-label={t`Role of ${memberLabel}`}
         aria-disabled={isBusy}
         // Radix chooses on a letter typed at the closed picker, which would grant a
         // role without the menu opening. Inside the open menu, letters still match.
@@ -525,7 +525,7 @@ function RoleSelect({
 }
 
 /** Says when only part of the team is loaded, rather than a total the list cannot show. */
-function memberCount(
+function memberCountMessage(
   shown: number,
   total: number,
   limit?: number,
