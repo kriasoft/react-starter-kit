@@ -45,26 +45,36 @@ const providerMessages: Partial<Record<ProviderCode, MessageDescriptor>> = {
   INVITATION_LIMIT_REACHED: msg`This workspace has too many pending invitations. Cancel some, then try again.`,
   INVITATION_NOT_FOUND: msg`This invitation is no longer valid.`,
   // For the person who accepts. Inviting has a code of its own, `NO_FREE_PLACES`
-  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: msg`This workspace has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again.`,
+  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: msg`This workspace has no room for new members right now. Ask the person who invited you to make room, then try again.`,
 
   ALREADY_SUBSCRIBED_PLAN: msg`This workspace is already subscribed to this plan.`,
 };
 
-/** Our API's errors whose message has a value, see `getMessageWithValue()`. */
-type CodeWithValue =
-  | "INVITATION_NOT_PENDING"
-  | "NO_FREE_PLACES"
-  | "TOO_MANY_REQUESTS";
+/** A message, or how to make one from the values sent with the error, if they are there. */
+type ApiMessage =
+  | MessageDescriptor
+  | ((error: ServerError) => MessageDescriptor | undefined);
 
-/** Our API's other errors. */
-const apiMessages: Record<
-  Exclude<ApiErrorCode, CodeWithValue>,
-  MessageDescriptor
-> = {
+/** Our API's own errors. */
+const apiMessages: Record<ApiErrorCode, ApiMessage> = {
+  TOO_MANY_REQUESTS: ({ retryAfterSeconds }) => {
+    if (typeof retryAfterSeconds !== "number") return undefined;
+    const minutes = Math.ceil(retryAfterSeconds / 60);
+    return msg`Too many requests. Try again in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`;
+  },
   ANOTHER_USER_SIGNED_IN: msg`Another account is now signed in to this browser. Reload the page.`,
 
   RESERVED_ORGANIZATION_SLUG: msg`This URL is reserved. Choose another.`,
   INVALID_ORGANIZATION_SLUG: msg`Use 3 to 50 lowercase letters, numbers and hyphens, with no hyphen at either end.`,
+
+  NO_FREE_PLACES: ({ limit }) =>
+    typeof limit === "number"
+      ? msg`No free places: your plan’s member limit is ${limit}, and pending invitations count.`
+      : undefined,
+  INVITATION_NOT_PENDING: ({ email }) =>
+    typeof email === "string"
+      ? msg`The invitation to ${email} is no longer pending.`
+      : undefined,
 
   CHECKOUT_CONFLICT: msg`Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it.`,
   SUBSCRIPTION_EXISTS: msg`This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.`,
@@ -84,10 +94,9 @@ const apiMessages: Record<
   TOO_MANY_GEMINI_ACCOUNTS: msg`You’ve connected Gemini from too many Google accounts. Disconnect one first.`,
 };
 
-const messages: Partial<Record<string, MessageDescriptor>> = {
-  ...providerMessages,
-  ...apiMessages,
-};
+const messages: ReadonlyMap<unknown, ApiMessage> = new Map(
+  Object.entries({ ...providerMessages, ...apiMessages }),
+);
 
 /** Failures whose English says nothing that helps the user. They get the fallback. */
 const unexplained: ReadonlySet<unknown> = new Set<
@@ -128,40 +137,19 @@ export function getUiMessage(
   if (error instanceof UiError) return error.uiMessage;
   if (!(error instanceof Object)) return fallback;
 
-  const {
-    message,
-    status,
-    code: ownCode,
-    data,
-    ...values
-  }: ServerError = error;
+  const serverError: ServerError = error;
+  const { message, status, data } = serverError;
   const code =
-    ownCode ??
+    serverError.code ??
     data?.reason ??
     data?.code ??
     // Better Auth often sends no code when the session has ended
     (status === 401 ? "UNAUTHORIZED" : undefined);
   if (unexplained.has(code)) return fallback;
+
+  const known = messages.get(code);
   return (
-    getMessageWithValue(code, values) ??
-    (typeof code === "string" ? messages[code] : undefined) ??
+    (typeof known === "function" ? known(serverError) : known) ??
     (typeof message === "string" && message ? message : fallback)
   );
-}
-
-function getMessageWithValue(
-  code: unknown,
-  { email, limit, retryAfterSeconds }: ServerError,
-): MessageDescriptor | undefined {
-  if (code === "TOO_MANY_REQUESTS" && typeof retryAfterSeconds === "number") {
-    const minutes = Math.ceil(retryAfterSeconds / 60);
-    return msg`Too many requests. Try again in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`;
-  }
-  if (code === "NO_FREE_PLACES" && typeof limit === "number") {
-    return msg`No free places: your plan’s member limit is ${limit}, and pending invitations count.`;
-  }
-  if (code === "INVITATION_NOT_PENDING" && typeof email === "string") {
-    return msg`The invitation to ${email} is no longer pending.`;
-  }
-  return undefined;
 }

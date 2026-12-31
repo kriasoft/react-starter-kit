@@ -311,12 +311,16 @@ function DeletionError({
   allOrganizations: Organization[];
 }) {
   const { t, i18n } = useLingui();
-  // The API adds the organization that could not be deleted
-  const organization =
-    "organizationId" in error &&
-    organizations.find(({ id }) => id === error.organizationId);
   const message = translate(i18n, getUiMessage(error));
-  if (!organization) return message;
+  // The API adds the organization that could not be deleted
+  if (!("organizationId" in error)) return message;
+  const organization = organizations.find(
+    ({ id }) => id === error.organizationId,
+  );
+  // It has left the list since, so the message would seem to be about another one
+  if (!organization) {
+    return t`Your workspaces have changed. Check the list and try again.`;
+  }
 
   const organizationLabel = getOrganizationLabel(
     organization,

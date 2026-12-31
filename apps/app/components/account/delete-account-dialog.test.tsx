@@ -271,7 +271,7 @@ describe("with a live subscription", () => {
     [
       "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
       "org_gone",
-      /^The subscription of this workspace/,
+      /^Your workspaces have changed/,
     ],
   ])("says why, for %s of %s", async (code, organizationId, reason) => {
     belongTo(solo);

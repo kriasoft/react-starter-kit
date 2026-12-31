@@ -1466,8 +1466,8 @@ msgid "This workspace already has a subscription or a pending payment. Check the
 msgstr "This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes."
 
 #: lib/error-messages.ts
-msgid "This workspace has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again."
-msgstr "This workspace has no room for new members right now. You can still use this invitation until it expires: ask the person who invited you to make room, then try again."
+msgid "This workspace has no room for new members right now. Ask the person who invited you to make room, then try again."
+msgstr "This workspace has no room for new members right now. Ask the person who invited you to make room, then try again."
 
 #: lib/error-messages.ts
 msgid "This workspace has too many pending invitations. Cancel some, then try again."
@@ -1810,6 +1810,7 @@ msgstr "Your browser doesn’t support passkeys."
 msgid "Your name"
 msgstr "Your name"
 
+#: components/account/delete-account-dialog.tsx
 #: lib/error-messages.ts
 msgid "Your workspaces have changed. Check the list and try again."
 msgstr "Your workspaces have changed. Check the list and try again."

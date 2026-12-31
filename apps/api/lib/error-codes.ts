@@ -1,7 +1,7 @@
 /**
- * Our own error codes that the app has a message for. The type goes to the app, whose
- * `lib/error-messages.ts` does not compile until each one has its message. Use it as `code: "SOLE_OWNER" satisfies ApiErrorCode`:
- * Better Auth's `APIError` takes any string.
+ * Our own error codes that the app has a message for. The app imports the type, and its
+ * `lib/error-messages.ts` does not compile until each one has its message. Better Auth's
+ * `APIError` takes any string, so write `code: "SOLE_OWNER" satisfies ApiErrorCode`.
  */
 export type ApiErrorCode =
   | "ANOTHER_USER_SIGNED_IN"
