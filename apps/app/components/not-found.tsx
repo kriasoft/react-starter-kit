@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 
@@ -17,17 +18,24 @@ export function NotFoundPage() {
  * because it must not tell an unknown organization from one without access.
  */
 export function NotFound() {
-  useDocumentTitle("Page not found");
+  const { t } = useLingui();
+  useDocumentTitle(t`Page not found`);
 
   return (
     <div className="flex min-h-[75svh] flex-col items-center justify-center p-6">
       <div className="mx-auto max-w-md text-center">
-        <h1 className="mb-2 text-2xl font-bold">Page not found</h1>
+        <h1 className="mb-2 text-2xl font-bold">
+          <Trans>Page not found</Trans>
+        </h1>
         <p className="mb-6 text-muted-foreground">
-          This page doesn’t exist, or you don’t have access to it.
+          <Trans>
+            This page doesn’t exist, or you don’t have access to it.
+          </Trans>
         </p>
         <Button asChild size="lg" className="max-sm:h-11">
-          <Link to="/">Go home</Link>
+          <Link to="/">
+            <Trans>Go home</Trans>
+          </Link>
         </Button>
       </div>
     </div>

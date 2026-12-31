@@ -1,0 +1,1662 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-31 00:31+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: lib/queries/organization.ts
+msgid "“{slug}” is already taken. Try adding a word, such as your city or team."
+msgstr "“{slug}” is already taken. Try adding a word, such as your city or team."
+
+#: components/workspace/member-list.tsx
+msgid "(you)"
+msgstr "(you)"
+
+#: routes/unsubscribe.tsx
+msgid "{address} gets an email again when someone invites you to a workspace on {APP_NAME}."
+msgstr "{address} gets an email again when someone invites you to a workspace on {APP_NAME}."
+
+#: routes/unsubscribe.tsx
+msgid "{address} no longer gets invitation emails from any workspace on {APP_NAME}."
+msgstr "{address} no longer gets invitation emails from any workspace on {APP_NAME}."
+
+#: components/account/delete-account-dialog.tsx
+msgid "{blockingCount, plural, =1 {You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace.} other {You are the only owner of workspaces that others belong to. For each workspace listed below, make someone else an owner or delete the workspace.}}"
+msgstr "{blockingCount, plural, =1 {You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace.} other {You are the only owner of workspaces that others belong to. For each workspace listed below, make someone else an owner or delete the workspace.}}"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "{clientName} connects to one workspace. Create or join one, then connect again."
+msgstr "{clientName} connects to one workspace. Create or join one, then connect again."
+
+#: components/workspace/member-list.tsx
+msgid "{email} gets full control of {organizationLabel}, and can remove you."
+msgstr "{email} gets full control of {organizationLabel}, and can remove you."
+
+#: components/workspace/member-list.tsx
+msgid "{email} loses access to {organizationLabel} and needs a new invitation to come back."
+msgstr "{email} loses access to {organizationLabel} and needs a new invitation to come back."
+
+#: components/layout/header.tsx
+msgid "{invitationCount, plural, =0 {Open sidebar} one {Open sidebar, # invitation} other {Open sidebar, # invitations}}"
+msgstr "{invitationCount, plural, =0 {Open sidebar} one {Open sidebar, # invitation} other {Open sidebar, # invitations}}"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "{inviterEmail} invited you to join as a member."
+msgstr "{inviterEmail} invited you to join as a member."
+
+#: components/auth/otp-verification.tsx
+msgid "{lifetimeInMinutes, plural, one {The code lasts # minute.} other {The code lasts # minutes.}}"
+msgstr "{lifetimeInMinutes, plural, one {The code lasts # minute.} other {The code lasts # minutes.}}"
+
+#: components/workspace/member-list.tsx
+msgid "{memberLabel} removed."
+msgstr "{memberLabel} removed."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "{memberLimit, plural, one {Current limit: # member} other {Current limit: # members}}"
+msgstr "{memberLimit, plural, one {Current limit: # member} other {Current limit: # members}}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "{offerLimit, plural, one {Up to # member} other {Up to # members}}"
+msgstr "{offerLimit, plural, one {Up to # member} other {Up to # members}}"
+
+#: components/workspace/invitations.tsx
+msgid "{organizationLabel} has no free places."
+msgstr "{organizationLabel} has no free places."
+
+#: components/account/account-cards.tsx
+msgid "{passkeyLabel} removed."
+msgstr "{passkeyLabel} removed."
+
+#: components/workspace/invitations.tsx
+msgid "{placesLeft} of {limit, plural, one {# place} other {# places}} left, counting pending invitations."
+msgstr "{placesLeft} of {limit, plural, one {# place} other {# places}} left, counting pending invitations."
+
+#: components/workspace/invitations.tsx
+msgid "{placesLeft} of {limit, plural, one {# place} other {# places}} left."
+msgstr "{placesLeft} of {limit, plural, one {# place} other {# places}} left."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "{planName} plan"
+msgstr "{planName} plan"
+
+#: components/workspace/invitations.tsx
+msgid "{recipient} is invited. If no email arrives, resend the invitation."
+msgstr "{recipient} is invited. If no email arrives, resend the invitation."
+
+#: components/workspace/member-list.tsx
+msgid "{role, select, admin {Change your role to Admin?} member {Change your role to Member?} other {Change your role to {role}?}}"
+msgstr "{role, select, admin {Change your role to Admin?} member {Change your role to Member?} other {Change your role to {role}?}}"
+
+#: components/workspace/member-list.tsx
+msgid "{role, select, owner {The role of {memberLabel} is now Owner.} admin {The role of {memberLabel} is now Admin.} member {The role of {memberLabel} is now Member.} other {The role of {memberLabel} is now {role}.}}"
+msgstr "{role, select, owner {The role of {memberLabel} is now Owner.} admin {The role of {memberLabel} is now Admin.} member {The role of {memberLabel} is now Member.} other {The role of {memberLabel} is now {role}.}}"
+
+#: components/workspace/member-list.tsx
+msgid "{role, select, owner {Your role is now Owner.} admin {Your role is now Admin.} member {Your role is now Member.} other {Your role is now {role}.}}"
+msgstr "{role, select, owner {Your role is now Owner.} admin {Your role is now Admin.} member {Your role is now Member.} other {Your role is now {role}.}}"
+
+#: components/account/delete-account-dialog.tsx
+msgid "{toDeleteCount, plural, =1 {Nobody else belongs to this workspace, so it is deleted too, with all its data:} other {Nobody else belongs to these workspaces, so they are deleted too, with all their data:}}"
+msgstr "{toDeleteCount, plural, =1 {Nobody else belongs to this workspace, so it is deleted too, with all its data:} other {Nobody else belongs to these workspaces, so they are deleted too, with all their data:}}"
+
+#: components/workspace/member-list.tsx
+msgid "{total, plural, one {# member} other {# members}}"
+msgstr "{total, plural, one {# member} other {# members}}"
+
+#: components/workspace/member-list.tsx
+msgid "{total, plural, one {# member} other {# members}}, but the plan includes {limit}. Everyone keeps access."
+msgstr "{total, plural, one {# member} other {# members}}, but the plan includes {limit}. Everyone keeps access."
+
+#: components/workspace/member-list.tsx
+msgid "{total} of {limit, plural, one {# member} other {# members}}"
+msgstr "{total} of {limit, plural, one {# member} other {# members}}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "{trialDays, plural, one {Free for # day, then paid} other {Free for # days, then paid}}"
+msgstr "{trialDays, plural, one {Free for # day, then paid} other {Free for # days, then paid}}"
+
+#: routes/(setup)/onboarding.tsx
+msgid "{trimmedName}’s workspace"
+msgstr "{trimmedName}’s workspace"
+
+#: components/account/account-cards.tsx
+msgid "{workspace}, connected <0>{connectedAt}</0>"
+msgstr "{workspace}, connected <0>{connectedAt}</0>"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "A change to the subscription is scheduled. An owner or admin can check it in the billing portal."
+msgstr "A change to the subscription is scheduled. An owner or admin can check it in the billing portal."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "A change to the subscription is scheduled. Check it in the billing portal."
+msgstr "A change to the subscription is scheduled. Check it in the billing portal."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Accept invitation"
+msgstr "Accept invitation"
+
+#: components/layout/account-menu.tsx
+#: components/layout/sidebar-nav.tsx
+#: routes/(app)/settings/account.tsx
+msgid "Account"
+msgstr "Account"
+
+#: components/layout/account-menu.tsx
+msgid "Account menu, {email}"
+msgstr "Account menu, {email}"
+
+#: components/layout/account-menu.tsx
+msgid "Account menu, {name}, {email}"
+msgstr "Account menu, {name}, {email}"
+
+#: lib/queries/billing.ts
+msgid "Active"
+msgstr "Active"
+
+#: components/account/account-cards.tsx
+msgid "Add passkey"
+msgstr "Add passkey"
+
+#: components/account/account-cards.tsx
+msgid "Added {addedAt}"
+msgstr "Added {addedAt}"
+
+#: components/account/account-cards.tsx
+msgid "Adding the passkey was canceled or timed out."
+msgstr "Adding the passkey was canceled or timed out."
+
+#: components/account/account-cards.tsx
+msgid "Adding..."
+msgstr "Adding..."
+
+#: lib/member-roles.ts
+msgid "Admin"
+msgstr "Admin"
+
+#: components/workspace/general-cards.tsx
+msgid "All its members lose access but keep their accounts. Its data and pending invitations are deleted. This cannot be undone."
+msgstr "All its members lose access but keep their accounts. Its data and pending invitations are deleted. This cannot be undone."
+
+#: components/end-subscription.tsx
+msgid "All members lose the paid benefits at once."
+msgstr "All members lose the paid benefits at once."
+
+#: components/auth/auth-form.tsx
+msgid "Already have an account?"
+msgstr "Already have an account?"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "An owner or admin can keep the subscription from the billing portal."
+msgstr "An owner or admin can keep the subscription from the billing portal."
+
+#: lib/errors.ts
+msgid "An unexpected error occurred"
+msgstr "An unexpected error occurred"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Annual billing"
+msgstr "Annual billing"
+
+#: components/account/account-cards.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
+#: components/account/account-cards.tsx
+msgid "Apps you’ve given access to a workspace."
+msgstr "Apps you’ve given access to a workspace."
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Authentication required"
+msgstr "Authentication required"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Available plans"
+msgstr "Available plans"
+
+#: components/layout/sidebar-nav.tsx
+msgid "Back to app"
+msgstr "Back to app"
+
+#: components/auth/auth-form.tsx
+msgid "Back to email"
+msgstr "Back to email"
+
+#: components/auth/auth-form.tsx
+msgid "Back to login"
+msgstr "Back to login"
+
+#: components/auth/auth-form.tsx
+msgid "Back to sign up"
+msgstr "Back to sign up"
+
+#: components/layout/sidebar-nav.tsx
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Billing"
+msgstr "Billing"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Billing is not set up for this app."
+msgstr "Billing is not set up for this app."
+
+#: components/delete-form.tsx
+#: components/workspace/create-workspace-dialog.tsx
+#: components/workspace/member-list.tsx
+#: routes/(setup)/oauth.consent.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: components/workspace/invitations.tsx
+msgctxt "Withdraw an invitation"
+msgid "Cancel"
+msgstr "Cancel"
+
+#: components/workspace/invitations.tsx
+msgid "Cancel invitation to {recipient}"
+msgstr "Cancel invitation to {recipient}"
+
+#: components/workspace/invitations.tsx
+msgid "Cancel invitation to {recipient} (canceling)"
+msgstr "Cancel invitation to {recipient} (canceling)"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Canceling..."
+msgstr "Canceling..."
+
+#: components/workspace/member-list.tsx
+msgid "Change role"
+msgstr "Change role"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Checkout shows the price and any trial before you pay."
+msgstr "Checkout shows the price and any trial before you pay."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Choose a workspace to connect."
+msgstr "Choose a workspace to connect."
+
+#: components/account/delete-account-dialog.tsx
+msgid "Choose another owner"
+msgstr "Choose another owner"
+
+#: components/account/delete-account-dialog.tsx
+msgid "Choose another owner of {organizationLabel}"
+msgstr "Choose another owner of {organizationLabel}"
+
+#: components/account/account-cards.tsx
+msgid "Choose light, dark, or follow your OS setting."
+msgstr "Choose light, dark, or follow your OS setting."
+
+#: components/account/delete-account-dialog.tsx
+#: components/end-subscription.tsx
+#: components/workspace/create-workspace-dialog.tsx
+msgid "Close"
+msgstr "Close"
+
+#: components/layout/sidebar.tsx
+msgid "Close sidebar"
+msgstr "Close sidebar"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Connect {clientName} to {APP_NAME}"
+msgstr "Connect {clientName} to {APP_NAME}"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Connect an app"
+msgstr "Connect an app"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Connect it only if you started this. Another app could be using its name."
+msgstr "Connect it only if you started this. Another app could be using its name."
+
+#: components/account/account-cards.tsx
+msgid "Connected apps"
+msgstr "Connected apps"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Connecting..."
+msgstr "Connecting..."
+
+#: routes/(setup)/invite.$invitationId.tsx
+#: routes/(setup)/oauth.consent.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: components/auth/auth-form.tsx
+msgid "Continue with email"
+msgstr "Continue with email"
+
+#: components/auth/google-login.tsx
+msgid "Continue with Google"
+msgstr "Continue with Google"
+
+#: components/account/account-cards.tsx
+msgid "Could not add the passkey. Try again."
+msgstr "Could not add the passkey. Try again."
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Could not load billing"
+msgstr "Could not load billing"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Could not load billing."
+msgstr "Could not load billing."
+
+#: components/account/account-cards.tsx
+msgid "Could not load connected apps."
+msgstr "Could not load connected apps."
+
+#: components/workspace/invitations.tsx
+msgid "Could not load invitations: {message}"
+msgstr "Could not load invitations: {message}"
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Could not load members"
+msgstr "Could not load members"
+
+#: components/workspace/member-list.tsx
+msgid "Could not load members: {message}"
+msgstr "Could not load members: {message}"
+
+#: components/account/account-cards.tsx
+msgid "Could not load passkeys."
+msgstr "Could not load passkeys."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Could not load the invitation"
+msgstr "Could not load the invitation"
+
+#: routes/unsubscribe.tsx
+msgid "Could not load your choice"
+msgstr "Could not load your choice"
+
+#: routes/(app)/$organizationSlug/settings/general.tsx
+msgid "Could not load your role: {message}"
+msgstr "Could not load your role: {message}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Could not open Stripe. Try again."
+msgstr "Could not open Stripe. Try again."
+
+#: lib/queries/email-suppression.ts
+msgid "Could not save your choice. Try again."
+msgstr "Could not save your choice. Try again."
+
+#: components/sign-out-alert.tsx
+msgid "Could not sign out: {message}"
+msgstr "Could not sign out: {message}"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Couldn’t check for invitations."
+msgstr "Couldn’t check for invitations."
+
+#: components/auth/otp-verification.tsx
+msgid "Couldn’t check the code. Please try again."
+msgstr "Couldn’t check the code. Please try again."
+
+#: components/account/delete-account-dialog.tsx
+msgid "Couldn’t check your workspaces."
+msgstr "Couldn’t check your workspaces."
+
+#: routes/(setup)/onboarding.tsx
+msgid "Couldn’t refresh your workspaces."
+msgstr "Couldn’t refresh your workspaces."
+
+#: components/auth/otp-verification.tsx
+#: components/auth/use-auth-form.ts
+msgid "Couldn’t send the code. Please try again."
+msgstr "Couldn’t send the code. Please try again."
+
+#: routes/(setup)/onboarding.tsx
+msgid "Create a new workspace"
+msgstr "Create a new workspace"
+
+#: components/workspace/create-workspace-dialog.tsx
+#: components/workspace/workspace-switcher.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Create workspace"
+msgstr "Create workspace"
+
+#: components/auth/auth-form.tsx
+msgid "Create your account"
+msgstr "Create your account"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Create your workspace"
+msgstr "Create your workspace"
+
+#: components/workspace/create-workspace-dialog.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Creating..."
+msgstr "Creating..."
+
+#: components/theme-options.ts
+msgid "Dark"
+msgstr "Dark"
+
+#: components/layout/sidebar-nav.tsx
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Decline"
+msgstr "Decline"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Declining..."
+msgstr "Declining..."
+
+#: components/workspace/general-cards.tsx
+msgid "Delete {organizationLabel}?"
+msgstr "Delete {organizationLabel}?"
+
+#: components/account/account-cards.tsx
+#: components/account/delete-account-dialog.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Delete account"
+msgstr "Delete account"
+
+#: components/account/delete-account-dialog.tsx
+#: components/workspace/general-cards.tsx
+msgid "Delete workspace"
+msgstr "Delete workspace"
+
+#: components/account/delete-account-dialog.tsx
+msgid "Delete workspace {organizationLabel}"
+msgstr "Delete workspace {organizationLabel}"
+
+#: components/account/delete-account-dialog.tsx
+msgid "Delete your account?"
+msgstr "Delete your account?"
+
+#: components/delete-form.tsx
+msgid "Deleting..."
+msgstr "Deleting..."
+
+#: components/account/account-cards.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: components/account/account-cards.tsx
+msgid "Disconnect {clientName} from {organizationLabel}"
+msgstr "Disconnect {clientName} from {organizationLabel}"
+
+#: components/account/account-cards.tsx
+msgid "Disconnect {clientName} from {organizationLabel} (disconnecting)"
+msgstr "Disconnect {clientName} from {organizationLabel} (disconnecting)"
+
+#: components/account/account-cards.tsx
+msgid "Disconnected {clientName} from {organizationLabel}"
+msgstr "Disconnected {clientName} from {organizationLabel}"
+
+#: components/account/account-cards.tsx
+msgid "Disconnected Unnamed app from {organizationLabel}"
+msgstr "Disconnected Unnamed app from {organizationLabel}"
+
+#: components/auth/auth-form.tsx
+msgid "Don’t have an account?"
+msgstr "Don’t have an account?"
+
+#: components/workspace/create-workspace-dialog.tsx
+msgid "Each workspace has its own members, data and billing. You’ll be the owner and switch to it right away."
+msgstr "Each workspace has its own members, data and billing. You’ll be the owner and switch to it right away."
+
+#: components/auth/auth-form.tsx
+#: components/workspace/invitations.tsx
+msgid "Email address"
+msgstr "Email address"
+
+#: routes/unsubscribe.tsx
+msgid "Email preferences"
+msgstr "Email preferences"
+
+#: components/end-subscription.tsx
+msgid "End subscription now"
+msgstr "End subscription now"
+
+#: components/end-subscription.tsx
+msgid "End the subscription for {organizationLabel} now?"
+msgstr "End the subscription for {organizationLabel} now?"
+
+#: components/end-subscription.tsx
+msgid "Ending subscription..."
+msgstr "Ending subscription..."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Ends on {endDate}"
+msgstr "Ends on {endDate}"
+
+#: components/auth/otp-verification.tsx
+msgid "Enter 6-digit code"
+msgstr "Enter 6-digit code"
+
+#: components/account/account-cards.tsx
+#: components/workspace/create-workspace-dialog.tsx
+#: components/workspace/general-cards.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Enter at least one non-space character."
+msgstr "Enter at least one non-space character."
+
+#: components/auth/auth-form.tsx
+msgid "Enter your code"
+msgstr "Enter your code"
+
+#: components/auth/auth-form.tsx
+msgid "Enter your email address..."
+msgstr "Enter your email address..."
+
+#: components/workspace/invitations.tsx
+msgid "Expires on {expiryDate}"
+msgstr "Expires on {expiryDate}"
+
+#: components/auth/google-login.tsx
+msgid "Failed to sign in with Google"
+msgstr "Failed to sign in with Google"
+
+#: components/layout/sidebar-nav.tsx
+#: routes/(app)/$organizationSlug/settings/general.tsx
+msgid "General"
+msgstr "General"
+
+#: components/auth/otp-verification.tsx
+msgid "Get a new code"
+msgstr "Get a new code"
+
+#: components/auth/otp-verification.tsx
+msgid "Get a new code in {countdown}"
+msgstr "Get a new code in {countdown}"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Get started"
+msgstr "Get started"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Go back to the app you came from and connect again."
+msgstr "Go back to the app you came from and connect again."
+
+#: components/not-found.tsx
+msgid "Go home"
+msgstr "Go home"
+
+#: components/workspace/invitations.tsx
+msgid "Go to billing"
+msgstr "Go to billing"
+
+#: components/auth/auth-form.tsx
+msgid "Go to homepage"
+msgstr "Go to homepage"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Invitation"
+msgstr "Invitation"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Invitation declined"
+msgstr "Invitation declined"
+
+#: routes/unsubscribe.tsx
+msgid "Invitation emails are off"
+msgstr "Invitation emails are off"
+
+#: routes/unsubscribe.tsx
+msgid "Invitation emails are on"
+msgstr "Invitation emails are on"
+
+#: components/workspace/invitations.tsx
+msgid "Invitation to {recipient} canceled."
+msgstr "Invitation to {recipient} canceled."
+
+#: components/workspace/invitations.tsx
+msgid "Invitation to {recipient} renewed. If no email arrives, try again later."
+msgstr "Invitation to {recipient} renewed. If no email arrives, try again later."
+
+#: components/workspace/invitations.tsx
+#: components/workspace/workspace-switcher.tsx
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Invitations"
+msgstr "Invitations"
+
+#: components/workspace/invitations.tsx
+msgid "Invite"
+msgstr "Invite"
+
+#: components/workspace/invitations.tsx
+msgid "Invite people to {organizationLabel} as members."
+msgstr "Invite people to {organizationLabel} as members."
+
+#: components/workspace/invitations.tsx
+msgid "Inviting..."
+msgstr "Inviting..."
+
+#: routes/unsubscribe.tsx
+msgid "It does not decline any invitation, and you still get sign-in codes."
+msgstr "It does not decline any invitation, and you still get sign-in codes."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "It has expired, was canceled or has already been used. If you still need access, ask for a new one."
+msgstr "It has expired, was canceled or has already been used. If you still need access, ask for a new one."
+
+#: components/account/delete-account-dialog.tsx
+msgid "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, end the subscription now in <0>Billing</0>, or add another owner in <1>Members</1>."
+msgstr "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, end the subscription now in <0>Billing</0>, or add another owner in <1>Members</1>."
+
+#: components/account/delete-account-dialog.tsx
+msgid "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, or add another owner in <0>Members</0>. See <1>Billing</1>."
+msgstr "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, or add another owner in <0>Members</0>. See <1>Billing</1>."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "It will be able to"
+msgstr "It will be able to"
+
+#: routes/(app)/$organizationSlug/index.tsx
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Join {organizationLabel}"
+msgstr "Join {organizationLabel}"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Joining..."
+msgstr "Joining..."
+
+#: components/end-subscription.tsx
+msgid "Keep access until {endDate}"
+msgstr "Keep access until {endDate}"
+
+#. In a list after “It will be able to”, of a connected app
+#: routes/(setup)/oauth.consent.tsx
+msgid "Keep this access without asking you each time"
+msgstr "Keep this access without asking you each time"
+
+#: components/workspace/member-list.tsx
+msgid "Leave"
+msgstr "Leave"
+
+#: components/workspace/member-list.tsx
+msgid "Leave {organizationLabel} (leaving)"
+msgstr "Leave {organizationLabel} (leaving)"
+
+#: components/workspace/member-list.tsx
+msgid "Leave {organizationLabel}?"
+msgstr "Leave {organizationLabel}?"
+
+#: components/theme-options.ts
+msgid "Light"
+msgstr "Light"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Loading invitation..."
+msgstr "Loading invitation..."
+
+#: components/workspace/member-list.tsx
+msgid "Loading members..."
+msgstr "Loading members..."
+
+#: components/account/account-cards.tsx
+#: components/account/delete-account-dialog.tsx
+#: components/auth/session-gate.tsx
+#: components/workspace/membership-gate.tsx
+#: components/workspace/organization-gate.tsx
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+#: routes/(app)/$organizationSlug/settings/general.tsx
+#: routes/(setup)/invite.$invitationId.tsx
+#: routes/(setup)/oauth.consent.tsx
+#: routes/(setup)/onboarding.tsx
+#: routes/unsubscribe.tsx
+msgid "Loading..."
+msgstr "Loading..."
+
+#: components/auth/auth-form.tsx
+#: routes/(auth)/login.tsx
+msgid "Log in"
+msgstr "Log in"
+
+#: components/account/account-cards.tsx
+#: components/account/delete-account-dialog.tsx
+#: components/workspace/invitations.tsx
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Log in again"
+msgstr "Log in again"
+
+#: components/auth/auth-form.tsx
+msgid "Log in to {APP_NAME}"
+msgstr "Log in to {APP_NAME}"
+
+#: components/auth/passkey-login.tsx
+msgid "Log in with passkey"
+msgstr "Log in with passkey"
+
+#: components/account/account-cards.tsx
+msgid "Log in with your fingerprint, face, screen lock or security key instead of an email code."
+msgstr "Log in with your fingerprint, face, screen lock or security key instead of an email code."
+
+#: components/layout/sidebar-nav.tsx
+msgid "Main"
+msgstr "Main"
+
+#: components/workspace/member-list.tsx
+msgid "Make {name} an owner?"
+msgstr "Make {name} an owner?"
+
+#: components/workspace/member-list.tsx
+msgid "Make owner"
+msgstr "Make owner"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Manage billing"
+msgstr "Manage billing"
+
+#: lib/member-roles.ts
+msgid "Member"
+msgstr "Member"
+
+#: components/layout/sidebar-nav.tsx
+#: components/workspace/workspace-switcher.tsx
+#: routes/(app)/$organizationSlug/index.tsx
+#: routes/(app)/$organizationSlug/settings/members.tsx
+msgid "Members"
+msgstr "Members"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Monthly billing"
+msgstr "Monthly billing"
+
+#: components/workspace/general-cards.tsx
+msgid "Name"
+msgstr "Name"
+
+#: components/account/account-cards.tsx
+msgctxt "A person’s name"
+msgid "Name"
+msgstr "Name"
+
+#: components/workspace/general-cards.tsx
+msgid "Name saved."
+msgstr "Name saved."
+
+#: components/account/account-cards.tsx
+msgctxt "A person’s name"
+msgid "Name saved."
+msgstr "Name saved."
+
+#: components/auth/passkey-login.tsx
+msgid "Network error. Please check your connection and try again."
+msgstr "Network error. Please check your connection and try again."
+
+#: components/auth/auth-form.tsx
+msgid "Next, you can connect the app."
+msgstr "Next, you can connect the app."
+
+#: routes/(app)/$organizationSlug/index.tsx
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "No active subscription"
+msgstr "No active subscription"
+
+#: components/auth/otp-verification.tsx
+msgid "No email? Check your spam folder."
+msgstr "No email? Check your spam folder."
+
+#: components/account/account-cards.tsx
+msgid "No passkeys yet."
+msgstr "No passkeys yet."
+
+#: components/account/delete-account-dialog.tsx
+msgid "Not deleted: the subscription of {organizationLabel} has to end first."
+msgstr "Not deleted: the subscription of {organizationLabel} has to end first."
+
+#: components/workspace/general-cards.tsx
+msgid "Not deleted: this workspace’s Stripe subscription must end first. In <0>Billing</0>, you can cancel it or see when it ends. A new subscription can take a few minutes to appear there."
+msgstr "Not deleted: this workspace’s Stripe subscription must end first. In <0>Billing</0>, you can cancel it or see when it ends. A new subscription can take a few minutes to appear there."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Not now"
+msgstr "Not now"
+
+#: routes/unsubscribe.tsx
+msgid "Nothing has changed. Check your connection and try again."
+msgstr "Nothing has changed. Check your connection and try again."
+
+#: components/end-subscription.tsx
+msgid "Nothing is deleted: the workspace and your account stay."
+msgstr "Nothing is deleted: the workspace and your account stay."
+
+#: components/workspace/general-cards.tsx
+msgctxt "The workspace’s name"
+msgid "Only owners and admins can change it."
+msgstr "Only owners and admins can change it."
+
+#: components/workspace/general-cards.tsx
+msgctxt "The workspace’s URL"
+msgid "Only owners and admins can change it."
+msgstr "Only owners and admins can change it."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Only owners and admins can manage billing."
+msgstr "Only owners and admins can manage billing."
+
+#: routes/(setup)/onboarding.tsx
+msgid "Open an invitation to join its workspace."
+msgstr "Open an invitation to join its workspace."
+
+#: routes/unsubscribe.tsx
+msgid "Open the unsubscribe link at the end of the email again. If you copied it, check that it is complete, or use the one in a newer email."
+msgstr "Open the unsubscribe link at the end of the email again. If you copied it, check that it is complete, or use the one in a newer email."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Opening checkout..."
+msgstr "Opening checkout..."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Opening portal..."
+msgstr "Opening portal..."
+
+#: components/account/account-cards.tsx
+msgid "Other sessions are signed out."
+msgstr "Other sessions are signed out."
+
+#: lib/member-roles.ts
+msgid "Owner"
+msgstr "Owner"
+
+#: components/not-found.tsx
+msgid "Page not found"
+msgstr "Page not found"
+
+#: components/account/account-cards.tsx
+msgid "Passkey added."
+msgstr "Passkey added."
+
+#: components/auth/passkey-login.tsx
+msgid "Passkey authentication was canceled or timed out."
+msgstr "Passkey authentication was canceled or timed out."
+
+#: components/auth/passkey-login.tsx
+msgid "Passkey login could not be completed. Try again."
+msgstr "Passkey login could not be completed. Try again."
+
+#: components/account/account-cards.tsx
+msgid "Passkey name (optional)"
+msgstr "Passkey name (optional)"
+
+#: components/account/account-cards.tsx
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: lib/queries/billing.ts
+msgid "Paused"
+msgstr "Paused"
+
+#: lib/queries/billing.ts
+msgid "Payment failed"
+msgstr "Payment failed"
+
+#: components/workspace/invitations.tsx
+msgid "Pending invitations"
+msgstr "Pending invitations"
+
+#: routes/unsubscribe.tsx
+msgid "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address."
+msgstr "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address."
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "People in {organizationLabel}"
+msgstr "People in {organizationLabel}"
+
+#: routes/(app)/$organizationSlug/settings/members.tsx
+msgid "People with access to {organizationLabel}"
+msgstr "People with access to {organizationLabel}"
+
+#: components/workspace/general-cards.tsx
+msgid "Permanently deletes {organizationLabel} for everyone in it."
+msgstr "Permanently deletes {organizationLabel} for everyone in it."
+
+#: components/account/account-cards.tsx
+msgid "Permanently deletes your account, and the workspaces that only you belong to."
+msgstr "Permanently deletes your account, and the workspaces that only you belong to."
+
+#: components/layout/sidebar-nav.tsx
+msgid "Personal"
+msgstr "Personal"
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Plan"
+msgstr "Plan"
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Please sign in to access this page."
+msgstr "Please sign in to access this page."
+
+#: components/account/account-cards.tsx
+msgid "Profile"
+msgstr "Profile"
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Reload page"
+msgstr "Reload page"
+
+#: components/account/account-cards.tsx
+#: components/workspace/member-list.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: components/workspace/member-list.tsx
+msgid "Remove {memberLabel}"
+msgstr "Remove {memberLabel}"
+
+#: components/workspace/member-list.tsx
+msgid "Remove {memberLabel} (removing)"
+msgstr "Remove {memberLabel} (removing)"
+
+#: components/workspace/member-list.tsx
+msgid "Remove {name}?"
+msgstr "Remove {name}?"
+
+#: components/account/account-cards.tsx
+msgid "Remove {passkeyLabel}, added {addedAt}"
+msgstr "Remove {passkeyLabel}, added {addedAt}"
+
+#: components/account/account-cards.tsx
+msgid "Remove {passkeyLabel}, added {addedAt} (removing)"
+msgstr "Remove {passkeyLabel}, added {addedAt} (removing)"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Renews on {renewalDate}"
+msgstr "Renews on {renewalDate}"
+
+#: components/workspace/invitations.tsx
+msgid "Resend"
+msgstr "Resend"
+
+#: components/auth/otp-verification.tsx
+msgid "Resend code"
+msgstr "Resend code"
+
+#: components/auth/otp-verification.tsx
+msgid "Resend code in {countdown}"
+msgstr "Resend code in {countdown}"
+
+#: components/workspace/invitations.tsx
+msgid "Resend invitation to {recipient}"
+msgstr "Resend invitation to {recipient}"
+
+#: components/workspace/invitations.tsx
+msgid "Resend invitation to {recipient} (resending)"
+msgstr "Resend invitation to {recipient} (resending)"
+
+#: components/account/delete-account-dialog.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Retry"
+msgstr "Retry"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Retry checking for invitations"
+msgstr "Retry checking for invitations"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Retry loading workspaces"
+msgstr "Retry loading workspaces"
+
+#. Open an invitation, to accept or decline it
+#: components/workspace/workspace-switcher.tsx
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Review"
+msgstr "Review"
+
+#: components/workspace/member-list.tsx
+msgid "Role of {memberLabel}"
+msgstr "Role of {memberLabel}"
+
+#: components/workspace/general-cards.tsx
+msgid "Save name"
+msgstr "Save name"
+
+#: components/account/account-cards.tsx
+msgctxt "A person’s name"
+msgid "Save name"
+msgstr "Save name"
+
+#: components/workspace/general-cards.tsx
+msgid "Save URL"
+msgstr "Save URL"
+
+#: components/account/account-cards.tsx
+msgid "Saved in this browser only."
+msgstr "Saved in this browser only."
+
+#: components/account/account-cards.tsx
+#: components/workspace/general-cards.tsx
+#: routes/unsubscribe.tsx
+msgid "Saving..."
+msgstr "Saving..."
+
+#. In a list after “It will be able to”, of a connected app
+#: routes/(setup)/oauth.consent.tsx
+msgid "See whether you can invite people, and how many places are free"
+msgstr "See whether you can invite people, and how many places are free"
+
+#: components/account/account-cards.tsx
+msgid "Sessions"
+msgstr "Sessions"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "Set up a workspace"
+msgstr "Set up a workspace"
+
+#: components/layout/header.tsx
+#: components/layout/sidebar-nav.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: routes/(app)/$organizationSlug/settings/general.tsx
+msgid "Settings of {organizationLabel}"
+msgstr "Settings of {organizationLabel}"
+
+#: components/workspace/member-list.tsx
+msgid "Showing {shown} of {total}"
+msgstr "Showing {shown} of {total}"
+
+#: components/workspace/general-cards.tsx
+msgid "Shown to everyone in the workspace, and in its invitations."
+msgstr "Shown to everyone in the workspace, and in its invitations."
+
+#: components/layout/sidebar.tsx
+msgid "Sidebar"
+msgstr "Sidebar"
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: components/layout/account-menu.tsx
+#: components/signed-in-user.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: components/account/account-cards.tsx
+msgid "Sign out every other browser and device. This one stays signed in."
+msgstr "Sign out every other browser and device. This one stays signed in."
+
+#: components/account/account-cards.tsx
+msgid "Sign out other sessions"
+msgstr "Sign out other sessions"
+
+#: components/auth/auth-form.tsx
+#: routes/(auth)/signup.tsx
+msgid "Sign up"
+msgstr "Sign up"
+
+#: routes/(app)/$organizationSlug/index.tsx
+#: routes/(app)/settings/account.tsx
+msgid "Signed in as {email}"
+msgstr "Signed in as {email}"
+
+#: components/account/account-cards.tsx
+#: components/account/delete-account-dialog.tsx
+#: components/auth/sign-in-again.tsx
+msgid "Signing out..."
+msgstr "Signing out..."
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Something went wrong"
+msgstr "Something went wrong"
+
+#: components/account/account-cards.tsx
+#: components/workspace/invitations.tsx
+#: components/workspace/member-list.tsx
+#: routes/(setup)/invite.$invitationId.tsx
+#: routes/(setup)/oauth.consent.tsx
+msgid "Something went wrong."
+msgstr "Something went wrong."
+
+#: lib/auth-config.ts
+msgid "Something went wrong. Please try again."
+msgstr "Something went wrong. Please try again."
+
+#: routes/(setup)/onboarding.tsx
+msgid "Start on your own or invite others to work with you. Your work and billing belong to the workspace."
+msgstr "Start on your own or invite others to work with you. Your work and billing belong to the workspace."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Stays on {offerName}"
+msgstr "Stays on {offerName}"
+
+#: routes/unsubscribe.tsx
+msgid "Stop all invitation emails?"
+msgstr "Stop all invitation emails?"
+
+#: lib/queries/billing.ts
+msgid "Stripe sent no page to open. Try again."
+msgstr "Stripe sent no page to open. Try again."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Stripe shows the price before you confirm."
+msgstr "Stripe shows the price before you confirm."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Subscription"
+msgstr "Subscription"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Subscription of {organizationLabel}"
+msgstr "Subscription of {organizationLabel}"
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Subscription: {status}"
+msgstr "Subscription: {status}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch plan"
+msgstr "Switch plan"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch to {planName}"
+msgstr "Switch to {planName}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch to {planName} annual"
+msgstr "Switch to {planName} annual"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch to {planName} monthly"
+msgstr "Switch to {planName} monthly"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch to annual billing"
+msgstr "Switch to annual billing"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switch to monthly billing"
+msgstr "Switch to monthly billing"
+
+#: components/workspace/workspace-switcher.tsx
+msgid "Switch workspace, current: {currentLabel}"
+msgstr "Switch workspace, current: {currentLabel}"
+
+#: components/workspace/workspace-switcher.tsx
+msgid "Switch workspace, current: {currentLabel}, {invitationCount, plural, one {# invitation} other {# invitations}}"
+msgstr "Switch workspace, current: {currentLabel}, {invitationCount, plural, one {# invitation} other {# invitations}}"
+
+#: components/workspace/workspace-switcher-context.tsx
+msgid "Switched to {organizationLabel}"
+msgstr "Switched to {organizationLabel}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Switching can end the trial, and payment is then due right away."
+msgstr "Switching can end the trial, and payment is then due right away."
+
+#: components/theme-options.ts
+msgid "System"
+msgstr "System"
+
+#: components/workspace/member-list.tsx
+msgid "Team"
+msgstr "Team"
+
+#: components/auth/otp-verification.tsx
+msgid "That code didn’t work. Check the latest email or resend the code."
+msgstr "That code didn’t work. Check the latest email or resend the code."
+
+#: components/end-subscription.tsx
+msgid "The {planName} plan is paid until {endDate} and does not renew. If you end it now:"
+msgstr "The {planName} plan is paid until {endDate} and does not renew. If you end it now:"
+
+#: components/workspace/general-cards.tsx
+msgid "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
+msgstr "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "The app gets access only to the workspace you choose."
+msgstr "The app gets access only to the workspace you choose."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "The app gets access to {onlyWorkspace} only."
+msgstr "The app gets access to {onlyWorkspace} only."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
+msgstr "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The last payment did not go through. Settle it in the billing portal to keep the {planName} plan."
+msgstr "The last payment did not go through. Settle it in the billing portal to keep the {planName} plan."
+
+#: components/workspace/invitations.tsx
+msgid "The link no longer works."
+msgstr "The link no longer works."
+
+#: components/workspace/invitations.tsx
+msgid "The link no longer works. Resend the invitation to renew it."
+msgstr "The link no longer works. Resend the invitation to renew it."
+
+#: components/workspace/invitations.tsx
+msgid "The link no longer works. You can renew it once there’s a free place on your plan."
+msgstr "The link no longer works. You can renew it once there’s a free place on your plan."
+
+#: routes/unsubscribe.tsx
+msgid "The link you used also turns the emails back on."
+msgstr "The link you used also turns the emails back on."
+
+#: components/account/account-cards.tsx
+msgid "The name shown to people in your workspaces."
+msgstr "The name shown to people in your workspaces."
+
+#: components/workspace/invitations.tsx
+msgid "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}, plus {reserved, plural, one {# pending invitation} other {# pending invitations}} with a working link."
+msgstr "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}, plus {reserved, plural, one {# pending invitation} other {# pending invitations}} with a working link."
+
+#: components/workspace/invitations.tsx
+msgid "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}, plus {reserved, plural, one {# pending invitation} other {# pending invitations}}."
+msgstr "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}, plus {reserved, plural, one {# pending invitation} other {# pending invitations}}."
+
+#: components/workspace/invitations.tsx
+msgid "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}."
+msgstr "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}."
+
+#: components/workspace/general-cards.tsx
+msgid "The subscription ends on {endDate}. You can delete the workspace after that, or end the subscription now in <0>Billing</0>."
+msgstr "The subscription ends on {endDate}. You can delete the workspace after that, or end the subscription now in <0>Billing</0>."
+
+#: components/workspace/general-cards.tsx
+msgid "The subscription ends on {endDate}. You can delete the workspace after that. See <0>Billing</0>."
+msgstr "The subscription ends on {endDate}. You can delete the workspace after that. See <0>Billing</0>."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription has ended, but its new state could not be loaded. Reload the page."
+msgstr "The subscription has ended, but its new state could not be loaded. Reload the page."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription has ended."
+msgstr "The subscription has ended."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription is paused, so the limits of the {freePlanName} plan apply. Ask an owner or admin to check it in the billing portal."
+msgstr "The subscription is paused, so the limits of the {freePlanName} plan apply. Ask an owner or admin to check it in the billing portal."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription is paused, so the limits of the {freePlanName} plan apply. Check it in the billing portal."
+msgstr "The subscription is paused, so the limits of the {freePlanName} plan apply. Check it in the billing portal."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
+msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Ask an owner or admin to settle the payment in the billing portal to get the {planName} plan back."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
+msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
+
+#: components/end-subscription.tsx
+msgid "The subscription was not ended"
+msgstr "The subscription was not ended"
+
+#: components/workspace/general-cards.tsx
+msgid "The workspace still has a subscription. Cancel it in <0>Billing</0> first, and delete the workspace once it has ended."
+msgstr "The workspace still has a subscription. Cancel it in <0>Billing</0> first, and delete the workspace once it has ended."
+
+#: components/account/account-cards.tsx
+#: components/layout/account-menu.tsx
+msgid "Theme"
+msgstr "Theme"
+
+#: components/end-subscription.tsx
+msgid "There is no automatic refund or credit for the time left."
+msgstr "There is no automatic refund or credit for the time left."
+
+#: lib/queries/mcp.ts
+msgid "This app has an address that is not safe to open."
+msgstr "This app has an address that is not safe to open."
+
+#: components/end-subscription.tsx
+msgid "This cannot be undone."
+msgstr "This cannot be undone."
+
+#: components/auth/otp-verification.tsx
+msgid "This code has expired. Get a new code to continue."
+msgstr "This code has expired. Get a new code to continue."
+
+#: components/auth/otp-verification.tsx
+msgid "This code will expire before you can try again. Request a new code in {minutes, plural, one {# minute} other {# minutes}}."
+msgstr "This code will expire before you can try again. Request a new code in {minutes, plural, one {# minute} other {# minutes}}."
+
+#: components/account/delete-account-dialog.tsx
+msgid "This deletes your profile, passkeys, and the invitations you sent or received. It cannot be undone."
+msgstr "This deletes your profile, passkeys, and the invitations you sent or received. It cannot be undone."
+
+#: components/account/delete-account-dialog.tsx
+msgid "This deletes your profile, passkeys, and the invitations you sent or received. Workspaces with other members stay, without you. It cannot be undone."
+msgstr "This deletes your profile, passkeys, and the invitations you sent or received. Workspaces with other members stay, without you. It cannot be undone."
+
+#: components/account/account-cards.tsx
+msgid "This device already has a passkey for your account."
+msgstr "This device already has a passkey for your account."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "This invitation is for another account"
+msgstr "This invitation is for another account"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "This invitation is no longer valid"
+msgstr "This invitation is no longer valid"
+
+#: routes/unsubscribe.tsx
+msgid "This link doesn’t work"
+msgstr "This link doesn’t work"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "This link is not valid"
+msgstr "This link is not valid"
+
+#: components/workspace/member-list.tsx
+msgid "This member gets full control of {organizationLabel}, and can remove you."
+msgstr "This member gets full control of {organizationLabel}, and can remove you."
+
+#: components/workspace/member-list.tsx
+msgid "This member loses access to {organizationLabel} and needs a new invitation to come back."
+msgstr "This member loses access to {organizationLabel} and needs a new invitation to come back."
+
+#: components/auth/auth-error-boundary.tsx
+msgid "This page could not be loaded. Check your connection, then reload the page."
+msgstr "This page could not be loaded. Check your connection, then reload the page."
+
+#: components/not-found.tsx
+msgid "This page doesn’t exist, or you don’t have access to it."
+msgstr "This page doesn’t exist, or you don’t have access to it."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "This request is no longer valid. Go back to the app you came from and connect again."
+msgstr "This request is no longer valid. Go back to the app you came from and connect again."
+
+#: routes/unsubscribe.tsx
+msgid "This stops invitation emails to {address} from every workspace on {APP_NAME}."
+msgstr "This stops invitation emails to {address} from every workspace on {APP_NAME}."
+
+#: components/workspace/general-cards.tsx
+msgid "This URL is not allowed any more, so some pages do not open. Ask an owner or admin to change it."
+msgstr "This URL is not allowed any more, so some pages do not open. Ask an owner or admin to change it."
+
+#: components/workspace/general-cards.tsx
+msgid "This URL is not allowed any more, so some pages do not open. Choose another."
+msgstr "This URL is not allowed any more, so some pages do not open. Choose another."
+
+#. Stands in for the name of a workspace, inside other sentences
+#: lib/queries/organization.ts
+msgid "this workspace"
+msgstr "this workspace"
+
+#: routes/(setup)/onboarding.tsx
+msgid "To join an existing workspace, ask to be invited as {email}, the address you’re signed in with."
+msgstr "To join an existing workspace, ask to be invited as {email}, the address you’re signed in with."
+
+#: routes/(setup)/onboarding.tsx
+msgid "To join another workspace, ask to be invited as {email}, the address you’re signed in with."
+msgstr "To join another workspace, ask to be invited as {email}, the address you’re signed in with."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "To open this invitation, log in again and choose “Continue with email”. The code sent to {userEmail} verifies your address."
+msgstr "To open this invitation, log in again and choose “Continue with email”. The code sent to {userEmail} verifies your address."
+
+#: routes/unsubscribe.tsx
+msgid "To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us."
+msgstr "To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us."
+
+#: components/auth/otp-verification.tsx
+msgid "Too many attempts. Please try again later."
+msgstr "Too many attempts. Please try again later."
+
+#: components/auth/otp-verification.tsx
+msgid "Too many requests. No new code was sent."
+msgstr "Too many requests. No new code was sent."
+
+#: components/auth/otp-verification.tsx
+msgid "Too many wrong codes. Get a new code to continue."
+msgstr "Too many wrong codes. Get a new code to continue."
+
+#: lib/queries/billing.ts
+msgid "Trial"
+msgstr "Trial"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Trial ends on {trialEndDate}, then the paid subscription starts"
+msgstr "Trial ends on {trialEndDate}, then the paid subscription starts"
+
+#: components/auth/auth-error-boundary.tsx
+#: components/end-subscription.tsx
+#: routes/(setup)/invite.$invitationId.tsx
+#: routes/unsubscribe.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: routes/unsubscribe.tsx
+msgid "Turn invitation emails back on"
+msgstr "Turn invitation emails back on"
+
+#: components/delete-form.tsx
+msgid "Type {phrase} to confirm"
+msgstr "Type {phrase} to confirm"
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Unavailable"
+msgstr "Unavailable"
+
+#: routes/unsubscribe.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: components/account/account-cards.tsx
+#: routes/(setup)/oauth.consent.tsx
+msgid "Unnamed app"
+msgstr "Unnamed app"
+
+#: components/account/account-cards.tsx
+msgid "Unnamed passkey"
+msgstr "Unnamed passkey"
+
+#: components/account/account-cards.tsx
+msgid "Unnamed passkey removed."
+msgstr "Unnamed passkey removed."
+
+#: lib/queries/billing.ts
+msgid "Unpaid"
+msgstr "Unpaid"
+
+#: routes/unsubscribe.tsx
+msgid "Unsubscribe"
+msgstr "Unsubscribe"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Upgrade to {planName}"
+msgstr "Upgrade to {planName}"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Upgrade to {planName} annual"
+msgstr "Upgrade to {planName} annual"
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "Upgrade to {planName} monthly"
+msgstr "Upgrade to {planName} monthly"
+
+#: components/workspace/general-cards.tsx
+msgid "URL"
+msgstr "URL"
+
+#: components/workspace/general-cards.tsx
+msgid "URL saved."
+msgstr "URL saved."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Use another account"
+msgstr "Use another account"
+
+#: components/auth/auth-form.tsx
+msgid "Use the 6-digit code for <0>{email}</0>"
+msgstr "Use the 6-digit code for <0>{email}</0>"
+
+#: components/auth/auth-form.tsx
+msgid "Use the email address that received the invitation."
+msgstr "Use the email address that received the invitation."
+
+#: routes/unsubscribe.tsx
+msgid "Use the link in an invitation email"
+msgstr "Use the link in an invitation email"
+
+#: components/auth/otp-verification.tsx
+msgid "Verification code"
+msgstr "Verification code"
+
+#: components/auth/otp-verification.tsx
+msgid "Verify code"
+msgstr "Verify code"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "Verify your email address"
+msgstr "Verify your email address"
+
+#: components/workspace/invitations.tsx
+msgid "Verify your email address to invite people: log in again with a code sent to {userEmail}."
+msgstr "Verify your email address to invite people: log in again with a code sent to {userEmail}."
+
+#: components/end-subscription.tsx
+msgid "We could not confirm that the subscription has ended. Try again: if it has, nothing more happens."
+msgstr "We could not confirm that the subscription has ended. Try again: if it has, nothing more happens."
+
+#: lib/queries/email-suppression.ts
+msgid "We could not confirm your choice. Try again."
+msgstr "We could not confirm your choice. Try again."
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Welcome"
+msgstr "Welcome"
+
+#: routes/(setup)/onboarding.tsx
+msgid "Welcome to {APP_NAME}"
+msgstr "Welcome to {APP_NAME}"
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "Welcome, {name}"
+msgstr "Welcome, {name}"
+
+#: components/auth/auth-form.tsx
+msgid "What’s your email address?"
+msgstr "What’s your email address?"
+
+#: components/layout/sidebar-nav.tsx
+#: routes/(setup)/oauth.consent.tsx
+msgid "Workspace"
+msgstr "Workspace"
+
+#: components/workspace/create-workspace-dialog.tsx
+#: components/workspace/general-cards.tsx
+#: routes/(setup)/onboarding.tsx
+msgid "Workspace name"
+msgstr "Workspace name"
+
+#: components/workspace/workspace-slug-field.tsx
+msgid "Workspace URL"
+msgstr "Workspace URL"
+
+#: components/workspace/workspace-switcher.tsx
+msgid "Workspaces"
+msgstr "Workspaces"
+
+#: components/workspace/create-workspace-dialog.tsx
+msgid "You already have a workspace with this name."
+msgstr "You already have a workspace with this name."
+
+#: components/account/delete-account-dialog.tsx
+msgid "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
+msgstr "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
+
+#: components/workspace/invitations.tsx
+msgid "You can invite people once there’s a free place on your plan."
+msgstr "You can invite people once there’s a free place on your plan."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "You can keep the subscription from the billing portal, and then switch plans here."
+msgstr "You can keep the subscription from the billing portal, and then switch plans here."
+
+#: components/account/delete-account-dialog.tsx
+msgid "You can’t delete your account yet"
+msgstr "You can’t delete your account yet"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "You declined to join {organizationLabel} as a member."
+msgstr "You declined to join {organizationLabel} as a member."
+
+#: components/workspace/member-list.tsx
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+#: routes/(app)/$organizationSlug/settings/general.tsx
+msgid "You don’t have access to this workspace. Switch to another one in the sidebar."
+msgstr "You don’t have access to this workspace. Switch to another one in the sidebar."
+
+#: routes/(app)/$organizationSlug/settings/billing.tsx
+msgid "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
+msgstr "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
+
+#: components/workspace/create-workspace-dialog.tsx
+msgid "You have reached the maximum number of workspaces."
+msgstr "You have reached the maximum number of workspaces."
+
+#: components/account/delete-account-dialog.tsx
+msgid "You logged in more than a day ago. Log in again to delete your account."
+msgstr "You logged in more than a day ago. Log in again to delete your account."
+
+#: components/account/account-cards.tsx
+msgid "You logged in more than a day ago. To add a passkey, log in again first."
+msgstr "You logged in more than a day ago. To add a passkey, log in again first."
+
+#: components/workspace/member-list.tsx
+msgid "You lose permissions right away, and cannot give them back to yourself."
+msgstr "You lose permissions right away, and cannot give them back to yourself."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "You need a workspace first"
+msgstr "You need a workspace first"
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "You’ll go back to <0><1>{redirectHost}</1>.</0> You can disconnect it at any time in Settings → Account → Connected apps."
+msgstr "You’ll go back to <0><1>{redirectHost}</1>.</0> You can disconnect it at any time in Settings → Account → Connected apps."
+
+#: components/workspace/member-list.tsx
+msgid "You’ll lose access to this workspace immediately."
+msgstr "You’ll lose access to this workspace immediately."
+
+#: routes/(setup)/onboarding.tsx
+msgid "You’re invited"
+msgstr "You’re invited"
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "You’re signed in as {userEmail}. Log in with the email address that received the invitation."
+msgstr "You’re signed in as {userEmail}. Log in with the email address that received the invitation."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "You’re signed in as <0>{userEmail}</0>."
+msgstr "You’re signed in as <0>{userEmail}</0>."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "You’re signed in as <0><1>{userEmail}</1>.</0>"
+msgstr "You’re signed in as <0><1>{userEmail}</1>.</0>"
+
+#: components/auth/use-auth-form.ts
+msgid "You’re signed in, but the app didn’t load. Reload the page."
+msgstr "You’re signed in, but the app didn’t load. Reload the page."
+
+#: routes/(app)/$organizationSlug/index.tsx
+msgid "You’ve been invited"
+msgstr "You’ve been invited"
+
+#: routes/(auth)/login.tsx
+msgid "Your account has been deleted."
+msgstr "Your account has been deleted."
+
+#: components/auth/passkey-login.tsx
+msgid "Your browser doesn’t support passkeys."
+msgstr "Your browser doesn’t support passkeys."
+
+#: routes/(setup)/onboarding.tsx
+msgid "Your name"
+msgstr "Your name"

@@ -39,15 +39,30 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - Named exports, functional only. shadcn/ui from `@repo/ui`.
 - Navigation: `<Link>` from TanStack Router with `activeProps` for active styling, for every route this SPA owns. Crossing to an edge-owned URL needs a document navigation – `<a href="/">` in `auth-form.tsx` and `unsubscribe.tsx`, because `/` is a protected route of this app and only the edge router can answer it with the marketing page.
-- Name a page in its route's `staticData: { title }`, which becomes the document title, followed by the organization on its pages, and give it an `<h1>`: the shell focuses it when the link that led there is gone.
+- Name a page in its route's ``staticData: { title: msg`…` }``, which becomes the document title, followed by the organization on its pages, and give it an `<h1>`: the shell focuses it when the link that led there is gone.
 - Route context: `Route.useSearch()` for search params, `Route.useRouteContext()` for data a route's `beforeLoad` actually returns.
 - `components/layout/sidebar-nav.tsx` has two navigations: `ProductNav`, and `SettingsNav`, which replaces it in the settings. Product pages go in the first, pages that configure the account or the organization in the second. See `docs/adr/0016-settings-in-the-app-shell.md`.
 - A closed sidebar is `inert`, and so is the page under an open drawer. Give a menu in the sidebar `onPick`, which closes the drawer, and return its focus with `focusFirstReachable()`.
 - Keep state local until it crosses a component or route boundary. The "Client State" section of `docs/frontend/state.md` says where it goes then.
 
+## Text and Languages
+
+All text that users read goes through Lingui, though only English ships. Examples and exceptions: `docs/frontend/i18n.md`.
+
+- In JSX, `<Trans>`. For strings and attributes, `t` from `useLingui()` in `@lingui/react/macro`. Outside a component, in state, `staticData` and lookup tables, `msg` from `@lingui/core/macro`, shown later with `t(message)`.
+- Write whole sentences: never join translated pieces or insert a translated word. Use `plural` or `select`, or one message per variant. Links and bold text go inside `<Trans>`.
+- Name a value before it goes into a message: translators see `{endDate}`, but only `{0}` for an expression.
+- Add a `context` where the same English has two meanings, such as the "Name" of a person and of a workspace.
+- Put a string from a user or the API into a message with `t`, or wrap it in an element inside `<Trans>`, which would read `<b>` in a plain string as markup.
+- An error in state is a `UiMessage` from `lib/i18n.ts`: `msg` for the app's words, the API's string as it is. Show it with `translate(i18n, message)`.
+- Throw the app's own errors as `UiError`, whose `.message` stays in English. Read the error of a query or mutation with `getUiMessage()`, and a caught value of any type with `getErrorMessage()`.
+- Dates: `formatDate(i18n, date)` from `lib/format-date.ts`.
+- Leave plan names and text that only developers see in plain English.
+- After changing text, run `bun i18n:extract` and commit `locales/`, or the build and CI fail.
+
 ## Theming
 
-- `<html>` is written by exactly two things: the inline script in `index.html` (pre-paint) and `<ThemeSync />` in `lib/theme.tsx` (everything after). Read via `useTheme()`; never toggle the class from a component.
+- The theme on `<html>` is written by exactly two things: the inline script in `index.html` (pre-paint) and `<ThemeSync />` in `lib/theme.tsx` (everything after). Read via `useTheme()`; never toggle the class from a component.
 - `theme` is what the user chose (`light` | `dark` | `system`); `resolvedTheme` is what is showing (`light` | `dark`) and is derived, never stored. To style by theme in JavaScript, read `resolvedTheme`.
 - Mounting never writes to storage – the default stays absent until the user picks. An absent key and a stored `"system"` behave identically, so don't build logic on the difference.
 - The inline script duplicates the resolution logic on purpose – it runs before the bundle, so dark-mode users don't get a white flash. Its storage key and JSON encoding must match `theme.tsx`; `theme.test.tsx` guards the pair.
@@ -59,4 +74,4 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 - `AppErrorBoundary` (root) shows generic error UI. `AuthErrorBoundary` (in the `(app)` layout) and `RouteError` (`errorComponent` of `(app)` and `(setup)`) show sign-in recovery UI on 401/UNAUTHORIZED; 403 falls through to the generic one. Only `RouteError` runs the guards again, so do not put a boundary inside `(setup)`, whose pages have guards of their own.
 - `Devtools` mounts as a sibling of `AppErrorBoundary`, not inside it, and carries its own silent boundary – neither can unmount the other.
-- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()`, `isDeniedError()` (401, 403 or 409), `isModuleLoadError()` (the generic error UI then offers a page reload), and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.
+- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()` (a `UiMessage`), `isDeniedError()` (401, 403 or 409), `isModuleLoadError()` (the generic error UI then offers a page reload), and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.

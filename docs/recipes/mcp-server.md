@@ -196,7 +196,7 @@ export function registerMemberCount(server: McpServer, context: ToolContext) {
 Then call it in `createServer()` in `mcp/endpoint.ts`.
 
 1. Take the organization and the role from `grant`, never from the input. Check the role as the app does, with a function that both use.
-2. A new kind of access needs a scope. For this example, export `MEMBERS_READ_SCOPE = "members:read"` from `mcp/oauth.ts`, add it to `MCP_SCOPES`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Clients that are registered already need it too, and their users have to connect again: `update oauth_client set scopes = array_append(scopes, 'members:read') where client_id = '…';`.
+2. A new kind of access needs a scope. For this example, export `MEMBERS_READ_SCOPE = "members:read"` from `mcp/oauth.ts`, add it to `MCP_SCOPES`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Run `bun i18n:extract` for the new text. Clients that are registered already need it too, and their users have to connect again: `update oauth_client set scopes = array_append(scopes, 'members:read') where client_id = '…';`.
 3. Return an expected “no” as a normal result, and names that people chose as data, in quotes.
 4. Limit the input, and leave out personal data that the answer does not need.
 5. Test it with the SDK's client, as in `mcp/mcp.test.ts`, also as a user of two organizations. Its existing tests list every tool and scope, so add yours there.
@@ -229,5 +229,5 @@ To take the code out:
    - in `apps/site/worker.ts`: `/mcp`, the two `/.well-known/` routes and `oauth`
    - in `packages/shared/organization-slug.ts`: the reserved slug `mcp`
 3. Remove the `mcp:*` scripts from both `package.json` files, and `@better-auth/mcp`, `@modelcontextprotocol/server` and `@modelcontextprotocol/client` from the API's. Run `bun install`.
-4. Run `bun app:build`, which updates `routeTree.gen.ts`, and `bun db:generate`, which writes a migration that drops the tables.
+4. Run, in this order: `bun i18n:extract`, which removes the text of the deleted pages, `bun app:build`, which updates `routeTree.gen.ts`, and `bun db:generate`, which writes a migration that drops the tables.
 5. Run `bun typecheck`, `bun lint` and `bun run test --run`, and remove what they report. Then remove what is left in comments and docs: `git grep -i mcp` finds most of it, and `bun docs:check` the links to pages you deleted.

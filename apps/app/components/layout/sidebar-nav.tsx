@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { getOrganizationSlugError } from "@repo/shared";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
@@ -31,6 +32,7 @@ export function ProductNav({
   closeButton,
   onPick,
 }: NavProps) {
+  const { t } = useLingui();
   const { current } = useWorkspaceSwitcher();
 
   return (
@@ -39,7 +41,7 @@ export function ProductNav({
         <WorkspaceSwitcher isReachable={isSidebarOpen} onPick={onPick} />
       </TopRow>
       <nav
-        aria-label="Main"
+        aria-label={t`Main`}
         className="flex min-h-0 flex-1 flex-col short:overflow-y-auto"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 short:min-h-fit">
@@ -49,7 +51,7 @@ export function ProductNav({
               params={{ organizationSlug: current.slug }}
               activeOptions={{ exact: true, includeSearch: false }}
               icon={Home}
-              label="Dashboard"
+              label={t`Dashboard`}
               onPick={onPick}
             />
           )}
@@ -60,7 +62,7 @@ export function ProductNav({
           <NavLink
             to="/settings/account"
             icon={Settings}
-            label="Settings"
+            label={t`Settings`}
             onPick={onPick}
           />
         </div>
@@ -76,6 +78,7 @@ export function SettingsNav({
   closeButton,
   onPick,
 }: NavProps) {
+  const { t } = useLingui();
   const { current, scope } = useWorkspaceSwitcher();
 
   return (
@@ -87,26 +90,30 @@ export function SettingsNav({
             params={{ organizationSlug: current.slug }}
             activeOptions={{ exact: true }}
             icon={ArrowLeft}
-            label="Back to app"
+            label={t`Back to app`}
             onPick={onPick}
           />
         )}
       </TopRow>
       <nav
-        aria-label="Settings"
+        aria-label={t`Settings`}
         className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-2 short:gap-1"
       >
         <div className="flex flex-col gap-1">
-          <GroupHeading>Personal</GroupHeading>
+          <GroupHeading>
+            <Trans>Personal</Trans>
+          </GroupHeading>
           <NavLink
             to="/settings/account"
             icon={User}
-            label="Account"
+            label={t`Account`}
             onPick={onPick}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <GroupHeading>Workspace</GroupHeading>
+          <GroupHeading>
+            <Trans>Workspace</Trans>
+          </GroupHeading>
           <WorkspaceSwitcher isReachable={isSidebarOpen} onPick={onPick} />
           {current && (
             <>
@@ -114,14 +121,14 @@ export function SettingsNav({
                 to="/$organizationSlug/settings/general"
                 params={{ organizationSlug: current.slug }}
                 icon={Building2}
-                label="General"
+                label={t`General`}
                 onPick={onPick}
               />
               <NavLink
                 to="/$organizationSlug/settings/members"
                 params={{ organizationSlug: current.slug }}
                 icon={Users}
-                label="Members"
+                label={t`Members`}
                 onPick={onPick}
               />
             </>
@@ -153,6 +160,7 @@ function BillingLink({
   organizationSlug: string;
   onPick: () => void;
 }) {
+  const { t } = useLingui();
   if (!useIsBillingLinkVisible(scope)) return null;
 
   return (
@@ -160,7 +168,7 @@ function BillingLink({
       to="/$organizationSlug/settings/billing"
       params={{ organizationSlug }}
       icon={CreditCard}
-      label="Billing"
+      label={t`Billing`}
       onPick={onPick}
     />
   );
@@ -181,7 +189,7 @@ function TopRow({
   );
 }
 
-function GroupHeading({ children }: { children: string }) {
+function GroupHeading({ children }: { children: ReactNode }) {
   return (
     <h2 className="px-3 py-1 text-xs font-medium text-muted-foreground">
       {children}

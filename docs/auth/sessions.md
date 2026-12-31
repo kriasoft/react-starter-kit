@@ -124,7 +124,12 @@ function SessionGate({ children }: { children: ReactNode }) {
 
   // A failed background refetch must not take a working page down.
   if (error && (!valid || isUnauthenticatedError(error))) throw error;
-  if (isPending || !valid) return <p>Loading...</p>;
+  if (isPending || !valid)
+    return (
+      <p>
+        <Trans>Loading...</Trans>
+      </p>
+    );
 
   return children;
 }

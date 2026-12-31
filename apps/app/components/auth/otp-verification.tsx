@@ -1,3 +1,5 @@
+import { msg, plural } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   EMAIL_OTP_ALLOWED_ATTEMPTS,
   EMAIL_OTP_EXPIRES_IN_SECONDS,
@@ -14,6 +16,7 @@ import {
 } from "react";
 
 import { auth } from "#lib/auth";
+import { translate, type UiMessage } from "#lib/i18n";
 
 import {
   type OtpRequest,
@@ -23,7 +26,7 @@ import {
 } from "./otp-request";
 
 interface OtpError {
-  message: string;
+  message: UiMessage;
   /** The API refused what is in the field. */
   isInputInvalid?: boolean;
 }
@@ -72,6 +75,7 @@ export function OtpVerification({
   onLoadingChange,
   isDisabled,
 }: OtpVerificationProps) {
+  const { t, i18n } = useLingui();
   const { email } = request;
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -108,7 +112,7 @@ export function OtpVerification({
     }
   }, [disabled, needsNewOtp]);
 
-  const requireNewOtp = (message: string) => {
+  const requireNewOtp = (message: UiMessage) => {
     onRequestChange(getEndedOtpRequest(request));
     setOtp("");
     setNeedsNewOtp(true);
@@ -149,15 +153,14 @@ export function OtpVerification({
         // The API says so only on the next attempt, which its rate limit may refuse
         failedAttempts >= EMAIL_OTP_ALLOWED_ATTEMPTS
       ) {
-        requireNewOtp("Too many wrong codes. Get a new code to continue.");
+        requireNewOtp(msg`Too many wrong codes. Get a new code to continue.`);
       } else if (errorCode === "OTP_EXPIRED") {
-        requireNewOtp("This code has expired. Get a new code to continue.");
+        requireNewOtp(msg`This code has expired. Get a new code to continue.`);
       } else if (errorCode === "INVALID_OTP") {
         onRequestChange({ ...request, failedAttempts });
         // Don't blame a typo: this is also the answer when the API has no code left
         setError({
-          message:
-            "That code didn’t work. Check the latest email or resend the code.",
+          message: msg`That code didn’t work. Check the latest email or resend the code.`,
           isInputInvalid: true,
         });
       } else if (result.error.status === 429) {
@@ -169,24 +172,22 @@ export function OtpVerification({
           const newOtpAt = Math.max(retryAt, request.resendAt);
           const minutes = Math.ceil((newOtpAt - now) / 60_000);
           setError({
-            message: `This code will expire before you can try again. Request a new code in ${minutes} ${
-              minutes === 1 ? "minute" : "minutes"
-            }.`,
+            message: msg`This code will expire before you can try again. Request a new code in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`,
           });
         } else {
           // The server's message names the wait
           setError({
             message:
               result.error.message ||
-              "Too many attempts. Please try again later.",
+              msg`Too many attempts. Please try again later.`,
           });
         }
       } else {
-        setError({ message: "Couldn’t check the code. Please try again." });
+        setError({ message: msg`Couldn’t check the code. Please try again.` });
       }
     } catch (err) {
       console.error("OTP verification error:", err);
-      setError({ message: "Couldn’t check the code. Please try again." });
+      setError({ message: msg`Couldn’t check the code. Please try again.` });
     } finally {
       setLoading(false);
     }
@@ -220,11 +221,11 @@ export function OtpVerification({
         // The server's message may name a wait, which would go stale beside
         // the countdown
         setError({
-          message: "Too many requests. No new code was sent.",
+          message: msg`Too many requests. No new code was sent.`,
         });
       } else if (result.error) {
         setError({
-          message: "Couldn’t send the code. Please try again.",
+          message: msg`Couldn’t send the code. Please try again.`,
         });
       } else {
         // Not on failure: a 429 does not invalidate the previous code
@@ -235,27 +236,34 @@ export function OtpVerification({
     } catch (err) {
       console.error("Email OTP error:", err);
       setError({
-        message: "Couldn’t send the code. Please try again.",
+        message: msg`Couldn’t send the code. Please try again.`,
       });
     } finally {
       setLoading(false);
     }
   };
 
-  const resendLabel = needsNewOtp ? "Get a new code" : "Resend code";
+  const lifetimeInMinutes = EMAIL_OTP_EXPIRES_IN_SECONDS / 60;
+  const countdown = formatCountdown(cooldownSecondsLeft);
+  const newOtpLabel = isCoolingDown
+    ? t`Get a new code in ${countdown}`
+    : t`Get a new code`;
+  const resendLabel = isCoolingDown
+    ? t`Resend code in ${countdown}`
+    : t`Resend code`;
 
   return (
     <form onSubmit={handleOtpVerification} className="flex flex-col gap-3">
       {!needsNewOtp && (
         <>
           <label htmlFor={id} className="sr-only">
-            Verification code
+            <Trans>Verification code</Trans>
           </label>
           <Input
             id={id}
             ref={inputRef}
             type="text"
-            placeholder="Enter 6-digit code"
+            placeholder={t`Enter 6-digit code`}
             value={otp}
             onChange={(e) => {
               setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
@@ -286,7 +294,7 @@ export function OtpVerification({
           tabIndex={-1}
           className="text-center text-sm text-balance text-destructive outline-none"
         >
-          {error.message}
+          {translate(i18n, error.message)}
         </p>
       )}
       {!needsNewOtp && (
@@ -297,15 +305,21 @@ export function OtpVerification({
             className="w-full max-sm:h-11"
             disabled={disabled || otp.length !== 6}
           >
-            Verify code
+            <Trans>Verify code</Trans>
           </Button>
           {/* Don't claim an email was sent; see `OtpStep` */}
           <p
             id={`${id}-hint`}
             className="text-center text-sm text-balance text-muted-foreground"
           >
-            The code lasts {EMAIL_OTP_EXPIRES_IN_SECONDS / 60} minutes.{" "}
-            <span className="block">No email? Check your spam folder.</span>
+            <Plural
+              value={lifetimeInMinutes}
+              one="The code lasts # minute."
+              other="The code lasts # minutes."
+            />{" "}
+            <span className="block">
+              <Trans>No email? Check your spam folder.</Trans>
+            </span>
           </p>
         </>
       )}
@@ -321,9 +335,7 @@ export function OtpVerification({
         onClick={handleResendOtp}
         disabled={disabled || isCoolingDown}
       >
-        {isCoolingDown
-          ? `${resendLabel} in ${formatCountdown(cooldownSecondsLeft)}`
-          : resendLabel}
+        {needsNewOtp ? newOtpLabel : resendLabel}
       </Button>
     </form>
   );

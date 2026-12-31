@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { TLSSocket } from "node:tls";
 import { URL, fileURLToPath } from "node:url";
 
+import { lingui } from "@lingui/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -78,6 +79,12 @@ export default defineProject(({ mode, command, isPreview }) => {
 
     plugins: [
       tailwindcss(),
+      lingui({
+        // Tests start in the repository root, which has no Lingui config
+        cwd: import.meta.dirname,
+        macroTransform: true,
+        failOnCompileError: true, // Such as a broken plural in a translation
+      }),
       tanstackRouter({
         routesDirectory: "./routes",
         generatedRouteTree: "./lib/routeTree.gen.ts",

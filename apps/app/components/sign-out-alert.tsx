@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { cn } from "@repo/ui";
 
 import { authConfig } from "#lib/auth-config";
@@ -10,12 +11,15 @@ export function SignOutAlert({
   error: Error;
   className?: string;
 }) {
+  const { t } = useLingui();
+  const message = error.message || t(authConfig.errors.genericError);
+
   return (
     <p
       role="alert"
       className={cn("text-sm wrap-anywhere text-destructive", className)}
     >
-      Could not sign out: {error.message || authConfig.errors.genericError}
+      {t`Could not sign out: ${message}`}
     </p>
   );
 }

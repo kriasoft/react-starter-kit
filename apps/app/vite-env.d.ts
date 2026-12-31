@@ -3,3 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_APP_NAME: string;
 }
+
+// Compiled by `@lingui/vite-plugin`
+declare module "*.po" {
+  export const messages: import("@lingui/core").Messages;
+}

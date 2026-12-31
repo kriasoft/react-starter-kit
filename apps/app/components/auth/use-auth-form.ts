@@ -1,7 +1,9 @@
+import { msg } from "@lingui/core/macro";
 import type { SubmitEvent } from "react";
 import { useCallback, useRef, useState } from "react";
 
 import { auth } from "#lib/auth";
+import type { UiMessage } from "#lib/i18n";
 
 import {
   clearOtpRequest,
@@ -49,7 +51,7 @@ export function useAuthForm({
   const [isLoading, setIsLoading] = useState(false);
   // Counter-based to handle overlapping child operations (e.g., rapid double-click)
   const [pendingOps, setPendingOps] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UiMessage | null>(null);
 
   // Post-auth work runs once per form. Disabling is state-backed and therefore
   // not synchronous, so two completions can still land before React rerenders.
@@ -78,7 +80,9 @@ export function useAuthForm({
     } catch (err) {
       console.error("Post-auth error:", err);
       // The session exists, but a used code cannot be entered again
-      setError("You’re signed in, but the app didn’t load. Reload the page.");
+      setError(
+        msg`You’re signed in, but the app didn’t load. Reload the page.`,
+      );
       hasSucceededRef.current = false; // Allow retry on error
     } finally {
       setIsLoading(false);
@@ -144,12 +148,13 @@ export function useAuthForm({
         transitionTo("otp");
       } else if (result.error) {
         setError(
-          result.error.message || "Couldn’t send the code. Please try again.",
+          result.error.message ||
+            msg`Couldn’t send the code. Please try again.`,
         );
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      setError("Couldn’t send the code. Please try again.");
+      setError(msg`Couldn’t send the code. Please try again.`);
     } finally {
       setIsLoading(false);
     }

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   cn,
@@ -74,6 +75,7 @@ export function AccountMenu({
   signOut,
   onPick,
 }: AccountMenuProps) {
+  const { t } = useLingui();
   const { data: session } = useSessionQuery();
   const { theme, setTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
@@ -94,6 +96,8 @@ export function AccountMenu({
     );
   }
   const { user } = session;
+  const { email } = user;
+  const name = user.name?.trim();
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
@@ -103,9 +107,11 @@ export function AccountMenu({
           variant="ghost"
           // In the sidebar, `accent` is the same color as the avatar
           className="h-12 w-full justify-start px-2 has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent aria-expanded:**:data-[slot=avatar-fallback]:bg-sidebar"
-          aria-label={["Account menu", user.name?.trim(), user.email]
-            .filter(Boolean)
-            .join(", ")}
+          aria-label={
+            name
+              ? t`Account menu, ${name}, ${email}`
+              : t`Account menu, ${email}`
+          }
         >
           <UserIdentity user={user} />
           {signOut.isPending ? (
@@ -139,7 +145,7 @@ export function AccountMenu({
             }}
           >
             <User />
-            Account
+            <Trans>Account</Trans>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -148,7 +154,7 @@ export function AccountMenu({
             id={themeLabelId}
             className="p-0 font-normal text-muted-foreground"
           >
-            Theme
+            <Trans>Theme</Trans>
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             aria-labelledby={themeLabelId}
@@ -160,9 +166,9 @@ export function AccountMenu({
               <DropdownMenuRadioItem
                 key={value}
                 value={value}
-                aria-label={label}
-                title={label}
-                textValue={label} // Type-ahead finds no text in an icon
+                aria-label={t(label)}
+                title={t(label)}
+                textValue={t(label)} // Type-ahead finds no text in an icon
                 className={THEME_ITEM_CLASS}
                 onSelect={(event) => {
                   // Stays open, to compare the themes
@@ -182,7 +188,7 @@ export function AccountMenu({
           onSelect={() => signOut.mutate()}
         >
           <LogOut />
-          Sign out
+          <Trans>Sign out</Trans>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

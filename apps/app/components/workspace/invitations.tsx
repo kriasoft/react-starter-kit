@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -15,7 +18,6 @@ import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
 import { authConfig } from "#lib/auth-config";
 import { getErrorStatus } from "#lib/errors";
-import { formatCount } from "#lib/format-count";
 import { formatDate } from "#lib/format-date";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
@@ -36,6 +38,7 @@ export function Invitations({
   user: User;
   organizationId: string;
 }) {
+  const { t, i18n } = useLingui();
   const { organizationSlug } = useParams({ from: "/(app)/$organizationSlug" });
   const scope = { userId: user.id, organizationId };
   const { data, error } = usePendingInvitationsQuery(scope);
@@ -50,7 +53,7 @@ export function Invitations({
   } = useMembersQuery(scope);
   const organizationLabel = useOrganizationLabel(scope);
   const [email, setEmail] = useState("");
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<MessageDescriptor>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
 
@@ -70,10 +73,11 @@ export function Invitations({
   // access since, or canceled what it still shows.
   if (error) {
     // Usually lost access, which the member list is about to explain.
-    return getErrorStatus(error) === 403 ? null : (
+    if (getErrorStatus(error) === 403) return null;
+    const message = error.message || t(authConfig.errors.genericError);
+    return (
       <p role="alert" className="text-sm text-destructive">
-        Could not load invitations:{" "}
-        {error.message || authConfig.errors.genericError}
+        {t`Could not load invitations: ${message}`}
       </p>
     );
   }
@@ -89,7 +93,7 @@ export function Invitations({
   // hold a place. Undefined when no limit applies, and after a failed refresh, whose
   // cached counts could hide the form although a member was removed.
   const reserved = data.invitations.filter((row) => row.isUsable).length;
-  const usage =
+  const usage: Usage | undefined =
     limit === undefined || !roster || isRosterError
       ? undefined
       : {
@@ -100,7 +104,7 @@ export function Invitations({
         };
   const isFull = usage !== undefined && usage.placesLeft <= 0;
 
-  const canInvite = user.emailVerified;
+  const { email: userEmail, emailVerified: canInvite } = user;
 
   // Shown with `aria-disabled`, because `disabled` would drop the focus.
   const isBusy = invite.isPending || cancel.isPending;
@@ -112,7 +116,7 @@ export function Invitations({
 
   const rowAlert = rowError && (
     <p role="alert" className="text-sm wrap-anywhere text-destructive">
-      {rowError.message || "Something went wrong."}
+      {rowError.message || t`Something went wrong.`}
     </p>
   );
 
@@ -120,7 +124,7 @@ export function Invitations({
     if (isBusy) return false;
     invite.reset();
     cancel.reset();
-    setAnnouncement("");
+    setAnnouncement(undefined);
     return true;
   }
 
@@ -136,8 +140,8 @@ export function Invitations({
           // fails, or is skipped in local development.
           setAnnouncement(
             resend
-              ? `Invitation to ${recipient} renewed. If no email arrives, try again later.`
-              : `${recipient} is invited. If no email arrives, resend the invitation.`,
+              ? msg`Invitation to ${recipient} renewed. If no email arrives, try again later.`
+              : msg`${recipient} is invited. If no email arrives, resend the invitation.`,
           );
         },
       },
@@ -146,9 +150,10 @@ export function Invitations({
 
   function cancelInvitation(invitation: { id: string; email: string }) {
     if (!start()) return;
+    const recipient = invitation.email;
     cancel.mutate(invitation, {
       onSuccess: () =>
-        setAnnouncement(`Invitation to ${invitation.email} canceled.`),
+        setAnnouncement(msg`Invitation to ${recipient} canceled.`),
     });
   }
 
@@ -157,20 +162,24 @@ export function Invitations({
       <CardHeader>
         <CardTitle>
           <h2 ref={headingRef} tabIndex={-1} className="outline-none">
-            Invitations
+            <Trans>Invitations</Trans>
           </h2>
         </CardTitle>
         {/* Names the organization, because the page heading can be out of view */}
         <CardDescription id={`${id}-description`} className="wrap-anywhere">
-          {canInvite
-            ? isFull
-              ? `${organizationLabel} has no free places.`
-              : `Invite people to ${organizationLabel} as members.${
-                  usage
-                    ? ` ${usage.placesLeft} of ${formatCount(usage.limit, "place")} left${usage.reserved > 0 ? ", counting pending invitations" : ""}.`
-                    : ""
-                }`
-            : `Verify your email address to invite people: log in again with a code sent to ${user.email}.`}
+          {!canInvite ? (
+            <Trans>
+              Verify your email address to invite people: log in again with a
+              code sent to {userEmail}.
+            </Trans>
+          ) : isFull ? (
+            t`${organizationLabel} has no free places.`
+          ) : (
+            <>
+              {t`Invite people to ${organizationLabel} as members.`}
+              {usage && ` ${t(placesLeftMessage(usage))}`}
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -184,7 +193,9 @@ export function Invitations({
               if (recipient) send(recipient, false);
             }}
           >
-            <Label htmlFor={`${id}-email`}>Email address</Label>
+            <Label htmlFor={`${id}-email`}>
+              <Trans>Email address</Trans>
+            </Label>
             <div className="flex flex-col gap-2 @md:flex-row">
               <Input
                 id={`${id}-email`}
@@ -213,12 +224,12 @@ export function Invitations({
                 className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 aria-disabled={isBusy}
               >
-                {isInviting ? "Inviting..." : "Invite"}
+                {isInviting ? t`Inviting...` : t`Invite`}
               </Button>
             </div>
           </form>
         )}
-        {!canInvite && <SignInAgain label="Log in again" />}
+        {!canInvite && <SignInAgain label={t`Log in again`} />}
 
         {/* Outside the form, which is gone if the refusal was for the last place. */}
         {formError && (
@@ -227,7 +238,7 @@ export function Invitations({
             role="alert"
             className="text-sm wrap-anywhere text-destructive"
           >
-            {formError.message || "Something went wrong."}
+            {formError.message || t`Something went wrong.`}
           </p>
         )}
         {/* The refused action can have emptied the list. */}
@@ -240,7 +251,7 @@ export function Invitations({
               : "sr-only"
           }
         >
-          {announcement}
+          {announcement && t(announcement)}
         </output>
         {/* After the messages, or an invite that took the last place would look refused */}
         {canInvite && isFull && (
@@ -249,16 +260,10 @@ export function Invitations({
             className="flex flex-col items-start gap-3 text-sm"
           >
             <p>
-              The plan includes {formatCount(usage.limit, "member")}, and you
-              have {usage.members}
-              {usage.reserved > 0 &&
-                `, plus ${formatCount(usage.reserved, "pending invitation")}${
-                  // The list below also has those that hold no place
-                  usage.reserved < data.invitations.length
-                    ? " with a working link"
-                    : ""
-                }`}
-              . You can invite people once there’s a free place on your plan.
+              {t(fullPlanMessage(usage, data.invitations.length))}{" "}
+              <Trans>
+                You can invite people once there’s a free place on your plan.
+              </Trans>
             </p>
             <Button
               asChild
@@ -270,7 +275,7 @@ export function Invitations({
                 to="/$organizationSlug/settings/billing"
                 params={{ organizationSlug }}
               >
-                Go to billing
+                <Trans>Go to billing</Trans>
               </Link>
             </Button>
           </div>
@@ -282,7 +287,7 @@ export function Invitations({
               id={`${id}-pending`}
               className="mb-2 text-sm font-medium text-muted-foreground"
             >
-              Pending invitations
+              <Trans>Pending invitations</Trans>
             </h3>
             {rowAlert}
             <ul
@@ -291,6 +296,8 @@ export function Invitations({
               aria-labelledby={`${id}-pending`}
             >
               {data.invitations.map((invitation) => {
+                const recipient = invitation.email;
+                const expiryDate = formatDate(i18n, invitation.expiresAt);
                 const isResending =
                   pendingEmail === invitation.email && !isInviting;
                 const isCanceling =
@@ -314,15 +321,15 @@ export function Invitations({
                       </p>
                       {invitation.isUsable ? (
                         <p className="text-xs text-muted-foreground">
-                          Expires on {formatDate(invitation.expiresAt)}
+                          <Trans>Expires on {expiryDate}</Trans>
                         </p>
                       ) : (
                         <p className="text-xs text-destructive">
-                          The link no longer works.
                           {canResend
-                            ? " Resend the invitation to renew it."
-                            : canInvite &&
-                              " You can renew it once there’s a free place on your plan."}
+                            ? t`The link no longer works. Resend the invitation to renew it.`
+                            : canInvite
+                              ? t`The link no longer works. You can renew it once there’s a free place on your plan.`
+                              : t`The link no longer works.`}
                         </p>
                       )}
                     </div>
@@ -332,12 +339,16 @@ export function Invitations({
                           ref={focusHeadingOnRemoval}
                           variant="outline"
                           className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                          aria-label={`Resend invitation to ${invitation.email}${isResending ? " (resending)" : ""}`}
+                          aria-label={
+                            isResending
+                              ? t`Resend invitation to ${recipient} (resending)`
+                              : t`Resend invitation to ${recipient}`
+                          }
                           aria-disabled={isBusy}
                           onClick={() => send(invitation.email, true)}
                         >
                           {/* Same text while busy: a longer one moves the buttons */}
-                          Resend
+                          <Trans>Resend</Trans>
                         </Button>
                       )}
                       <Button
@@ -345,11 +356,15 @@ export function Invitations({
                         // Alone, a ghost button would look indented on mobile
                         variant={canResend ? "ghost" : "outline"}
                         className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                        aria-label={`Cancel invitation to ${invitation.email}${isCanceling ? " (canceling)" : ""}`}
+                        aria-label={
+                          isCanceling
+                            ? t`Cancel invitation to ${recipient} (canceling)`
+                            : t`Cancel invitation to ${recipient}`
+                        }
                         aria-disabled={isBusy}
                         onClick={() => cancelInvitation(invitation)}
                       >
-                        Cancel
+                        <Trans context="Withdraw an invitation">Cancel</Trans>
                       </Button>
                     </div>
                   </li>
@@ -361,6 +376,30 @@ export function Invitations({
       </CardContent>
     </Card>
   );
+}
+
+interface Usage {
+  limit: number;
+  members: number;
+  /** Places that pending invitations hold. */
+  reserved: number;
+  placesLeft: number;
+}
+
+function placesLeftMessage({ limit, reserved, placesLeft }: Usage) {
+  return reserved > 0
+    ? msg`${placesLeft} of ${plural(limit, { one: "# place", other: "# places" })} left, counting pending invitations.`
+    : msg`${placesLeft} of ${plural(limit, { one: "# place", other: "# places" })} left.`;
+}
+
+/** `listed` counts all pending invitations, also those that hold no place. */
+function fullPlanMessage({ limit, members, reserved }: Usage, listed: number) {
+  if (reserved === 0) {
+    return msg`The plan includes ${plural(limit, { one: "# member", other: "# members" })}, and you have ${members}.`;
+  }
+  return reserved < listed
+    ? msg`The plan includes ${plural(limit, { one: "# member", other: "# members" })}, and you have ${members}, plus ${plural(reserved, { one: "# pending invitation", other: "# pending invitations" })} with a working link.`
+    : msg`The plan includes ${plural(limit, { one: "# member", other: "# members" })}, and you have ${members}, plus ${plural(reserved, { one: "# pending invitation", other: "# pending invitations" })}.`;
 }
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();

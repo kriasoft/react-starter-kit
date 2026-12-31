@@ -16,6 +16,8 @@ apps/app/routes/(app)/$organizationSlug/projects.tsx
 ```
 
 ```tsx
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Card, CardContent, Input, Label } from "@repo/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -24,14 +26,16 @@ import { useTenantScope } from "#components/workspace";
 import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
-  staticData: { title: "Projects" }, // In the document title, before the organization
+  staticData: { title: msg`Projects` }, // In the document title, before the organization
   component: Projects,
 });
 
 function Projects() {
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-bold">Projects</h1>
+      <h1 className="text-2xl font-bold">
+        <Trans>Projects</Trans>
+      </h1>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <CreateProjectForm />
@@ -43,6 +47,7 @@ function Projects() {
 }
 
 function CreateProjectForm() {
+  const { t } = useLingui();
   const [name, setName] = useState("");
   const nameId = useId();
   const createProject = useCreateProject(useTenantScope());
@@ -55,7 +60,9 @@ function CreateProjectForm() {
         createProject.mutate({ name }, { onSuccess: () => setName("") });
       }}
     >
-      <Label htmlFor={nameId}>Project name</Label>
+      <Label htmlFor={nameId}>
+        <Trans>Project name</Trans>
+      </Label>
       <div className="flex gap-2 max-md:flex-col">
         <Input
           id={nameId}
@@ -65,11 +72,11 @@ function CreateProjectForm() {
           // `required` alone accepts spaces
           required
           pattern=".*\S.*"
-          title="Enter at least one non-space character."
+          title={t`Enter at least one non-space character.`}
           maxLength={100}
         />
         <Button type="submit" disabled={createProject.isPending}>
-          {createProject.isPending ? "Creating..." : "Create project"}
+          {createProject.isPending ? t`Creating...` : t`Create project`}
         </Button>
       </div>
       {createProject.error && (
@@ -87,15 +94,23 @@ function ProjectList() {
   if (error) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        Could not load projects.
+        <Trans>Could not load projects.</Trans>
       </p>
     );
   }
   if (isPending) {
-    return <p className="text-sm text-muted-foreground">Loading projects...</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        <Trans>Loading projects...</Trans>
+      </p>
+    );
   }
   if (data.projects.length === 0) {
-    return <p className="text-sm text-muted-foreground">No projects yet.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        <Trans>No projects yet.</Trans>
+      </p>
+    );
   }
 
   return (
@@ -111,6 +126,7 @@ function ProjectList() {
 ```
 
 - **Handle `error` and `isPending` before reading `data`.** The app mounts no Suspense boundary, so a suspending hook has nothing to fall back to.
+- **Text goes through [Lingui](../frontend/i18n.md)**, so that it can be translated.
 - **For a field with a format**, such as an email address, see [Error Display](../frontend/forms.md#error-display).
 - **The list owns its query**, so the heading and a draft in the form stay while it loads or fails.
 - **Switching the organization remounts every page under `$organizationSlug/`**, so a draft, an open dialog or a pending mutation does not end up under another one. Query data is kept, because the scope is part of its key.
@@ -122,7 +138,7 @@ Run `bun dev` – TanStack Router regenerates `lib/routeTree.gen.ts`, which you 
 In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-react` import, and a link to `ProductNav`:
 
 ```diff
-               label="Dashboard"
+               label={t`Dashboard`}
                onPick={onPick}
              />
            )}
@@ -131,13 +147,19 @@ In `apps/app/components/layout/sidebar-nav.tsx`, add `Folder` to the `lucide-rea
 +              to="/$organizationSlug/projects"
 +              params={{ organizationSlug: current.slug }}
 +              icon={Folder}
-+              label="Projects"
++              label={t`Projects`}
 +              onPick={onPick}
 +            />
 +          )}
 ```
 
 `to` is type-safe – TypeScript will error if the route doesn't exist. A page that configures the account or the organization goes in `SettingsNav` instead, and in `routes/(app)/settings/` or `routes/(app)/$organizationSlug/settings/`.
+
+Then add the text of the page and the link to the catalog, and commit it. The build fails without it:
+
+```bash
+bun i18n:extract
+```
 
 ## 3. Check it in a browser
 
@@ -189,7 +211,7 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
-  staticData: { title: "Projects" },
+  staticData: { title: msg`Projects` },
   validateSearch: searchSchema,
   component: Projects,
 });

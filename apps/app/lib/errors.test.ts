@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +7,7 @@ import {
   getErrorStatus,
   isUnauthenticatedError,
 } from "./errors";
+import { i18n, translate, UiError } from "./i18n";
 
 describe("getErrorStatus", () => {
   it("returns undefined for non-objects", () => {
@@ -95,16 +97,18 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage({ statusText: "Not Found" })).toBe("Not Found");
   });
 
+  it("keeps the app's own message translatable", () => {
+    const message = msg`Something broke`;
+    expect(getErrorMessage(new UiError(message))).toEqual(message);
+  });
+
   it("returns fallback for unknown error shapes", () => {
-    expect(getErrorMessage(null)).toBe("An unexpected error occurred");
-    expect(getErrorMessage(undefined)).toBe("An unexpected error occurred");
-    expect(getErrorMessage({})).toBe("An unexpected error occurred");
-    expect(getErrorMessage({ statusText: {} })).toBe(
-      "An unexpected error occurred",
-    );
-    expect(getErrorMessage({ statusText: "" })).toBe(
-      "An unexpected error occurred",
-    );
+    const text = (error: unknown) => translate(i18n, getErrorMessage(error));
+    expect(text(null)).toBe("An unexpected error occurred");
+    expect(text(undefined)).toBe("An unexpected error occurred");
+    expect(text({})).toBe("An unexpected error occurred");
+    expect(text({ statusText: {} })).toBe("An unexpected error occurred");
+    expect(text({ statusText: "" })).toBe("An unexpected error occurred");
   });
 });
 

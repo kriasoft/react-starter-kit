@@ -1,9 +1,12 @@
 /** @file The login passkey button: the message a failed prompt shows, and its focus while its own request runs. The plugin is mocked. */
 
+import { I18nProvider } from "@lingui/react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+
+import { i18n, translate } from "#lib/i18n";
 
 import { PasskeyLogin } from "./passkey-login";
 
@@ -28,12 +31,14 @@ function Harness({
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <PasskeyLogin
-      isDisabled={busy}
-      onLoadingChange={setBusy}
-      onSuccess={onSuccess}
-      onError={onError}
-    />
+    <I18nProvider i18n={i18n}>
+      <PasskeyLogin
+        isDisabled={busy}
+        onLoadingChange={setBusy}
+        onSuccess={onSuccess}
+        onError={(error) => onError(error && translate(i18n, error))}
+      />
+    </I18nProvider>
   );
 }
 

@@ -26,6 +26,8 @@
     "postinstall": "bun scripts/worktree.ts",
     "prepare": "husky",
     "docs:check": "bun scripts/docs-check.ts",
+    "i18n:extract": "bun --cwd apps/app i18n:extract",
+    "i18n:check": "bun --cwd apps/app i18n:check",
     "app:dev": "bun --cwd apps/app dev",
     "app:build": "bun --cwd apps/app build",
     "app:test": "bun --cwd apps/app test",

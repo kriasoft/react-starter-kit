@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import { useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -30,7 +31,7 @@ export function SignInAgain({
           if (!signOut.isPending) signOut.mutate({ returnTo: href });
         }}
       >
-        {signOut.isPending ? "Signing out..." : label}
+        {signOut.isPending ? <Trans>Signing out...</Trans> : label}
       </Button>
       {children}
       {signOut.error && (

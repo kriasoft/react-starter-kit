@@ -19,6 +19,7 @@ shadcn/ui component library (new-york style, Radix primitives, Tailwind v4). Con
   - `React.useContext(C)` → `React.use(C)`
   - `React.ElementRef<T>` → `React.ComponentRef<T>` — `ElementRef` is a deprecated alias in `@types/react` 19.
 - `components.json` needs `tailwind.config: ""`. That empty string is how the CLI detects Tailwind v4; without it the registry silently serves the v3-era components (`forwardRef`, no `data-slot`) into a v4 project.
+- Text inside a component here stays in English. `apps/app` hides it or passes its own (`docs/frontend/i18n.md`).
 
 ## Styling
 

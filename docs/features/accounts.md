@@ -27,6 +27,7 @@
 - ✓ Delete your account, after a recent sign-in and typing your email address — not while you are the sole owner of a workspace that others belong to
 - ✓ Workspaces that only you belong to are deleted with your account — if any of them has a [live subscription, or one whose first payment is pending](../billing/checkout.md#deleting-an-organization), the whole deletion is refused
 - ○ Change email address
+- ○ Languages other than English — [a recipe](../recipes/new-language.md) adds one
 
 ## Connected apps
 

@@ -1,3 +1,7 @@
+import { msg } from "@lingui/core/macro";
+
+import { getUiMessage, type UiMessage } from "./i18n";
+
 // HTTP status of an error, or of the nearest cause that has one
 export function getErrorStatus(error: unknown): number | undefined {
   // Causes can be circular
@@ -55,13 +59,13 @@ export function isModuleLoadError(error: unknown): boolean {
 }
 
 // Safely extract message from any thrown value
-export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
+export function getErrorMessage(error: unknown): UiMessage {
+  if (error instanceof Error) return getUiMessage(error);
   if (typeof error === "string") return error;
   // Response objects (fetch API)
   if (error && typeof error === "object" && "statusText" in error) {
     const { statusText } = error;
     if (typeof statusText === "string" && statusText) return statusText;
   }
-  return "An unexpected error occurred";
+  return msg`An unexpected error occurred`;
 }

@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Card } from "@repo/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, CreditCard, Users } from "lucide-react";
@@ -21,22 +23,25 @@ import {
 import { type TenantScope, useSessionQuery } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/")({
-  staticData: { title: "Dashboard" },
+  staticData: { title: msg`Dashboard` },
   component: Dashboard,
 });
 
 function Dashboard() {
+  const { t } = useLingui();
   const { data: session } = useSessionQuery();
+  const name = session?.user.name;
+  const email = session?.user.email;
   const scope = useTenantScope();
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl font-bold wrap-anywhere">
-          Welcome{session?.user.name ? `, ${session.user.name}` : ""}
+          {name ? t`Welcome, ${name}` : t`Welcome`}
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          Signed in as {session?.user.email}
+          <Trans>Signed in as {email}</Trans>
         </p>
       </div>
 
@@ -56,29 +61,41 @@ function Dashboard() {
 
 /** Here too, because whoever has one organization rarely opens the switcher. */
 function ReceivedInvitations() {
+  const { t } = useLingui();
   const { receivedInvitations, listedOrganizations } = useWorkspaceSwitcher();
   if (receivedInvitations.length === 0) return null;
 
   return (
     <Card className="overflow-hidden py-0">
-      <ul role="list" aria-label="Invitations" className="divide-y">
-        {receivedInvitations.map(({ id, organization }) => (
-          <SummaryRow
-            key={id}
-            to="/invite/$invitationId"
-            params={{ invitationId: id }}
-            icon={<WorkspaceAvatar name={organization.name} />}
-            title={`Join ${getOrganizationLabel(organization, listedOrganizations)}`}
-            value={<span className="text-sm font-medium">Review</span>}
-            description="You’ve been invited"
-          />
-        ))}
+      <ul role="list" aria-label={t`Invitations`} className="divide-y">
+        {receivedInvitations.map(({ id, organization }) => {
+          const organizationLabel = getOrganizationLabel(
+            organization,
+            listedOrganizations,
+          );
+          return (
+            <SummaryRow
+              key={id}
+              to="/invite/$invitationId"
+              params={{ invitationId: id }}
+              icon={<WorkspaceAvatar name={organization.name} />}
+              title={t`Join ${organizationLabel}`}
+              value={
+                <span className="text-sm font-medium">
+                  <Trans>Review</Trans>
+                </span>
+              }
+              description={t`You’ve been invited`}
+            />
+          );
+        })}
       </ul>
     </Card>
   );
 }
 
 function MembersRow({ scope }: { scope: TenantScope }) {
+  const { t } = useLingui();
   const { organizationSlug } = Route.useParams();
   const { data: members, error } = useMembersQuery(scope);
   const organizationLabel = useOrganizationLabel(scope);
@@ -89,20 +106,21 @@ function MembersRow({ scope }: { scope: TenantScope }) {
       to="/$organizationSlug/settings/members"
       params={{ organizationSlug }}
       icon={<Users className="size-4" />}
-      title="Members"
+      title={t`Members`}
       // A failed request must not read as a resolved count, so it says so
       // rather than reusing the pending placeholder.
-      value={isUnavailable ? "Unavailable" : (members?.total ?? "—")}
+      value={isUnavailable ? t`Unavailable` : (members?.total ?? "—")}
       description={
         isUnavailable
-          ? "Could not load members"
-          : `People in ${organizationLabel}`
+          ? t`Could not load members`
+          : t`People in ${organizationLabel}`
       }
     />
   );
 }
 
 function PlanRow({ scope }: { scope: TenantScope }) {
+  const { t } = useLingui();
   const { organizationSlug } = Route.useParams();
   const { data: billing, error } = useBillingQuery(scope);
 
@@ -115,9 +133,9 @@ function PlanRow({ scope }: { scope: TenantScope }) {
         to="/$organizationSlug/settings/billing"
         params={{ organizationSlug }}
         icon={<CreditCard className="size-4" />}
-        title="Plan"
-        value="Unavailable"
-        description="Could not load billing"
+        title={t`Plan`}
+        value={t`Unavailable`}
+        description={t`Could not load billing`}
       />
     );
   }
@@ -125,17 +143,19 @@ function PlanRow({ scope }: { scope: TenantScope }) {
   // No placeholder: it would claim billing that this app may not have
   if (!billing) return null;
 
+  const { subscription } = billing;
+  const status =
+    subscription && t(subscriptionStatusLabels[subscription.status]);
+
   return (
     <SummaryRow
       to="/$organizationSlug/settings/billing"
       params={{ organizationSlug }}
       icon={<CreditCard className="size-4" />}
-      title="Plan"
+      title={t`Plan`}
       value={formatPlan(billing.plan)}
       description={
-        billing.subscription
-          ? `Subscription: ${subscriptionStatusLabels[billing.subscription.status]}`
-          : "No active subscription"
+        status ? t`Subscription: ${status}` : t`No active subscription`
       }
     />
   );

@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { getOrganizationSlugError } from "@repo/shared";
 import {
   Button,
@@ -15,10 +17,7 @@ import { Link, type LinkProps, useMatches } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Plus, Users } from "lucide-react";
 import { type FocusEvent, useId, useState } from "react";
 
-import {
-  InvitationCount,
-  withInvitationCount,
-} from "#components/invitation-indicator";
+import { InvitationCount } from "#components/invitation-indicator";
 import { MENU_ITEM_FOCUS_RING } from "#components/menu-item-styles";
 import { navigatesInPlace } from "#lib/link-click";
 import {
@@ -43,6 +42,7 @@ export function WorkspaceSwitcher({
   isReachable,
   onPick,
 }: WorkspaceSwitcherProps) {
+  const { t } = useLingui();
   const {
     organizations,
     current,
@@ -85,6 +85,9 @@ export function WorkspaceSwitcher({
     );
   }
 
+  const currentLabel = labelOf(current);
+  const invitationCount = receivedInvitations.length;
+
   return (
     <DropdownMenu
       open={isMenuOpen}
@@ -99,16 +102,15 @@ export function WorkspaceSwitcher({
           variant="ghost"
           size="lg"
           className="w-full min-w-0 justify-start px-2 font-semibold hover:bg-accent/50 aria-expanded:bg-accent max-md:h-11"
-          aria-label={withInvitationCount(
-            `Switch workspace, current: ${labelOf(current)}`,
-            receivedInvitations.length,
-          )}
+          aria-label={
+            invitationCount > 0
+              ? t`Switch workspace, current: ${currentLabel}, ${plural(invitationCount, { one: "# invitation", other: "# invitations" })}`
+              : t`Switch workspace, current: ${currentLabel}`
+          }
         >
           <WorkspaceName />
           <span className="ml-auto flex shrink-0 items-center gap-1.5">
-            {receivedInvitations.length > 0 && (
-              <InvitationCount count={receivedInvitations.length} />
-            )}
+            {invitationCount > 0 && <InvitationCount count={invitationCount} />}
             <ChevronsUpDown className="text-muted-foreground" />
           </span>
         </Button>
@@ -132,7 +134,7 @@ export function WorkspaceSwitcher({
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Workspaces
+            <Trans>Workspaces</Trans>
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
             {sortOrganizations(organizations).map((organization) => {
@@ -177,7 +179,7 @@ export function WorkspaceSwitcher({
             })}
           </div>
         </DropdownMenuGroup>
-        {receivedInvitations.length > 0 && (
+        {invitationCount > 0 && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup aria-labelledby={invitationsLabelId}>
@@ -185,7 +187,7 @@ export function WorkspaceSwitcher({
                 id={invitationsLabelId}
                 className="text-xs text-muted-foreground"
               >
-                Invitations
+                <Trans>Invitations</Trans>
               </DropdownMenuLabel>
               {receivedInvitations.map(({ id, organization }) => (
                 <DropdownMenuItem
@@ -210,7 +212,9 @@ export function WorkspaceSwitcher({
                     />
                     {/* Or it would look like an organization to switch to */}
                     <span className="ml-auto shrink-0 text-xs opacity-70">
-                      Review
+                      <Trans comment="Open an invitation, to accept or decline it">
+                        Review
+                      </Trans>
                     </span>
                   </Link>
                 </DropdownMenuItem>
@@ -233,7 +237,7 @@ export function WorkspaceSwitcher({
             <span className="flex w-6 justify-center">
               <Users />
             </span>
-            Members
+            <Trans>Members</Trans>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -246,7 +250,7 @@ export function WorkspaceSwitcher({
           <span className="flex w-6 justify-center">
             <Plus />
           </span>
-          Create workspace
+          <Trans>Create workspace</Trans>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

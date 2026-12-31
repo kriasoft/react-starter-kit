@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { MAX_USER_NAME_LENGTH } from "@repo/shared";
 import {
   Button,
@@ -26,6 +29,7 @@ import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import { THEME_OPTIONS } from "#components/theme-options";
 import type { User } from "#lib/auth";
+import { formatDate } from "#lib/format-date";
 import {
   getOrganizationLabel,
   type Organization,
@@ -89,10 +93,18 @@ function CardFrame({
   );
 }
 
-function ErrorAlert({ error, message }: { error: Error; message?: string }) {
+function ErrorAlert({
+  error,
+  message,
+}: {
+  error: Error;
+  message?: MessageDescriptor;
+}) {
+  const { t } = useLingui();
+
   return (
     <p role="alert" className="text-sm text-destructive">
-      {message || error.message || "Something went wrong."}
+      {message ? t(message) : error.message || t`Something went wrong.`}
     </p>
   );
 }
@@ -113,6 +125,7 @@ function LiveStatus({ children }: { children: string }) {
 }
 
 export function ProfileCard({ user }: { user: User }) {
+  const { t } = useLingui();
   const id = useId();
   // Follows the user's name until edited
   const [draft, setDraft] = useState<string>();
@@ -131,8 +144,8 @@ export function ProfileCard({ user }: { user: User }) {
   return (
     <CardFrame
       icon={UserRound}
-      title="Profile"
-      description="The name shown to people in your workspaces."
+      title={t`Profile`}
+      description={t`The name shown to people in your workspaces.`}
     >
       <form
         className="grid gap-1.5"
@@ -144,7 +157,9 @@ export function ProfileCard({ user }: { user: User }) {
           });
         }}
       >
-        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Label htmlFor={`${id}-name`}>
+          <Trans context="A person’s name">Name</Trans>
+        </Label>
         <div className="flex gap-2 max-md:flex-col">
           <Input
             id={`${id}-name`}
@@ -157,7 +172,7 @@ export function ProfileCard({ user }: { user: User }) {
             // `required` alone accepts spaces. The browser says what is wrong.
             required
             pattern=".*\S.*"
-            title="Enter at least one non-space character."
+            title={t`Enter at least one non-space character.`}
             autoComplete="name"
             maxLength={MAX_USER_NAME_LENGTH}
             className="h-11 sm:h-10"
@@ -168,23 +183,28 @@ export function ProfileCard({ user }: { user: User }) {
             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             aria-disabled={!canSave} // Keeps the focus, unlike `disabled`
           >
-            {save.isPending ? "Saving..." : "Save name"}
+            {save.isPending
+              ? t`Saving...`
+              : t({ message: "Save name", context: "A person’s name" })}
           </Button>
         </div>
       </form>
       {save.error && <ErrorAlert error={save.error} />}
       {/* Only while the session still has the saved name */}
       <LiveStatus>
-        {save.isSuccess && save.variables === user.name ? "Name saved." : ""}
+        {save.isSuccess && save.variables === user.name
+          ? t({ message: "Name saved.", context: "A person’s name" })
+          : ""}
       </LiveStatus>
     </CardFrame>
   );
 }
 
 export function PasskeysCard({ user }: { user: User }) {
+  const { t, i18n } = useLingui();
   const id = useId();
   const [passkeyName, setPasskeyName] = useState("");
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<MessageDescriptor>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { data: passkeys, error } = usePasskeysQuery(user.id);
   const add = useAddPasskey(user.id);
@@ -198,32 +218,41 @@ export function PasskeysCard({ user }: { user: User }) {
     if (isBusy) return false;
     add.reset();
     remove.reset();
-    setAnnouncement("");
+    setAnnouncement(undefined);
     return true;
   }
 
   return (
     <CardFrame
       icon={KeyRound}
-      title="Passkeys"
+      title={t`Passkeys`}
       headingRef={headingRef}
-      description="Log in with your fingerprint, face, screen lock or security key instead of an email code."
+      description={t`Log in with your fingerprint, face, screen lock or security key instead of an email code.`}
     >
       {(error || passkeys === accessDenied) && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load passkeys.
+          <Trans>Could not load passkeys.</Trans>
         </p>
       )}
       {/* A failed refresh keeps the list, and with it the focus. Denial hides it. */}
       {passkeys === accessDenied ? null : !passkeys ? (
-        !error && <p className="text-sm text-muted-foreground">Loading...</p>
+        !error && (
+          <p className="text-sm text-muted-foreground">
+            <Trans>Loading...</Trans>
+          </p>
+        )
       ) : passkeys.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No passkeys yet.</p>
+        <p className="text-sm text-muted-foreground">
+          <Trans>No passkeys yet.</Trans>
+        </p>
       ) : (
         <ul role="list" className="divide-y">
           {passkeys.map((passkey) => {
-            const label = passkey.name || "Unnamed passkey";
-            const addedText = `added ${new Date(passkey.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+            const passkeyLabel = passkey.name || t`Unnamed passkey`;
+            const addedAt = formatDate(i18n, passkey.createdAt, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            });
             const isRemoving =
               remove.isPending && remove.variables.id === passkey.id;
             return (
@@ -232,22 +261,32 @@ export function PasskeysCard({ user }: { user: User }) {
                 className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium wrap-anywhere">{label}</p>
-                  <p className="text-xs text-muted-foreground first-letter:uppercase">
-                    {addedText}
+                  <p className="text-sm font-medium wrap-anywhere">
+                    {passkeyLabel}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    <Trans>Added {addedAt}</Trans>
                   </p>
                 </div>
                 <Button
                   variant="ghost"
                   className="-mr-3 px-3 text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   // With the date, so that two passkeys with one name can be told apart
-                  aria-label={`Remove ${label}, ${addedText}${isRemoving ? " (removing)" : ""}`}
+                  aria-label={
+                    isRemoving
+                      ? t`Remove ${passkeyLabel}, added ${addedAt} (removing)`
+                      : t`Remove ${passkeyLabel}, added ${addedAt}`
+                  }
                   aria-disabled={isBusy}
                   onClick={({ currentTarget }) => {
                     if (!beginAction()) return;
                     remove.mutate(passkey, {
                       onSuccess: () => {
-                        setAnnouncement(`${label} removed.`);
+                        setAnnouncement(
+                          passkey.name
+                            ? msg`${passkeyLabel} removed.`
+                            : msg`Unnamed passkey removed.`,
+                        );
                         // The button went with its row. Move focus there only if it still had it.
                         if (
                           document.activeElement === currentTarget ||
@@ -260,7 +299,7 @@ export function PasskeysCard({ user }: { user: User }) {
                   }}
                 >
                   {/* Same text while busy: a longer one reflows the row */}
-                  Remove
+                  <Trans>Remove</Trans>
                 </Button>
               </li>
             );
@@ -276,12 +315,14 @@ export function PasskeysCard({ user }: { user: User }) {
           add.mutate(passkeyName.trim() || undefined, {
             onSuccess: () => {
               setPasskeyName("");
-              setAnnouncement("Passkey added.");
+              setAnnouncement(msg`Passkey added.`);
             },
           });
         }}
       >
-        <Label htmlFor={`${id}-passkey`}>Passkey name (optional)</Label>
+        <Label htmlFor={`${id}-passkey`}>
+          <Trans>Passkey name (optional)</Trans>
+        </Label>
         <div className="flex gap-2 max-md:flex-col">
           <Input
             id={`${id}-passkey`}
@@ -302,7 +343,7 @@ export function PasskeysCard({ user }: { user: User }) {
             className="max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
             aria-disabled={isBusy}
           >
-            {add.isPending ? "Adding..." : "Add passkey"}
+            {add.isPending ? t`Adding...` : t`Add passkey`}
           </Button>
         </div>
       </form>
@@ -310,21 +351,24 @@ export function PasskeysCard({ user }: { user: User }) {
       {isSessionNotFreshError(failure) && (
         <>
           <p role="alert" className="text-sm text-destructive">
-            You logged in more than a day ago. To add a passkey, log in again
-            first.
+            <Trans>
+              You logged in more than a day ago. To add a passkey, log in again
+              first.
+            </Trans>
           </p>
-          <SignInAgain label="Log in again" />
+          <SignInAgain label={t`Log in again`} />
         </>
       )}
       {failure && !isSessionNotFreshError(failure) && (
         <ErrorAlert error={failure} message={promptFailureMessage(failure)} />
       )}
-      <LiveStatus>{announcement}</LiveStatus>
+      <LiveStatus>{announcement ? t(announcement) : ""}</LiveStatus>
     </CardFrame>
   );
 }
 
 export function SessionsCard({ user }: { user: User }) {
+  const { t } = useLingui();
   const queryClient = useQueryClient();
   const revoke = useMutation({
     mutationFn: () => revokeOtherSessions(user.id),
@@ -337,8 +381,8 @@ export function SessionsCard({ user }: { user: User }) {
   return (
     <CardFrame
       icon={MonitorSmartphone}
-      title="Sessions"
-      description="Sign out every other browser and device. This one stays signed in."
+      title={t`Sessions`}
+      description={t`Sign out every other browser and device. This one stays signed in.`}
     >
       <Button
         variant="outline"
@@ -350,11 +394,11 @@ export function SessionsCard({ user }: { user: User }) {
           if (!revoke.isPending) revoke.mutate();
         }}
       >
-        {revoke.isPending ? "Signing out..." : "Sign out other sessions"}
+        {revoke.isPending ? t`Signing out...` : t`Sign out other sessions`}
       </Button>
       {revoke.error && <ErrorAlert error={revoke.error} />}
       <LiveStatus>
-        {revoke.isSuccess ? "Other sessions are signed out." : ""}
+        {revoke.isSuccess ? t`Other sessions are signed out.` : ""}
       </LiveStatus>
     </CardFrame>
   );
@@ -367,9 +411,13 @@ export function SessionsCard({ user }: { user: User }) {
  * MCP is on.
  */
 export function ConnectedAppsCard({ user }: { user: User }) {
+  const { t, i18n } = useLingui();
   const headingRef = useRef<HTMLHeadingElement>(null);
   /** The last success, with the connections there were at the time. */
-  const [ended, setEnded] = useState<{ text: string; ids: string[] }>();
+  const [ended, setEnded] = useState<{
+    text: MessageDescriptor;
+    ids: string[];
+  }>();
   const { data: connections, error } = useMcpConnectionsQuery(user.id);
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
   const disconnect = useDisconnectMcpConnection(user.id);
@@ -388,29 +436,32 @@ export function ConnectedAppsCard({ user }: { user: User }) {
   // then deny
   const announcement =
     ended && connections?.every(({ id }) => ended.ids.includes(id))
-      ? ended.text
+      ? t(ended.text)
       : "";
 
   return (
     <CardFrame
       icon={Plug}
-      title="Connected apps"
+      title={t`Connected apps`}
       headingRef={headingRef}
-      description="Apps you’ve given access to a workspace."
+      description={t`Apps you’ve given access to a workspace.`}
     >
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          Could not load connected apps.
+          <Trans>Could not load connected apps.</Trans>
         </p>
       )}
       {connections?.length ? (
         <ul role="list" className="divide-y">
           {connections.map((connection) => {
-            const name = connection.clientName || "Unnamed app";
-            const label = getOrganizationLabel(
+            const clientName = connection.clientName || t`Unnamed app`;
+            const organizationLabel = getOrganizationLabel(
               toOrganization(connection),
               namesakes,
             );
+            // An element, because `<Trans>` would read `<b>a</b>` in a string as a tag
+            const workspace = <>{organizationLabel}</>;
+            const connectedAt = formatDate(i18n, connection.connectedAt);
             const isDisconnecting =
               disconnect.isPending && disconnect.variables === connection.id;
             return (
@@ -419,21 +470,24 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                 className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium wrap-anywhere">{name}</p>
+                  <p className="text-sm font-medium wrap-anywhere">
+                    {clientName}
+                  </p>
                   <p className="text-xs wrap-anywhere text-muted-foreground">
-                    {label}, connected{" "}
-                    <span className="whitespace-nowrap">
-                      {new Date(connection.connectedAt).toLocaleDateString(
-                        undefined,
-                        { dateStyle: "medium" },
-                      )}
-                    </span>
+                    <Trans>
+                      {workspace}, connected{" "}
+                      <span className="whitespace-nowrap">{connectedAt}</span>
+                    </Trans>
                   </p>
                 </div>
                 <Button
                   variant="ghost"
                   className="-mr-3 px-3 text-destructive hover:text-destructive max-sm:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                  aria-label={`Disconnect ${name} from ${label}${isDisconnecting ? " (disconnecting)" : ""}`}
+                  aria-label={
+                    isDisconnecting
+                      ? t`Disconnect ${clientName} from ${organizationLabel} (disconnecting)`
+                      : t`Disconnect ${clientName} from ${organizationLabel}`
+                  }
                   aria-disabled={disconnect.isPending} // Keeps the focus, unlike `disabled`
                   onClick={({ currentTarget }) => {
                     if (disconnect.isPending) return;
@@ -441,7 +495,9 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                     disconnect.mutate(connection.id, {
                       onSuccess: () => {
                         setEnded({
-                          text: `Disconnected ${name} from ${label}`,
+                          text: connection.clientName
+                            ? msg`Disconnected ${clientName} from ${organizationLabel}`
+                            : msg`Disconnected Unnamed app from ${organizationLabel}`,
                           ids: connections.map(({ id }) => id),
                         });
                         // As for passkeys: the button goes with its row
@@ -455,7 +511,7 @@ export function ConnectedAppsCard({ user }: { user: User }) {
                     });
                   }}
                 >
-                  Disconnect
+                  <Trans>Disconnect</Trans>
                 </Button>
               </li>
             );
@@ -479,24 +535,27 @@ const toOrganization = (connection: {
 });
 
 export function AppearanceCard() {
+  const { t } = useLingui();
   const { theme, setTheme } = useTheme();
   const themeLabelId = useId();
 
   return (
     <CardFrame
       icon={Palette}
-      title="Appearance"
-      description="Saved in this browser only."
+      title={t`Appearance`}
+      description={t`Saved in this browser only.`}
     >
       <div className="@container">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5">
             {/* Not a <label>: it names a radiogroup, which htmlFor can't target. */}
             <Label asChild>
-              <span id={themeLabelId}>Theme</span>
+              <span id={themeLabelId}>
+                <Trans>Theme</Trans>
+              </span>
             </Label>
             <p className="text-sm text-muted-foreground">
-              Choose light, dark, or follow your OS setting.
+              <Trans>Choose light, dark, or follow your OS setting.</Trans>
             </p>
           </div>
           {/* type="single" brings radiogroup semantics and arrow keys, so no
@@ -520,7 +579,7 @@ export function AppearanceCard() {
                 className="gap-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground max-sm:h-11 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm"
               >
                 <Icon className="@max-3xs:hidden" />
-                {label}
+                {t(label)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -531,11 +590,13 @@ export function AppearanceCard() {
 }
 
 export function DeleteAccountCard({ user }: { user: User }) {
+  const { t } = useLingui();
+
   return (
     <CardFrame
       icon={Trash2}
-      title="Delete account"
-      description="Permanently deletes your account, and the workspaces that only you belong to."
+      title={t`Delete account`}
+      description={t`Permanently deletes your account, and the workspaces that only you belong to.`}
       className="border-destructive/50"
     >
       <DeleteAccountDialog user={user}>
@@ -544,7 +605,7 @@ export function DeleteAccountCard({ user }: { user: User }) {
           size="lg"
           className="max-sm:h-11 md:self-start"
         >
-          Delete account
+          <Trans>Delete account</Trans>
         </Button>
       </DeleteAccountDialog>
     </CardFrame>
@@ -552,24 +613,24 @@ export function DeleteAccountCard({ user }: { user: User }) {
 }
 
 /** Replaces the technical messages of a failed browser prompt. */
-function promptFailureMessage(error: Error): string | undefined {
+function promptFailureMessage(error: Error): MessageDescriptor | undefined {
   const code = "code" in error ? error.code : undefined;
   if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
-    return "This device already has a passkey for your account.";
+    return msg`This device already has a passkey for your account.`;
   }
   // Browsers report a dismissed prompt and a timeout alike
   if (
     code === "ERROR_CEREMONY_ABORTED" ||
     code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
   ) {
-    return "Adding the passkey was canceled or timed out.";
+    return msg`Adding the passkey was canceled or timed out.`;
   }
   // Other codes carry SimpleWebAuthn's or the plugin's own text, which is not for users
   if (
     code === "AUTH_CANCELLED" ||
     (typeof code === "string" && code.startsWith("ERROR_"))
   ) {
-    return "Could not add the passkey. Try again.";
+    return msg`Could not add the passkey. Try again.`;
   }
   return undefined;
 }

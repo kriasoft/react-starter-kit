@@ -1,5 +1,6 @@
 /** @file Changing the name and the URL of an organization, and deleting it. */
 
+import { msg } from "@lingui/core/macro";
 import {
   act,
   fireEvent,
@@ -8,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 
 import {
   acme,
@@ -28,6 +29,7 @@ import {
   startOpeningMembers,
   userIdHeadersTo,
 } from "#components/test-app";
+import { i18n } from "#lib/i18n";
 
 const notAMember = "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION";
 
@@ -235,6 +237,28 @@ describe("the URL", () => {
     expect(router.state.location.pathname).toBe("/acme/settings/general");
   });
 
+  it("leaves the focus alone when the language changes the message", async () => {
+    const { user } = await renderPage();
+    await changeSlug(user, "northwind");
+    const alert = await screen.findByRole("alert");
+    const button = screen.getByRole("button", { name: "Save URL" });
+    act(() => button.focus()); // In the same form, where the field may take it
+
+    const slug = "";
+    const { id } =
+      msg`“${slug}” is already taken. Try adding a word, such as your city or team.`;
+    onTestFinished(() => act(() => i18n.activate("en")));
+    act(() =>
+      i18n.loadAndActivate({
+        locale: "pl",
+        messages: { [id]: "„{slug}” jest już zajęty." },
+      }),
+    );
+
+    expect(alert).toHaveTextContent("„northwind” jest już zajęty.");
+    expect(button).toHaveFocus();
+  });
+
   it("does not send an unchanged URL", async () => {
     const { user } = await renderPage();
     const input = await findSlugInput();
@@ -346,6 +370,17 @@ describe("permissions", () => {
     expect(screen.queryByLabelText("Workspace URL")).toBeNull();
     expect(screen.queryByLabelText("Workspace name")).toBeNull();
     expect(screen.queryByText("Delete workspace")).toBeNull();
+  });
+
+  it("shows a name with tags as it has to be typed", async () => {
+    const name = "Acme <b>West</b>";
+    server.organizations = [{ ...acme, name, plan: undefined }, northwind];
+    const { user } = await renderPage();
+    const button = await prepareDeletion(user, name);
+    expect(button).toBeEnabled();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(`Delete ${name}?`);
+    expect(dialog).toHaveTextContent(`Type ${name} to confirm`);
   });
 
   it("lets an admin rename but not delete", async () => {

@@ -1,11 +1,10 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import { PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
 
-import {
-  InvitationDot,
-  withInvitationCount,
-} from "#components/invitation-indicator";
+import { InvitationDot } from "#components/invitation-indicator";
 import { CurrentWorkspace, useWorkspaceSwitcher } from "#components/workspace";
 
 import { SIDEBAR_ID } from "./constants";
@@ -23,12 +22,15 @@ export function Header({
   isSidebarOpen,
   onSidebarOpen,
 }: HeaderProps) {
+  const { t } = useLingui();
   const settingsScope = useSettingsScope();
   const { receivedInvitations } = useWorkspaceSwitcher();
-  const openLabel = withInvitationCount(
-    "Open sidebar",
-    receivedInvitations.length,
-  );
+  const invitationCount = receivedInvitations.length;
+  const openLabel = t`${plural(invitationCount, {
+    0: "Open sidebar",
+    one: "Open sidebar, # invitation",
+    other: "Open sidebar, # invitations",
+  })}`;
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 md:h-12">
@@ -44,13 +46,15 @@ export function Header({
         aria-controls={SIDEBAR_ID}
       >
         <PanelLeftOpen />
-        {receivedInvitations.length > 0 && (
+        {invitationCount > 0 && (
           <InvitationDot className="absolute top-2 right-2 ring-2 ring-background md:top-1 md:right-1" />
         )}
       </Button>
       {/* An organization's name here would claim the personal settings for it */}
       {settingsScope === "personal" ? (
-        <span className="text-sm font-semibold">Settings</span>
+        <span className="text-sm font-semibold">
+          <Trans>Settings</Trans>
+        </span>
       ) : (
         <CurrentWorkspace />
       )}
@@ -59,7 +63,7 @@ export function Header({
           <span aria-hidden className="mr-2">
             /
           </span>
-          Settings
+          <Trans>Settings</Trans>
         </span>
       )}
     </header>

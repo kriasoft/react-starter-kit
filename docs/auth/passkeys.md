@@ -74,7 +74,7 @@ These are the errors of the login button.
 | --- | --- | --- |
 | `ERROR_CEREMONY_ABORTED`, `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY` | User dismissed the WebAuthn prompt, or it timed out | Shows cancellation message |
 | `AUTH_CANCELLED`, other `ERROR_*` codes (e.g. `ERROR_INVALID_RP_ID`) | Unspecified failure, or an authenticator or configuration fault | Asks to try again |
-| `passkeyNotSupported` | `window.PublicKeyCredential` is undefined | Shows browser support message |
+| No passkey support | `window.PublicKeyCredential` is undefined | Shows browser support message |
 | Network error | Offline or DNS failure | Shows network error message |
 | Server error | No passkey found, invalid credential | Shows server error message |
 

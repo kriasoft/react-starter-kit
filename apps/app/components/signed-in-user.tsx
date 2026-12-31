@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Button, Skeleton } from "@repo/ui";
 import { useLocation } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
@@ -12,6 +13,7 @@ import { useSessionQuery, useSignOut } from "#lib/queries/session";
  * sign-in leads back to the page, whose link they may not find again.
  */
 export function SignedInUser() {
+  const { t } = useLingui();
   const { data: session, isPending } = useSessionQuery();
   const { href } = useLocation();
   const signOut = useSignOut();
@@ -41,8 +43,8 @@ export function SignedInUser() {
           className="max-sm:size-11"
           onClick={() => signOut.mutate({ returnTo: href })}
           disabled={signOut.isPending}
-          title="Sign out"
-          aria-label="Sign out"
+          title={t`Sign out`}
+          aria-label={t`Sign out`}
         >
           <LogOut />
         </Button>

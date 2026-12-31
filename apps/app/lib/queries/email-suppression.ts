@@ -3,6 +3,7 @@
  * says which address and category, not the session: no account is needed.
  */
 
+import { msg } from "@lingui/core/macro";
 import {
   queryOptions,
   useMutation,
@@ -10,6 +11,7 @@ import {
 } from "@tanstack/react-query";
 
 import { getErrorStatus } from "../errors";
+import { UiError } from "../i18n";
 import { trpcClient } from "../trpc";
 
 export type EmailSuppression = Awaited<
@@ -37,7 +39,7 @@ export function emailSuppressionQueryOptions(token: string) {
   });
 }
 
-/** Its errors have a message for the user. */
+/** Its errors are for the user, each a `UiError`. */
 export function useSetEmailSuppressed(token: string) {
   const queryClient = useQueryClient();
 
@@ -52,10 +54,12 @@ export function useSetEmailSuppressed(token: string) {
         // The choice may have been saved, and only the response lost. Checked here,
         // so that the change stays pending until the answer is known.
         const status = await getEmailSuppression(token).catch((cause) => {
-          throw new Error("We could not confirm your choice.", { cause });
+          throw new UiError(msg`We could not confirm your choice. Try again.`, {
+            cause,
+          });
         });
         if (status && status.isSuppressed !== isSuppressed) {
-          throw new Error("Could not save your choice.");
+          throw new UiError(msg`Could not save your choice. Try again.`);
         }
         return status;
       }

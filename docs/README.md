@@ -29,6 +29,7 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 - [State & Data Fetching](./frontend/state.md)
 - [UI Components & Theming](./frontend/ui.md)
 - [Forms & Validation](./frontend/forms.md)
+- [Text & Languages](./frontend/i18n.md)
 
 ## API
 
@@ -81,6 +82,7 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 - [Add a Database Table](./recipes/new-table.md)
 - [Add a tRPC Procedure](./recipes/new-procedure.md)
 - [Add a Page](./recipes/new-page.md)
+- [Add a Language](./recipes/new-language.md)
 - [Add Password Sign-in](./recipes/password-sign-in.md)
 - [Add Guest Sessions](./recipes/guests.md)
 - [Add Teams](./recipes/teams.md)

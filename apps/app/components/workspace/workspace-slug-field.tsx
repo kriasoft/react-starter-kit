@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { Input, Label } from "@repo/ui";
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 
@@ -14,7 +15,7 @@ export function WorkspaceSlugField({
   onChange: (value: string) => void;
   /** The value sent last, which `error` is about. */
   submitted: string | undefined;
-  /** Why the API refused it, from `getSlugErrorMessage()`. */
+  /** Why the API refused it, from `useSlugErrorMessage()`. */
   error: string | undefined;
   disabled?: boolean;
   readOnly?: boolean;
@@ -37,13 +38,16 @@ export function WorkspaceSlugField({
       input?.focus();
     }
   });
+  const hasError = Boolean(error); // Its text changes with the language
   useEffect(() => {
-    if (error) focusIfShown();
-  }, [error]);
+    if (hasError) focusIfShown();
+  }, [hasError]);
 
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>Workspace URL</Label>
+      <Label htmlFor={id}>
+        <Trans>Workspace URL</Trans>
+      </Label>
       <div className="flex">
         <span
           id={`${id}-host`}

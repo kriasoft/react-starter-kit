@@ -99,6 +99,7 @@ Handle `error` and `isPending` before reading `data`, so a failed request never 
 
 ```tsx
 function BillingCard({ scope }: { scope: TenantScope }) {
+  const { t } = useLingui();
   const {
     data: billing,
     isPending,
@@ -112,12 +113,18 @@ function BillingCard({ scope }: { scope: TenantScope }) {
     return (
       <p role="alert" className="text-sm text-destructive">
         {getErrorStatus(error) === 403
-          ? "You don’t have access to this workspace. Switch to another one in the sidebar."
-          : "Could not load billing."}
+          ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
+          : t`Could not load billing.`}
       </p>
     );
   }
-  if (isPending) return <BillingNotice>Loading...</BillingNotice>;
+  if (isPending) {
+    return (
+      <BillingNotice>
+        <Trans>Loading...</Trans>
+      </BillingNotice>
+    );
+  }
   if (!billing.enabled) return <BillingNotSetUp />;
 
   // `billing` is known from here on

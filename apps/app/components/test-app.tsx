@@ -1,5 +1,6 @@
 /** @file Test setup: the whole app over a fake API, which starts afresh for each test. */
 
+import { I18nProvider } from "@lingui/react";
 import {
   focusManager,
   onlineManager,
@@ -17,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 
 import { NotFoundPage } from "#components/not-found";
+import { i18n } from "#lib/i18n";
 import type { Billing, PaidPlan, Subscription } from "#lib/queries/billing";
 import { queryClient as appQueryClient } from "#lib/query";
 import { routeTree } from "#lib/routeTree.gen";
@@ -740,9 +742,11 @@ export async function renderApp(path = "/acme/settings/members") {
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>,
   );
   await screen.findByRole("heading", { level: 1 });
   return { queryClient, router, user: userEvent.setup() };

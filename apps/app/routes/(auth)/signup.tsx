@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
@@ -7,7 +8,7 @@ import { redirectSignedInUser } from "#lib/guards";
 import { revalidateSession } from "#lib/queries/session";
 
 export const Route = createFileRoute("/(auth)/signup")({
-  staticData: { title: "Sign up" },
+  staticData: { title: msg`Sign up` },
   validateSearch: returnToSearchSchema,
   beforeLoad: redirectSignedInUser,
   component: SignupPage,

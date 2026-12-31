@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
   Card,
@@ -17,6 +19,7 @@ import {
 } from "react";
 import { z } from "zod";
 
+import { getUiMessage, translate } from "#lib/i18n";
 import {
   type EmailSuppression,
   emailSuppressionQueryOptions,
@@ -29,13 +32,14 @@ const APP_NAME = import.meta.env.VITE_APP_NAME;
 // the app rather than the marketing site, because emails link to `APP_ORIGIN`,
 // which in development is only the app.
 export const Route = createFileRoute("/unsubscribe")({
-  staticData: { title: "Email preferences" },
+  staticData: { title: msg`Email preferences` },
   // A malformed token becomes an empty one, which is not the same as none
   validateSearch: z.object({ token: z.string().optional().catch("") }),
   component: Unsubscribe,
 });
 
 function Unsubscribe() {
+  const { t } = useLingui();
   const { token } = Route.useSearch();
 
   return (
@@ -50,12 +54,14 @@ function Unsubscribe() {
           >
             {APP_NAME}
           </a>
-          <p className="text-sm text-muted-foreground">Email preferences</p>
+          <p className="text-sm text-muted-foreground">
+            <Trans>Email preferences</Trans>
+          </p>
         </div>
         {token === undefined ? (
           <Notice
-            title="Use the link in an invitation email"
-            description="To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us."
+            title={t`Use the link in an invitation email`}
+            description={t`To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us.`}
           />
         ) : token === "" ? (
           <InvalidLink />
@@ -69,6 +75,7 @@ function Unsubscribe() {
 }
 
 function EmailChoice({ token }: { token: string }) {
+  const { t } = useLingui();
   const { data, isLoadingError, isFetching, refetch } = useQuery(
     emailSuppressionQueryOptions(token),
   );
@@ -82,17 +89,19 @@ function EmailChoice({ token }: { token: string }) {
     if (!hasFailed) {
       return (
         <>
-          <h1 className="sr-only">Email preferences</h1>
+          <h1 className="sr-only">
+            <Trans>Email preferences</Trans>
+          </h1>
           <p className="text-center text-sm text-muted-foreground">
-            Loading...
+            <Trans>Loading...</Trans>
           </p>
         </>
       );
     }
     return (
       <Notice
-        title="Could not load your choice"
-        description="Nothing has changed. Check your connection and try again."
+        title={t`Could not load your choice`}
+        description={t`Nothing has changed. Check your connection and try again.`}
       >
         <Button
           size="lg"
@@ -102,7 +111,7 @@ function EmailChoice({ token }: { token: string }) {
             if (!isFetching) void refetch();
           }}
         >
-          {isFetching ? "Loading..." : "Try again"}
+          {isFetching ? t`Loading...` : t`Try again`}
         </Button>
       </Notice>
     );
@@ -128,7 +137,8 @@ const choices: Record<
 > = { invitation: InvitationChoice };
 
 function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
-  const { isSuppressed } = data;
+  const { t, i18n } = useLingui();
+  const { email, isSuppressed } = data;
   const change = useSetEmailSuppressed(token);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // The query never refetches loaded data, so new data is a choice saved here
@@ -140,7 +150,7 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   }, [data, isSavedHere, focusTitle]);
 
   const address = (
-    <strong className="font-medium text-foreground">{data.email}</strong>
+    <strong className="font-medium text-foreground">{email}</strong>
   );
   const form = (
     <form
@@ -162,16 +172,16 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
         aria-disabled={change.isPending}
       >
         {change.isPending
-          ? "Saving..."
+          ? t`Saving...`
           : !isSuppressed
-            ? "Unsubscribe"
+            ? t`Unsubscribe`
             : isSavedHere
-              ? "Undo"
-              : "Turn invitation emails back on"}
+              ? t`Undo`
+              : t`Turn invitation emails back on`}
       </Button>
       {change.isError && (
         <p role="alert" className="mt-4 text-sm text-destructive">
-          {change.error.message} Try again.
+          {translate(i18n, getUiMessage(change.error))}
         </p>
       )}
     </form>
@@ -180,18 +190,18 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   return isSuppressed ? (
     <Notice
       titleRef={titleRef}
-      title="Invitation emails are off"
+      title={t`Invitation emails are off`}
       description={
-        <>
+        <Trans>
           {address} no longer gets invitation emails from any workspace on{" "}
           {APP_NAME}.
-        </>
+        </Trans>
       }
       note={
         <>
-          People can still invite you, and are not told about this. To see their
-          invitations, sign in to {APP_NAME} with this address.
-          {isSavedHere && " The link you used also turns the emails back on."}
+          {t`People can still invite you, and are not told about this. To see their invitations, sign in to ${APP_NAME} with this address.`}
+          {isSavedHere &&
+            ` ${t`The link you used also turns the emails back on.`}`}
         </>
       }
     >
@@ -200,12 +210,12 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   ) : isSavedHere ? (
     <Notice
       titleRef={titleRef}
-      title="Invitation emails are on"
+      title={t`Invitation emails are on`}
       description={
-        <>
+        <Trans>
           {address} gets an email again when someone invites you to a workspace
           on {APP_NAME}.
-        </>
+        </Trans>
       }
     >
       {form}
@@ -213,14 +223,14 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
   ) : (
     <Notice
       titleRef={titleRef}
-      title="Stop all invitation emails?"
+      title={t`Stop all invitation emails?`}
       description={
-        <>
+        <Trans>
           This stops invitation emails to {address} from every workspace on{" "}
           {APP_NAME}.
-        </>
+        </Trans>
       }
-      note="It does not decline any invitation, and you still get sign-in codes."
+      note={t`It does not decline any invitation, and you still get sign-in codes.`}
     >
       {form}
     </Notice>
@@ -228,11 +238,13 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
 }
 
 function InvalidLink({ focusTitle }: { focusTitle?: boolean }) {
+  const { t } = useLingui();
+
   return (
     <Notice
       titleRef={focusTitle ? takeLostFocus : undefined}
-      title="This link doesn’t work"
-      description="Open the unsubscribe link at the end of the email again. If you copied it, check that it is complete, or use the one in a newer email."
+      title={t`This link doesn’t work`}
+      description={t`Open the unsubscribe link at the end of the email again. If you copied it, check that it is complete, or use the one in a newer email.`}
     />
   );
 }

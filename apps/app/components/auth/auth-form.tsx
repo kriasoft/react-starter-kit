@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Mail } from "lucide-react";
@@ -11,6 +12,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { translate, type UiMessage } from "#lib/i18n";
 import { useSocialProviders } from "#lib/queries/config";
 
 import { GoogleLogin } from "./google-login";
@@ -63,6 +65,7 @@ export function AuthForm({
     setChildBusy,
   } = useAuthForm({ onSuccess, mode, returnTo });
 
+  const { t, i18n } = useLingui();
   const emailMethodRef = useRef<HTMLButtonElement>(null);
   const backToMethodStep = () => {
     // The back button is about to go. Without this, the focus drops to the body.
@@ -79,10 +82,11 @@ export function AuthForm({
   const isSignup = mode === "signup";
   // From the path alone, so it does not reveal whether the invitation exists
   const hint = returnTo?.startsWith("/invite/")
-    ? "Use the email address that received the invitation."
+    ? t`Use the email address that received the invitation.`
     : returnTo?.startsWith("/oauth/consent?")
-      ? "Next, you can connect the app."
+      ? t`Next, you can connect the app.`
       : undefined;
+  const errorText = error && translate(i18n, error);
 
   return (
     <div
@@ -98,7 +102,7 @@ export function AuthForm({
           href={isDisabled ? undefined : "/"}
           role={isDisabled ? "link" : undefined}
           aria-disabled={isDisabled || undefined}
-          aria-label="Go to homepage"
+          aria-label={t`Go to homepage`}
           className={cn(focusRing, "aria-disabled:opacity-50")}
         >
           <img src="/logo512.png" alt="" className="h-10 w-10" />
@@ -110,12 +114,12 @@ export function AuthForm({
       )}
 
       {/* The email step shows its error at the field */}
-      {error && step !== "email" && (
+      {errorText && step !== "email" && (
         <div
           role="alert"
           className="text-center text-sm text-balance text-destructive"
         >
-          {error}
+          {errorText}
         </div>
       )}
 
@@ -140,7 +144,7 @@ export function AuthForm({
           email={email}
           isSignup={isSignup}
           hint={hint}
-          error={error}
+          error={errorText}
           isDisabled={isDisabled}
           onEmailChange={handleEmailChange}
           onSubmit={sendOtp}
@@ -171,7 +175,7 @@ interface MethodSelectionProps {
   emailMethodRef: RefObject<HTMLButtonElement | null>;
   onEmailClick: () => void;
   onSuccess: () => void;
-  onError: (error: string | null) => void;
+  onError: (error: UiMessage | null) => void;
   onLoadingChange: (loading: boolean) => void;
   returnTo?: string;
 }
@@ -187,7 +191,8 @@ function MethodSelection({
   onLoadingChange,
   returnTo,
 }: MethodSelectionProps) {
-  const heading = isSignup ? "Create your account" : `Log in to ${APP_NAME}`;
+  const { t } = useLingui();
+  const heading = isSignup ? t`Create your account` : t`Log in to ${APP_NAME}`;
 
   const socialProviders = useSocialProviders();
 
@@ -218,7 +223,7 @@ function MethodSelection({
           disabled={isDisabled}
         >
           <Mail className="mr-2 h-4 w-4" />
-          Continue with email
+          <Trans>Continue with email</Trans>
         </Button>
 
         {/* Passkey only available for login (requires existing account) */}
@@ -234,7 +239,7 @@ function MethodSelection({
 
       {/* Account switch link */}
       <p className="text-sm text-muted-foreground text-center">
-        {isSignup ? "Already have an account?" : "Don’t have an account?"}{" "}
+        {isSignup ? t`Already have an account?` : t`Don’t have an account?`}{" "}
         <Link
           to={isSignup ? "/login" : "/signup"}
           search={{ returnTo }}
@@ -244,7 +249,7 @@ function MethodSelection({
             "font-medium text-primary underline-offset-4 hover:underline aria-disabled:opacity-50",
           )}
         >
-          {isSignup ? "Log in" : "Sign up"}
+          {isSignup ? t`Log in` : t`Sign up`}
         </Link>
       </p>
     </div>
@@ -273,6 +278,7 @@ function EmailInput({
   onSubmit,
   onBack,
 }: EmailInputProps) {
+  const { t } = useLingui();
   const emailId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -286,7 +292,9 @@ function EmailInput({
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold">What’s your email address?</h1>
+        <h1 className="text-2xl font-bold">
+          <Trans>What’s your email address?</Trans>
+        </h1>
         {hint && (
           <p
             id={`${emailId}-hint`}
@@ -299,13 +307,13 @@ function EmailInput({
 
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <label htmlFor={emailId} className="sr-only">
-          Email address
+          <Trans>Email address</Trans>
         </label>
         <Input
           id={emailId}
           ref={inputRef}
           type="email"
-          placeholder="Enter your email address..."
+          placeholder={t`Enter your email address...`}
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
           disabled={isDisabled}
@@ -336,12 +344,12 @@ function EmailInput({
           className="w-full max-sm:h-11"
           disabled={isDisabled || !email.trim()}
         >
-          Continue with email
+          <Trans>Continue with email</Trans>
         </Button>
       </form>
 
       <BackButton onClick={onBack} disabled={isDisabled}>
-        Back to {isSignup ? "sign up" : "login"}
+        {isSignup ? t`Back to sign up` : t`Back to login`}
       </BackButton>
     </div>
   );
@@ -353,22 +361,27 @@ interface OtpStepProps extends ComponentProps<typeof OtpVerification> {
 }
 
 function OtpStep({ onBack, ...props }: OtpStepProps) {
+  const { email } = props.request;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <div className="text-center">
         {/* Don't claim an email was sent: the API reports success even when
             delivery fails, or is skipped in local development. */}
-        <h1 className="text-2xl font-bold">Enter your code</h1>
+        <h1 className="text-2xl font-bold">
+          <Trans>Enter your code</Trans>
+        </h1>
         <p className="text-muted-foreground mt-1">
-          Use the 6-digit code for{" "}
-          <strong className="block wrap-anywhere">{props.request.email}</strong>
+          <Trans>
+            Use the 6-digit code for{" "}
+            <strong className="block wrap-anywhere">{email}</strong>
+          </Trans>
         </p>
       </div>
 
       <OtpVerification {...props} />
 
       <BackButton onClick={onBack} disabled={props.isDisabled}>
-        Back to email
+        <Trans>Back to email</Trans>
       </BackButton>
     </div>
   );

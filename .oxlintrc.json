@@ -34,7 +34,8 @@
     "typescript/no-require-imports": "error",
 
     // `pgTable()` keeps camelCase keys as column names, and Drizzle Kit takes that
-    // for a rename.
+    // for a rename. Lingui's core `t` does not render a component again when the
+    // language changes, and outside a function translates only once.
     "no-restricted-imports": [
       "error",
       {
@@ -43,6 +44,11 @@
             "name": "drizzle-orm/pg-core",
             "importNames": ["pgTable"],
             "message": "Use snakeCase.table() instead."
+          },
+          {
+            "name": "@lingui/core/macro",
+            "importNames": ["t"],
+            "message": "Use t from useLingui(), or msg outside a component."
           }
         ]
       }

@@ -1,3 +1,5 @@
+import { msg, plural } from "@lingui/core/macro";
+import { I18nProvider } from "@lingui/react";
 import {
   act,
   fireEvent,
@@ -6,7 +8,17 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, expect, it, type Mock, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  it,
+  type Mock,
+  onTestFinished,
+  vi,
+} from "vitest";
+
+import { i18n } from "#lib/i18n";
 
 import type { OtpRequest } from "./otp-request";
 import { OtpVerification } from "./otp-verification";
@@ -48,7 +60,11 @@ function setup({ resendInSeconds = 0, expiresInSeconds = 300 } = {}) {
       />
     );
   }
-  render(<Step />);
+  render(
+    <I18nProvider i18n={i18n}>
+      <Step />
+    </I18nProvider>,
+  );
   typeCode("123456");
   return { onRequestChange };
 }
@@ -314,6 +330,28 @@ it.each([
     expectEntryKept(onRequestChange);
   },
 );
+
+it("shows an error that is already there in the new language", async () => {
+  setup();
+  await submitCode(rateLimited({ "Retry-After": "241" }));
+
+  const minutes = 0;
+  const { id } =
+    msg`This code will expire before you can try again. Request a new code in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`;
+  onTestFinished(() => act(() => i18n.activate("en")));
+  act(() =>
+    i18n.loadAndActivate({
+      locale: "pl",
+      messages: {
+        [id]: "Poproś o nowy kod za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
+      },
+    }),
+  );
+
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Poproś o nowy kod za 5 minut.",
+  );
+});
 
 function expectEntryKept(onRequestChange: Mock) {
   expect(codeField()).toHaveValue("123456");

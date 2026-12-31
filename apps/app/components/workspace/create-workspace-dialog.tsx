@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { MAX_ORGANIZATION_NAME_LENGTH } from "@repo/shared";
 import {
   Button,
@@ -17,7 +18,7 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { authConfig } from "#lib/auth-config";
 import { hasOrganizationNamed } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
-import { getSlugErrorMessage } from "#lib/queries/organization";
+import { useSlugErrorMessage } from "#lib/queries/organization";
 import { usePathChange } from "#lib/use-path-change";
 
 import { WorkspaceSlugField } from "./workspace-slug-field";
@@ -42,10 +43,14 @@ export function CreateWorkspaceDialog() {
         onCloseAutoFocus={restoreFocus}
       >
         <DialogHeader className="text-left">
-          <DialogTitle>Create workspace</DialogTitle>
+          <DialogTitle>
+            <Trans>Create workspace</Trans>
+          </DialogTitle>
           <DialogDescription>
-            Each workspace has its own members, data and billing. You’ll be the
-            owner and switch to it right away.
+            <Trans>
+              Each workspace has its own members, data and billing. You’ll be
+              the owner and switch to it right away.
+            </Trans>
           </DialogDescription>
         </DialogHeader>
         <CreateWorkspaceForm contentRef={contentRef} />
@@ -60,6 +65,7 @@ function CreateWorkspaceForm({
 }: {
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
+  const { t } = useLingui();
   const { closeCreateDialog, creation, organizations, createOrganization } =
     useWorkspaceSwitcher();
   const [name, setName] = useState("");
@@ -75,7 +81,7 @@ function CreateWorkspaceForm({
   });
 
   const { isPending, isSuccess, submittedSlug } = creation;
-  const slugError = getSlugErrorMessage(creation.error, submittedSlug);
+  const slugError = useSlugErrorMessage(creation.error, submittedSlug);
   const error = slugError ? null : creation.error;
   const isLimitReached =
     error !== null &&
@@ -93,7 +99,7 @@ function CreateWorkspaceForm({
 
   const hint =
     !isLocked && !isLimitReached && hasOrganizationNamed(trimmed, organizations)
-      ? "You already have a workspace with this name."
+      ? t`You already have a workspace with this name.`
       : "";
 
   // Disabling every control drops the focus to <body>, from where Tab reaches the
@@ -117,7 +123,9 @@ function CreateWorkspaceForm({
       }}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-name`}>Workspace name</Label>
+        <Label htmlFor={`${id}-name`}>
+          <Trans>Workspace name</Trans>
+        </Label>
         <Input
           ref={inputRef}
           id={`${id}-name`}
@@ -129,7 +137,7 @@ function CreateWorkspaceForm({
           // `required` alone accepts spaces. The browser says what is wrong.
           required
           pattern=".*\S.*"
-          title="Enter at least one non-space character."
+          title={t`Enter at least one non-space character.`}
           maxLength={MAX_ORGANIZATION_NAME_LENGTH}
           disabled={isLocked || isLimitReached}
           aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
@@ -153,8 +161,8 @@ function CreateWorkspaceForm({
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {isLimitReached
-            ? "You have reached the maximum number of workspaces."
-            : error.message || authConfig.errors.genericError}
+            ? t`You have reached the maximum number of workspaces.`
+            : error.message || t(authConfig.errors.genericError)}
         </p>
       )}
 
@@ -169,7 +177,7 @@ function CreateWorkspaceForm({
             className="max-sm:h-11"
             disabled={isLocked}
           >
-            {isLimitReached ? "Close" : "Cancel"}
+            {isLimitReached ? t`Close` : t`Cancel`}
           </Button>
         </DialogClose>
         {!isLimitReached && (
@@ -180,7 +188,7 @@ function CreateWorkspaceForm({
             // Not for an empty field: the browser says which one is missing
             disabled={isLocked}
           >
-            {isLocked ? "Creating..." : "Create workspace"}
+            {isLocked ? t`Creating...` : t`Create workspace`}
           </Button>
         )}
       </DialogFooter>

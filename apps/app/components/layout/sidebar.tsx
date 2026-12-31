@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Button, cn } from "@repo/ui";
 import { PanelLeftClose, X } from "lucide-react";
 import type { Ref, RefObject } from "react";
@@ -30,6 +31,7 @@ export function Sidebar({
   onClose,
   onPick,
 }: SidebarProps) {
+  const { t } = useLingui();
   const isSettings = useSettingsScope() !== undefined;
   const Nav = isSettings ? SettingsNav : ProductNav;
 
@@ -45,7 +47,7 @@ export function Sidebar({
       <aside
         ref={ref}
         id={SIDEBAR_ID}
-        aria-label="Sidebar"
+        aria-label={t`Sidebar`}
         inert={!isOpen}
         className={cn(
           // For the buttons, avatars and skeletons in it, which know only these
@@ -74,8 +76,8 @@ export function Sidebar({
                 size="icon"
                 onClick={onClose}
                 className="shrink-0 text-muted-foreground hover:bg-accent/50 max-md:size-11"
-                title="Close sidebar"
-                aria-label="Close sidebar"
+                title={t`Close sidebar`}
+                aria-label={t`Close sidebar`}
               >
                 <PanelLeftClose className="max-md:hidden" />
                 <X className="size-5 md:hidden" />

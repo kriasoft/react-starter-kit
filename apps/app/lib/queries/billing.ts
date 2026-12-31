@@ -7,6 +7,7 @@
  * goes through tRPC, because the plugin cannot do it.
  */
 
+import { msg } from "@lingui/core/macro";
 import {
   keepPreviousData,
   queryOptions,
@@ -18,6 +19,7 @@ import {
 import { auth } from "../auth";
 import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
+import { UiError } from "../i18n";
 import { trpcClient } from "../trpc";
 import type { TenantScope } from "./session";
 
@@ -33,17 +35,18 @@ export type BillingInterval =
   EnabledBilling["offers"][number]["intervals"][number];
 export type Subscription = NonNullable<EnabledBilling["subscription"]>;
 
+/** Plans are product names, the same in every language. */
 export function formatPlan(plan: string): string {
   return plan.charAt(0).toUpperCase() + plan.slice(1);
 }
 
 /** What a subscription's status means to the people it covers. */
 export const subscriptionStatusLabels = {
-  active: "Active",
-  trialing: "Trial",
-  past_due: "Payment failed",
-  unpaid: "Unpaid",
-  paused: "Paused",
+  active: msg`Active`,
+  trialing: msg`Trial`,
+  past_due: msg`Payment failed`,
+  unpaid: msg`Unpaid`,
+  paused: msg`Paused`,
 } as const;
 
 /** Billing of the organization in scope. */
@@ -159,7 +162,9 @@ export function useUpgradeSubscription({
       });
       if (error) throw error;
       // The type allows it for checkouts embedded in the app
-      if (!data.url) throw new Error("Stripe sent no page to open. Try again.");
+      if (!data.url) {
+        throw new UiError(msg`Stripe sent no page to open. Try again.`);
+      }
       return data.url;
     },
   });
