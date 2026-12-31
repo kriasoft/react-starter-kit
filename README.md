@@ -124,7 +124,7 @@ Describe it to your coding agent and ask for the `add-feature` skill (`/add-feat
 
 ## Keep Your Project Updated
 
-When you want to bring in newer React Starter Kit changes, ask your coding agent to run the `merge-seed` skill (`/merge-seed` in Claude Code or `$merge-seed` in Codex). It merges upstream changes while preserving your project's identity and configuration. Start with a clean working tree; the [Quick Start guide](https://reactstarter.com/getting-started/quick-start#keep-template-updates) explains the workflow and its safety boundary.
+When you want to bring in newer React Starter Kit changes, ask your coding agent to run the `merge-upstream` skill (`/merge-upstream` in Claude Code or `$merge-upstream` in Codex). It merges upstream changes while preserving your project's identity and configuration. Start with a clean working tree; the [Quick Start guide](https://reactstarter.com/getting-started/quick-start#keep-template-updates) explains the workflow and its safety boundary.
 
 ## Production Deployment
 
