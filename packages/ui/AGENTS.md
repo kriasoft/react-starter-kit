@@ -10,7 +10,7 @@ shadcn/ui component library (`radix-vega` style, Tailwind v4). Consumed as `@rep
 
 ## Adding and Updating Components
 
-- Use `bun ui:add <component>`; don't hand-write files the registry already has. The wrappers take item names only and reject flags — they exist for reusable `registry:ui` primitives and always write to `packages/ui`. Blocks, pages, custom registries, and the read-only flags go to the CLI directly — point it at the workspace, or it resolves the wrong `components.json`: `bunx shadcn@latest add button --dry-run --cwd packages/ui`.
+- Use `bun ui:add <component>`; don't hand-write files the registry already has. The wrappers take item names only and reject flags — they exist for reusable `registry:ui` primitives and always write to `packages/ui`. Blocks, pages, custom registries, and the read-only flags go to the installed CLI directly: `bun --cwd packages/ui run shadcn add button --dry-run`. Not `bunx shadcn`, which can run another version than the one whose CSS the components import.
 - Both run `scripts/postprocess.ts` afterwards: it strips `"use client"`, points `cn` imports at `#lib/utils` and removes the `cn` dependency if the CLI installed it, regenerates `index.ts`, and formats. `index.ts` is generated; add components with the CLI, not by editing it.
 - Components import primitives from the unified `radix-ui` package, not the per-primitive `@radix-ui/react-*` ones. The CLI adds whatever a component needs; review and commit the resulting `package.json` and `bun.lock` changes.
 - Leave the components as the CLI writes them, or the next update loses the edit. Change a token, pass `className`, or wrap the component in the app.
@@ -30,7 +30,7 @@ shadcn/ui component library (`radix-vega` style, Tailwind v4). Consumed as `@rep
 - `styles.css` is what the consumers share and the file the shadcn CLI edits: imports, the font, the `@theme` mapping and the base layer. It must not define token values or the `dark` variant, which would change the site. See `docs/adr/0035-shared-stylesheet.md`.
 - Class names must appear as complete literals — Tailwind scans text, so `` `bg-${color}-500` `` produces nothing.
 - `styles.css` must `@source` every directory here that holds class names, or those classes are stripped from every build.
-- Enter/exit utilities (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) come from `tw-animate-css`, and variants such as `data-open:` from `shadcn/tailwind.css`. Tailwind drops class names it does not know and reports nothing, so with `bun ui:update`, also run `bun update --cwd packages/ui shadcn`.
+- Enter/exit utilities (`animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`) come from `tw-animate-css`, and variants such as `data-open:` from `shadcn/tailwind.css`. Tailwind drops class names it does not know and reports nothing, so run `bun update --cwd packages/ui shadcn` before `bun ui:update`. It updates the CLI too.
 
 ## Conventions
 

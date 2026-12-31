@@ -21,6 +21,6 @@ The site follows the system setting without JavaScript, and its Content Security
 
 ## Consequences
 
-- `bun update --cwd packages/ui shadcn` updates the CSS that components rely on, separately from `bun ui:update`, which updates the components.
+- The `shadcn` dependency provides both the CSS and the CLI that `ui:add` and `ui:update` run, so the two match. Update it before the components, which always come from the current registry.
 - A palette change means editing both apps.
 - `shadcn apply` changes the style and the shared file, but not the colors that the apps show. Copy those.

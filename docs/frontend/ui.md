@@ -26,10 +26,10 @@ A component belongs in `packages/ui` only if it would still make sense in a diff
 
 The style is set in `packages/ui/components.json`: `radix-vega`, with Lucide icons. `ui:add` and `ui:update` fetch that variant of each component. The [preset](https://ui.shadcn.com/create?preset=bIkeymG) shows it.
 
-Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the CLI directly, pointing it at the workspace so it picks up the right `components.json`:
+Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the installed CLI directly:
 
 ```bash
-bunx shadcn@latest add button --dry-run --cwd packages/ui
+bun --cwd packages/ui run shadcn add button --dry-run
 ```
 
 `ui:update` refuses names that aren't installed, so a typo reports an error instead of quietly adding a component. It does not narrow what gets rewritten, though – registry items declare their own dependencies, so refreshing one component can rewrite the others it builds on. Read the diff, not the command.
@@ -41,33 +41,33 @@ Postprocessing strips the `"use client"` directive, regenerates `index.ts`, and 
 
 ## Customizing and Updating
 
-What an app owns survives an update of the components. Prefer, in this order:
+Customize in the app, where updates do not reach:
 
-1. A token in the app's `styles/globals.css`, for colors and the radius.
-2. `className` where the component is used, for one place.
-3. A component of your own in `apps/app/components/` that wraps the primitive, for a variant you use often.
+- **Colors and radius:** a token in `styles/globals.css`.
+- **One place:** `className` on the component.
+- **A variant you reuse:** your own component in `apps/app/components/` that wraps the primitive.
 
-An edit inside a primitive is lost when it is updated, also when only a component that builds on it is: `bun ui:update dialog` rewrites `button.tsx` too. `ui:add` asks before it overwrites an installed component. Answer no to keep yours.
+An update overwrites edits inside a primitive, even when you did not name it: `bun ui:update dialog` rewrites `button.tsx` too. `ui:add` asks before it overwrites an installed component. Answer no to keep yours.
 
 ### Routine Updates
 
-Start on a clean branch, since `ui:update` overwrites files:
+On a clean branch, update the CLI before the components:
 
 ```bash
-bun ui:update                              # The components
-bun update --cwd packages/ui shadcn        # The CSS they rely on
+bun update --cwd packages/ui shadcn         # The CLI and the CSS that components rely on
 bun update -r tailwindcss @tailwindcss/vite # All workspaces, so the versions match
+bun ui:update                               # The components, from the current registry
 git diff
 ```
 
-Convert the React 18 forms named above, and look at both apps in light and dark: a changed class causes no type error.
+`bun update` stays within the major version; add `--latest` to move to a new one. Convert the React 18 forms named above, and look at both apps in light and dark: a changed class causes no type error.
 
 ### Replacing the Style
 
 This is optional, and not part of an update. A preset from [ui.shadcn.com/create](https://ui.shadcn.com/create) rewrites every component, `packages/ui/styles.css` and both `components.json`. On a clean branch, run it in `apps/app`, since the CLI needs a framework:
 
 ```bash
-bunx shadcn@latest apply <preset> --cwd apps/app
+bun --cwd packages/ui run shadcn apply <preset> --cwd ../../apps/app
 bun ui:update # Repeats the postprocessing
 ```
 
