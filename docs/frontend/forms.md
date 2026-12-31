@@ -131,7 +131,9 @@ const fieldErrors: { email?: string[] } | undefined =
   isTRPCClientError<AppRouter>(mutation.error)
     ? mutation.error.data?.zodError?.fieldErrors
     : undefined;
-const message = fieldErrors?.email?.[0] ?? mutation.error?.message;
+const message =
+  fieldErrors?.email?.[0] ??
+  (mutation.error && translate(i18n, getUiMessage(mutation.error)));
 ```
 
 An empty input is `""`, which an optional `z.email()` refuses too. Send `email || undefined`.

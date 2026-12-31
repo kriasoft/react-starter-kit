@@ -409,29 +409,30 @@ it.each([
 
 // The second is the plugin's own, for an active subscription with the same plan
 it.each([
-  [409, "SUBSCRIPTION_EXISTS"],
-  [400, "ALREADY_SUBSCRIBED_PLAN"],
-])("replaces stale offers when the API answers %i %s", async (status, code) => {
-  const { user } = await openBilling({ plan: undefined });
-  const upgrade = await screen.findByRole("button", {
-    name: "Upgrade to Pro",
-  });
-  // Another admin subscribed meanwhile
-  server.organizations = [{ ...acme, plan: "pro" }];
-  server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(status, code, "Already subscribed")
-      : undefined;
-  upgrade.focus();
-  await user.keyboard("{Enter}");
+  [409, "SUBSCRIPTION_EXISTS", "already has a subscription"],
+  [400, "ALREADY_SUBSCRIBED_PLAN", "already subscribed to this plan"],
+])(
+  "replaces stale offers when the API answers %i %s",
+  async (status, code, text) => {
+    const { user } = await openBilling({ plan: undefined });
+    const upgrade = await screen.findByRole("button", {
+      name: "Upgrade to Pro",
+    });
+    // Another admin subscribed meanwhile
+    server.organizations = [{ ...acme, plan: "pro" }];
+    server.override = (path) =>
+      path === "/subscription/upgrade"
+        ? failure(status, code, "Already subscribed")
+        : undefined;
+    upgrade.focus();
+    await user.keyboard("{Enter}");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    /^This workspace (already has a|is already) subscri/,
-  );
-  await screen.findByText("Active");
-  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
-  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
-});
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    await screen.findByText("Active");
+    expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
+    expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
+  },
+);
 
 it("leaves only the portal while just Stripe knows the subscription", async () => {
   const { user } = await openBilling({ plan: undefined });

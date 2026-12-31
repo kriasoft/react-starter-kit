@@ -11,15 +11,13 @@ import { parseJSON } from "better-auth/client";
 import { emailOTPClient, organizationClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
-import { authConfig } from "./auth-config";
-
 const baseURL =
   typeof window !== "undefined"
     ? window.location.origin
     : "http://localhost:5173";
 
 export const auth = createAuthClient({
-  baseURL: baseURL + authConfig.api.basePath,
+  baseURL: `${baseURL}/api/auth`,
   fetchOptions: {
     // By default, any ISO timestamp becomes a `Date`, even a user's name, which crashes
     // the pages that show it. Convert only fields named like dates: Better Auth's types
