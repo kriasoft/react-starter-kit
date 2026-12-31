@@ -46,13 +46,22 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set(
   ].flatMap((words) => words.split(" ")),
 );
 
-/** Why the slug cannot be used, for the person choosing it, or `undefined`. */
-export function getOrganizationSlugError(slug: string): string | undefined {
+/** Why the slug cannot be used, as the API answers it, or `undefined`. */
+export function getOrganizationSlugError(slug: string) {
   // No dot, so that a slug cannot be the name of a file. At least three characters,
   // which leaves language codes such as /en free.
   if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) {
-    return "Use 3 to 50 lowercase letters, numbers and hyphens, with no hyphen at either end.";
+    return {
+      code: "INVALID_ORGANIZATION_SLUG" as const,
+      message:
+        "Use 3 to 50 lowercase letters, numbers and hyphens, with no hyphen at either end.",
+    };
   }
-  if (RESERVED_SLUGS.has(slug)) return `“${slug}” is reserved. Choose another.`;
+  if (RESERVED_SLUGS.has(slug)) {
+    return {
+      code: "RESERVED_ORGANIZATION_SLUG" as const,
+      message: `“${slug}” is reserved. Choose another.`,
+    };
+  }
   return undefined;
 }

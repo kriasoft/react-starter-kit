@@ -145,20 +145,16 @@ Pure functions need no mocking – just import and assert:
 ```ts
 // apps/app/lib/errors.test.ts
 import { describe, expect, it } from "vitest";
-import { getErrorMessage, isUnauthenticatedError } from "./errors";
-import { i18n, translate } from "./i18n";
+import { isUnauthenticatedError } from "./errors";
 
-describe("getErrorMessage", () => {
-  it("extracts message from Error instances", () => {
-    expect(getErrorMessage(new Error("Something broke"))).toBe(
-      "Something broke",
-    );
+describe("isUnauthenticatedError", () => {
+  it("matches a 401 anywhere in the cause chain", () => {
+    const error = new Error("Failed", { cause: { status: 401 } });
+    expect(isUnauthenticatedError(error)).toBe(true);
   });
 
-  it("returns fallback for unknown shapes", () => {
-    expect(translate(i18n, getErrorMessage(null))).toBe(
-      "An unexpected error occurred",
-    );
+  it("does not match a 403", () => {
+    expect(isUnauthenticatedError({ status: 403 })).toBe(false);
   });
 });
 ```

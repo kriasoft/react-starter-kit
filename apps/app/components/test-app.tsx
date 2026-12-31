@@ -297,12 +297,13 @@ async function respond(
   if (server.user && expectedUser !== null && expectedUser !== server.user.id) {
     const message =
       "Another account is now signed in to this browser. Reload the page.";
-    const data = { code: "CONFLICT", httpStatus: 409 };
+    const reason = "ANOTHER_USER_SIGNED_IN";
+    const data = { code: "CONFLICT", httpStatus: 409, reason };
     return path.startsWith("/api/trpc")
       ? Response.json([{ error: { code: -32009, message, data } }], {
           status: 409,
         })
-      : failure(409, undefined, message);
+      : failure(409, reason, message);
   }
   if (expectedUser === null && !withoutUser.test(path)) unnamed.push(path);
   const overridden = await server.override?.(path);
@@ -514,7 +515,10 @@ async function respond(
         );
       }
       if (!found && resend) {
-        return failure(400, "INVITATION_NOT_FOUND", "No longer pending");
+        return Response.json(
+          { code: "INVITATION_NOT_PENDING", email, message: "Not pending" },
+          { status: 400 },
+        );
       }
       const invitation = {
         id: `inv_${email}`,
@@ -596,7 +600,7 @@ async function respond(
         return Response.json(
           {
             code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-            message: `“${paid.name}” (${paid.slug}): This workspace’s subscription must end first.`,
+            message: "Cannot delete organization with active subscription",
             organizationId: paid.id,
           },
           { status: 400 },
@@ -640,8 +644,12 @@ async function respond(
         endNow?.stripeSubscriptionId !== stripeSubscriptionId ||
         endNow.expectedCancelAt !== expectedCancelAt
       ) {
-        const data = { code: "PRECONDITION_FAILED", httpStatus: 412 };
-        const message = "The subscription has changed since this page loaded.";
+        const data = {
+          code: "PRECONDITION_FAILED",
+          httpStatus: 412,
+          reason: "SUBSCRIPTION_NOT_SETTLED",
+        };
+        const message = "Not settled";
         return Response.json([{ error: { code: -32012, message, data } }], {
           status: 412,
         });

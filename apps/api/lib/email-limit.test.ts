@@ -224,8 +224,6 @@ describe("auth email limit", () => {
     return responses;
   }
 
-  // The sign-in form's email step shows the message as is, so it has to carry
-  // the wait.
   it.each([
     // Between minute boundaries, so rounding down would fail.
     [90, "2 minutes"],
@@ -332,7 +330,13 @@ describe("auth email limit", () => {
     );
 
     expect(known.map((r) => r.status)).toEqual(unknown.map((r) => r.status));
-    expect(await known.at(-1)?.json()).toEqual(await unknown.at(-1)?.json());
+    const answer = {
+      code: "TOO_MANY_REQUESTS",
+      message: "Too many requests. Try again in 60 minutes.",
+      retryAfterSeconds: expect.any(Number), // A second can pass in between
+    };
+    expect(await known.at(-1)?.json()).toEqual(answer);
+    expect(await unknown.at(-1)?.json()).toEqual(answer);
   });
 
   it("leaves the outstanding code untouched when rejecting", async () => {

@@ -9,11 +9,8 @@ import { AlertCircle } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import { useDocumentTitle } from "#components/document-title";
-import {
-  getErrorMessage,
-  isModuleLoadError,
-  isUnauthenticatedError,
-} from "#lib/errors";
+import { getUiMessage } from "#lib/error-messages";
+import { isModuleLoadError, isUnauthenticatedError } from "#lib/errors";
 import { translate } from "#lib/i18n";
 import { revalidateSession, sessionQueryKey } from "#lib/queries/session";
 
@@ -92,7 +89,7 @@ function GenericErrorFallback({
         <p className="mb-6 text-muted-foreground">
           {needsReload
             ? t`This page could not be loaded. Check your connection, then reload the page.`
-            : translate(i18n, getErrorMessage(error))}
+            : translate(i18n, getUiMessage(error))}
         </p>
         <Button
           size="lg"

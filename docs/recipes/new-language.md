@@ -1,6 +1,6 @@
 # Add a Language
 
-This recipe adds Polish to the app. Some text, such as the API's messages, [stays in English](../frontend/i18n.md#what-stays-in-english).
+This recipe adds Polish to the app. Some text, such as emails, [stays in English](../frontend/i18n.md#what-stays-in-english).
 
 ## 1. Create the catalog
 

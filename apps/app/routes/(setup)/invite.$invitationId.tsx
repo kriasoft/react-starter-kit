@@ -15,7 +15,9 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
+import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
+import { translate } from "#lib/i18n";
 import { getOrganizationLabel } from "#lib/organization-names";
 import {
   invitationQueryOptions,
@@ -66,7 +68,7 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const reject = useRejectInvitation(userId, invitationId);
   const isRejecting = useIsRejectingInvitation(userId, invitationId);
   const isAccepting = useIsAcceptingInvitation(userId);
@@ -155,7 +157,7 @@ function Invitation({
     return (
       <Notice
         title={t`Could not load the invitation`}
-        description={shownError.message || t`Something went wrong.`}
+        description={translate(i18n, getUiMessage(shownError))}
       >
         <div className="flex flex-wrap gap-2">
           <Button
@@ -237,7 +239,7 @@ function Invitation({
       </div>
       {failure && (
         <p role="alert" className="text-sm text-destructive">
-          {failure.message || t`Something went wrong.`}
+          {translate(i18n, getUiMessage(failure))}
         </p>
       )}
     </Notice>

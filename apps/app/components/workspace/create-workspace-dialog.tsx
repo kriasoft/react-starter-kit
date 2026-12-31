@@ -15,7 +15,8 @@ import {
 import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
+import { translate } from "#lib/i18n";
 import { hasOrganizationNamed } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useSlugErrorMessage } from "#lib/queries/organization";
@@ -65,7 +66,7 @@ function CreateWorkspaceForm({
 }: {
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { closeCreateDialog, creation, organizations, createOrganization } =
     useWorkspaceSwitcher();
   const [name, setName] = useState("");
@@ -160,9 +161,7 @@ function CreateWorkspaceForm({
 
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-          {isLimitReached
-            ? t`You have reached the maximum number of workspaces.`
-            : error.message || t(authConfig.errors.genericError)}
+          {translate(i18n, getUiMessage(error))}
         </p>
       )}
 

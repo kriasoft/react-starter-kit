@@ -394,10 +394,10 @@ it("says at the field why the API refuses a URL", async () => {
   // Which has the focus while its controls are disabled
   await waitFor(() => expect(screen.getByRole("dialog")).toHaveFocus());
   answer.resolve(
-    failure(400, "INVALID_ORGANIZATION_SLUG", "“login” is reserved."),
+    failure(400, "RESERVED_ORGANIZATION_SLUG", "“login” is reserved."),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "“login” is reserved.",
+    "This URL is reserved. Choose another.",
   );
   expect(screen.getByRole("textbox", { name: "Workspace URL" })).toHaveFocus();
 });

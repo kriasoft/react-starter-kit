@@ -20,7 +20,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 ## Organizations
 
-- The user reads "workspace" for an organization: in visible text, accessible labels, emails and error messages, also those of the API. Components and hooks that present one are named for it too, such as `WorkspaceSwitcher` in `components/workspace/`. Data and scope keep "organization", Better Auth's name: queries, mutations, types, `OrganizationGate`, route params, keys and error codes. `lib/auth.ts` rewords Better Auth's own messages.
+- The user reads "workspace" for an organization: in visible text, accessible labels, emails and error messages, also those of the API. Components and hooks that present one are named for it too, such as `WorkspaceSwitcher` in `components/workspace/`. Data and scope keep "organization", Better Auth's name: queries, mutations, types, `OrganizationGate`, route params, keys and error codes. `lib/error-messages.ts` has the app's words for Better Auth's errors.
 - The URL names the organization, see `docs/adr/0020-organization-urls.md`. Never read or set the session's active organization, and identify the organization in requests by its ID, not its slug.
 - Entering `(app)` and leaving `/onboarding` follow one rule, `canEnterApp()` in `lib/guards.ts`, which `MembershipGate` applies to mounted pages. Do not add an "onboarding completed" flag.
 - Pages in `$organizationSlug` get `{ userId, organizationId }`, both non-null, from `useTenantScope()`, provided by `OrganizationGate`. It remounts them on a switch, so their local state needs no key. A component outside it that holds state of an organization needs one.
@@ -54,8 +54,8 @@ All text that users read goes through Lingui, though only English ships. Example
 - Name a value before it goes into a message: translators see `{endDate}`, but only `{0}` for an expression.
 - Add a `context` where the same English has two meanings, such as the "Name" of a person and of a workspace.
 - Put a string from a user or the API into a message with `t`, or wrap it in an element inside `<Trans>`, which would read `<b>` in a plain string as markup.
-- An error in state is a `UiMessage` from `lib/i18n.ts`: `msg` for the app's words, the API's string as it is. Show it with `translate(i18n, message)`.
-- Throw the app's own errors as `UiError`, whose `.message` stays in English. Read the error of a query or mutation with `getUiMessage()`, and a caught value of any type with `getErrorMessage()`.
+- An error in state is a `UiMessage` from `lib/i18n.ts`: `msg` for the app's words, or the server's string. Show it with `translate(i18n, message)`.
+- Throw the app's own errors as `UiError`, whose `.message` is only for logs. Read any error with `getUiMessage()` from `lib/error-messages.ts`, never `error.message`: it words the server's errors by their code. Add a message there when people can meet a new code.
 - Dates: `formatDate(i18n, date)` from `lib/format-date.ts`.
 - Leave plan names and text that only developers see in plain English.
 - After changing text, run `bun i18n:extract` and commit `locales/`, or the build and CI fail.
@@ -74,4 +74,4 @@ All text that users read goes through Lingui, though only English ships. Example
 
 - `AppErrorBoundary` (root) shows generic error UI. `AuthErrorBoundary` (in the `(app)` layout) and `RouteError` (`errorComponent` of `(app)` and `(setup)`) show sign-in recovery UI on 401/UNAUTHORIZED; 403 falls through to the generic one. Only `RouteError` runs the guards again, so do not put a boundary inside `(setup)`, whose pages have guards of their own.
 - `Devtools` mounts as a sibling of `AppErrorBoundary`, not inside it, and carries its own silent boundary – neither can unmount the other.
-- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `getErrorMessage()` (a `UiMessage`), `isDeniedError()` (401, 403 or 409), `isModuleLoadError()` (the generic error UI then offers a page reload), and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.
+- Utilities in `lib/errors.ts`: `getErrorStatus()`, `isUnauthenticatedError()`, `isDeniedError()` (401, 403 or 409), `isModuleLoadError()` (the generic error UI then offers a page reload), and `retryUnlessDenied()`, the `retry` of queries that need a session or a membership.

@@ -14,6 +14,7 @@ import type { OrganizationOptions } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
+import type { ApiErrorCode } from "./error-codes.js";
 import { findOrganizationPlan } from "./plans";
 import { expireCheckouts, listOpenSubscriptionCheckouts } from "./stripe";
 
@@ -43,13 +44,9 @@ function assertValidName(name: string | undefined) {
 function assertValidSlug(slug: string | undefined) {
   // An update without a slug keeps the stored one, even if it breaks the rule
   if (slug === undefined) return;
-  const message = getOrganizationSlugError(slug);
-  if (message) {
-    throw new APIError("BAD_REQUEST", {
-      code: "INVALID_ORGANIZATION_SLUG",
-      message,
-    });
-  }
+  const error: { code: ApiErrorCode } | undefined =
+    getOrganizationSlugError(slug);
+  if (error) throw new APIError("BAD_REQUEST", error);
 }
 
 /** `stripeClient` is undefined while billing is off. */
@@ -83,7 +80,7 @@ export function organizationHooks(
           });
           if (incomplete.length > 0) {
             throw new APIError("BAD_REQUEST", {
-              code: "SUBSCRIPTION_PAYMENT_PENDING",
+              code: "SUBSCRIPTION_PAYMENT_PENDING" satisfies ApiErrorCode,
               message:
                 "The first payment of a subscription is still pending, usually for less than a day. If it expires, try again. If it goes through, the subscription must end first.",
             });
@@ -95,7 +92,7 @@ export function organizationHooks(
       const { subscription } = await findOrganizationPlan(db, organization.id);
       if (subscription) {
         throw new APIError("BAD_REQUEST", {
-          code: "BILLING_UNAVAILABLE",
+          code: "BILLING_UNAVAILABLE" satisfies ApiErrorCode,
           message:
             "Billing is turned off, so the subscription of this workspace cannot be checked. Contact support to delete the workspace.",
         });

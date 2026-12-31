@@ -21,8 +21,10 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { useRef } from "react";
 
 import { auth } from "../auth";
+import { getUiMessage } from "../error-messages";
 import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
+import { translate } from "../i18n";
 import { getOrganizationLabel, type Organization } from "../organization-names";
 import { getCachedSession, sessionQueryKey, type TenantScope } from "./session";
 
@@ -388,13 +390,16 @@ export function useSlugErrorMessage(
   error: Error | null,
   slug: string | undefined,
 ): string | undefined {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   if (isSlugTakenError(error)) {
     return t`“${slug}” is already taken. Try adding a word, such as your city or team.`;
   }
-  // The API's own code. It says which rule the slug breaks.
-  return error && "code" in error && error.code === "INVALID_ORGANIZATION_SLUG"
-    ? error.message
+  // The API's own codes, one for each rule that a slug can break
+  return error &&
+    "code" in error &&
+    (error.code === "INVALID_ORGANIZATION_SLUG" ||
+      error.code === "RESERVED_ORGANIZATION_SLUG")
+    ? translate(i18n, getUiMessage(error))
     : undefined;
 }
 

@@ -5,7 +5,7 @@ import { KeyRound } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { auth } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import type { UiMessage } from "#lib/i18n";
 
 interface PasskeyLoginProps {
@@ -77,7 +77,12 @@ export function PasskeyLogin({
         ) {
           onError(msg`Passkey login could not be completed. Try again.`);
         } else {
-          onError(result.error.message || authConfig.errors.genericError);
+          onError(
+            getUiMessage(
+              result.error,
+              msg`Passkey login could not be completed. Try again.`,
+            ),
+          );
         }
       }
     } catch {

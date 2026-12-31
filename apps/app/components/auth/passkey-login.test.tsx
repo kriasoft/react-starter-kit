@@ -93,7 +93,7 @@ it("asks to try again when the verification fails, without blaming the user", as
   );
 });
 
-it("shows the server's message for other failures", async () => {
+it("says why the server refused a passkey", async () => {
   auth.signIn.passkey.mockResolvedValue(
     failed("PASSKEY_NOT_FOUND", "Passkey not found"),
   );
@@ -103,7 +103,9 @@ it("shows the server's message for other failures", async () => {
 
   await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
 
-  expect(onError).toHaveBeenLastCalledWith("Passkey not found");
+  expect(onError).toHaveBeenLastCalledWith(
+    "This passkey was not found. It may have been removed.",
+  );
 });
 
 it("keeps its focus while its own request runs, and after a cancel", async () => {

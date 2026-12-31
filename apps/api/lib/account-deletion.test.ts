@@ -465,41 +465,17 @@ describe("billing", () => {
   it("refuses while a subscription is live, and names the organization", async () => {
     stripe.subscriptions = [{ id: "sub_1", status: "past_due" }];
     const { alex, solo } = await setUp();
-    const name = "Big Organization";
-    await db
-      .update(organization)
-      .set({ name })
-      .where(eq(organization.id, solo));
     const body = await expectRefusal(
       await alex.deleteAccount([solo]),
       "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
     );
     expect(body).toMatchObject({ organizationId: solo });
-    expect(body.message).toBe(
-      "“Big Organization” (solo): This workspace’s subscription must end first.",
-    );
     expect(await hasUser(alex.id)).toBe(true);
-    expect(await organizationNames()).toEqual([name]);
+    expect(await organizationNames()).toEqual(["Solo"]);
   });
 
-  it.each([
-    {
-      body: {
-        code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
-        message: "Ask your organization's accountant",
-      },
-      shown: "Ask your organization's accountant",
-    },
-    {
-      body: {
-        code: "OTHER",
-        message: "Cannot delete organization with active subscription",
-      },
-      shown: "Cannot delete organization with active subscription",
-    },
-    { body: { code: "OTHER" }, shown: "This workspace could not be deleted." },
-    { body: undefined, shown: "This workspace could not be deleted." },
-  ])("passes on what a hook of the product says: $body", async (refusal) => {
+  it("passes on what a hook of the product says", async () => {
+    const refusal = { code: "OTHER", message: "Ask your accountant" };
     const { alex, solo } = await setUp();
     const { getPlugin } = await auth.$context;
     const { organizationHooks } = getPlugin("organization")!
@@ -507,12 +483,11 @@ describe("billing", () => {
     vi.spyOn(
       organizationHooks!,
       "beforeDeleteOrganization",
-    ).mockRejectedValueOnce(new APIError("BAD_REQUEST", refusal.body));
+    ).mockRejectedValueOnce(new APIError("BAD_REQUEST", refusal));
     const response = await alex.deleteAccount([solo]);
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      ...refusal.body,
-      message: `“Solo” (solo): ${refusal.shown}`,
+      ...refusal,
       organizationId: solo,
     });
     expect(await hasUser(alex.id)).toBe(true);
@@ -526,7 +501,6 @@ describe("billing", () => {
       "SUBSCRIPTION_PAYMENT_PENDING",
     );
     expect(body).toMatchObject({ organizationId: solo });
-    expect(body.message).toContain("“Solo” (solo): The first payment");
     expect(await hasUser(alex.id)).toBe(true);
   });
 

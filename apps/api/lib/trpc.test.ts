@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import type { TRPCContext } from "./context";
-import { publicProcedure, router } from "./trpc";
+import { publicProcedure, RefusalError, router } from "./trpc";
 
 const testRouter = router({
   crash: publicProcedure.query(() => {
@@ -18,6 +18,13 @@ const testRouter = router({
       code: "FORBIDDEN",
       message: "Not a member",
       cause: z.object({ SECRET: z.string() }).safeParse({}).error,
+    });
+  }),
+  refused: publicProcedure.query(() => {
+    throw new RefusalError({
+      code: "FORBIDDEN",
+      reason: "SOLE_OWNER",
+      message: "Not on Sundays",
     });
   }),
   invalidInput: publicProcedure
@@ -35,7 +42,11 @@ async function errorFrom(procedure: keyof typeof testRouter) {
   const { error } = (await response.json()) as {
     error: {
       message: string;
-      data: { code: string; zodError: { fieldErrors: object } | null };
+      data: {
+        code: string;
+        reason: string | null;
+        zodError: { fieldErrors: object } | null;
+      };
     };
   };
   return error;
@@ -58,8 +69,16 @@ describe("error responses", () => {
     const error = await errorFrom("forbidden");
 
     expect(error.message).toBe("Not a member");
+    expect(error.data.reason).toBeNull();
     expect(error.data.zodError).toBeNull();
     expect(error.data).not.toHaveProperty("stack");
+  });
+
+  it("say the reason of a refusal", async () => {
+    expect((await errorFrom("refused")).data).toMatchObject({
+      code: "FORBIDDEN",
+      reason: "SOLE_OWNER",
+    });
   });
 
   it("keep input validation details", async () => {

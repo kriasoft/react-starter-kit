@@ -16,7 +16,8 @@ export { i18n };
 
 /**
  * Text to show later, such as an error in state. A descriptor, from `msg`, is
- * translated each time it shows. A string shows as it is, such as an API's message.
+ * translated each time it shows. A string shows as it is, such as an API's message
+ * that the app does not know.
  */
 export type UiMessage = string | MessageDescriptor;
 
@@ -25,7 +26,7 @@ export function translate(i18n: I18n, message: UiMessage): string {
   return typeof message === "string" ? message : i18n._(message);
 }
 
-/** An error in the app's own words. Read them with `getUiMessage()`. */
+/** An error in the app's own words. `getUiMessage()` reads them. */
 export class UiError extends Error {
   readonly uiMessage: MessageDescriptor;
 
@@ -33,11 +34,4 @@ export class UiError extends Error {
     super(i18n._(uiMessage), options); // For the log
     this.uiMessage = uiMessage;
   }
-}
-
-/** What an error tells the user: the app's own words, or else the API's. */
-export function getUiMessage(error: { message?: string }): UiMessage {
-  if (error instanceof UiError) return error.uiMessage;
-  // Better Auth's errors can come without one
-  return error.message ?? "";
 }

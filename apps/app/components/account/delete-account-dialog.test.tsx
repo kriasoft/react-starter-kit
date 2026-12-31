@@ -262,20 +262,27 @@ describe("with a live subscription", () => {
   });
 
   it.each([
-    ["is not on the list any more", { organizationId: "org_gone" }],
-    ["has no ID in the answer", {}],
-  ])("shows the API's reason if the workspace %s", async (_, extra) => {
-    const message =
-      "“Big Organization” (big): This workspace’s subscription must end first.";
-    const code = "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION";
+    [
+      "SUBSCRIPTION_PAYMENT_PENDING",
+      solo.id,
+      /^Could not delete Solo Studio: The first payment/,
+    ],
+    // Not on the list any more
+    [
+      "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+      "org_gone",
+      /^The subscription of this workspace/,
+    ],
+  ])("says why, for %s of %s", async (code, organizationId, reason) => {
+    belongTo(solo);
     const { user } = await renderApp("/settings/account");
     const dialog = await openDialog(user);
     server.override = (path) =>
       path === "/delete-user"
-        ? Response.json({ code, message, ...extra }, { status: 400 })
+        ? Response.json({ code, organizationId }, { status: 400 })
         : undefined;
     await confirm(user, dialog);
-    expect((await dialog.findByRole("alert")).textContent).toBe(message);
+    expect(await dialog.findByRole("alert")).toHaveTextContent(reason);
   });
 
   it("gives no date from an earlier visit to Billing", async () => {

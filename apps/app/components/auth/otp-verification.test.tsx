@@ -104,9 +104,13 @@ async function clickResend(response: Response) {
   await waitForRequestEnd();
 }
 
-const rateLimited = (headers?: HeadersInit) =>
+const rateLimited = (headers?: { "Retry-After": string }) =>
   Response.json(
-    { message: "Too many requests. Try again in 1 minute." },
+    {
+      code: "TOO_MANY_REQUESTS",
+      message: "Slow down",
+      retryAfterSeconds: Number(headers?.["Retry-After"]) || undefined,
+    },
     { status: 429, headers },
   );
 
@@ -290,25 +294,22 @@ it("keeps the focus in the form when no new code can be had yet", async () => {
   expect(screen.getByRole("alert")).toHaveFocus();
 });
 
-// The limit per client, whose answer has no code
 it.each([
-  ["45", 300],
-  ["240", 300],
+  ["45", 300, "Too many requests. Try again in 1 minute."],
+  ["240", 300, "Too many requests. Try again in 4 minutes."],
   // Without a usable header, nothing says that the code won't last
-  [undefined, 10],
-  ["0", 10],
-  ["soon", 10],
+  [undefined, 10, "Slow down"],
+  ["0", 10, "Slow down"],
+  ["soon", 10, "Slow down"],
 ])(
   "says to try again after a 429 with Retry-After %s and %i seconds left",
-  async (retryAfter, expiresInSeconds) => {
+  async (retryAfter, expiresInSeconds, message) => {
     const { onRequestChange } = setup({ expiresInSeconds });
     await submitCode(
       rateLimited(retryAfter ? { "Retry-After": retryAfter } : undefined),
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Too many requests. Try again in 1 minute.",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
     expectEntryKept(onRequestChange);
   },
 );

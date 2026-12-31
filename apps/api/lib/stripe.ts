@@ -11,6 +11,7 @@ import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
+import type { ApiErrorCode } from "./error-codes.js";
 import { formatError } from "./format-error";
 import { canManageOrgBilling, findMemberRole } from "./membership";
 import { handleSubscriptionEvent } from "./subscription-sync";
@@ -224,7 +225,7 @@ async function enforceSingleSubscription(
   )[0];
   if (!organization || newest?.id !== id) {
     throw new APIError("CONFLICT", {
-      code: "CHECKOUT_CONFLICT",
+      code: "CHECKOUT_CONFLICT" satisfies ApiErrorCode,
       message:
         "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it.",
     });
@@ -243,7 +244,7 @@ async function enforceSingleSubscription(
     // `incomplete` counts: its first payment can still succeed
     if (status !== "canceled" && status !== "incomplete_expired") {
       throw new APIError("CONFLICT", {
-        code: "SUBSCRIPTION_EXISTS",
+        code: "SUBSCRIPTION_EXISTS" satisfies ApiErrorCode,
         message:
           "This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes.",
       });
@@ -315,7 +316,7 @@ export function replaceStripeError(
 
   ctx.context.logger.error(`Stripe upgrade failed: ${returned.message}`);
   throw new APIError("BAD_REQUEST", {
-    code: "STRIPE_UPGRADE_FAILED",
+    code: "STRIPE_UPGRADE_FAILED" satisfies ApiErrorCode,
     message:
       "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support.",
   });

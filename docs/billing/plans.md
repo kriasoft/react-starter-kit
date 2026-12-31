@@ -55,7 +55,7 @@ With Stripe configured, `apps/api/lib/invitations.ts` enforces `members`:
 - An invite is refused once members and usable pending invitations fill the plan. A resend needs no second place, so it works at the limit, but not over it. Renewing an expired invitation needs a free place.
 - Accepting is refused once members fill the plan. The invitation stays pending.
 
-Both answer 403 with the code `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`. After a downgrade everyone keeps access, but nobody can be added until there is room. The Members page shows the usage, and at the limit replaces the invite form with the reason and a link to Billing. See [ADR-0019](../adr/0019-member-limits.md).
+Both answer 403: an invite with the code `NO_FREE_PLACES` and the `limit`, accepting with `ORGANIZATION_MEMBERSHIP_LIMIT_REACHED`, which names no limit, because the plan is not the recipient's to know. After a downgrade everyone keeps access, but nobody can be added until there is room. The Members page shows the usage, and at the limit replaces the invite form with the reason and a link to Billing. See [ADR-0019](../adr/0019-member-limits.md).
 
 Without Stripe, plans do not apply, or every organization would be stuck on the free one. Better Auth's `membershipLimit`, set to `MAX_MEMBERS` (100), is then the only limit on members. A limit of your own needs the same condition: check `getStripeConfig()` first.
 

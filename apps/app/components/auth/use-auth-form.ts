@@ -3,6 +3,7 @@ import type { SubmitEvent } from "react";
 import { useCallback, useRef, useState } from "react";
 
 import { auth } from "#lib/auth";
+import { getUiMessage } from "#lib/error-messages";
 import type { UiMessage } from "#lib/i18n";
 
 import {
@@ -148,8 +149,10 @@ export function useAuthForm({
         transitionTo("otp");
       } else if (result.error) {
         setError(
-          result.error.message ||
+          getUiMessage(
+            result.error,
             msg`Couldn’t send the code. Please try again.`,
+          ),
         );
       }
     } catch (err) {

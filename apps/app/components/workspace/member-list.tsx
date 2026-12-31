@@ -28,8 +28,8 @@ import {
 import { User as UserIcon } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 
-import { authConfig } from "#lib/auth-config";
 import { getAvatarInitial } from "#lib/avatar-initial";
+import { getUiMessage } from "#lib/error-messages";
 import { focusFirstReachable } from "#lib/focus";
 import { translate } from "#lib/i18n";
 import {
@@ -84,7 +84,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   // A failed refresh keeps the roster, so the focused control and the result of the
   // last change stay in place. Losing access does not: the roster is not theirs to see
-  const message = error && (error.message || t(authConfig.errors.genericError));
+  const message = error && translate(i18n, getUiMessage(error));
   const errorMessage =
     data === null
       ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
@@ -275,7 +275,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         <div aria-live="assertive">
           {(failure || errorMessage) && (
             <p className="mb-2 text-sm text-destructive">
-              {failure?.message || errorMessage || t`Something went wrong.`}
+              {failure ? translate(i18n, getUiMessage(failure)) : errorMessage}
             </p>
           )}
         </div>

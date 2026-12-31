@@ -1,4 +1,3 @@
-import { msg } from "@lingui/core/macro";
 import { z } from "zod";
 
 // Social providers come from `config.socialProviders`, which is derived from
@@ -6,10 +5,6 @@ import { z } from "zod";
 export const authConfig = {
   api: {
     basePath: "/api/auth",
-  },
-
-  errors: {
-    genericError: msg`Something went wrong. Please try again.`,
   },
 } as const;
 

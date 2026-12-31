@@ -4,12 +4,12 @@
  */
 
 import { type Database, organization, subscription } from "@repo/db";
-import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
 import type { StripeSettings } from "./stripe";
 import { syncSubscription } from "./subscription-sync";
+import { RefusalError } from "./trpc";
 
 /**
  * Ends one subscription of an organization in Stripe and in the database, if it still
@@ -55,8 +55,9 @@ export async function endSubscription(
       getCancelAt(current)?.getTime() !== expectedCancelAt.getTime() ||
       !(await isSettled(stripeClient, current))
     ) {
-      throw new TRPCError({
+      throw new RefusalError({
         code: "PRECONDITION_FAILED",
+        reason: "SUBSCRIPTION_NOT_SETTLED",
         message:
           "The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support.",
       });

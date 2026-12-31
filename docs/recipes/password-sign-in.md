@@ -77,7 +77,7 @@ import { Button, Input, Label } from "@repo/ui";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { auth } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import type { UiMessage } from "#lib/i18n";
 
 interface PasswordLoginProps {
@@ -106,7 +106,7 @@ export function PasswordLogin({
         password,
       });
       if (data) onSuccess();
-      else onError(error.message || authConfig.errors.genericError);
+      else onError(getUiMessage(error));
     } catch {
       onError(msg`Network error. Please check your connection and try again.`);
     } finally {
@@ -198,15 +198,13 @@ import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { auth, type User } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import { forUser } from "#lib/for-user";
-import { getUiMessage, translate, UiError } from "#lib/i18n";
+import { translate } from "#lib/i18n";
 
 /** Better Auth answers a refusal with `error`; a mutation needs it thrown. */
 function check({ error }: { error: { message?: string } | null }) {
-  if (!error) return;
-  if (error.message) throw new Error(error.message);
-  throw new UiError(authConfig.errors.genericError);
+  if (error) throw Object.assign(new Error(error.message), error);
 }
 
 export function PasswordCard({ user }: { user: User }) {

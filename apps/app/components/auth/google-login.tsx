@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { auth } from "#lib/auth";
+import { getUiMessage } from "#lib/error-messages";
 import type { UiMessage } from "#lib/i18n";
 import { sessionQueryKey } from "#lib/queries/session";
 
@@ -73,7 +74,7 @@ export function GoogleLogin({
       });
 
       if (result?.error) {
-        onError(result.error.message || msg`Failed to sign in with Google`);
+        onError(getUiMessage(result.error, msg`Failed to sign in with Google`));
         setLoading(false);
       } else if (result?.data?.redirect) {
         isRedirectingRef.current = true; // Stay busy until the browser leaves
