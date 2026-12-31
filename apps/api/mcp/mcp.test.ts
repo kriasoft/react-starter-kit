@@ -17,7 +17,6 @@ import {
   jwks,
   member,
   oauthClient,
-  oauthClientResource,
   oauthConsent,
   oauthRefreshToken,
   organization,
@@ -43,7 +42,7 @@ import { createTestContext, getSignInBody } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { mcpRouter } from "../routers/mcp";
 import { createMcpClient, readClientMetadata, registerGemini } from "./clients";
-import { GEMINI_ACCOUNT_LIMIT, pruneGeminiClients } from "./gemini";
+import { GEMINI_ACCOUNT_LIMIT } from "./gemini";
 import { REFRESH_TOKEN_PRUNE_BATCH } from "./oauth";
 
 const ORIGIN = "https://example.com";
@@ -1299,6 +1298,13 @@ describe("clients with a metadata document", () => {
         { headers: cookie ? { cookie } : {} },
       );
 
+    /** Makes the last approval old enough for the client to be deleted. */
+    const age = (id: string) =>
+      db
+        .update(oauthClient)
+        .set({ updatedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+        .where(eq(oauthClient.clientId, id));
+
     async function expectNoAccess(provider: TestProvider) {
       expect((await post(provider.savedTokens!.access_token)).status).toBe(401);
       const refused = await refresh(provider);
@@ -1374,10 +1380,14 @@ describe("clients with a metadata document", () => {
         );
         expect((await getClient(id)).status).toBe(401);
         expect((await refresh(new TestProvider(id), "x")).status).toBe(400);
-        await fetchApp(`${ORIGIN}/api/auth/oauth2/revoke`, {
+        const revoked = await fetchApp(`${ORIGIN}/api/auth/oauth2/revoke`, {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ client_id: id, token: "x" }),
+        });
+        // About the token, not the client
+        expect(await revoked.json()).toMatchObject({
+          error: "invalid_request",
         });
 
         const query = await openConsentPage(provider.authorizationUrl!, person);
@@ -1545,6 +1555,7 @@ describe("clients with a metadata document", () => {
         );
         expect((await refresh(provider)).status).toBe(400);
 
+        await age(account.id); // Must not be deleted while connecting again
         const again = await connectAccount(account, person, organizationId);
         await db.delete(member).where(eq(member.userId, person.id));
         expect((await post(again.savedTokens!.access_token)).status).toBe(401);
@@ -1608,6 +1619,21 @@ describe("clients with a metadata document", () => {
         expect(await countClients(id)).toBe(0);
       });
 
+      it("stay disabled if that happens before another approval", async () => {
+        const account = createAccount();
+        const { person, organizationId } = await createMember();
+        await connectAccount(account, person, organizationId);
+        const provider = new HostedProvider(account.id, account.redirectUri);
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+        const query = await openConsentPage(provider.authorizationUrl!, person);
+        await setDisabled(account.id, true);
+        const response = await answerConsent(query, person, organizationId);
+        expect(response.status).toBe(403);
+        expect(
+          await requestAccess(account.id, person, account.redirectUri),
+        ).toMatch(/error=client_disabled/);
+      });
+
       it("are limited for each user", async () => {
         const { person, organizationId } = await createMember();
         const accounts = Array.from(
@@ -1630,23 +1656,23 @@ describe("clients with a metadata document", () => {
         await connectAccount(extra, other.person, other.organizationId);
       });
 
-      it("get tokens for a new origin once Gemini is registered for it", async () => {
+      it("connect at a new origin once Gemini is registered for it", async () => {
         const account = createAccount();
         const { person, organizationId } = await createMember();
-        await connectAccount(account, person, organizationId);
-        const readLinks = async () =>
+        const provider = await connectAccount(account, person, organizationId);
+        const origin = "https://new.example.com";
+        const fetch = createFetch({ APP_ORIGIN: origin });
+        const url = new URL(
+          provider.authorizationUrl!.href.replace(ORIGIN, origin),
+        );
+        url.searchParams.set("resource", `${origin}/mcp`);
+        const request = async () =>
           (
-            await db
-              .select()
-              .from(oauthClientResource)
-              .where(eq(oauthClientResource.clientId, account.id))
-          ).map(({ resourceId }) => resourceId);
-        expect(await readLinks()).toEqual([RESOURCE]);
-        await registerGemini(db, "https://new.example.com");
-        expect(await readLinks()).toEqual([
-          RESOURCE,
-          "https://new.example.com/mcp",
-        ]);
+            await fetch(url, { headers: { cookie: person.cookie } })
+          ).headers.get("location");
+        expect(await request()).toMatch(/error=invalid_target/);
+        await registerGemini(db, origin);
+        expect(await request()).toContain("/api/oauth/consent?");
       });
 
       it("are deleted once nobody is connected through them, unless recent or disabled", async () => {
@@ -1662,15 +1688,9 @@ describe("clients with a metadata document", () => {
         }
         await setDisabled(disabled.id, true);
         await db.delete(user).where(eq(user.id, leaver.person.id));
-        const updatedAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
-        for (const { id } of [connected, left, disabled]) {
-          await db
-            .update(oauthClient)
-            .set({ updatedAt })
-            .where(eq(oauthClient.clientId, id));
-        }
+        for (const { id } of [connected, left, disabled]) await age(id);
 
-        await pruneGeminiClients(db);
+        await connectAccount(createAccount(), person, organizationId);
         const counts = await Promise.all(
           [connected, left, disabled, recent].map(({ id }) => countClients(id)),
         );
