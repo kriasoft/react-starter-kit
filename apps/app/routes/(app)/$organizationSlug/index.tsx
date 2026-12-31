@@ -49,7 +49,7 @@ function Dashboard() {
 
       {/* Each row owns its query so one failing request degrades a single row
           instead of the page. */}
-      <Card className="overflow-hidden py-0">
+      <Card className="py-0">
         <ul role="list" className="divide-y">
           <MembersRow scope={scope} />
           <PlanRow scope={scope} />
@@ -66,7 +66,7 @@ function ReceivedInvitations() {
   if (receivedInvitations.length === 0) return null;
 
   return (
-    <Card className="overflow-hidden py-0">
+    <Card className="py-0">
       <ul role="list" aria-label={t`Invitations`} className="divide-y">
         {receivedInvitations.map(({ id, organization }) => {
           const organizationLabel = getOrganizationLabel(

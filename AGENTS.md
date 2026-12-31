@@ -3,7 +3,7 @@
 - `apps/site/` – Astro marketing site, served by an edge worker that also routes traffic to the app/api workers via service bindings
 - `apps/app/` – Main SPA (React, TanStack Router file-based routing)
 - `apps/api/` – API server (Hono + tRPC + Better Auth)
-- `packages/ui/` – shadcn/ui components (new-york style)
+- `packages/ui/` – shadcn/ui components (Vega style)
 - `packages/shared/` – Code shared at runtime, such as the rules for emailed codes and organization slugs, and what each plan includes
 - `packages/db/` – Drizzle ORM schemas and migrations (Neon PostgreSQL)
 - `packages/email/` – React Email templates, imported by the API
@@ -18,7 +18,7 @@
 
 - **Toolchain:** Bun >=1.4.0 (package manager, scripts, local API server), TypeScript 7.1 (native compiler), Oxlint + Oxfmt, ESM (`"type": "module"`)
 - **Production runtime:** Cloudflare Workers (workerd) – not Bun. Code that ships must run on Workers APIs.
-- **Frontend:** React 19, TanStack Router, TanStack Query, shadcn/ui (new-york), Tailwind CSS v4
+- **Frontend:** React 19, TanStack Router, TanStack Query, shadcn/ui (Vega), Tailwind CSS v4
 - **Backend:** Hono, tRPC 11, Better Auth (email OTP, passkey, Google OAuth, organizations), Stripe billing
 - **Database:** Neon PostgreSQL, Drizzle ORM 1.0 release candidate, pinned (`snake_case` columns), Cloudflare Hyperdrive
 - **Email:** React Email, Resend

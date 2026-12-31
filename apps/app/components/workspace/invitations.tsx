@@ -182,7 +182,7 @@ export function Invitations({
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="gap-4">
         {canInvite && !isFull && (
           <form
             ref={focusHeadingOnRemoval}

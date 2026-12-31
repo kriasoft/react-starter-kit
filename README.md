@@ -42,7 +42,7 @@ React Starter Kit is proudly supported by these amazing sponsors:
 │   ├── app/                React 19 SPA (TanStack Router, Tailwind CSS v4)
 │   └── api/                Hono + tRPC API server (Better Auth, Cloudflare Workers)
 ├── packages/
-│   ├── ui/                 shadcn/ui components (new-york style)
+│   ├── ui/                 shadcn/ui components (Vega style)
 │   ├── db/                 Drizzle ORM schemas, migrations, and seed data
 │   ├── email/              React Email templates
 │   ├── shared/             Code shared at runtime, such as the rules for emailed codes and organization slugs

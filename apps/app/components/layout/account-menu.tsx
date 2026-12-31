@@ -34,7 +34,7 @@ import { usePathChange } from "#lib/use-path-change";
 const ITEM_CLASS = cn("min-h-11 md:min-h-9", MENU_ITEM_FOCUS_RING);
 // Keep in step with the theme control in `AppearanceCard`
 const THEME_ITEM_CLASS = cn(
-  // Hides the dot, since the raised tile shows the choice
+  // Hides the check mark, since the raised tile shows the choice
   "size-9.5 justify-center p-0 md:size-7.5 [&>span]:hidden",
   "text-muted-foreground focus:bg-transparent focus:text-foreground",
   "data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
@@ -106,7 +106,7 @@ export function AccountMenu({
           ref={triggerRef}
           variant="ghost"
           // In the sidebar, `accent` is the same color as the avatar
-          className="h-12 w-full justify-start px-2 has-[>svg]:px-2 hover:bg-accent/50 aria-expanded:bg-accent aria-expanded:**:data-[slot=avatar-fallback]:bg-sidebar"
+          className="h-12 w-full justify-start px-2 hover:bg-accent/50 aria-expanded:bg-accent aria-expanded:**:data-[slot=avatar-fallback]:bg-sidebar"
           aria-label={
             name
               ? t`Account menu, ${name}, ${email}`
@@ -127,7 +127,6 @@ export function AccountMenu({
         align="start"
         collisionPadding={8}
         loop
-        className="w-(--radix-dropdown-menu-trigger-width)"
         onKeyDown={(event) => {
           // Radix ignores Tab
           if (event.key === "Tab") setIsOpen(false);
@@ -152,7 +151,7 @@ export function AccountMenu({
         <div className="flex items-center justify-between gap-2 pl-2">
           <DropdownMenuLabel
             id={themeLabelId}
-            className="p-0 font-normal text-muted-foreground"
+            className="p-0 text-sm font-normal text-muted-foreground"
           >
             <Trans>Theme</Trans>
           </DropdownMenuLabel>

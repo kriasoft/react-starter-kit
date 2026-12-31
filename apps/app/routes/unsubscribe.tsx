@@ -280,7 +280,7 @@ function Notice({
         </CardDescription>
       </CardHeader>
       {children && (
-        <CardContent className="space-y-4">
+        <CardContent className="gap-4">
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
           {children}
         </CardContent>

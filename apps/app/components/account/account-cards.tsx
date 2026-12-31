@@ -88,7 +88,7 @@ function CardFrame({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       {/* Flex gap, not space-y-4: the hidden <LiveStatus> would otherwise add space */}
-      <CardContent className="flex flex-col gap-4">{children}</CardContent>
+      <CardContent className="gap-4">{children}</CardContent>
     </Card>
   );
 }
@@ -597,7 +597,7 @@ export function DeleteAccountCard({ user }: { user: User }) {
       icon={Trash2}
       title={t`Delete account`}
       description={t`Permanently deletes your account, and the workspaces that only you belong to.`}
-      className="border-destructive/50"
+      className="ring-destructive/50"
     >
       <DeleteAccountDialog user={user}>
         <Button

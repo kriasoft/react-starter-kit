@@ -11,12 +11,13 @@ export function WorkspaceAvatar({
   isCurrent?: boolean;
 }) {
   return (
-    <Avatar size="sm" aria-hidden className="rounded-md">
+    <Avatar size="sm" aria-hidden className="rounded-md after:rounded-md">
       <AvatarFallback
         className={cn(
           "rounded-md font-semibold",
           isCurrent
-            ? "bg-primary text-primary-foreground"
+            ? // `!`, because a focused menu item colors all the text in it
+              "bg-primary text-primary-foreground!"
             : // `muted` is the same color as the highlight of a menu item
               "group-data-[highlighted]:bg-background",
         )}

@@ -10,6 +10,7 @@
   },
   "exports": {
     ".": "./index.ts",
+    "./styles.css": "./styles.css",
     "./components/*": "./components/*.tsx",
     "./hooks/*": "./hooks/*.ts",
     "./lib/*": "./lib/*.ts"
@@ -20,11 +21,14 @@
     "typecheck": "tsc --build"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
     "radix-ui": "^1.10.1",
-    "tailwind-merge": "^3.7.3"
+    "shadcn": "^4.24.1",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
