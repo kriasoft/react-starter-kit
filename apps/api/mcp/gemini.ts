@@ -136,7 +136,15 @@ export async function saveGeminiClient(
     await tx
       .insert(oauthClient)
       .values(client)
-      .onConflictDoUpdate({ target: oauthClient.clientId, set: client });
+      .onConflictDoUpdate({
+        target: oauthClient.clientId,
+        set: client,
+        // An operator can have disabled or taken over the client since it was read
+        setWhere: and(
+          eq(oauthClient.clientDiscoveryId, GEMINI_ID),
+          eq(oauthClient.disabled, false),
+        ),
+      });
     const links = await tx.query.oauthClientResource.findMany({
       columns: { resourceId: true },
       where: { clientId: GEMINI_ID },
