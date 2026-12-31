@@ -19,6 +19,7 @@ The API's messages, emails, the marketing site and the shared packages stay in E
 
 - **Keys, such as `t("billing.title")`** – hide the text from whoever reads the component, and most readers never need a second language.
 - **Plain English, until a project needs more** – leaves each project to find every text and rewrite every sentence built from pieces.
+- **A catalog per area** – translates shared messages twice, and moving a component can lose its translations. A project that outgrows one file can still split it without changing components.
 - **Compiled catalogs in the repository** – one more generated file per language. The Vite plugin compiles the `.po` files.
 - **An ignored English catalog, extracted at build time** – nothing to commit or merge, but a new checkout would have to extract before it can run or test the app.
 
