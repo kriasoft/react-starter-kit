@@ -105,7 +105,7 @@ function EmailChoice({ token }: { token: string }) {
       >
         <Button
           size="lg"
-          className="max-sm:h-11 aria-disabled:opacity-50"
+          className="self-start max-sm:h-11 aria-disabled:opacity-50"
           aria-disabled={isFetching} // Keeps the focus, unlike `disabled`
           onClick={() => {
             if (!isFetching) void refetch();
@@ -280,7 +280,7 @@ function Notice({
         </CardDescription>
       </CardHeader>
       {children && (
-        <CardContent className="space-y-4">
+        <CardContent className="gap-4">
           {note && <p className="text-sm text-muted-foreground">{note}</p>}
           {children}
         </CardContent>

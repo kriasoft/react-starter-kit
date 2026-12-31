@@ -88,7 +88,7 @@ export function DeleteAccountDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent
         ref={contentRef}
-        className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto"
         showCloseButton={false}
         // While the list loads, "Close" would be the first to focus and keep it
         onOpenAutoFocus={(event) => {
@@ -96,7 +96,7 @@ export function DeleteAccountDialog({
           contentRef.current?.focus();
         }}
       >
-        <DialogHeader className="text-left">
+        <DialogHeader>
           <DialogTitle className="leading-snug">
             {isBlocked ? (
               <Trans>You can’t delete your account yet</Trans>

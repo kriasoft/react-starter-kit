@@ -20,6 +20,7 @@ import {
   DialogTitle,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -269,7 +270,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
           {t(memberCountMessage(data.members.length, data.total, limit))}
         </CardDescription>
       </CardHeader>
-      <CardContent className="@container">
+      <CardContent className="gap-0 @container">
         {/* Always mounted: a live region must exist before its text changes to be announced */}
         <div aria-live="assertive">
           {(failure || errorMessage) && (
@@ -411,7 +412,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
       <Dialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -522,11 +523,13 @@ function RoleSelect({
         align="start"
         className="min-w-(--radix-select-trigger-width)"
       >
-        {options.map((option) => (
-          <SelectItem key={option} value={option} className="max-sm:min-h-11">
-            {translate(i18n, getRoleLabel(option))}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem key={option} value={option} className="max-sm:min-h-11">
+              {translate(i18n, getRoleLabel(option))}
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );

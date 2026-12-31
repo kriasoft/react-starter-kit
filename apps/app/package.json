@@ -56,7 +56,6 @@
     "happy-dom": "^21.0.4",
     "json5": "^2.2.3",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0",
     "typescript": "~7.1.2",
     "vite": "~8.4.6",
     "vitest": "~5.1.2"

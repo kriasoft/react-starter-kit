@@ -230,7 +230,7 @@ function BillingCard({
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="@container flex flex-col gap-4">
+      <CardContent className="@container gap-4">
         {/* Mounted before the message, or it is not announced */}
         <output
           // Explicit, or the closing dialog hides it from screen readers
@@ -250,7 +250,6 @@ function BillingCard({
                   <span
                     className={cn(
                       "ml-1 inline-flex items-center rounded-full border px-2 py-0.5 align-middle text-xs font-medium",
-                      // No tint, which would take the text below 4.5:1
                       subscription.status === "past_due" ||
                         subscription.status === "unpaid"
                         ? "border-destructive/30 text-destructive"

@@ -100,8 +100,7 @@ export function EndSubscription({
             headingRef.current?.focus();
           }}
         >
-          {/* Left on phones too, like the list */}
-          <DialogHeader className="text-left">
+          <DialogHeader>
             <DialogTitle className="leading-snug wrap-anywhere">
               {isRefused
                 ? t`The subscription was not ended`

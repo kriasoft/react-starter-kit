@@ -1,6 +1,6 @@
 # UI Components
 
-Shared UI component library built on shadcn/ui (new-york style), Radix UI, and Tailwind CSS v4.
+Shared UI component library built on shadcn/ui (Vega style), Radix UI, and Tailwind CSS v4.
 
 [Documentation](https://reactstarter.com/frontend/ui)
 
@@ -24,8 +24,9 @@ See [AGENTS.md](./AGENTS.md) for the conventions these commands assume.
 ```bash
 components/       # shadcn/ui components
 lib/              # Utilities (cn function)
+styles.css        # Shared by the apps, edited by the shadcn CLI
 scripts/          # ui:add / ui:update and their postprocessing
 index.ts          # Generated barrel export
 ```
 
-Consuming apps must `@source` every directory here that holds class names, or those classes are stripped from their build. See [apps/app/tailwind.config.css](../../apps/app/tailwind.config.css) for an example.
+Apps import `@repo/ui/styles.css` and define the token values, as [apps/app/styles/globals.css](../../apps/app/styles/globals.css) does.

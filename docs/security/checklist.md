@@ -68,7 +68,7 @@ Publish it as `apps/site/pages/privacy.astro`, and link it from the footer in `a
 
 ### Edge controls
 
-- [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script and Google Fonts need explicit handling.
+- [ ] Add and test a CSP for `apps/app`. It is intentionally deferred because the current inline theme script needs explicit handling.
 - [ ] Consider a Cloudflare rate limiting rule for `/api/*`. The API already [limits sign-in](../auth/index.md#rate-limiting) per client and per email address, but every request still reaches the Worker and most reach the database. A rule stops floods before that, and would be the only limit per client on the rest of the API. If [MCP](../recipes/mcp-server.md#limitations) is on, cover `/mcp` too, with room for hosted assistants.
 - [ ] Verify headers on deployed site, app, and API responses rather than only in local builds.
 - [ ] Keep preview URLs disabled unless their authentication, service bindings, and data isolation have been reviewed.

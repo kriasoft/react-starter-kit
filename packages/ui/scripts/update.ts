@@ -15,6 +15,8 @@ const usage = [
   "  bun ui:update button card Refresh the named components",
   "",
   "Refreshes what is already installed; use `bun ui:add` for new components.",
+  "Update the CLI and its CSS first: bun update --cwd packages/ui shadcn",
+  "",
   "Naming a component also refreshes its registry dependencies, so the diff can",
   "be wider than the names given.",
 ].join("\n");
@@ -47,15 +49,16 @@ if (unknown.length > 0) {
 
 const components = args.length > 0 ? args : installed;
 
-// One `shadcn add` call rather than one per component: `bunx` re-resolves the
-// CLI every invocation, which costs more than the downloads, and the dependency
-// graph is resolved once. Not atomic – the CLI may have written files before a
-// later failure.
+// One `shadcn add` call rather than one per component, so the dependency graph
+// is resolved once. Not atomic – the CLI may have written files before a later
+// failure.
 //
-// `shadcn@latest` is unpinned on purpose: these are manual upgrade commands, so
-// they should pull the current CLI and registry.
-await execCommand("bunx", [
-  "shadcn@latest",
+// The installed CLI, so its version matches the CSS the components import from
+// `shadcn`. `bun run` fails if it is missing, where `bunx` could fetch another.
+// The registry has no versions: it always serves the current components.
+await execCommand("bun", [
+  "run",
+  "shadcn",
   "add",
   ...components,
   "--overwrite",

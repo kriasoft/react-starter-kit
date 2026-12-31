@@ -133,7 +133,7 @@ export function WorkspaceSwitcher({
         }
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
+          <DropdownMenuLabel>
             <Trans>Workspaces</Trans>
           </DropdownMenuLabel>
           <div className="max-h-72 overflow-y-auto">
@@ -183,10 +183,7 @@ export function WorkspaceSwitcher({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup aria-labelledby={invitationsLabelId}>
-              <DropdownMenuLabel
-                id={invitationsLabelId}
-                className="text-xs text-muted-foreground"
-              >
+              <DropdownMenuLabel id={invitationsLabelId}>
                 <Trans>Invitations</Trans>
               </DropdownMenuLabel>
               {receivedInvitations.map(({ id, organization }) => (

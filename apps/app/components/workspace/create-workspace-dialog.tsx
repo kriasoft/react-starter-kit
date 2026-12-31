@@ -38,11 +38,11 @@ export function CreateWorkspaceDialog() {
     >
       <DialogContent
         ref={contentRef}
-        className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto"
         showCloseButton={false}
         onCloseAutoFocus={restoreFocus}
       >
-        <DialogHeader className="text-left">
+        <DialogHeader>
           <DialogTitle>
             <Trans>Create workspace</Trans>
           </DialogTitle>

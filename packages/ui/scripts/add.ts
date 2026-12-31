@@ -12,9 +12,9 @@ const usage = [
   "Takes shadcn item names only; CLI options are not supported. This wrapper",
   "always writes to packages/ui and postprocesses afterwards, which would defeat",
   "the read-only flags. For those, or for blocks and custom registries, run the",
-  "CLI directly and point it at the workspace:",
+  "installed CLI directly:",
   "",
-  "  bunx shadcn@latest add button --dry-run --cwd packages/ui",
+  "  bun --cwd packages/ui run shadcn add button --dry-run",
 ].join("\n");
 
 const args = process.argv.slice(2);
@@ -32,5 +32,5 @@ if (flags.length > 0) {
   process.exit(1);
 }
 
-await execCommand("bunx", ["shadcn@latest", "add", ...args, "--yes"]);
+await execCommand("bun", ["run", "shadcn", "add", ...args, "--yes"]);
 await postprocessComponents();

@@ -1,6 +1,6 @@
 # UI Components & Theming
 
-The project uses [shadcn/ui](https://ui.shadcn.com/) (new-york style) with [Tailwind CSS v4](https://tailwindcss.com/) for styling. Shared components live in `packages/ui/` and are imported as `@repo/ui`.
+The project uses [shadcn/ui](https://ui.shadcn.com/) (Vega style) with [Tailwind CSS v4](https://tailwindcss.com/) for styling. Shared components live in `packages/ui/` and are imported as `@repo/ui`.
 
 ## Where Components Live
 
@@ -24,10 +24,12 @@ A component belongs in `packages/ui` only if it would still make sense in a diff
 | `bun ui:update` | Re-fetch installed components from the registry |
 | `bun ui:update button card` | Re-fetch selected components |
 
-Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the CLI directly, pointing it at the workspace so it picks up the right `components.json`:
+The style is set in `packages/ui/components.json`: `radix-vega`, with Lucide icons. `ui:add` and `ui:update` fetch that variant of each component. The [preset](https://ui.shadcn.com/create?preset=bIkeymG) shows it.
+
+Both take shadcn item names only and reject CLI options. They always write to `packages/ui` and postprocess afterwards, so the CLI's read-only flags would not stay read-only. To inspect without writing – or to pull in a block or a custom registry – use the installed CLI directly:
 
 ```bash
-bunx shadcn@latest add button --dry-run --cwd packages/ui
+bun --cwd packages/ui run shadcn add button --dry-run
 ```
 
 `ui:update` refuses names that aren't installed, so a typo reports an error instead of quietly adding a component. It does not narrow what gets rewritten, though – registry items declare their own dependencies, so refreshing one component can rewrite the others it builds on. Read the diff, not the command.
@@ -36,6 +38,51 @@ Postprocessing strips the `"use client"` directive, regenerates `index.ts`, and 
 
 > [!WARNING]
 > Review what the CLI generates. `bun ui:update` overwrites files in place, so local edits are lost – check `git diff` before committing. Postprocessing is mechanical; it does not touch component APIs. Registry output isn't uniform either: some components still emit `Context.Provider` and `useContext`, which should be converted to the React 19 forms (`<Context>` and `use()`). No lint rule catches this, so it is a review step.
+
+## Customizing and Updating
+
+Customize in the app, where updates do not reach:
+
+- **Colors and radius:** a token in `styles/globals.css`.
+- **One place:** `className` on the component.
+- **A variant you reuse:** your own component in `apps/app/components/` that wraps the primitive.
+
+An update overwrites edits inside a primitive, even when you did not name it: `bun ui:update dialog` rewrites `button.tsx` too. `ui:add` asks before it overwrites an installed component. Answer no to keep yours.
+
+### Routine Updates
+
+On a clean branch, update the CLI before the components:
+
+```bash
+bun update --cwd packages/ui shadcn         # The CLI and the CSS that components rely on
+bun update -r tailwindcss @tailwindcss/vite # All workspaces, so the versions match
+bun ui:update                               # The components, from the current registry
+git diff
+```
+
+`bun update` stays within the major version; add `--latest` to move to a new one. Convert the React 18 forms named above, and look at both apps in light and dark: a changed class causes no type error.
+
+### If You Edited a Primitive
+
+An update overwrites; it does not merge. To carry your edits over:
+
+1. Commit them before you update.
+2. Review the whole `git diff` afterwards, since other components may have changed too. It mixes your lost edits with upstream's changes, so find yours in the file's history: compare your last commit with the version the CLI last wrote.
+3. Reapply only your edits, in the app where you can, as described above. Then check the behavior and look of what they affect.
+
+### Replacing the Style
+
+This is optional, and not part of an update. A preset from [ui.shadcn.com/create](https://ui.shadcn.com/create) rewrites every component, `packages/ui/styles.css` and both `components.json`. On a clean branch, run it in `apps/app`, since the CLI needs a framework:
+
+```bash
+bun --cwd packages/ui run shadcn apply <preset> --cwd ../../apps/app
+bun ui:update # Repeats the postprocessing
+```
+
+Then go through `git status` and `git diff`:
+
+- Move the colors you want from `packages/ui/styles.css` to the `globals.css` of both apps, and remove the `:root`, `.dark` and `@custom-variant dark` that the CLI added.
+- If `apps/app/lib/utils.ts` is new and nothing imports it, delete it. Keep a file that was there before.
 
 ## Package Structure
 
@@ -50,7 +97,7 @@ packages/ui/
 │   └── utils.ts          # cn() utility
 ├── scripts/              # ui:add / ui:update and their postprocessing
 ├── components.json       # shadcn CLI config – style, aliases, icon library
-├── styles.css            # Exists for the shadcn CLI; real styles live in the app
+├── styles.css            # Shared by the apps, edited by the shadcn CLI
 ├── index.ts              # Generated barrel export
 └── package.json
 ```
@@ -137,6 +184,8 @@ export function SaveButton({ isActive }: { isActive: boolean }) {
 
 ### CSS Variables
 
+`packages/ui/styles.css` holds what the apps share: imports, the font, the mapping of tokens to Tailwind utilities, and the base styles. The values belong to each app, which loads them after it ([ADR-0035](../adr/0035-shared-stylesheet.md)).
+
 Theme colors are defined as CSS custom properties using the [OKLCH](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch) color space. Each app owns its own set – `apps/app/styles/globals.css` is shown here, and `apps/site` keeps a matching copy for the marketing site:
 
 ```css
@@ -146,7 +195,7 @@ Theme colors are defined as CSS custom properties using the [OKLCH](https://deve
   --foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.505 0.2 27.325);
   /* ... */
 }
 
@@ -157,9 +206,31 @@ Theme colors are defined as CSS custom properties using the [OKLCH](https://deve
 }
 ```
 
-`apps/app/tailwind.config.css` maps these to Tailwind utilities via `@theme inline`, so `bg-primary`, `text-muted-foreground`, and the rest resolve to the variables automatically. To restyle the app, change the variables – every utility that references them follows.
+`packages/ui/styles.css` maps these to Tailwind utilities via `@theme inline`, so `bg-primary`, `text-muted-foreground`, and the rest resolve to the variables automatically. To restyle the app, change the variables – every utility that references them follows.
+
+`--destructive` differs from shadcn's theme. Vega draws a destructive button as red text on a tint of the same red, and the original values fall below a contrast of 4.5:1 there.
 
 Most tokens come in pairs: `--primary` is the surface, `--primary-foreground` is the text drawn on it. Change one and check the other still reads against it, and make the matching edit in both the light and the dark block – a color that passes contrast on white rarely does on near-black.
+
+### Font
+
+[Inter](https://rsms.me/inter/) serves headings and body text. It comes from `@fontsource-variable/inter` and is served with the app, so no request goes to Google. To use another font in one app, add its package there and set it after the shared stylesheet:
+
+```bash
+bun add --cwd apps/app @fontsource-variable/geist
+```
+
+```css
+/* apps/app/tailwind.config.css */
+@import "@repo/ui/styles.css";
+@import "@fontsource-variable/geist";
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+}
+```
+
+Headings of cards and dialogs follow `--font-sans` unless you set `--font-heading`. To change the font of both apps, edit `packages/ui/styles.css` instead.
 
 ### Dark Mode
 
@@ -200,24 +271,21 @@ An inline script in `apps/app/index.html` settles all three before first paint �
 
 The theme control is a single-select `ToggleGroup` on the account page and a row of `DropdownMenuRadioItem`s in the account menu, where a `ToggleGroup` would break the menu's Up and Down keys. Both bring radio semantics and keyboard navigation, except for Left and Right in the menu: Radix keeps those for submenus, so `account-menu.tsx` handles them.
 
-The marketing site has no theme control. It follows the system setting in CSS alone, with `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, so it can differ from a theme chosen in the app.
+The marketing site has no theme control. It follows the system setting in CSS alone, so it can differ from the theme chosen in the app. It uses `@media (prefers-color-scheme: dark)` and Tailwind's default `dark:` variant, so `packages/ui/styles.css` must not define a `dark` variant of its own.
 
 ## Tailwind Content Scanning
 
-Tailwind v4 finds classes by scanning the files listed with `@source`. Both the app and the shared package have to be listed, or classes used only inside `packages/ui` are dropped from the production build:
+Tailwind v4 finds classes by scanning the files listed with `@source`. Each app lists its own, and `packages/ui/styles.css` lists those of the package:
 
 ```css
 /* apps/app/tailwind.config.css */
-@import "tailwindcss";
+@import "@repo/ui/styles.css";
 
 @source "./lib/**/*.{js,ts,jsx,tsx}";
 @source "./routes/**/*.{js,ts,jsx,tsx}";
 @source "./components/**/*.{js,ts,jsx,tsx}";
 @source "./index.html";
 @source "./index.tsx";
-@source "../../packages/ui/components/**/*.{ts,tsx}";
-@source "../../packages/ui/lib/**/*.{ts,tsx}";
-@source "../../packages/ui/hooks/**/*.{ts,tsx}";
 ```
 
 Scanning is textual, so Tailwind only sees complete class names. `bg-red-500` is found; `` `bg-${color}-500` `` is not – map to whole class strings instead.

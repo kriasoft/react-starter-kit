@@ -83,7 +83,7 @@ export function WorkspaceNameCard({
               })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="gap-4">
         {canRename ? (
           <form
             className="grid gap-1.5"
@@ -184,7 +184,7 @@ export function WorkspaceSlugCard({
               })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="gap-4">
         {slug && getOrganizationSlugError(slug) && (
           <p className="text-sm text-destructive">
             {canChange
@@ -259,7 +259,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
   const subscription = billing.data?.enabled && billing.data.subscription;
 
   return (
-    <Card className="border-destructive/50">
+    <Card className="ring-destructive/50">
       <CardHeader>
         <CardTitle>
           <h2>
@@ -270,7 +270,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           {t`Permanently deletes ${organizationLabel} for everyone in it.`}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4">
+      <CardContent className="items-start gap-4">
         {subscription && <SubscriptionNotice subscription={subscription} />}
         <Dialog
           open={isOpen}
@@ -291,10 +291,10 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           </DialogTrigger>
           <DialogContent
             ref={contentRef}
-            className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+            className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto"
             showCloseButton={false}
           >
-            <DialogHeader className="text-left">
+            <DialogHeader>
               <DialogTitle className="leading-snug wrap-anywhere">
                 {t`Delete ${organizationLabel}?`}
               </DialogTitle>

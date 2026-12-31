@@ -378,7 +378,7 @@ function Notice({
           {description}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="gap-4">{children}</CardContent>
     </Card>
   );
 }
