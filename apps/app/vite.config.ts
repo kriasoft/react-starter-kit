@@ -79,7 +79,6 @@ export default defineProject(({ mode, command, isPreview }) => {
 
     plugins: [
       tailwindcss(),
-      // Before the router, which splits what the macros compile to
       lingui({
         // Tests start in the repository root, which has no Lingui config
         cwd: import.meta.dirname,
