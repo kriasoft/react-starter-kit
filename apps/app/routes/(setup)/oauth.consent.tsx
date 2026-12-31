@@ -210,7 +210,7 @@ function ConsentForm({
             <Unbroken>
               <Strong>{userEmail}</Strong>.
             </Unbroken>{" "}
-            The app gets access only to {onlyWorkspace}.
+            The app gets access to {onlyWorkspace} only.
           </Trans>
         ) : (
           <Trans>

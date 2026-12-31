@@ -297,7 +297,7 @@ it("disconnects an app from one workspace at a time", async () => {
   ).toHaveAttribute("aria-disabled", "true");
   release();
 
-  await expectAnnouncement(`Disconnected Helper from ${acme.name}.`);
+  await expectAnnouncement(`Disconnected Helper from ${acme.name}`);
   const heading = screen.getByRole("heading", { name: "Connected apps" });
   expect(heading).toHaveFocus();
   expect(server.connections).toEqual([connectionTo(northwind)]);
@@ -305,7 +305,7 @@ it("disconnects an app from one workspace at a time", async () => {
 
   // The last one leaves the card, with the focus and the message
   await user.click(screen.getByRole("button", disconnectButton(northwind)));
-  await expectAnnouncement(`Disconnected Helper from ${northwind.name}.`);
+  await expectAnnouncement(`Disconnected Helper from ${northwind.name}`);
   expect(heading).toBeVisible();
   expect(heading).toHaveFocus();
   expect(server.connections).toEqual([]);
@@ -315,7 +315,7 @@ it("drops the message once the app is connected again", async () => {
   server.connections = [connectionTo(acme)];
   const { user } = await renderApp("/settings/account");
   await user.click(await screen.findByRole("button", disconnectButton(acme)));
-  const message = `Disconnected Helper from ${acme.name}.`;
+  const message = `Disconnected Helper from ${acme.name}`;
   await expectAnnouncement(message);
 
   server.connections = [{ ...connectionTo(acme), id: "oaconsent_new" }];
@@ -337,6 +337,6 @@ it("keeps the row and the focus when disconnecting fails", async () => {
 
   server.override = undefined;
   await user.click(button);
-  await expectAnnouncement(`Disconnected Helper from ${acme.name}.`);
+  await expectAnnouncement(`Disconnected Helper from ${acme.name}`);
   expect(screen.queryByRole("alert")).toBeNull();
 });

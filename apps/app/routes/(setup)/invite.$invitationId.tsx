@@ -107,7 +107,7 @@ function Invitation({
     return (
       <Notice
         title={t`Invitation declined`}
-        description={t`You declined to join ${organizationLabel}.`}
+        description={t`You declined to join ${organizationLabel} as a member.`}
       >
         <ContinueLink />
       </Notice>

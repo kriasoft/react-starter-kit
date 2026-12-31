@@ -35,7 +35,7 @@ it("shows and changes the organization in the URL, whatever another tab does", a
   returnToTab();
   await settle();
   await findSwitcher("Acme Inc");
-  expect(screen.getByText("Subscription of Acme Inc.")).toBeVisible();
+  expect(screen.getByText("Subscription of Acme Inc")).toBeVisible();
   server.override = (path) =>
     path === "/subscription/billing-portal"
       ? failure(500, undefined, "Stripe is down")
@@ -71,19 +71,19 @@ it("does not take a draft along to another organization", async () => {
   await user.click(screen.getByRole("link", { name: "General" }));
   await findField("Workspace name");
   await pickWorkspace(user, "Northwind Labs", "Acme Inc");
-  await screen.findByText("Settings of Acme Inc.");
+  await screen.findByText("Settings of Acme Inc");
 
   await user.type(await findField("Workspace name"), " draft");
   await user.type(await findField("Workspace URL"), "-draft");
   await pickWorkspace(user, "Acme Inc", "Northwind Labs");
-  await screen.findByText("Settings of Northwind Labs.");
+  await screen.findByText("Settings of Northwind Labs");
   expect(await findField("Workspace name")).toHaveValue("Northwind Labs");
   expect(await findField("Workspace URL")).toHaveValue("northwind");
 
   await user.click(screen.getByRole("link", { name: "Members" }));
   await user.type(await findField("Email address"), "jane@example.com");
   await pickWorkspace(user, "Northwind Labs", "Acme Inc");
-  await screen.findByText("People with access to Acme Inc.");
+  await screen.findByText("People with access to Acme Inc");
   expect(await findField("Email address")).toHaveValue("");
 });
 
@@ -314,7 +314,7 @@ it("updates the member count and the plan on a switch", async () => {
 it("says whose subscription the billing page shows", async () => {
   const { user } = await renderApp("/acme/settings/billing");
   expect(await screen.findByText(/^Starter plan/)).toBeVisible();
-  expect(screen.getByText("Subscription of Acme Inc.")).toBeVisible();
+  expect(screen.getByText("Subscription of Acme Inc")).toBeVisible();
   expect(screen.getByRole("button", { name: "Manage billing" })).toBeVisible();
 
   const release = hold("/api/trpc/billing.subscription");
@@ -325,7 +325,7 @@ it("says whose subscription the billing page shows", async () => {
   ).not.toBeInTheDocument();
   release();
   await screen.findByText("Only owners and admins can manage billing.");
-  expect(screen.getByText("Subscription of Northwind Labs.")).toBeVisible();
+  expect(screen.getByText("Subscription of Northwind Labs")).toBeVisible();
   expect(screen.getByText(/^Pro plan/)).toBeVisible();
 });
 

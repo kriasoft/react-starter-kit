@@ -37,7 +37,7 @@ function General() {
           <Trans>General</Trans>
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          {t`Settings of ${organizationLabel}.`}
+          {t`Settings of ${organizationLabel}`}
         </p>
       </div>
 

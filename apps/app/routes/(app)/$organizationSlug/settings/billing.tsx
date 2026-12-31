@@ -60,7 +60,7 @@ function Billing() {
           <Trans>Billing</Trans>
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          {t`Subscription of ${organizationLabel}.`}
+          {t`Subscription of ${organizationLabel}`}
         </p>
       </div>
       <BillingCard scope={scope} organizationLabel={organizationLabel} />

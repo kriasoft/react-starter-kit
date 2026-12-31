@@ -26,7 +26,7 @@ function Members() {
           <Trans>Members</Trans>
         </h1>
         <p className="wrap-anywhere text-muted-foreground">
-          {t`People with access to ${organizationLabel}.`}
+          {t`People with access to ${organizationLabel}`}
         </p>
       </div>
 

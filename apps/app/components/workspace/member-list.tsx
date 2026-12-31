@@ -230,8 +230,8 @@ export function MemberList({ scope }: { scope: TenantScope }) {
       title: msg`Remove ${name}?`,
       description:
         name === email
-          ? msg`This member loses access to ${organizationLabel}. To come back, they need a new invitation.`
-          : msg`${email} loses access to ${organizationLabel}. To come back, they need a new invitation.`,
+          ? msg`This member loses access to ${organizationLabel} and needs a new invitation to come back.`
+          : msg`${email} loses access to ${organizationLabel} and needs a new invitation to come back.`,
       confirmLabel: msg`Remove`,
       isDestructive: true,
       onConfirm: () =>

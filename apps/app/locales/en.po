@@ -36,8 +36,8 @@ msgid "{email} gets full control of {organizationLabel}, and can remove you."
 msgstr "{email} gets full control of {organizationLabel}, and can remove you."
 
 #: components/workspace/member-list.tsx
-msgid "{email} loses access to {organizationLabel}. To come back, they need a new invitation."
-msgstr "{email} loses access to {organizationLabel}. To come back, they need a new invitation."
+msgid "{email} loses access to {organizationLabel} and needs a new invitation to come back."
+msgstr "{email} loses access to {organizationLabel} and needs a new invitation to come back."
 
 #: components/layout/header.tsx
 msgid "{invitationCount, plural, =0 {Open sidebar} one {Open sidebar, # invitation} other {Open sidebar, # invitations}}"
@@ -487,12 +487,12 @@ msgid "Disconnect {name} from {label} (disconnecting)"
 msgstr "Disconnect {name} from {label} (disconnecting)"
 
 #: components/account/account-cards.tsx
-msgid "Disconnected {name} from {label}."
-msgstr "Disconnected {name} from {label}."
+msgid "Disconnected {name} from {label}"
+msgstr "Disconnected {name} from {label}"
 
 #: components/account/account-cards.tsx
-msgid "Disconnected Unnamed app from {label}."
-msgstr "Disconnected Unnamed app from {label}."
+msgid "Disconnected Unnamed app from {label}"
+msgstr "Disconnected Unnamed app from {label}"
 
 #: components/auth/auth-form.tsx
 msgid "Don’t have an account?"
@@ -902,8 +902,8 @@ msgid "People in {organizationLabel}"
 msgstr "People in {organizationLabel}"
 
 #: routes/(app)/$organizationSlug/settings/members.tsx
-msgid "People with access to {organizationLabel}."
-msgstr "People with access to {organizationLabel}."
+msgid "People with access to {organizationLabel}"
+msgstr "People with access to {organizationLabel}"
 
 #: components/workspace/general-cards.tsx
 msgid "Permanently deletes {label} for everyone in it."
@@ -1045,8 +1045,8 @@ msgid "Settings"
 msgstr "Settings"
 
 #: routes/(app)/$organizationSlug/settings/general.tsx
-msgid "Settings of {organizationLabel}."
-msgstr "Settings of {organizationLabel}."
+msgid "Settings of {organizationLabel}"
+msgstr "Settings of {organizationLabel}"
 
 #: components/workspace/member-list.tsx
 msgid "Showing {shown} of {total}"
@@ -1134,8 +1134,8 @@ msgid "Subscription"
 msgstr "Subscription"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
-msgid "Subscription of {organizationLabel}."
-msgstr "Subscription of {organizationLabel}."
+msgid "Subscription of {organizationLabel}"
+msgstr "Subscription of {organizationLabel}"
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Subscription: {status}"
@@ -1335,8 +1335,8 @@ msgid "This member gets full control of {organizationLabel}, and can remove you.
 msgstr "This member gets full control of {organizationLabel}, and can remove you."
 
 #: components/workspace/member-list.tsx
-msgid "This member loses access to {organizationLabel}. To come back, they need a new invitation."
-msgstr "This member loses access to {organizationLabel}. To come back, they need a new invitation."
+msgid "This member loses access to {organizationLabel} and needs a new invitation to come back."
+msgstr "This member loses access to {organizationLabel} and needs a new invitation to come back."
 
 #: components/auth/auth-error-boundary.tsx
 msgid "This page could not be loaded. Check your connection, then reload the page."
@@ -1563,8 +1563,8 @@ msgid "You can’t delete your account yet"
 msgstr "You can’t delete your account yet"
 
 #: routes/(setup)/invite.$invitationId.tsx
-msgid "You declined to join {organizationLabel}."
-msgstr "You declined to join {organizationLabel}."
+msgid "You declined to join {organizationLabel} as a member."
+msgstr "You declined to join {organizationLabel} as a member."
 
 #: components/workspace/member-list.tsx
 #: routes/(app)/$organizationSlug/settings/billing.tsx
@@ -1617,12 +1617,12 @@ msgid "You’re signed in as <0>{userEmail}</0>."
 msgstr "You’re signed in as <0>{userEmail}</0>."
 
 #: routes/(setup)/oauth.consent.tsx
-msgid "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to {onlyWorkspace}."
-msgstr "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to {onlyWorkspace}."
-
-#: routes/(setup)/oauth.consent.tsx
 msgid "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to the workspace you choose."
 msgstr "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to the workspace you choose."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access to {onlyWorkspace} only."
+msgstr "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access to {onlyWorkspace} only."
 
 #: components/auth/use-auth-form.ts
 msgid "You’re signed in, but the app didn’t load. Reload the page."
