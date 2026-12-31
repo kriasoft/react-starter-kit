@@ -33,7 +33,7 @@ These stay:
 
 - **`email_suppression`**, or emails that the person has turned off would start again. Delete the row if they ask for it.
 - **`verification`**, with an unused sign-in code for their address, and **`rate_limit`**, until they expire and are removed as above.
-- **`oauth_client`**, with the ID that Gemini had for their Google account, until it is removed as above. One that you disabled or registered by its URL stays until you delete it.
+- **`oauth_client`**, with the ID that Gemini had for their Google account, until it is removed as above. One that you disabled or registered by its URL stays until you delete it, and so do all of them if you delete the client `gemini`, because nobody can connect Gemini then.
 - **Organizations that others belong to**, including a name, URL or logo that says who the person is.
 - **What providers have**: Stripe keeps its customers with their invoices, Resend the emails it sent, and Neon and Cloudflare their backups and logs for as long as you set. Delete it there if you have to.
 - **The passkey on the person's device**, and your app in the list of connected apps of their Google account. Neither opens the deleted account, and only they can remove them.

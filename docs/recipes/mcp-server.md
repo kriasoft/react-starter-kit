@@ -150,7 +150,7 @@ Each user then connects it themselves:
 
 Google does not document these IDs. If it changes their format, users get `invalid_client` until you update `apps/api/mcp/gemini.ts` ([ADR-0031](../adr/0031-mcp-server.md)).
 
-A user can connect Gemini from up to 10 Google accounts. An account whose URL you register with `--metadata-url`, before or after it connects, is a client of its own, which `gemini` does not control. One that has connected before keeps the `scopes` of its last approval, so check them.
+A user can connect Gemini from about 10 Google accounts at a time. An account whose URL you register with `--metadata-url`, before or after it connects, is a client of its own, which `gemini` does not control. One that has connected before keeps the `scopes` of its last approval, so check them.
 
 ## What the client gets
 
@@ -173,7 +173,7 @@ A user can connect Gemini from up to 10 Google accounts. An account whose URL yo
 | User, or an admin | The user leaves, or is removed from the organization | At once. Joining again does not bring it back |
 | Client | `/api/auth/oauth2/revoke` with its refresh token | Within an hour, when the access token expires |
 | Nobody | The client does not connect for 30 days | The refresh token expires |
-| You | `update oauth_client set disabled = true where client_id = '…';` | At once, for all its users. With `gemini`, for every Google account, and with the URL of one account, for that one, if it has a row |
+| You | `update oauth_client set disabled = true where client_id = '…';` | At once, for all its users. With `gemini`, for every Google account that you have not registered by its URL, and with the URL of one account, for that one, if it has a row |
 
 Signing out of the browser does not disconnect an assistant.
 

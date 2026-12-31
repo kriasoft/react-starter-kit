@@ -43,7 +43,7 @@ export async function findMcpGrant(
     return undefined;
   }
 
-  // Of the clients that share one, such as those of Gemini, see `gemini.ts`
+  // The one that all of Gemini's clients share, see `gemini.ts`
   const registration = alias(oauthClient, "registration");
   const [grant] = await db
     .select({
