@@ -141,7 +141,7 @@ Each user then connects it themselves:
 2. Under **Custom apps**, enter `https://example.com/mcp`, with your own origin. Leave the credentials under **Advanced features** empty.
 3. Select **Next**, sign in to your app, choose a workspace and select **Connect**.
 
-[Google limits custom apps](https://support.google.com/gemini/answer/17209137) to people who are 18 or over and in the US, with a personal Google Account and **History** on. Work and school accounts cannot use them. Once connected, the app also works in the Gemini mobile app.
+[Google limits custom apps](https://support.google.com/gemini/answer/17209137) to people who are 18 or over and in the US, with a personal Google Account and **History** on, and offers them only in English. Work and school accounts cannot use them. Once connected, the app also works in the Gemini mobile app.
 
 > [!NOTE]
 > **Connecting without your own registration is tested only with a stand-in**
