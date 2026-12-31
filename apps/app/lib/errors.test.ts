@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { TRPCClientError } from "@trpc/client";
 import { describe, expect, it } from "vitest";
 
@@ -6,7 +7,7 @@ import {
   getErrorStatus,
   isUnauthenticatedError,
 } from "./errors";
-import { i18n, translate } from "./i18n";
+import { i18n, translate, UiError } from "./i18n";
 
 describe("getErrorStatus", () => {
   it("returns undefined for non-objects", () => {
@@ -94,6 +95,11 @@ describe("getErrorMessage", () => {
 
   it("extracts statusText from Response-like objects", () => {
     expect(getErrorMessage({ statusText: "Not Found" })).toBe("Not Found");
+  });
+
+  it("keeps the app's own message translatable", () => {
+    const message = msg`Something broke`;
+    expect(getErrorMessage(new UiError(message))).toEqual(message);
   });
 
   it("returns fallback for unknown error shapes", () => {

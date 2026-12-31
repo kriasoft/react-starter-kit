@@ -5,6 +5,7 @@ import { msg, plural } from "@lingui/core/macro";
 import { act, screen, within } from "@testing-library/react";
 import { expect, it, onTestFinished } from "vitest";
 
+import { formatDate } from "#lib/format-date";
 import { i18n } from "#lib/i18n";
 
 import { renderApp, server } from "./test-app";
@@ -22,13 +23,27 @@ function switchToPolish(translations: [MessageDescriptor, string][]) {
   );
 }
 
+it("reads English from the catalog", () => {
+  // By the ID alone, as in production. With the message, Lingui hides a missing catalog.
+  expect(i18n._(msg`Members`.id)).toBe("Members");
+});
+
+it("formats dates as the language does, not the browser", () => {
+  const date = new Date(2030, 0, 5);
+  switchToPolish([]);
+  expect(formatDate(i18n, date)).toBe(
+    date.toLocaleDateString("pl", { dateStyle: "medium" }),
+  );
+});
+
 it("translates an open page: its title, text, accessible names and errors", async () => {
   server.pending = [{ id: "inv_1", email: "jane@example.com", isUsable: true }];
   const { user } = await renderApp();
   const input = await screen.findByRole("textbox", { name: "Email address" });
   await user.type(input, "jane@example.com{Enter}");
-  const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("User is already invited to this workspace");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "User is already invited to this workspace",
+  );
   expect(document.documentElement.lang).toBe("en");
 
   const recipient = "";
@@ -65,7 +80,9 @@ it("translates an open page: its title, text, accessible names and errors", asyn
   ).toBeVisible();
   expect(screen.getByText("2 z 5 członków")).toBeVisible();
   // The API's words stay as they are, and so does what the user typed
-  expect(alert).toHaveTextContent("User is already invited to this workspace");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "User is already invited to this workspace",
+  );
   expect(screen.getByRole("textbox", { name: "Adres e-mail" })).toHaveValue(
     "jane@example.com",
   );
