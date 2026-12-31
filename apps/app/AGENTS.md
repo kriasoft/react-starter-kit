@@ -47,17 +47,18 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 ## Text and Languages
 
-English ships alone, but every text a user reads goes through Lingui, so that a language is only a catalog (`docs/adr/0034-lingui-for-app-text.md`, `docs/frontend/i18n.md`).
+All text that users read goes through Lingui, though only English ships. Examples and exceptions: `docs/frontend/i18n.md`.
 
-- In JSX, `<Trans>`. For strings and attributes, `t` from `useLingui()` in `@lingui/react/macro`, called above any early return. Outside a component, in state, in `staticData` and in lookup tables, `msg` from `@lingui/core/macro`, translated when it shows. Never import `t` from `@lingui/core/macro`: it does not follow a change of language.
-- Translate whole sentences. Do not join translated fragments, or put a word such as "admin" into a sentence: write each sentence out, or use `plural` or `select`. Links and bold text go inside `<Trans>`.
-- Put values in named constants first, because translators see the name: `{endDate}`, not `{0}`.
-- Text of people or the API goes into a message through `t`. `<Trans>` reads `<b>a</b>` in a string value as a tag and drops it, so give it such a value as an element: `const phrase = <strong>{name}</strong>`.
-- An error in state is a `UiMessage`: `msg` for the app's words, a string for the API's, which shows as it is. Throw the app's own errors as `UiError`, and where one can arrive, read the error with `getUiMessage()`, or a value of any type with `getErrorMessage()`.
-- Dates go through `formatDate(i18n, date)`.
-- Not translated: names and other content of users, plan names, `console` output, and what only developers see.
-- After changing text, run `bun i18n:extract` and commit `locales/`. The build and CI fail if you forget, because production has only the IDs of messages, and shows one that is not in the catalog as its ID.
-- Tests that render without `renderApp()` need `<I18nProvider i18n={i18n}>`. Assert the English text.
+- In JSX, `<Trans>`. For strings and attributes, `t` from `useLingui()` in `@lingui/react/macro`. Outside a component, in state, `staticData` and lookup tables, `msg` from `@lingui/core/macro`, shown later with `t(message)`.
+- Write whole sentences: never join translated pieces or insert a translated word. Use `plural` or `select`, or one message per variant. Links and bold text go inside `<Trans>`.
+- Name a value before it goes into a message: translators see `{endDate}`, but only `{0}` for an expression.
+- Add a `context` where the same English has two meanings, such as the "Name" of a person and of a workspace.
+- Put a string from a user or the API into a message with `t`, or wrap it in an element inside `<Trans>`, which would read `<b>` in a plain string as markup.
+- An error in state is a `UiMessage` from `lib/i18n.ts`: `msg` for the app's words, the API's string as it is. Show it with `translate(i18n, message)`.
+- Throw the app's own errors as `UiError`, whose `.message` stays in English. Read the error of a query or mutation with `getUiMessage()`, and a caught value of any type with `getErrorMessage()`.
+- Dates: `formatDate(i18n, date)` from `lib/format-date.ts`.
+- Leave plan names and text that only developers see in plain English.
+- After changing text, run `bun i18n:extract` and commit `locales/`, or the build and CI fail.
 
 ## Theming
 
