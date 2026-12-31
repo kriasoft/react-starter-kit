@@ -62,6 +62,14 @@ git diff
 
 `bun update` stays within the major version; add `--latest` to move to a new one. Convert the React 18 forms named above, and look at both apps in light and dark: a changed class causes no type error.
 
+### If You Edited a Primitive
+
+An update overwrites; it does not merge. To carry your edits over:
+
+1. Commit them before you update.
+2. Review the whole `git diff` afterwards, since other components may have changed too. It mixes your lost edits with upstream's changes, so find yours in the file's history: compare your last commit with the version the CLI last wrote.
+3. Reapply only your edits, in the app where you can, as described above. Then check the behavior and look of what they affect.
+
 ### Replacing the Style
 
 This is optional, and not part of an update. A preset from [ui.shadcn.com/create](https://ui.shadcn.com/create) rewrites every component, `packages/ui/styles.css` and both `components.json`. On a clean branch, run it in `apps/app`, since the CLI needs a framework:
