@@ -95,9 +95,13 @@ export async function saveGeminiClient(
     // An operator registered this very ID, which works without Gemini's registration
     if (saved && saved.clientDiscoveryId !== GEMINI_ID) return;
 
-    const registration = await tx.query.oauthClient.findFirst({
-      where: { clientId: GEMINI_ID },
-    });
+    // Locked, so that `registerGemini()` waits and then links this client to a new
+    // origin too. Approvals do not wait for each other.
+    const [registration] = await tx
+      .select()
+      .from(oauthClient)
+      .where(eq(oauthClient.clientId, GEMINI_ID))
+      .for("share");
     if (!registration || registration.disabled || saved?.disabled) {
       throw new APIError("FORBIDDEN", {
         message: "This app can no longer connect",
