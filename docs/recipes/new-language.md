@@ -29,7 +29,7 @@ msgid "{total, plural, one {# member} other {# members}}"
 msgstr "{total, plural, one {# członek} few {# członkowie} many {# członków} other {# członka}}"
 ```
 
-Keep the `{names}` and the `<0>tags</0>`, in any order. `{organizationLabel}` is the name of a workspace. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
+Keep the `{names}` and the `<0>tags</0>`, in any order, and the keys of a `select`, such as `admin`. `{organizationLabel}` is the name of a workspace. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
 
 Then run `bun i18n:extract` again, which restores the format that `i18n:check` expects, and commit the catalogs.
 
@@ -142,11 +142,9 @@ With many languages, load only English and the one in use. Take the others out o
  }
 +
 +async function activate(locale: Locale) {
-+  if (locale !== "en") {
-+    const { messages } = await import(`../locales/${locale}.po`);
-+    i18n.load(locale, messages);
-+  }
-+  i18n.activate(locale);
++  if (locale === "en") return i18n.activate(locale);
++  const { messages } = await import(`../locales/${locale}.po`);
++  i18n.loadAndActivate({ locale, messages });
 +}
 ```
 
@@ -171,8 +169,14 @@ To find such problems before you have a translation, use Lingui's [pseudolocaliz
 Lingui cannot extract text from the `.astro` files of `apps/site`. Keep the text of each language in a typed object instead, such as in `apps/site/copy.ts`. `bun typecheck` then finds what is missing, but not what is outdated:
 
 ```ts
-const en = { title: "Build faster", signup: "Sign up" };
-const pl: typeof en = { title: "Buduj szybciej", signup: "Załóż konto" };
+const en = {
+  title: "Build faster",
+  description: "Everything an app needs",
+};
+const pl: typeof en = {
+  title: "Buduj szybciej",
+  description: "Wszystko, czego potrzebuje aplikacja",
+};
 
 export const copy = { en, pl };
 ```
@@ -188,11 +192,14 @@ English stays at `/`, where `pages/index.astro` picks its text by the URL:
 ```astro
 ---
 import { copy } from "#copy.ts";
+import BaseLayout from "#layouts/BaseLayout.astro";
 
 const text = copy[Astro.currentLocale === "pl" ? "pl" : "en"];
 ---
 
-<h1>{text.title}</h1>
+<BaseLayout title={text.title} description={text.description}>
+  <h1>{text.title}</h1>
+</BaseLayout>
 ```
 
 Polish is at `/pl`, where `pages/pl/index.astro` shows the same page:
@@ -213,4 +220,4 @@ In `layouts/BaseLayout.astro`:
 
 Two letters are too short for an organization's slug, but a longer code, such as `fil` or `pt-br`, could be one. Add it to `RESERVED_SLUGS` in `packages/shared/organization-slug.ts`, after you [look for an organization that has it](../auth/organizations.md#slugs).
 
-The app does not know which language the site was in. To hand it over, link to `/login?lang=pl` and `/signup?lang=pl`, and let `startLocale()` check the parameter as it does the saved choice, pass it to `setLocale()`, and remove it from the URL.
+To open the app in the language of the site, link to `/login?lang=pl` and `/signup?lang=pl`, and let `startLocale()` prefer a valid `lang` to the saved choice, and save it with `setLocale()`.

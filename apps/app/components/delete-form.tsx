@@ -111,7 +111,7 @@ export function DeleteForm({
           type="submit"
           variant="destructive"
           size="lg"
-          className="max-sm:h-11"
+          className="max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal"
           disabled={!canSubmit}
         >
           {isDeleting ? <Trans>Deleting...</Trans> : submitLabel}

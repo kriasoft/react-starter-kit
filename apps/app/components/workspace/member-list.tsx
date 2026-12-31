@@ -284,12 +284,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         {/* Once rows fit on one line, they share columns as wide as their longest text */}
         <ul
           role="list"
-          className={cn(
-            "gap-x-3 divide-y @lg:grid",
-            hasActions
-              ? "@lg:grid-cols-[auto_1fr_auto_auto]"
-              : "@lg:grid-cols-[auto_1fr_auto]",
-          )}
+          className="gap-x-3 divide-y @lg:grid @lg:grid-cols-[auto_1fr_auto_auto]"
         >
           {rows.map(({ member, isSelf, roleOptions, canRemove, canLeave }) => {
             const { email } = member.user;
@@ -340,7 +335,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                         "shrink-0",
                         hasActions
                           ? "min-w-26 sm:min-w-28"
-                          : "@lg:justify-self-end",
+                          : "@lg:col-span-2 @lg:justify-self-end",
                       )}
                     >
                       {roleOptions.length > 0 ? (

@@ -49,7 +49,7 @@ function AuthErrorFallback({ resetErrorBoundary }: ResetProps) {
         <p className="mb-6 text-muted-foreground">
           <Trans>Please sign in to access this page.</Trans>
         </p>
-        <div className="flex justify-center gap-3">
+        <div className="flex flex-wrap justify-center gap-3">
           <Button
             variant="outline"
             size="lg"
