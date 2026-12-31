@@ -43,7 +43,7 @@ import { createTestContext, getSignInBody } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { mcpRouter } from "../routers/mcp";
 import { createMcpClient, readClientMetadata, registerGemini } from "./clients";
-import { pruneGeminiClients } from "./gemini";
+import { GEMINI_ACCOUNT_LIMIT, pruneGeminiClients } from "./gemini";
 import { REFRESH_TOKEN_PRUNE_BATCH } from "./oauth";
 
 const ORIGIN = "https://example.com";
@@ -1572,6 +1572,64 @@ describe("clients with a metadata document", () => {
         expect((await refresh(provider)).status).toBe(200);
       });
 
+      it("become the operator's own when registered by their URL", async () => {
+        const account = createAccount();
+        const { person, organizationId } = await createMember();
+        const provider = await connectAccount(account, person, organizationId);
+        const otherUri = account.redirectUri.replace("/r/", "/a/");
+        await createMcpClient(db, ORIGIN, {
+          clientId: account.id,
+          name: "Google",
+          redirectUris: [account.redirectUri, otherUri],
+        });
+        onTestFinished(async () => void (await setDisabled("gemini", false)));
+        await setDisabled("gemini", true);
+        expect((await post(provider.savedTokens!.access_token)).status).toBe(
+          200,
+        );
+        expect((await refresh(provider)).status).toBe(200);
+        await connectAccount(
+          { id: account.id, redirectUri: otherUri },
+          person,
+          organizationId,
+        );
+      });
+
+      it("are not saved if Gemini is turned off before the approval", async () => {
+        const { id, redirectUri } = createAccount();
+        const { person, organizationId } = await createMember();
+        const provider = new HostedProvider(id, redirectUri);
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+        const query = await openConsentPage(provider.authorizationUrl!, person);
+        onTestFinished(async () => void (await setDisabled("gemini", false)));
+        await setDisabled("gemini", true);
+        const response = await answerConsent(query, person, organizationId);
+        expect(response.status).toBe(403);
+        expect(await countClients(id)).toBe(0);
+      });
+
+      it("are limited for each user", async () => {
+        const { person, organizationId } = await createMember();
+        const accounts = Array.from(
+          { length: GEMINI_ACCOUNT_LIMIT + 1 },
+          createAccount,
+        );
+        const extra = accounts.pop()!;
+        for (const account of accounts) {
+          await connectAccount(account, person, organizationId);
+        }
+        const provider = new HostedProvider(extra.id, extra.redirectUri);
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+        const query = await openConsentPage(provider.authorizationUrl!, person);
+        const response = await answerConsent(query, person, organizationId);
+        expect(response.status).toBe(403);
+        expect(await countClients(extra.id)).toBe(0);
+        // Connecting one of them again still works, and so do other people
+        await connectAccount(accounts[0], person, organizationId);
+        const other = await createMember();
+        await connectAccount(extra, other.person, other.organizationId);
+      });
+
       it("get tokens for a new origin once Gemini is registered for it", async () => {
         const account = createAccount();
         const { person, organizationId } = await createMember();
@@ -1591,7 +1649,7 @@ describe("clients with a metadata document", () => {
         ]);
       });
 
-      it("are deleted a day after nobody uses them, unless disabled", async () => {
+      it("are deleted once nobody is connected through them, unless recent or disabled", async () => {
         const [connected, left, disabled, recent] = Array.from(
           { length: 4 },
           createAccount,

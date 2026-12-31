@@ -138,8 +138,12 @@ export async function createMcpClient(
         responseTypes: ["code"],
         scopes: [...MCP_SCOPES, "offline_access"],
       })
-      // The rest is the operator's, such as `disabled`
-      .onConflictDoUpdate({ target: oauthClient.clientId, set: described });
+      // The rest is the operator's, such as `disabled`. A client that a user of Gemini
+      // saved becomes the operator's own.
+      .onConflictDoUpdate({
+        target: oauthClient.clientId,
+        set: { ...described, clientDiscoveryId: null },
+      });
     // Without the link, the provider issues the client no tokens for the resource
     await tx
       .insert(oauthClientResource)
@@ -167,11 +171,13 @@ export async function registerGemini(
     .select({ clientId: oauthClient.clientId })
     .from(oauthClient)
     .where(eq(oauthClient.clientDiscoveryId, GEMINI_ID));
-  if (saved.length > 0) {
-    const resourceId = getMcpResource(appOrigin);
+  const resourceId = getMcpResource(appOrigin);
+  const links = saved.map(({ clientId }) => ({ clientId, resourceId }));
+  // PostgreSQL limits the parameters of a query
+  for (let i = 0; i < links.length; i += 1000) {
     await db
       .insert(oauthClientResource)
-      .values(saved.map(({ clientId }) => ({ clientId, resourceId })))
+      .values(links.slice(i, i + 1000))
       .onConflictDoNothing();
   }
   return GEMINI_ID;

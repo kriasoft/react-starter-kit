@@ -14,6 +14,7 @@ import { inArray, lt } from "drizzle-orm";
 import type { Env } from "../lib/env";
 import {
   geminiDiscovery,
+  isGeminiClientId,
   pruneGeminiClients,
   saveGeminiClient,
 } from "./gemini";
@@ -184,8 +185,9 @@ async function findApprovedMember(
   }
   // The provider asks for the membership last before it adds the consent, and on this
   // path only if the user approves
-  if (ctx.path === "/oauth2/consent") {
-    await saveGeminiClient(db, query.get("client_id") ?? "");
+  const clientId = query.get("client_id") ?? "";
+  if (ctx.path === "/oauth2/consent" && isGeminiClientId(clientId)) {
+    await saveGeminiClient(db, { clientId, userId });
     await ctx.context.runInBackgroundOrAwait(
       pruneGeminiClients(db).catch((error: unknown) => {
         ctx.context.logger.error("Failed to prune Gemini clients", error);

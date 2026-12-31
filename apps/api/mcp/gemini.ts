@@ -11,7 +11,8 @@ import {
   oauthConsent,
   type Database,
 } from "@repo/db";
-import { and, eq, lt, notExists } from "drizzle-orm";
+import { APIError } from "better-auth/api";
+import { and, eq, lt, ne, notExists } from "drizzle-orm";
 
 type Extension = NonNullable<McpOptions["extensions"]>[number];
 type ClientDiscovery = Exclude<
@@ -32,6 +33,9 @@ export const GEMINI_ID = "gemini";
 const GEMINI_CLIENT_ID =
   /^https:\/\/accountlinking\.google\.com\/clientidmetadata\/user_bound_provider\/(user_bound_custom-mcp-[0-9a-f]{24})$/;
 
+export const isGeminiClientId = (clientId: string) =>
+  GEMINI_CLIENT_ID.test(clientId);
+
 /** The one address that Gemini uses of the six in its metadata document. */
 function getRedirectUri(clientId: string): string | undefined {
   const account = GEMINI_CLIENT_ID.exec(clientId)?.[1];
@@ -44,7 +48,7 @@ function getRedirectUri(clientId: string): string | undefined {
  */
 export const geminiDiscovery: ClientDiscovery = {
   id: GEMINI_ID,
-  matches: (clientId) => GEMINI_CLIENT_ID.test(clientId),
+  matches: isGeminiClientId,
   async resolve(ctx, clientId, saved) {
     const redirectUri = getRedirectUri(clientId);
     const registration = await ctx.context.adapter.findOne<
@@ -66,30 +70,64 @@ export const geminiDiscovery: ClientDiscovery = {
   },
 };
 
+/** Google accounts that one user can have connected at a time. */
+export const GEMINI_ACCOUNT_LIMIT = 10;
+
 /**
  * Saves the client that a user is approving, which the consent and tokens refer to.
- * Does nothing for other clients. Call it only once the provider has verified the
- * signed request, which it signs after checking the client and the redirect URI.
+ * Call it only once the provider has verified the signed request, which it signs after
+ * checking the client and the redirect URI. An operator can have changed either since.
  */
 export async function saveGeminiClient(
   db: Database,
-  clientId: string,
+  { clientId, userId }: { clientId: string; userId: string },
 ): Promise<void> {
   const redirectUri = getRedirectUri(clientId);
   if (!redirectUri) return;
   await db.transaction(async (tx) => {
+    const saved = await tx.query.oauthClient.findFirst({
+      columns: { clientDiscoveryId: true, disabled: true },
+      where: { clientId },
+    });
+    // An operator registered this very ID, which works without Gemini's registration
+    if (saved && saved.clientDiscoveryId !== GEMINI_ID) return;
+
     const registration = await tx.query.oauthClient.findFirst({
-      columns: { name: true },
       where: { clientId: GEMINI_ID },
     });
-    if (!registration) return;
+    if (!registration || registration.disabled || saved?.disabled) {
+      throw new APIError("FORBIDDEN", {
+        message: "This app can no longer connect",
+      });
+    }
+
+    // The server cannot tell whether Google issued an ID, so a script could go on
+    // approving made-up ones, each with a new client
+    const others = await tx
+      .selectDistinct({ clientId: oauthConsent.clientId })
+      .from(oauthConsent)
+      .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+      .where(
+        and(
+          eq(oauthConsent.userId, userId),
+          eq(oauthClient.clientDiscoveryId, GEMINI_ID),
+          ne(oauthClient.clientId, clientId),
+        ),
+      );
+    if (others.length >= GEMINI_ACCOUNT_LIMIT) {
+      throw new APIError("FORBIDDEN", {
+        message:
+          "You’ve connected Gemini from too many Google accounts. Disconnect one first.",
+      });
+    }
+
+    const { id: _, createdAt: _1, updatedAt: _2, ...settings } = registration;
     await tx
       .insert(oauthClient)
-      // `resolve()` takes the rest from the registration
       .values({
+        ...settings,
         clientId,
         clientDiscoveryId: GEMINI_ID,
-        name: registration.name,
         redirectUris: [redirectUri],
       })
       // Keeps `pruneGeminiClients()` away until the consent exists
@@ -101,12 +139,10 @@ export async function saveGeminiClient(
       columns: { resourceId: true },
       where: { clientId: GEMINI_ID },
     });
-    if (links.length > 0) {
-      await tx
-        .insert(oauthClientResource)
-        .values(links.map(({ resourceId }) => ({ clientId, resourceId })))
-        .onConflictDoNothing();
-    }
+    await tx
+      .insert(oauthClientResource)
+      .values(links.map(({ resourceId }) => ({ clientId, resourceId })))
+      .onConflictDoNothing();
   });
 }
 
