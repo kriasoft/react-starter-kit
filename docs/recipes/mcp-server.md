@@ -122,6 +122,36 @@ The command reads the document once, on your computer, and the server never does
 >
 > Only registering it is. According to [its documentation](https://claude.com/docs/connectors/building/authentication), Claude asks for `offline_access` by itself.
 
+### Connect Gemini
+
+The Gemini app uses a different client ID for each Google account, so you register Gemini once, and not by URL:
+
+```bash
+bun mcp:client --gemini --env production --app-origin https://example.com
+```
+
+```text
+Client ID:  gemini
+MCP server: https://example.com/mcp
+```
+
+Each user then connects it themselves:
+
+1. On a computer, open [gemini.google.com](https://gemini.google.com), then **Settings → Connected Apps**.
+2. Under **Custom apps**, enter `https://example.com/mcp`, with your own origin. Leave the credentials under **Advanced features** empty.
+3. Select **Next**, sign in to your app, choose a workspace and select **Connect**.
+
+[Google limits custom apps](https://support.google.com/gemini/answer/17209137) to people who are 18 or over and in the US, with a personal Google Account and **History** on. Work and school accounts cannot use them. Once connected, the app also works in the Gemini mobile app.
+
+> [!NOTE]
+> **Connecting without your own registration is tested only with a stand-in**
+>
+> The real Gemini has connected and called a tool after its one ID was registered with `--metadata-url`. With `--gemini`, the kit's tests send what Gemini sent then. Whether the real one connects this way, and stays connected for more than two hours, is not tested. The second depends on [how it refreshes](#limitations).
+
+Google does not document these IDs. If it changes their format, users get `invalid_client` until you update `apps/api/mcp/gemini.ts` ([ADR-0031](../adr/0031-mcp-server.md)).
+
+A user can connect Gemini from up to 10 Google accounts. An account whose URL you register with `--metadata-url`, before or after it connects, is a client of its own, which `gemini` does not control.
+
 ## What the client gets
 
 | Situation | Response |
@@ -143,7 +173,7 @@ The command reads the document once, on your computer, and the server never does
 | User, or an admin | The user leaves, or is removed from the organization | At once. Joining again does not bring it back |
 | Client | `/api/auth/oauth2/revoke` with its refresh token | Within an hour, when the access token expires |
 | Nobody | The client does not connect for 30 days | The refresh token expires |
-| You | `update oauth_client set disabled = true where client_id = '…';` | At once, for all its users |
+| You | `update oauth_client set disabled = true where client_id = '…';` | At once, for all its users. With `gemini`, for every Google account, and with the URL of one account, for that one if it has connected before |
 
 Signing out of the browser does not disconnect an assistant.
 
@@ -196,7 +226,7 @@ export function registerMemberCount(server: McpServer, context: ToolContext) {
 Then call it in `createServer()` in `mcp/endpoint.ts`.
 
 1. Take the organization and the role from `grant`, never from the input. Check the role as the app does, with a function that both use.
-2. A new kind of access needs a scope. For this example, export `MEMBERS_READ_SCOPE = "members:read"` from `mcp/oauth.ts`, add it to `MCP_SCOPES`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Run `bun i18n:extract` for the new text. Clients that are registered already need it too, and their users have to connect again: `update oauth_client set scopes = array_append(scopes, 'members:read') where client_id = '…';`.
+2. A new kind of access needs a scope. For this example, export `MEMBERS_READ_SCOPE = "members:read"` from `mcp/oauth.ts`, add it to `MCP_SCOPES`, and say what it allows in `SCOPE_LABELS` in `apps/app/routes/(setup)/oauth.consent.tsx`. Run `bun i18n:extract` for the new text. Clients that are registered already need it too, and their users have to connect again: `update oauth_client set scopes = array_append(scopes, 'members:read') where client_id = '…';`. For Gemini, that is `gemini`.
 3. Return an expected “no” as a normal result, and names that people chose as data, in quotes.
 4. Limit the input, and leave out personal data that the answer does not need.
 5. Test it with the SDK's client, as in `mcp/mcp.test.ts`, also as a user of two organizations. Its existing tests list every tool and scope, so add yours there.
@@ -205,10 +235,11 @@ Annotations such as `readOnlyHint` only inform the client. A tool that changes s
 
 ## Limitations
 
-- Assistants that can only register themselves cannot connect. Those with a metadata document try their URL, because the server announces `client_id_metadata_document_supported`, and get `invalid_client` until you have [registered it](#clients-with-a-metadata-document).
+- Assistants that can only register themselves cannot connect. Those with a metadata document try their URL, because the server announces `client_id_metadata_document_supported`, and get `invalid_client` until you have [registered it](#clients-with-a-metadata-document). Only Gemini, which has a URL for each user, is [registered as a whole](#connect-gemini).
 - Clients cannot prove themselves with a key (`private_key_jwt`), so the command refuses the document of one that needs to.
 - A connection covers one organization. Connecting the same client to a second one adds a connection and keeps the first. Whether it can use both is up to the client.
 - A client that lost the answer to a refresh can repeat it for 10 seconds. Using a replaced refresh token after that, or revoking one, counts as theft: the client loses its refresh tokens for all of that user's organizations, and the user has to connect again.
+- Each refresh replaces the refresh token. [Google's guide](https://developers.google.com/connected-apps/mcp/oauth) asks servers to return the same one instead, which the provider cannot do. If Gemini ignores the new one, its second refresh, about two hours after connecting, counts as theft, and the user has to connect again.
 - The server metadata announces DPoP, which the kit does not test.
 - In development, Vite's proxy passes on the origin of the page, so the check of other origins does nothing there.
 - The kit does not limit requests to `/mcp` or `/api/auth/oauth2/*` ([ADR-0029](../adr/0029-client-rate-limits.md)). In a Cloudflare rule against floods, leave room for hosted assistants, which send the requests of all their users from a few addresses.
