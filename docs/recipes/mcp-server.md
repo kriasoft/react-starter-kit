@@ -148,7 +148,7 @@ Custom apps need a personal Google Account with **History** on, not a work or sc
 >
 > The kit's tests only imitate it. The real Gemini has connected and called a tool when its ID was registered with `--metadata-url`. Whether it does with `--gemini`, and whether it stays connected for more than two hours ([see why it may not](#limitations)), is not known.
 
-Google does not document the format of these IDs. If it changes, users get `invalid_client` until `apps/api/mcp/gemini.ts` is updated ([ADR-0031](../adr/0031-mcp-server.md)).
+Google does not document the format of these IDs. If it changes, users get `invalid_client` until you add the new one in `apps/api/mcp/gemini.ts`. Keep the old one, or those who are connected already lose access ([ADR-0031](../adr/0031-mcp-server.md)).
 
 A user can connect Gemini from about 10 Google accounts at a time. If you register one account's URL with `--metadata-url`, before or after it connects, it becomes a client of its own, which `gemini` no longer controls.
 

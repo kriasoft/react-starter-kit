@@ -29,6 +29,7 @@ export const GEMINI_REGISTRATION_ID = "gemini";
 /**
  * As observed in December 2026, because Google does not document it. Exact, because
  * the host also serves other products, and the last segment goes into the redirect URI.
+ * If it changes, accept both: the provider also matches the IDs of saved clients.
  */
 const GEMINI_CLIENT_ID_PATTERN =
   /^https:\/\/accountlinking\.google\.com\/clientidmetadata\/user_bound_provider\/(user_bound_custom-mcp-[0-9a-f]{24})$/;
