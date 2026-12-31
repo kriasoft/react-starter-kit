@@ -119,7 +119,7 @@ function OnboardingOptions({ user }: { user: User }) {
         tabIndex={-1}
         className="mb-6 text-center text-2xl font-bold outline-none"
       >
-        <Trans>Welcome to {APP_NAME}</Trans>
+        {t`Welcome to ${APP_NAME}`}
       </h1>
 
       {organizationsQuery.isError && (
