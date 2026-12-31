@@ -6,8 +6,10 @@ import {
   oauthResource,
   type Database,
 } from "@repo/db";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { GEMINI_ID } from "./gemini";
 import { getMcpResource, MCP_SCOPES } from "./oauth";
 
 const LOOPBACK_HOSTS = ["127.0.0.1", "[::1]", "localhost"];
@@ -145,4 +147,32 @@ export async function createMcpClient(
       .onConflictDoNothing();
   });
   return clientId;
+}
+
+/**
+ * Lets the users of the Gemini app connect, each with a client ID of their own that
+ * `geminiDiscovery` recognizes. This one client holds the settings of them all.
+ */
+export async function registerGemini(
+  db: Database,
+  appOrigin: string,
+): Promise<string> {
+  await createMcpClient(db, appOrigin, {
+    clientId: GEMINI_ID,
+    name: "Gemini",
+    redirectUris: [],
+  });
+  // After a change of the origin, accounts that were connected before need it too
+  const saved = await db
+    .select({ clientId: oauthClient.clientId })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientDiscoveryId, GEMINI_ID));
+  if (saved.length > 0) {
+    const resourceId = getMcpResource(appOrigin);
+    await db
+      .insert(oauthClientResource)
+      .values(saved.map(({ clientId }) => ({ clientId, resourceId })))
+      .onConflictDoNothing();
+  }
+  return GEMINI_ID;
 }

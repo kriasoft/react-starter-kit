@@ -17,6 +17,7 @@ import {
   jwks,
   member,
   oauthClient,
+  oauthClientResource,
   oauthConsent,
   oauthRefreshToken,
   organization,
@@ -41,7 +42,8 @@ import { createAuth, type AuthEnv } from "../lib/auth";
 import { createTestContext, getSignInBody } from "../lib/testing";
 import { createCallerFactory } from "../lib/trpc";
 import { mcpRouter } from "../routers/mcp";
-import { createMcpClient, readClientMetadata } from "./clients";
+import { createMcpClient, readClientMetadata, registerGemini } from "./clients";
+import { pruneGeminiClients } from "./gemini";
 import { REFRESH_TOKEN_PRUNE_BATCH } from "./oauth";
 
 const ORIGIN = "https://example.com";
@@ -1261,5 +1263,363 @@ describe("clients with a metadata document", () => {
       readClientMetadata("http://assistant.example.net/client.json"),
     ).rejects.toThrow("https://");
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  describe("of the Gemini app", () => {
+    const PREFIX =
+      "https://accountlinking.google.com/clientidmetadata/user_bound_provider/user_bound_custom-mcp-";
+    const REDIRECT_PREFIX =
+      "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-";
+
+    /** What Gemini uses for one more Google account. */
+    function createAccount() {
+      const hex = (++counter).toString(16).padStart(24, "0");
+      return { id: PREFIX + hex, redirectUri: REDIRECT_PREFIX + hex };
+    }
+    type Account = ReturnType<typeof createAccount>;
+
+    const connectAccount = (
+      { id, redirectUri }: Account,
+      person: TestUser,
+      organizationId: string,
+    ) => authorize(person, organizationId, new HostedProvider(id, redirectUri));
+
+    const countClients = (id: string) =>
+      db.$count(oauthClient, eq(oauthClient.clientId, id));
+    const setDisabled = (id: string, disabled: boolean) =>
+      db
+        .update(oauthClient)
+        .set({ disabled })
+        .where(eq(oauthClient.clientId, id));
+
+    /** The API's answer to the consent page, which shows the name. */
+    const getClient = (id: string, { cookie }: Partial<TestUser> = {}) =>
+      fetchApp(
+        `${ORIGIN}/api/auth/oauth2/public-client?client_id=${encodeURIComponent(id)}`,
+        { headers: cookie ? { cookie } : {} },
+      );
+
+    async function expectNoAccess(provider: TestProvider) {
+      expect((await post(provider.savedTokens!.access_token)).status).toBe(401);
+      const refused = await refresh(provider);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: "invalid_client" });
+    }
+
+    it("are refused until an operator registers Gemini", async () => {
+      const { id, redirectUri } = createAccount();
+      const { person } = await createMember();
+      expect(await requestAccess(id, person, redirectUri)).toMatch(
+        /error=invalid_client/,
+      );
+      expect((await getClient(id, person)).status).toBe(404);
+    });
+
+    describe("once it is registered", () => {
+      beforeAll(async () => void (await registerGemini(db, ORIGIN)));
+
+      it("connect, each account with its own ID, without a fetch", async () => {
+        const fetch = serve(() => new Response("", { status: 500 }));
+        const connected: [Account, TestProvider][] = [];
+        for (const name of ["First", "Second"]) {
+          const account = createAccount();
+          const { person, organizationId } = await createMember("owner", name);
+          const provider = new HostedProvider(account.id, account.redirectUri);
+          await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+          expect(
+            provider.authorizationUrl!.searchParams.get("scope")!.split(" "),
+          ).toContain("offline_access");
+
+          await authorize(person, organizationId, provider);
+          expect(readClaims(provider)).toMatchObject({ azp: account.id });
+          const call = await checkCapacity(provider);
+          expect(call.structuredContent).toMatchObject({
+            organizationName: name,
+          });
+
+          const refreshed = await refresh(provider);
+          expect(refreshed.status).toBe(200);
+          provider.savedTokens = (await refreshed.json()) as OAuthTokens;
+          expect((await post(provider.savedTokens.access_token)).status).toBe(
+            200,
+          );
+          const caller = createCaller(createTestContext(db, person.id));
+          expect(await caller.listConnections()).toMatchObject([
+            { clientName: "Gemini", organizationName: name },
+          ]);
+          connected.push([account, provider]);
+        }
+
+        // One account's ID does not work with the other's refresh token
+        const [[, first], [other]] = connected;
+        const stolen = await refresh(
+          new TestProvider(other.id),
+          first.savedTokens!.refresh_token,
+        );
+        expect(stolen.status).toBe(400);
+        expect(fetch).not.toHaveBeenCalled();
+      });
+
+      it("are saved only when a user approves", async () => {
+        const { id, redirectUri } = createAccount();
+        const { person, organizationId } = await createMember();
+        const { organizationId: foreign } = await createMember();
+        const provider = new HostedProvider(id, redirectUri);
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+
+        // Without a session, it leads to the login page
+        const anonymous = await fetchApp(provider.authorizationUrl!);
+        expect(anonymous.headers.get("location")).toContain(
+          "/api/oauth/consent?",
+        );
+        expect((await getClient(id)).status).toBe(401);
+        expect((await refresh(new TestProvider(id), "x")).status).toBe(400);
+        await fetchApp(`${ORIGIN}/api/auth/oauth2/revoke`, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ client_id: id, token: "x" }),
+        });
+
+        const query = await openConsentPage(provider.authorizationUrl!, person);
+        expect(await (await getClient(id, person)).json()).toMatchObject({
+          client_name: "Gemini",
+        });
+        const denied = await answerConsent(query, person, undefined, false);
+        const { url } = (await denied.json()) as { url: string };
+        expect(url.startsWith(`${redirectUri}?`)).toBe(true);
+        expect((await answerConsent(query, person)).status).toBe(400);
+        expect((await answerConsent(query, person, foreign)).status).toBe(403);
+        const changed = new URLSearchParams(query);
+        changed.set("state", "changed");
+        expect(
+          (await answerConsent(`${changed}`, person, organizationId)).status,
+        ).toBe(400);
+        expect(
+          (
+            await fetchApp(`${ORIGIN}/api/auth/oauth2/consent`, {
+              method: "POST",
+              headers: {
+                origin: ORIGIN,
+                "content-type": "application/json",
+                "X-Organization-Id": organizationId,
+              },
+              body: JSON.stringify({ accept: true, oauth_query: query }),
+            })
+          ).status,
+        ).toBeGreaterThanOrEqual(400);
+        expect(await countClients(id)).toBe(0);
+
+        const approved = await answerConsent(query, person, organizationId);
+        expect(approved.status).toBe(200);
+        expect(await countClients(id)).toBe(1);
+      });
+
+      it.each([
+        ["another host", (id: string) => id.replace("google.com", "google.co")],
+        [
+          "a host that ends in it",
+          (id: string) => id.replace("accountlinking.", "evil-accountlinking."),
+        ],
+        [
+          "a host that starts with it",
+          (id: string) => id.replace("google.com", "google.com.evil.example"),
+        ],
+        ["a port", (id: string) => id.replace("google.com", "google.com:443")],
+        ["credentials", (id: string) => id.replace("//", "//user@")],
+        ["no TLS", (id: string) => id.replace("https", "http")],
+        ["an uppercase host", (id: string) => id.replace("google", "GOOGLE")],
+        [
+          "another path",
+          (id: string) => id.replace("user_bound_provider", "other"),
+        ],
+        ["an extra path", (id: string) => `${id}/x`],
+        ["a trailing slash", (id: string) => `${id}/`],
+        ["a dot segment", (id: string) => id.replace("/user_", "/./user_")],
+        ["a query", (id: string) => `${id}?x=1`],
+        ["a fragment", (id: string) => `${id}#x`],
+        ["a newline", (id: string) => `${id}\n`],
+        ["a space before it", (id: string) => ` ${id}`],
+        ["a digit too few", (id: string) => id.slice(0, -1)],
+        ["a digit too many", (id: string) => `${id}0`],
+        ["uppercase digits", (id: string) => `${id.slice(0, -1)}A`],
+        ["another letter", (id: string) => `${id.slice(0, -1)}g`],
+        ["an encoded digit", (id: string) => `${id.slice(0, -1)}%30`],
+        ["the name of a server", (id: string) => `${id}-example_com`],
+      ])("are not recognized with %s", async (_, change) => {
+        const account = createAccount();
+        const id = change(account.id);
+        const { person } = await createMember();
+        const provider = new TestProvider(account.id);
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+        const url = provider.authorizationUrl!;
+        url.searchParams.set("client_id", id);
+        url.searchParams.set("redirect_uri", account.redirectUri);
+        const { headers } = await fetchApp(url, {
+          headers: { cookie: person.cookie },
+        });
+        const location = headers.get("location");
+        expect(location).toMatch(/error=invalid_client/);
+        expect(location).not.toContain("googleusercontent");
+        expect((await getClient(id, person)).status).toBe(404);
+        expect(await countClients(id)).toBe(0);
+      });
+
+      it("go back only to their own address", async () => {
+        const { id, redirectUri } = createAccount();
+        const { person, organizationId } = await createMember();
+        const check = async () => {
+          for (const refused of [
+            createAccount().redirectUri,
+            redirectUri.replace("/r/", "/a/"),
+            redirectUri.replace("oauth-redirect", "oauth-redirect-sandbox"),
+            `${redirectUri}/x`,
+            `${redirectUri}?x=1`,
+            `${HOST}/callback`,
+          ]) {
+            const location = await requestAccess(id, person, refused);
+            expect(location, refused).toMatch(/error=invalid_redirect/);
+            expect(location, refused).toMatch(/^https:\/\/example\.com\/|^\//);
+          }
+        };
+        await check();
+        await connectAccount({ id, redirectUri }, person, organizationId);
+        await check();
+        // The registration itself is not a client
+        const provider = new TestProvider("gemini");
+        await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
+        const url = provider.authorizationUrl!;
+        url.searchParams.set("redirect_uri", redirectUri);
+        const refused = await fetchApp(url, {
+          headers: { cookie: person.cookie },
+        });
+        expect(refused.headers.get("location")).toMatch(
+          /error=invalid_redirect/,
+        );
+      });
+
+      it("end for one account, or for all, when an operator disables them", async () => {
+        const [account, otherAccount] = [createAccount(), createAccount()];
+        const { person, organizationId } = await createMember();
+        const provider = await connectAccount(account, person, organizationId);
+        const other = await connectAccount(
+          otherAccount,
+          person,
+          organizationId,
+        );
+
+        await setDisabled(account.id, true);
+        await expectNoAccess(provider);
+        expect(
+          await requestAccess(account.id, person, account.redirectUri),
+        ).toMatch(/error=client_disabled/);
+        expect((await post(other.savedTokens!.access_token)).status).toBe(200);
+
+        onTestFinished(async () => void (await setDisabled("gemini", false)));
+        await setDisabled("gemini", true);
+        await registerGemini(db, ORIGIN); // Keeps it off
+        await expectNoAccess(other);
+        const { id, redirectUri } = createAccount();
+        for (const unusable of [otherAccount, { id, redirectUri }]) {
+          expect(
+            await requestAccess(unusable.id, person, unusable.redirectUri),
+          ).toMatch(/error=client_disabled/);
+          expect((await getClient(unusable.id, person)).status).toBe(404);
+        }
+        // Others are not affected
+        const manual = await authorize(person, organizationId);
+        expect((await post(manual.savedTokens!.access_token)).status).toBe(200);
+
+        await setDisabled("gemini", false);
+        expect((await post(other.savedTokens!.access_token)).status).toBe(200);
+      });
+
+      it("end when the user disconnects or leaves", async () => {
+        const account = createAccount();
+        const { person, organizationId } = await createMember();
+        const provider = await connectAccount(account, person, organizationId);
+        const caller = createCaller(createTestContext(db, person.id));
+        const [{ id }] = await caller.listConnections();
+        await caller.disconnect({ id });
+        expect((await post(provider.savedTokens!.access_token)).status).toBe(
+          401,
+        );
+        expect((await refresh(provider)).status).toBe(400);
+
+        const again = await connectAccount(account, person, organizationId);
+        await db.delete(member).where(eq(member.userId, person.id));
+        expect((await post(again.savedTokens!.access_token)).status).toBe(401);
+        expect((await refresh(again)).status).toBe(400);
+      });
+
+      it("work without Gemini if an operator registered their own URL", async () => {
+        const { id, redirectUri } = createAccount();
+        await createMcpClient(db, ORIGIN, {
+          clientId: id,
+          name: "Google",
+          redirectUris: [redirectUri],
+        });
+        const { person, organizationId } = await createMember();
+        onTestFinished(async () => void (await setDisabled("gemini", false)));
+        await setDisabled("gemini", true);
+        const provider = await connectAccount(
+          { id, redirectUri },
+          person,
+          organizationId,
+        );
+        expect((await post(provider.savedTokens!.access_token)).status).toBe(
+          200,
+        );
+        expect((await refresh(provider)).status).toBe(200);
+      });
+
+      it("get tokens for a new origin once Gemini is registered for it", async () => {
+        const account = createAccount();
+        const { person, organizationId } = await createMember();
+        await connectAccount(account, person, organizationId);
+        const readLinks = async () =>
+          (
+            await db
+              .select()
+              .from(oauthClientResource)
+              .where(eq(oauthClientResource.clientId, account.id))
+          ).map(({ resourceId }) => resourceId);
+        expect(await readLinks()).toEqual([RESOURCE]);
+        await registerGemini(db, "https://new.example.com");
+        expect(await readLinks()).toEqual([
+          RESOURCE,
+          "https://new.example.com/mcp",
+        ]);
+      });
+
+      it("are deleted a day after nobody uses them, unless disabled", async () => {
+        const [connected, left, disabled, recent] = Array.from(
+          { length: 4 },
+          createAccount,
+        );
+        const { person, organizationId } = await createMember();
+        const leaver = await createMember();
+        await connectAccount(connected, person, organizationId);
+        for (const account of [left, disabled, recent]) {
+          await connectAccount(account, leaver.person, leaver.organizationId);
+        }
+        await setDisabled(disabled.id, true);
+        await db.delete(user).where(eq(user.id, leaver.person.id));
+        const updatedAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
+        for (const { id } of [connected, left, disabled]) {
+          await db
+            .update(oauthClient)
+            .set({ updatedAt })
+            .where(eq(oauthClient.clientId, id));
+        }
+
+        await pruneGeminiClients(db);
+        const counts = await Promise.all(
+          [connected, left, disabled, recent].map(({ id }) => countClients(id)),
+        );
+        expect(counts).toEqual([1, 0, 1, 1]);
+        expect(await countClients("gemini")).toBe(1);
+        expect(await countClients(clientId)).toBe(1);
+      });
+    });
   });
 });

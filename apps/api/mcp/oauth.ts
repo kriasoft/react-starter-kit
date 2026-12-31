@@ -12,6 +12,11 @@ import { jwt } from "better-auth/plugins";
 import { inArray, lt } from "drizzle-orm";
 
 import type { Env } from "../lib/env";
+import {
+  geminiDiscovery,
+  pruneGeminiClients,
+  saveGeminiClient,
+} from "./gemini";
 
 /** Off unless it is exactly "true": Workers bindings are not parsed. */
 export const isMcpEnabled = (env: Pick<Env, "MCP_ENABLED">) =>
@@ -84,9 +89,12 @@ export function mcpPlugins(
       // would leave this out, and clients then take it for unsupported.
       advertisedMetadata: { token_endpoint_auth_methods_supported: ["none"] },
       // Clients then send the URL of their metadata document as their ID. It works
-      // once an operator has registered it, see `readClientMetadata()`.
+      // once an operator has registered it, see `readClientMetadata()`, or Gemini.
       extensions: [
-        { metadata: () => ({ client_id_metadata_document_supported: true }) },
+        {
+          metadata: () => ({ client_id_metadata_document_supported: true }),
+          clientDiscovery: geminiDiscovery,
+        },
       ],
       // When the user or an operator ends access, `findMcpGrant()` does so at once.
       // Only losing the refresh token leaves access until this. Some clients refresh
@@ -159,7 +167,8 @@ async function findApprovedMember(
   // Without one, the provider issues tokens of another kind and does not ask
   // `customAccessTokenClaims`. A client could then get a refresh token after the user
   // has disconnected it. MCP requires it. The provider has checked the signature.
-  if (!new URLSearchParams(ctx.body?.oauth_query).has("resource")) {
+  const query = new URLSearchParams(ctx.body?.oauth_query);
+  if (!query.has("resource")) {
     throw new APIError("UNPROCESSABLE_ENTITY", {
       message: "This app cannot connect, because its request is incomplete",
     });
@@ -172,6 +181,16 @@ async function findApprovedMember(
     throw new APIError("FORBIDDEN", {
       message: "You are not a member of this workspace",
     });
+  }
+  // The provider asks for the membership last before it adds the consent, and on this
+  // path only if the user approves
+  if (ctx.path === "/oauth2/consent") {
+    await saveGeminiClient(db, query.get("client_id") ?? "");
+    await ctx.context.runInBackgroundOrAwait(
+      pruneGeminiClients(db).catch((error: unknown) => {
+        ctx.context.logger.error("Failed to prune Gemini clients", error);
+      }),
+    );
   }
   return membership.id;
 }

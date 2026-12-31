@@ -12,7 +12,8 @@ import {
   user,
   type Database,
 } from "@repo/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, exists, isNull, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { CONSENT_CLAIM } from "./oauth";
 
@@ -42,6 +43,8 @@ export async function findMcpGrant(
     return undefined;
   }
 
+  // Of the clients that share one, such as those of Gemini, see `gemini.ts`
+  const registration = alias(oauthClient, "registration");
   const [grant] = await db
     .select({
       organizationId: member.organizationId,
@@ -62,6 +65,20 @@ export async function findMcpGrant(
         eq(oauthConsent.userId, sub),
         eq(member.userId, sub),
         eq(oauthClient.disabled, false),
+        or(
+          isNull(oauthClient.clientDiscoveryId),
+          exists(
+            db
+              .select({ id: registration.id })
+              .from(registration)
+              .where(
+                and(
+                  eq(registration.clientId, oauthClient.clientDiscoveryId),
+                  eq(registration.disabled, false),
+                ),
+              ),
+          ),
+        ),
       ),
     )
     .limit(1);
