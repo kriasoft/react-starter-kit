@@ -53,7 +53,7 @@ To migrate another database, run `bun db:migrate:staging` or `bun db:migrate:pro
 
 Branches can add migrations at the same time. A database runs every migration it has not run yet, older ones included, so the order in which branches land doesn't matter.
 
-For an update of React Starter Kit (`seed/main`), follow only the steps in [From React Starter Kit](#from-react-starter-kit).
+For an update of React Starter Kit, follow only the steps in [From React Starter Kit](#from-react-starter-kit).
 
 ### From main
 
@@ -98,7 +98,7 @@ React Starter Kit rewrites its only migration for each schema change, so keep yo
 > [!IMPORTANT]
 > If `git ls-tree -r --name-only main | grep meta/_journal.json` prints a file, your project is still on Drizzle 0.x. Do step 1 of the [upgrade guide](https://github.com/kriasoft/react-starter-kit/pull/2267) before you go on, even if the merge is already open.
 
-**1. Merge without committing**, with the "Merge" commands in `.agents/skills/merge-seed/SKILL.md`. They set `MB`, the commit that both sides started from, and also cover a project that shares no Git history with the kit. Resolve the conflicts in `packages/db/schema/`.
+**1. Merge without committing**, with "Find the kit's remote" and "Merge" in `.agents/skills/merge-upstream/SKILL.md`. The commands set `MB`, the commit that both sides started from, and also cover a project that shares no Git history with the kit. Resolve the conflicts in `packages/db/schema/`.
 
 If the merge is already open, don't abort or restart it. Check that `git log -1 MERGE_HEAD` shows the kit commit you meant to merge, then set `MB`, and stop if it is empty:
 
@@ -109,7 +109,7 @@ MB=$(git merge-base HEAD MERGE_HEAD || git log --format='%H %T' MERGE_HEAD |
 echo "$MB"
 ```
 
-**2. Read what the kit changed**, and note the renames and data changes. The SQL shows neither, but the commit messages name them. `MERGE_HEAD` is the commit you are merging, even if `seed/main` has moved on:
+**2. Read what the kit changed**, and note the renames and data changes. The SQL shows neither, but the commit messages name them. `MERGE_HEAD` is the commit you are merging, even if the kit's `main` has moved on:
 
 ```bash
 git diff "$MB" MERGE_HEAD -- '*/migrations/*.sql'

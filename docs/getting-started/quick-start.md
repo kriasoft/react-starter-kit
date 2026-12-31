@@ -4,7 +4,7 @@
 > **TL;DR**
 >
 > ```bash
-> git clone -o seed -b main --single-branch \
+> git clone -o upstream -b main --single-branch \
 >   https://github.com/kriasoft/react-starter-kit.git my-app
 > cd my-app
 > bun run setup
@@ -42,7 +42,7 @@ cd YOUR_PROJECT
 Clone with a custom remote name so you can pull template updates later:
 
 ```bash
-git clone -o seed -b main --single-branch \
+git clone -o upstream -b main --single-branch \
   https://github.com/kriasoft/react-starter-kit.git my-app
 cd my-app
 ```
@@ -54,11 +54,19 @@ git remote add origin https://github.com/YOUR_USERNAME/YOUR_PROJECT.git
 git push -u origin main
 ```
 
+If you use the [GitHub CLI](https://cli.github.com), make your repository its default. Otherwise it prefers the remote named `upstream`, and could open your issues and pull requests in the kit's public repository:
+
+```bash
+gh repo set-default origin
+```
+
 ## Keep Template Updates
 
-Run the repository's `merge-seed` skill when you want to bring newer React Starter Kit changes into your project (`/merge-seed` in Claude Code or `$merge-seed` in Codex). It adds the `seed` remote if needed, reviews the upstream commits, merges them on a dedicated branch, preserves your product-specific behavior and configuration, and runs the project checks before landing the result.
+Run the repository's `merge-upstream` skill when you want to bring newer React Starter Kit changes into your project (`/merge-upstream` in Claude Code or `$merge-upstream` in Codex). It reviews the kit's commits, merges them on a dedicated branch, preserves your product-specific behavior and configuration, and runs the project checks before landing the result. Commit or stash your work first – the workflow requires a clean working tree.
 
-Commit or stash your work first – the workflow requires a clean working tree. This works whether you started from the GitHub template or cloned with `-o seed`.
+This works with both options above. The skill finds the kit's remote by its URL, whatever its name. If there is none, it adds one named `upstream`, or offers `rsk` if that name is taken. It never changes or merges an `upstream` that isn't the kit.
+
+Updating is normally a maintainer's task. Contributors get kit updates from the project's own repository.
 
 > [!WARNING]
 > Treat changes to live-data semantics as decisions, not routine conflicts. The skill stops and asks for direction instead of guessing in those cases. If you merge by hand, follow [Merging Schema Changes](../database/migrations.md#merging-schema-changes) even when Git reports no conflict.

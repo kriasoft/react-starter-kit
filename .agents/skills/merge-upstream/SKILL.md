@@ -1,11 +1,11 @@
 ---
-name: merge-seed
-description: Merge upstream React Starter Kit updates (the `seed` remote) into main, preserving this project's identity, scope, and behavior. Use when asked to sync, pull, or merge the seed / starter kit / upstream template.
+name: merge-upstream
+description: Merge React Starter Kit updates into main, preserving this project's identity, scope, and behavior. Use when asked to sync, pull, or merge the starter kit, the upstream template, or its `upstream` or `seed` remote. Not for syncing a fork of this app with the app's own repository.
 ---
 
-# Merge seed updates
+# Merge upstream updates
 
-This project is a fork of React Starter Kit. `seed/main` is upstream; `main` is upstream plus this project's divergence. Syncing is a recurring operation.
+Here, "upstream" is React Starter Kit, whatever its remote is called, and `main` is upstream plus this project's divergence. Syncing is normally a maintainer's task: contributors get kit updates from the project's own repository.
 
 ## Core rule
 
@@ -17,37 +17,64 @@ Keep local: names, domains, routes, worker and service identifiers; product copy
 
 When a hunk mixes both, take upstream's structure and reapply local values. **Never take a whole side merely to clear a conflict** — whole-file resolution is valid only where a rule below makes that side authoritative. The repository defines what counts as local identity and scope: `AGENTS.md`, `docs/adr/`, `docs/product/`, and the current config on `main`.
 
-## Merge
+## Find the kit's remote
+
+Remote names are local, and in a fork of a public app `upstream` may be the app's own repository. So go by the URL, not the name. List the remotes, without any credentials in their URLs:
 
 ```bash
+git remote -v | sed 's#//[^/@]*@#//#'
+```
+
+The kit is `kriasoft/react-starter-kit` on GitHub, over HTTPS or SSH. If a URL only might be the kit, such as an SSH host alias or a mirror, ask.
+
+- **`upstream` is another repository** – if the request could mean that one, such as "merge upstream", ask which is meant before you change anything.
+- **A remote is the kit** – use it as it is, whatever its name. If `origin` is the kit, this is the kit's own repository or a project without a repository of its own: stop and ask.
+- **No remote is the kit** – add it as `upstream`. If that name is taken, offer `rsk` instead:
+
+  ```bash
+  git remote add -t main --no-tags upstream https://github.com/kriasoft/react-starter-kit.git
+  ```
+
+Never repoint, rename or remove an existing remote.
+
+`gh` prefers a remote named `upstream` to `origin`, so it could open this project's issues and pull requests in the kit's public repository. If the kit's remote is `upstream` and `gh` is installed, check `gh repo set-default --view`. If it names no repository, run `gh repo set-default origin`. Warn the user if that fails, or if the default is the kit.
+
+## Merge
+
+Set `KIT` to the remote you found. In a new shell, set it again, and `MB` and `ROOT` to the commits printed below:
+
+```bash
+KIT=<remote>
+
 git status --short   # must be clean
 git replace -l       # must be empty: stop and ask, an interrupted sync may have left a graft
 
-git remote get-url seed || git remote add --no-tags seed https://github.com/kriasoft/react-starter-kit.git
-git fetch --no-tags seed   # upstream's old tags would mix with this project's
+git fetch --no-tags "$KIT"   # upstream's old tags would mix with this project's
 
-MB=$(git merge-base main seed/main); echo "$MB"
+MB=$(git merge-base main "$KIT/main"); echo "$MB"
 ```
 
 If that prints nothing, first rule out a shallow clone: if `git rev-parse --is-shallow-repository` prints `true`, run `git fetch --unshallow origin` and try again. Otherwise the project was probably generated with GitHub's "Use this template", which copies the files but not the history. Its first commit has the same tree as the upstream commit it was copied from, so find that one:
 
 ```bash
 ROOT=$(git rev-list --max-parents=0 main); echo "$ROOT"
-MB=$(git log --format='%H %T' seed/main | awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }'); echo "$MB"
+MB=$(git log --format='%H %T' "$KIT/main" | awk -v t="$(git rev-parse "$ROOT^{tree}")" '$2 == t { print $1; exit }'); echo "$MB"
 ```
 
 If this prints several roots, or no upstream commit, stop and ask.
 
+Read `git log --oneline "$MB..$KIT/main"`. If it is empty, the project is up to date: stop.
+
 Check whether the merge upgrades Drizzle from 0.x:
 
 ```bash
-git ls-tree -r --name-only main | grep migrations/meta/_journal.json       # this project
-git ls-tree -r --name-only seed/main | grep migrations/meta/_journal.json  # upstream
+git ls-tree -r --name-only main | grep migrations/meta/_journal.json         # this project
+git ls-tree -r --name-only "$KIT/main" | grep migrations/meta/_journal.json  # upstream
 ```
 
 If only the first prints a file, read "Upgrade a project" in the description of https://github.com/kriasoft/react-starter-kit/pull/2267 now (`gh pr view https://github.com/kriasoft/react-starter-kit/pull/2267 --json body --jq .body`). Its step 1 needs the old version, so before you merge, ask the user to confirm that every shared database has run all migrations of `main`. Don't connect to one yourself.
 
-Read `git log --oneline "$MB..seed/main"` before you resolve anything. If you had to find `MB` by its tree, connect the two histories now, right before the merge, so that no graft stays behind while you wait for an answer:
+If you had to find `MB` by its tree, connect the two histories now, right before the merge, so that no graft stays behind while you wait for an answer:
 
 ```bash
 git replace --graft "$ROOT" "$MB"
@@ -56,18 +83,18 @@ git replace --graft "$ROOT" "$MB"
 Then merge:
 
 ```bash
-git switch -c "chore/merge-seed-$(git rev-parse --short seed/main)" main &&
-  git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit --no-rerere-autoupdate seed/main
+git switch -c "chore/merge-upstream-$(git rev-parse --short "$KIT/main")" main &&
+  git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit --no-rerere-autoupdate "$KIT/main"
 git diff --name-only --diff-filter=U   # unresolved conflicts
 ```
 
-If you added a graft, remove it as soon as the merge command returns, even if it failed: `git replace -d "$ROOT"`, with the root printed above if the shell is a new one. Only the first sync needs it: the merge commit makes `seed/main` a real ancestor, unless it is squashed or rebased.
+If you added a graft, remove it as soon as the merge command returns, even if it failed: `git replace -d "$ROOT"`. Only the first sync needs it: the merge commit makes the kit's `main` a real ancestor, unless it is squashed or rebased.
 
 `--no-commit` stops git auto-committing a clean merge, so the commit and its subject are always ours to write. `--no-rerere-autoupdate` keeps every conflict in that list even when `rerere` has a recorded resolution to replay. If the branch already exists, an earlier sync was left unfinished — inspect it and resume or delete it deliberately, never force-reset over it.
 
 `rerere` writes its replayed resolution straight into the working tree, so a conflicted file can arrive already looking finished. Treat pre-filled content as unreviewed; `git rerere forget <path>` to redo it.
 
-In ordinary text conflicts `zdiff3` includes the merge base, which is how to tell deliberate local divergence from a line upstream simply changed. Where there is no usable inline base — binary, add/add, modify/delete — read the index stages instead: `git ls-files -u <path>` lists which exist, then `git show :1:<path>` base, `:2:` ours, `:3:` theirs. Only the sides that still have content are present, so add/add has no base and a modify/delete has no stage for the side that deleted. For an ambiguous hunk, read the commit behind it: `git log -p "$MB..seed/main" -- <path>`.
+In ordinary text conflicts `zdiff3` includes the merge base, which is how to tell deliberate local divergence from a line upstream simply changed. Where there is no usable inline base — binary, add/add, modify/delete — read the index stages instead: `git ls-files -u <path>` lists which exist, then `git show :1:<path>` base, `:2:` ours, `:3:` theirs. Only the sides that still have content are present, so add/add has no base and a modify/delete has no stage for the side that deleted. For an ambiguous hunk, read the commit behind it: `git log -p "$MB..$KIT/main" -- <path>`.
 
 Resolve, stage each resolved path, then commit with the subject in **Land**.
 
@@ -99,8 +126,8 @@ Also run `bun docs:check` on every merge — it rejects two ADRs with one number
 `--frozen-lockfile` fails if the manifests and lockfile disagree, which is what verification should prove. Green checks are still necessary, not sufficient — they cannot see lost identity or copy. Compare the result against each endpoint, per conflicted file and overall:
 
 ```bash
-git diff main..HEAD -- <path>        # upstream's mechanism, plus adaptations it forced
-git diff seed/main..HEAD -- <path>   # the fork's divergence as it now stands
+git diff main..HEAD -- <path>          # upstream's mechanism, plus adaptations it forced
+git diff "$KIT/main"..HEAD -- <path>   # the fork's divergence as it now stands
 ```
 
 These are endpoint comparisons, not per-side attribution: a local value may legitimately move or change shape in the first diff when upstream restructures around it, and the second carries the fork's whole history, not just this merge. What matters is that every difference is explainable — upstream mechanism adopted, or local intent kept. An unexplainable one is a bad resolution.
@@ -117,7 +144,7 @@ Then confirm:
 
 ## Land
 
-Commit subject `chore: merge seed up to <short-sha>`, notable resolutions in the body. Then, once verification passes:
+Commit subject `chore: merge upstream up to <short-sha>`, notable resolutions in the body. Then, once verification passes:
 
 ```bash
 git switch main && git merge --ff-only <branch> && git branch -d <branch>

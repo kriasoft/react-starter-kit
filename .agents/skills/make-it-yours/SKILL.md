@@ -46,7 +46,7 @@ Say that whatever they skip stays a placeholder, with two exceptions. Text that 
 - **README.** Describe the product, and keep the setup, development and update instructions that still apply. Do not state a license for the product, or present `LICENSE` as one: it covers the kit's code.
 - **`CONTRIBUTING.md`.** Write it for the user's own team, without the kit's contribution terms and fork workflow unless the user wants them. For schema changes, point to `docs/database/migrations.md`.
 - **`SECURITY.md`.** The template's response times, supported versions and safe harbor are promises: include only those the user made. Without an address for security reports, delete the file and the links to it. Do the same with `CODE_OF_CONDUCT.md` and conduct reports.
-- **What stays from the kit.** `LICENSE`, `appInfo`, the billing guide link that only `bun dev` shows, the `merge-seed` skill with the upstream URL and any `seed` remote, the Neon referral link in `.env`, and, unless the user asks, `docs/` and the links to the kit's docs in the READMEs under `apps/`, `packages/` and `infra/`.
+- **What stays from the kit.** `LICENSE`, `appInfo`, the billing guide link that only `bun dev` shows, the `merge-upstream` skill with the kit's URL and any remote for the kit, the Neon referral link in `.env`, and, unless the user asks, `docs/` and the links to the kit's docs in the READMEs under `apps/`, `packages/` and `infra/`.
 
 ## Verify
 
