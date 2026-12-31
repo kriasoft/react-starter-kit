@@ -251,6 +251,12 @@ function CreateForm({
   const slugError = useSlugErrorMessage(submit.error, submit.variables?.slug);
   // Until the guard has opened the organization
   const isLocked = submit.isPending || submit.isSuccess;
+  // `required` alone accepts spaces. The browser says what is wrong, with the `title`.
+  const notBlank = {
+    required: true,
+    pattern: ".*\\S.*",
+    title: t`Enter at least one non-space character.`,
+  };
 
   return (
     <Section
@@ -264,7 +270,7 @@ function CreateForm({
           if (isLocked) return;
           setEditedSlug(slug); // By which a retry finds what a failed attempt created
           submit.mutate({
-            name: name.trim(),
+            name: trimmedName,
             organizationName: organizationName.trim(),
             slug,
           });
@@ -285,7 +291,6 @@ function CreateForm({
             autoFocus={focusOnMount}
             maxLength={MAX_USER_NAME_LENGTH}
             {...notBlank}
-            title={t`Enter at least one non-space character.`}
           />
         </div>
         <div className="grid gap-1.5">
@@ -321,7 +326,6 @@ function CreateForm({
             autoComplete="organization"
             maxLength={MAX_ORGANIZATION_NAME_LENGTH}
             {...notBlank}
-            title={t`Enter at least one non-space character.`}
           />
         </div>
         <WorkspaceSlugField
@@ -344,12 +348,6 @@ function CreateForm({
     </Section>
   );
 }
-
-// `required` alone accepts spaces. The browser says what is wrong, with the `title`.
-const notBlank = {
-  required: true,
-  pattern: ".*\\S.*",
-};
 
 function InvitationLink({ id, children }: { id: string; children: ReactNode }) {
   return (

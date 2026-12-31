@@ -198,9 +198,11 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
         </Trans>
       }
       note={
-        isSavedHere
-          ? t`People can still invite you, and are not told about this. To see their invitations, sign in to ${APP_NAME} with this address. The link you used also turns the emails back on.`
-          : t`People can still invite you, and are not told about this. To see their invitations, sign in to ${APP_NAME} with this address.`
+        <>
+          {t`People can still invite you, and are not told about this. To see their invitations, sign in to ${APP_NAME} with this address.`}
+          {isSavedHere &&
+            ` ${t`The link you used also turns the emails back on.`}`}
+        </>
       }
     >
       {form}

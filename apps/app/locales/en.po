@@ -893,10 +893,6 @@ msgstr "Pending invitations"
 msgid "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address."
 msgstr "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address."
 
-#: routes/unsubscribe.tsx
-msgid "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address. The link you used also turns the emails back on."
-msgstr "People can still invite you, and are not told about this. To see their invitations, sign in to {APP_NAME} with this address. The link you used also turns the emails back on."
-
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "People in {organizationLabel}"
 msgstr "People in {organizationLabel}"
@@ -1201,6 +1197,14 @@ msgstr "The {planName} plan is paid until {endDate} and does not renew. If you e
 msgid "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
 msgstr "The address of the workspace’s pages. If you change it, links and bookmarks to them stop working, and another workspace can take the old address."
 
+#: routes/(setup)/oauth.consent.tsx
+msgid "The app gets access only to the workspace you choose."
+msgstr "The app gets access only to the workspace you choose."
+
+#: routes/(setup)/oauth.consent.tsx
+msgid "The app gets access to {onlyWorkspace} only."
+msgstr "The app gets access to {onlyWorkspace} only."
+
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
 msgstr "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
@@ -1220,6 +1224,10 @@ msgstr "The link no longer works. Resend the invitation to renew it."
 #: components/workspace/invitations.tsx
 msgid "The link no longer works. You can renew it once there’s a free place on your plan."
 msgstr "The link no longer works. You can renew it once there’s a free place on your plan."
+
+#: routes/unsubscribe.tsx
+msgid "The link you used also turns the emails back on."
+msgstr "The link you used also turns the emails back on."
 
 #: components/account/account-cards.tsx
 msgid "The name shown to people in your workspaces."
@@ -1617,12 +1625,8 @@ msgid "You’re signed in as <0>{userEmail}</0>."
 msgstr "You’re signed in as <0>{userEmail}</0>."
 
 #: routes/(setup)/oauth.consent.tsx
-msgid "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to the workspace you choose."
-msgstr "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access only to the workspace you choose."
-
-#: routes/(setup)/oauth.consent.tsx
-msgid "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access to {onlyWorkspace} only."
-msgstr "You’re signed in as <0><1>{userEmail}</1>.</0> The app gets access to {onlyWorkspace} only."
+msgid "You’re signed in as <0><1>{userEmail}</1>.</0>"
+msgstr "You’re signed in as <0><1>{userEmail}</1>.</0>"
 
 #: components/auth/use-auth-form.ts
 msgid "You’re signed in, but the app didn’t load. Reload the page."

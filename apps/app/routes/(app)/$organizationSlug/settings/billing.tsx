@@ -1,5 +1,5 @@
 import type { MessageDescriptor } from "@lingui/core";
-import { msg, plural } from "@lingui/core/macro";
+import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
@@ -319,12 +319,15 @@ function BillingCard({
                           : offerName}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {offer.plan === subscription?.plan
-                          ? t`Stays on ${offerName}`
-                          : t`${plural(memberLimit, {
-                              one: "Up to # member",
-                              other: "Up to # members",
-                            })}`}
+                        {offer.plan === subscription?.plan ? (
+                          t`Stays on ${offerName}`
+                        ) : (
+                          <Plural
+                            value={memberLimit}
+                            one="Up to # member"
+                            other="Up to # members"
+                          />
+                        )}
                       </p>
                       {trialDays !== null && (
                         <p className="text-sm text-muted-foreground">

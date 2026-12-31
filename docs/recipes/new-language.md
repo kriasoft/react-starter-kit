@@ -31,11 +31,11 @@ msgstr "{total, plural, one {# członek} few {# członkowie} many {# członków}
 
 Keep the `{names}` and the `<0>tags</0>`, in any order. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
 
-An empty `msgstr` shows the English text. To let no translation go missing, make the check in `apps/app/package.json` strict:
+An empty `msgstr` shows the English text. So does a message whose English you change later: it counts as a new one, and `i18n:extract` removes the old translation. To let no translation go missing, make the check in `apps/app/package.json` strict:
 
 ```diff
 -    "i18n:check": "lingui check sync --clean --overwrite",
-+    "i18n:check": "lingui check sync --clean --overwrite && lingui check missing --mode catalog",
++    "i18n:check": "lingui check sync --clean --overwrite && lingui check missing",
 ```
 
 ## 3. Activate it
@@ -69,6 +69,8 @@ const { messages } = await import("../locales/pl.po");
 i18n.loadAndActivate({ locale: "pl", messages });
 ```
 
+At startup, wait for it before `root.render()`, or the app shows English first.
+
 ## 4. Check it
 
 ```bash
@@ -78,4 +80,4 @@ bun run test --run
 bun app:build
 ```
 
-Then open the app, and look for text that no longer fits, such as buttons and the sidebar on a narrow screen. For a language written from right to left, also set `dir` on `<html>`, and check the layout.
+Then open the app, and look for text that no longer fits, such as buttons and the sidebar on a narrow screen. Lingui’s [pseudolocalization](https://lingui.dev/guides/pseudolocalization) finds both this and text that skipped translation, before you have a translator. For a language written from right to left, also set `dir` on `<html>`, and check the layout.

@@ -36,8 +36,8 @@ export class UiError extends Error {
 }
 
 /** What an error tells the user: the app's own words, or else the API's. */
-export function getUiMessage(error: Error): UiMessage {
+export function getUiMessage(error: { message?: string }): UiMessage {
   if (error instanceof UiError) return error.uiMessage;
-  // Better Auth's errors are plain objects, and can come without a message
+  // Better Auth's errors can come without one
   return error.message ?? "";
 }

@@ -49,11 +49,11 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 
 English ships alone, but every text a user reads goes through Lingui, so that a language is only a catalog (`docs/adr/0034-lingui-for-app-text.md`, `docs/frontend/i18n.md`).
 
-- In JSX, `<Trans>`. For strings and attributes, `t` from `useLingui()` in `@lingui/react/macro`, called above any early return. Outside a component, in state, in `staticData` and in lookup tables, `msg` from `@lingui/core/macro`, translated when it shows. Never import `t` from `@lingui/core/macro`: it translates once.
+- In JSX, `<Trans>`. For strings and attributes, `t` from `useLingui()` in `@lingui/react/macro`, called above any early return. Outside a component, in state, in `staticData` and in lookup tables, `msg` from `@lingui/core/macro`, translated when it shows. Never import `t` from `@lingui/core/macro`: it does not follow a change of language.
 - Translate whole sentences. Do not join translated fragments, or put a word such as "admin" into a sentence: write each sentence out, or use `plural` or `select`. Links and bold text go inside `<Trans>`.
 - Put values in named constants first, because translators see the name: `{endDate}`, not `{0}`.
 - Text of people or the API goes into a message through `t`. `<Trans>` reads `<b>a</b>` in a string value as a tag and drops it, so give it such a value as an element: `const phrase = <strong>{name}</strong>`.
-- An error in state is a `UiMessage`: `msg` for the app's words, a string for the API's, which shows as it is. Throw the app's own errors as `UiError`, and read any with `getUiMessage()` or `getErrorMessage()`.
+- An error in state is a `UiMessage`: `msg` for the app's words, a string for the API's, which shows as it is. Throw the app's own errors as `UiError`, and where one can arrive, read the error with `getUiMessage()`, or a value of any type with `getErrorMessage()`.
 - Dates go through `formatDate(i18n, date)`.
 - Not translated: names and other content of users, plan names, `console` output, and what only developers see.
 - After changing text, run `bun i18n:extract` and commit `locales/`. The build and CI fail if you forget, because production has only the IDs of messages, and shows one that is not in the catalog as its ID.

@@ -86,6 +86,7 @@ export function AuthForm({
     : returnTo?.startsWith("/oauth/consent?")
       ? t`Next, you can connect the app.`
       : undefined;
+  const errorText = error && translate(i18n, error);
 
   return (
     <div
@@ -113,12 +114,12 @@ export function AuthForm({
       )}
 
       {/* The email step shows its error at the field */}
-      {error && step !== "email" && (
+      {errorText && step !== "email" && (
         <div
           role="alert"
           className="text-center text-sm text-balance text-destructive"
         >
-          {translate(i18n, error)}
+          {errorText}
         </div>
       )}
 
@@ -143,7 +144,7 @@ export function AuthForm({
           email={email}
           isSignup={isSignup}
           hint={hint}
-          error={error}
+          error={errorText}
           isDisabled={isDisabled}
           onEmailChange={handleEmailChange}
           onSubmit={sendOtp}
@@ -260,7 +261,7 @@ interface EmailInputProps {
   email: string;
   isSignup: boolean;
   hint?: string;
-  error: UiMessage | null;
+  error: string | null;
   isDisabled: boolean;
   onEmailChange: (email: string) => void;
   onSubmit: (e?: SubmitEvent) => void;
@@ -277,7 +278,7 @@ function EmailInput({
   onSubmit,
   onBack,
 }: EmailInputProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const emailId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -334,7 +335,7 @@ function EmailInput({
             role="alert"
             className="text-center text-sm text-balance text-destructive"
           >
-            {translate(i18n, error)}
+            {error}
           </p>
         )}
         <Button

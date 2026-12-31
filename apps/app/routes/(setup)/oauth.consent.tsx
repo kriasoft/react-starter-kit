@@ -204,23 +204,19 @@ function ConsentForm({
     <Notice
       title={t`Connect ${clientName} to ${APP_NAME}`}
       description={
-        onlyWorkspace ? (
+        <>
           <Trans>
             You’re signed in as{" "}
             <Unbroken>
               <Strong>{userEmail}</Strong>.
-            </Unbroken>{" "}
-            The app gets access to {onlyWorkspace} only.
-          </Trans>
-        ) : (
-          <Trans>
-            You’re signed in as{" "}
-            <Unbroken>
-              <Strong>{userEmail}</Strong>.
-            </Unbroken>{" "}
-            The app gets access only to the workspace you choose.
-          </Trans>
-        )
+            </Unbroken>
+          </Trans>{" "}
+          {onlyWorkspace ? (
+            <Trans>The app gets access to {onlyWorkspace} only.</Trans>
+          ) : (
+            <Trans>The app gets access only to the workspace you choose.</Trans>
+          )}
+        </>
       }
     >
       <form
