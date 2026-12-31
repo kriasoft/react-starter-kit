@@ -67,11 +67,15 @@ To offer several languages, take the one to start with from a saved setting, the
 With many languages, load only English and the one in use. Leave `lib/i18n.ts` as it was, and replace the activation in `apps/app/index.tsx`:
 
 ```ts
-const { messages } = await import("./locales/pl.po");
-i18n.loadAndActivate({ locale: "pl", messages });
+try {
+  const { messages } = await import("./locales/pl.po");
+  i18n.loadAndActivate({ locale: "pl", messages });
+} catch (error) {
+  console.error(error); // The app still works, in English
+}
 ```
 
-Keep it before `root.render()`, or the app shows English first.
+Keep it before `root.render()`, or the app shows English first. Without the `catch`, a catalog that fails to load would leave the page blank.
 
 ## 4. Check it
 
