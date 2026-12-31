@@ -1,6 +1,6 @@
 /**
  * @file The Gemini app, which has a client ID for each Google account. An operator
- * registers Gemini once, and this recognizes the IDs, without asking Google.
+ * registers Gemini once, and the server recognizes the IDs by their format.
  * See docs/adr/0031-mcp-server.md.
  */
 
@@ -27,8 +27,8 @@ type ClientDiscovery = Exclude<
 export const GEMINI_REGISTRATION_ID = "gemini";
 
 /**
- * As observed in December 2026. Google does not document it. Exact, because Google's
- * account linking also serves other products, and each part ends up in a redirect URI.
+ * As observed in December 2026, because Google does not document it. Exact, because
+ * the host also serves other products, and the last segment goes into the redirect URI.
  */
 const GEMINI_CLIENT_ID_PATTERN =
   /^https:\/\/accountlinking\.google\.com\/clientidmetadata\/user_bound_provider\/(user_bound_custom-mcp-[0-9a-f]{24})$/;
@@ -36,7 +36,7 @@ const GEMINI_CLIENT_ID_PATTERN =
 export const isGeminiClientId = (clientId: string) =>
   GEMINI_CLIENT_ID_PATTERN.test(clientId);
 
-/** The one address that Gemini uses of the six in its metadata document. */
+/** Google's document lists others too, which Gemini was not seen to use. */
 function getRedirectUri(clientId: string): string | undefined {
   const lastSegment = GEMINI_CLIENT_ID_PATTERN.exec(clientId)?.[1];
   return (
@@ -62,8 +62,8 @@ export const geminiDiscovery: ClientDiscovery = {
     });
     if (!registration || !redirectUri) return null;
     return {
-      // Keeps the registration's own ID until the client is saved, because the
-      // provider looks up by it which server the client may ask tokens for
+      // With the registration's own ID until the client is saved, because the provider
+      // looks up by it which resources the client may ask tokens for
       ...registration,
       ...(saved && { clientId }),
       redirectUris: [redirectUri],
@@ -81,8 +81,8 @@ export const MAX_GEMINI_ACCOUNTS = 10;
 
 /**
  * Saves the client that a user is approving, which the consent and tokens refer to.
- * Call it only once the provider has verified the signed request, which it signs after
- * checking the client and the redirect URI. An operator can have changed either since.
+ * Call it only once the provider has verified the signature of the request, which shows
+ * that it accepted the client. An operator can have turned it off since.
  */
 export async function saveGeminiClient(
   db: Database,
@@ -164,9 +164,9 @@ export async function saveGeminiClient(
 }
 
 /**
- * Deletes the clients that nobody has approved any longer. Each stands for a person's
- * Google account, and only the consents go with the user or the membership. Keeps
- * disabled ones, or connecting again would undo that.
+ * Deletes the clients that nobody is connected through any longer, because each stands
+ * for a person's Google account. Keeps disabled ones, or connecting again would undo
+ * that.
  */
 export async function pruneGeminiClients(db: Database): Promise<void> {
   await db

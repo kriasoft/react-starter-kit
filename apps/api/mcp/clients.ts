@@ -15,7 +15,7 @@ import { getMcpResource, MCP_SCOPES } from "./oauth";
 const LOOPBACK_HOSTS = ["127.0.0.1", "[::1]", "localhost"];
 
 interface McpClient {
-  /** The URL of its metadata document, if it has one. */
+  /** The URL of its metadata document, or `gemini`. Random if left out. */
   clientId?: string;
   name: string;
   redirectUris: string[];
@@ -83,8 +83,8 @@ export async function readClientMetadata(
 
 /**
  * Registers a client and returns its ID. It gets no secret, only PKCE: many assistants
- * run on users' devices, which cannot keep one. A client that is registered already, by
- * its metadata document, is updated and stays disabled if it was.
+ * run on users' devices, which cannot keep one. A client that is registered already is
+ * updated, and stays disabled if it was.
  *
  * Not with the provider's `adminCreateOAuthClient`, which needs a signed-in user and
  * deletes the client along with them.
@@ -154,8 +154,8 @@ export async function registerMcpClient(
 }
 
 /**
- * Lets the users of the Gemini app connect, each with a client ID of their own that
- * `geminiDiscovery` recognizes. This one client holds the settings of them all.
+ * Lets all users of the Gemini app connect. This one client holds the settings for
+ * their own client IDs, which `geminiDiscovery` recognizes.
  */
 export async function registerGemini(
   db: Database,

@@ -1498,7 +1498,7 @@ describe("clients with a metadata document", () => {
         await check();
         await connectAccount({ id, redirectUri }, person, organizationId);
         await check();
-        // The registration itself is not a client
+        // Nobody can connect with the registration itself
         const provider = new TestProvider("gemini");
         await expect(connect(provider)).rejects.toThrow(UnauthorizedError);
         const url = provider.authorizationUrl!;

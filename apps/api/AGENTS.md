@@ -21,7 +21,7 @@
 - `/mcp` (`mcp/`) is off unless `MCP_ENABLED` is `"true"`. To add a tool, follow `docs/recipes/mcp-server.md`. For the design, see `docs/adr/0031-mcp-server.md`.
 - A tool takes the organization and role only from its `McpGrant`, read from the database on each request, never from its input or a session. Wrap it in `hideErrors()`: the SDK sends the message of a thrown error, SQL included, to the model.
 - Keep `OAUTH_PATHS` minimal: some of the provider's other endpoints let any signed-in user manage clients.
-- Never fetch a client's metadata document or keys in the server: the client chooses the address. `bun mcp:client --metadata-url` reads the document on the operator's computer. Gemini's IDs, one for each Google account, are recognized by their format in `mcp/gemini.ts`, which may write only when a user approves.
+- Never fetch a client's metadata document or keys in the server: the client chooses the address. `bun mcp:client --metadata-url` reads the document on the operator's computer. `mcp/gemini.ts` recognizes Gemini's IDs, one for each Google account, by their format. Save one only when a user approves it, because anonymous requests reach the discovery.
 - Consents and refresh tokens reference the `member` row with a cascade, so that access ends with the membership. Do not point them at the organization.
 
 ## Database

@@ -90,8 +90,8 @@ export function mcpPlugins(
       // would leave this out, and clients then take it for unsupported.
       advertisedMetadata: { token_endpoint_auth_methods_supported: ["none"] },
       // Clients then send the URL of their metadata document as their ID. It works
-      // once an operator has registered it, see `readClientMetadata()`, or has
-      // registered Gemini and it is one of Gemini's.
+      // once an operator has registered it, see `readClientMetadata()`, or, for the
+      // URLs of Gemini's users, has registered Gemini.
       extensions: [
         {
           metadata: () => ({ client_id_metadata_document_supported: true }),
@@ -186,8 +186,8 @@ async function prepareConsent(
       message: "You are not a member of this workspace",
     });
   }
-  // The provider asks for the membership last before it adds the consent, and on this
-  // path only if the user approves
+  // On this path, the provider calls this only if the user approves, right before it
+  // adds the consent
   const clientId = query.get("client_id") ?? "";
   if (ctx.path === "/oauth2/consent" && isGeminiClientId(clientId)) {
     await saveGeminiClient(db, { clientId, userId });
