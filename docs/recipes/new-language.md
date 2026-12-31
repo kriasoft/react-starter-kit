@@ -31,7 +31,7 @@ msgstr "{total, plural, one {# członek} few {# członkowie} many {# członków}
 
 Keep the `{names}` and the `<0>tags</0>`, in any order. Give a plural [the forms of your language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), not those of English.
 
-An empty `msgstr` shows the English text. So does a message whose English or context you change later: it counts as a new one, and `i18n:extract` removes the old translation.
+An empty `msgstr` shows the English text. So does a message whose English or context you change later: it counts as a new one, and `i18n:extract` removes the old translation. Translate plurals first: an English one that is shown instead takes its form from your language’s rules, such as “21 member” in Russian.
 
 Then run `bun i18n:extract` again, and commit the catalogs. It writes them in the one format that `i18n:check` accepts, whatever your editor or service made of it.
 
@@ -66,14 +66,14 @@ And choose the language in `apps/app/index.tsx`, before the app renders. The uni
 
 The [browser tests](../testing.md#browser-tests) do open the real app, and find things by their English text. If you always start in another language, change that text in `apps/app/e2e/`. If you follow `navigator.languages`, they stay in English, which Playwright’s browser asks for.
 
-With many languages, load each when it is needed instead of all at startup:
+With many languages, load each when it is needed instead of all at startup. In `apps/app/index.tsx`, this replaces the activation above, and `lib/i18n.ts` stays as it is:
 
 ```ts
-const { messages } = await import("../locales/pl.po");
+const { messages } = await import("./locales/pl.po");
 i18n.loadAndActivate({ locale: "pl", messages });
 ```
 
-At startup, wait for it before `root.render()`, or the app shows English first.
+Keep it before `root.render()`, or the app shows English first.
 
 ## 4. Check it
 
