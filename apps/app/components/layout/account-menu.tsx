@@ -151,7 +151,7 @@ export function AccountMenu({
         <div className="flex items-center justify-between gap-2 pl-2">
           <DropdownMenuLabel
             id={themeLabelId}
-            className="p-0 text-sm font-normal text-muted-foreground"
+            className="p-0 text-sm font-normal"
           >
             <Trans>Theme</Trans>
           </DropdownMenuLabel>

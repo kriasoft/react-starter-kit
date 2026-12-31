@@ -291,10 +291,10 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
           </DialogTrigger>
           <DialogContent
             ref={contentRef}
-            className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto sm:max-w-md"
+            className="max-h-[calc(100dvh-2rem)] scroll-py-6 overflow-y-auto"
             showCloseButton={false}
           >
-            <DialogHeader className="text-left">
+            <DialogHeader>
               <DialogTitle className="leading-snug wrap-anywhere">
                 {t`Delete ${organizationLabel}?`}
               </DialogTitle>

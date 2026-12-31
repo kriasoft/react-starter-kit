@@ -48,7 +48,6 @@ To delete someone on request, let them do it in the app. With SQL, nothing check
 | Cloudflare | All requests, with IP addresses, and the Workers' logs | Always |
 | Neon | Everything in the database | Always |
 | Resend | Recipient address and the content of each email | `RESEND_API_KEY` is set |
-| Google Fonts | IP address and browser of everyone who opens the app | Always. Host the font yourself to stop it |
 | Google | That the person signs in to your app. It returns their name, email address and picture | Someone signs in with Google |
 | Stripe | Name and ID of the organization, user ID of whoever starts the checkout, and what the payer enters there | Someone starts a checkout, or renames the organization after one |
 

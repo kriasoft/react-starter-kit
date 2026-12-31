@@ -64,7 +64,7 @@ const imageUrl = new URL(image, Astro.site);
       <!-- Header -->
       <header class="border-b">
         <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-4">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 py-2 md:gap-y-2 md:py-4">
             <a href="/" class="font-bold text-primary sm:text-xl">
               {brand.name}
             </a>
@@ -76,7 +76,7 @@ const imageUrl = new URL(image, Astro.site);
                 <a
                   href={href}
                   aria-current={href === pathname ? "page" : undefined}
-                  class="py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+                  class="py-3 text-sm font-medium text-muted-foreground md:py-1 transition-colors hover:text-foreground aria-[current=page]:text-foreground"
                 >
                   {label}
                 </a>
@@ -85,11 +85,18 @@ const imageUrl = new URL(image, Astro.site);
             <div class="flex items-center gap-2">
               <a
                 href="/login"
-                class={buttonVariants({ variant: "ghost", size: "sm" })}
+                class={buttonVariants({
+                  variant: "ghost",
+                  size: "sm",
+                  className: "max-md:h-11",
+                })}
               >
                 Log in
               </a>
-              <a href="/signup" class={buttonVariants({ size: "sm" })}>
+              <a
+                href="/signup"
+                class={buttonVariants({ size: "sm", className: "max-md:h-11" })}
+              >
                 Sign up
               </a>
             </div>

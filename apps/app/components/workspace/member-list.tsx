@@ -412,7 +412,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
       <Dialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
         <DialogContent
-          className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
           showCloseButton={false}
           onCloseAutoFocus={(event) => {
             event.preventDefault();

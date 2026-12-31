@@ -44,21 +44,22 @@ export function WorkspaceSlugField({
   }, [hasError]);
 
   return (
-    <div className="grid gap-1.5">
+    <div className="@container grid gap-1.5">
       <Label htmlFor={id}>
         <Trans>Workspace URL</Trans>
       </Label>
-      <div className="flex">
+      {/* The host goes above the input where both on one line would hide the slug */}
+      <div className="grid gap-1.5 @sm:flex @sm:gap-0">
         <span
           id={`${id}-host`}
-          className="flex max-w-1/2 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-foreground/70"
+          className="text-sm wrap-anywhere text-foreground/70 @sm:flex @sm:max-w-1/2 @sm:items-center @sm:rounded-l-md @sm:border @sm:border-r-0 @sm:border-input @sm:bg-muted @sm:px-3"
         >
-          <span className="truncate">{window.location.host}</span>/
+          <span className="@sm:truncate">{window.location.host}</span>/
         </span>
         <Input
           ref={inputRef}
           id={id}
-          className="h-11 rounded-l-none sm:h-10"
+          className="h-11 sm:h-10 @sm:rounded-l-none"
           value={value}
           onChange={({ target }) => {
             const caret = target.selectionStart;

@@ -70,9 +70,19 @@
 }
 
 /*
- * The components ring an invalid field also without focus, so its focus needs a
- * stronger one. Outside a layer, to win over their utilities.
+ * The components give these a faint ring, and an invalid field has it without
+ * focus too. Outside a layer, to win over their utilities. A trigger replaces the
+ * `data-slot` of a button, so its class identifies it.
  */
-[aria-invalid="true"]:focus-visible {
-  @apply ring-destructive/60;
+[aria-invalid="true"]:focus-visible,
+.group\/button[data-variant="destructive"]:focus-visible {
+  @apply ring-destructive;
+}
+
+/* Forced colors drop the rings, which are shadows, and many controls have no outline */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px; /* Inside, or a scroll container clips it */
+  }
 }
