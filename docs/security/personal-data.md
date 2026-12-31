@@ -18,9 +18,10 @@ What the starter stores about people, who else receives it, and what stays in th
 | IP address, or IPv6 network, of everyone who tries to sign in, for the same limits | `rate_limit` | About an hour |
 | Email address and the kind of [optional email](../email.md#optional-emails) it turned off | `email_suppression` | The person undoes it |
 | Which [apps](../recipes/mcp-server.md), such as AI assistants, someone has connected, to which organization, hashes of their refresh tokens, and the answer to each refresh, encrypted | `oauth_consent`, `oauth_refresh_token` | The person disconnects the app or leaves the organization, or the user is deleted. Refresh tokens and answers also once they expire, after 30 days |
+| The ID that [Gemini](../recipes/mcp-server.md#connect-gemini) has for the Google account of someone who connected it | `oauth_client` | Nobody is connected through it any longer, and a day has passed since the last approval. One that you disabled or registered by its URL stays |
 | Plan and Stripe IDs of an organization | `subscription` | The organization is deleted |
 
-No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `rate_limit` go as other people sign in or send invitations, those in `oauth_refresh_token` as connected apps get new tokens, and an expired session when its browser next opens the app.
+No scheduled job deletes expired rows, so some remain for longer. Those in `verification` and `rate_limit` go as other people sign in or send invitations, those in `oauth_refresh_token` as connected apps get new tokens, Gemini's in `oauth_client` as other people connect Gemini, and an expired session when its browser next opens the app.
 
 The app cannot export someone's data, so handle such requests yourself or build it.
 
@@ -32,6 +33,7 @@ These stay:
 
 - **`email_suppression`**, or emails that the person has turned off would start again. Delete the row if they ask for it.
 - **`verification`**, with an unused sign-in code for their address, and **`rate_limit`**, until they expire and are removed as above.
+- **`oauth_client`**, with the ID that Gemini had for their Google account, until it is removed as above. Delete the row yourself if you disabled it, registered it by its URL, or no longer offer Gemini.
 - **Organizations that others belong to**, including a name, URL or logo that says who the person is.
 - **What providers have**: Stripe keeps its customers with their invoices, Resend the emails it sent, and Neon and Cloudflare their backups and logs for as long as you set. Delete it there if you have to.
 - **The passkey on the person's device**, and your app in the list of connected apps of their Google account. Neither opens the deleted account, and only they can remove them.

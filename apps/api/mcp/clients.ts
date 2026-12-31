@@ -6,14 +6,16 @@ import {
   oauthResource,
   type Database,
 } from "@repo/db";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { GEMINI_REGISTRATION_ID } from "./gemini";
 import { getMcpResource, MCP_SCOPES } from "./oauth";
 
 const LOOPBACK_HOSTS = ["127.0.0.1", "[::1]", "localhost"];
 
 interface McpClient {
-  /** The URL of its metadata document, if it has one. */
+  /** The URL of its metadata document, or `gemini`. Random if left out. */
   clientId?: string;
   name: string;
   redirectUris: string[];
@@ -81,13 +83,13 @@ export async function readClientMetadata(
 
 /**
  * Registers a client and returns its ID. It gets no secret, only PKCE: many assistants
- * run on users' devices, which cannot keep one. A client that is registered already, by
- * its metadata document, is updated and stays disabled if it was.
+ * run on users' devices, which cannot keep one. A client that is registered already is
+ * updated, and stays disabled if it was.
  *
  * Not with the provider's `adminCreateOAuthClient`, which needs a signed-in user and
  * deletes the client along with them.
  */
-export async function createMcpClient(
+export async function registerMcpClient(
   db: Database,
   appOrigin: string,
   { clientId = crypto.randomUUID(), name, redirectUris }: McpClient,
@@ -136,8 +138,12 @@ export async function createMcpClient(
         responseTypes: ["code"],
         scopes: [...MCP_SCOPES, "offline_access"],
       })
-      // The rest is the operator's, such as `disabled`
-      .onConflictDoUpdate({ target: oauthClient.clientId, set: described });
+      // The rest is the operator's, such as `disabled`. A client that a user of Gemini
+      // saved becomes the operator's own.
+      .onConflictDoUpdate({
+        target: oauthClient.clientId,
+        set: { ...described, clientDiscoveryId: null },
+      });
     // Without the link, the provider issues the client no tokens for the resource
     await tx
       .insert(oauthClientResource)
@@ -145,4 +151,34 @@ export async function createMcpClient(
       .onConflictDoNothing();
   });
   return clientId;
+}
+
+/**
+ * Lets all users of the Gemini app connect. This one client holds the settings for
+ * their own client IDs, which `geminiDiscovery` recognizes.
+ */
+export async function registerGemini(
+  db: Database,
+  appOrigin: string,
+): Promise<string> {
+  await registerMcpClient(db, appOrigin, {
+    clientId: GEMINI_REGISTRATION_ID,
+    name: "Gemini",
+    redirectUris: [],
+  });
+  // After a change of the origin, accounts that were connected before need it too
+  const saved = await db
+    .select({ clientId: oauthClient.clientId })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientDiscoveryId, GEMINI_REGISTRATION_ID));
+  const resourceId = getMcpResource(appOrigin);
+  const links = saved.map(({ clientId }) => ({ clientId, resourceId }));
+  // PostgreSQL limits the parameters of a query
+  for (let i = 0; i < links.length; i += 1000) {
+    await db
+      .insert(oauthClientResource)
+      .values(links.slice(i, i + 1000))
+      .onConflictDoNothing();
+  }
+  return GEMINI_REGISTRATION_ID;
 }

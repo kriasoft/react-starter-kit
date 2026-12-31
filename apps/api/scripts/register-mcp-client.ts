@@ -5,7 +5,8 @@
  *
  * Usage: bun mcp:client --name <name> --redirect-uri <url> [--redirect-uri <url>]
  *   or:  bun mcp:client --metadata-url <url>
- *   Both take [--env staging|production --app-origin <origin>]
+ *   or:  bun mcp:client --gemini
+ *   All take [--env staging|production --app-origin <origin>]
  */
 
 import { readFileSync } from "node:fs";
@@ -14,7 +15,11 @@ import { parseArgs, parseEnv } from "node:util";
 
 import { createDb } from "../lib/db.js";
 import { envSchema } from "../lib/env.js";
-import { createMcpClient, readClientMetadata } from "../mcp/clients.js";
+import {
+  readClientMetadata,
+  registerGemini,
+  registerMcpClient,
+} from "../mcp/clients.js";
 import { getMcpResource } from "../mcp/oauth.js";
 
 const { values: args } = parseArgs({
@@ -23,6 +28,7 @@ const { values: args } = parseArgs({
     name: { type: "string" },
     "redirect-uri": { type: "string", multiple: true },
     "metadata-url": { type: "string" },
+    gemini: { type: "boolean" },
     env: { type: "string", default: "development" },
     "app-origin": { type: "string" },
   },
@@ -61,13 +67,19 @@ const {
   name,
   "redirect-uri": redirectUris,
   "metadata-url": metadataUrl,
+  gemini,
 } = args;
+const isManual = name !== undefined || redirectUris !== undefined;
 const client =
-  metadataUrl && name === undefined && redirectUris === undefined
-    ? await readClientMetadata(metadataUrl)
-    : name && redirectUris && metadataUrl === undefined
-      ? { name, redirectUris }
-      : fail("Pass either --name and --redirect-uri, or only --metadata-url.");
+  gemini && !isManual && metadataUrl === undefined
+    ? "gemini"
+    : metadataUrl && !isManual && !gemini
+      ? await readClientMetadata(metadataUrl)
+      : name && redirectUris && metadataUrl === undefined && !gemini
+        ? { name, redirectUris }
+        : fail(
+            "Pass --name and --redirect-uri, or only --metadata-url, or only --gemini.",
+          );
 
 const { databaseUrl, appOrigin } = readTarget();
 if (!databaseUrl) fail("DATABASE_URL is missing.");
@@ -84,9 +96,12 @@ if (
 
 const db = createDb(databaseUrl);
 try {
-  const clientId = await createMcpClient(db, origin.data, client);
+  const clientId =
+    client === "gemini"
+      ? await registerGemini(db, origin.data)
+      : await registerMcpClient(db, origin.data, client);
   console.log(`Client ID:  ${clientId}`);
-  if (metadataUrl) {
+  if (client !== "gemini" && metadataUrl) {
     console.log(`Name:       ${client.name}`);
     console.log(`Returns to: ${client.redirectUris.join(", ")}`);
   }
