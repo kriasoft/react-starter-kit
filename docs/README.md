@@ -89,6 +89,7 @@ Also published at [reactstarter.com/docs](https://reactstarter.com/docs/getting-
 - [WebSockets](./recipes/websockets.md)
 - [File Uploads](./recipes/file-uploads.md)
 - [Connect AI Assistants with MCP](./recipes/mcp-server.md)
+- [Measure Workspace Activation with PostHog](./recipes/posthog.md)
 
 ## Security
 
