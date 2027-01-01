@@ -63,7 +63,7 @@ export const refuseAnotherUser: MiddlewareHandler<HonoEnv> = async (
   if (headers.has("X-User-Id")) {
     const session = await c.get("auth").api.getSession({
       headers,
-      // Left to the handler, which can also renew the cookie
+      // Left to `/api/auth/get-session`: this would lose the renewed cookie
       query: { disableRefresh: true },
     });
     // Without a session the handler answers 401 where it needs one

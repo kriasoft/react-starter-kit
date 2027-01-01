@@ -52,6 +52,14 @@ const session = getCachedSession(queryClient);
 const loggedIn = isValidSession(session);
 ```
 
+### Session Refresh
+
+A session lasts 7 days, and Better Auth extends it at most once a day, in the database and in the browser's cookie. If a response loses the renewed cookie, the browser misses that refresh, and an active user can be signed out. So only the session query's request, `/api/auth/get-session`, refreshes: `hooks.before` in `apps/api/lib/auth.ts` turns it off for the other auth endpoints, and server code that reads the session must do so itself:
+
+```ts
+await auth.api.getSession({ headers, query: { disableRefresh: true } });
+```
+
 ## Several Accounts in One Browser
 
 Tabs share a session cookie. When someone signs in as a different user in another tab, the current page can still display the previous account.
@@ -227,7 +235,7 @@ Auth errors (401) get the auth-specific fallback. Other errors (500, network) ge
 
 ## Auth Hint Cookie
 
-The API worker manages a lightweight routing cookie alongside the session. On sign-in, it sets `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev). On sign-out or invalid session, it clears it.
+The API worker manages a lightweight routing cookie alongside the session. It is `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev).
 
 The site worker reads this cookie to decide how to route `/`:
 
@@ -241,12 +249,13 @@ const upstream = hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS;
 
 This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The API worker is always the authority for session validation.
 
-The cookie lifecycle is managed by Better Auth hooks:
+Better Auth's `after` hook copies what a response does to the session cookie:
 
-| Event                                 | Action             |
-| ------------------------------------- | ------------------ |
-| New session (sign-in, sign-up, OAuth) | Set cookie         |
-| Sign-out                              | Clear cookie       |
-| Session check with no valid session   | Clear stale cookie |
+| Event | Action |
+| --- | --- |
+| New session (sign-in, sign-up, OAuth) | Set the hint for as long as the session cookie |
+| Session refresh | Renew it |
+| Sign-out, revoked session, deleted account | Clear it |
+| Session check with no valid session | Clear it, even if there is no session cookie |
 
 See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the design rationale.
