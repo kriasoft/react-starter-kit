@@ -19,7 +19,11 @@ Setup copies no keys from the main checkout's `.env.local`. Add only the ones yo
 grep '^STRIPE_' "$(git rev-parse --path-format=absolute --git-common-dir)/../.env.local" >> .env.local
 ```
 
-Restart `bun dev` if it is running. Don't copy the whole file: with `RESEND_API_KEY`, for example, the worktree sends real email and `bun run test:e2e` refuses to run. Use only Stripe test keys. They turn on [billing](../billing/index.md) and its plan limits, and all worktrees share the one Stripe test account.
+For more services, list their prefixes: `grep -E '^(STRIPE|OPENAI)_'`. Restart `bun dev` if it is running.
+
+Don't copy the whole file. A `CLOUDFLARE_API_TOKEN` would let the worktree deploy, and with `RESEND_API_KEY` it sends real email and `bun run test:e2e` refuses to run.
+
+Use only Stripe test keys. They turn on [billing](../billing/index.md) and its plan limits, and all worktrees share the one Stripe test account.
 
 To do this for every new worktree, add a personal setup step in your tool. In Paradev, create `.paradev/config.local.toml` in the main checkout. Git ignores it, and its `run` replaces the shared one, so end with `bun run setup`:
 
