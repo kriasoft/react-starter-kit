@@ -60,17 +60,14 @@ app.all("/.well-known/oauth-authorization-server/api/auth", (c) =>
   c.env.API_SERVICE.fetch(c.req.raw),
 );
 
-// Match each exact path and its slash-delimited children. A bare `/${path}*`
-// also matches shared prefixes such as `/settings.php`, which would get the app's
-// SPA fallback instead of a 404.
+// `/login/*` also matches `/login` itself, but not `/login.php`, which gets a 404
 for (const path of APP_PATHS) {
-  app.all(`/${path}`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
   app.all(`/${path}/*`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
 }
 
-// Home page: route based on the auth-hint cookie
+// Home page: route based on the auth-hint cookie. Hono answers HEAD with GET routes.
 // __Host-auth (HTTPS) or auth (HTTP dev) – see docs/adr/0001-auth-hint-cookie.md
-app.on(["GET", "HEAD"], "/", async (c) => {
+app.get("/", async (c) => {
   const hasAuthHint =
     getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
 
@@ -79,15 +76,10 @@ app.on(["GET", "HEAD"], "/", async (c) => {
   );
 
   // Prevent caching – response varies by auth state
-  const headers = new Headers(upstream.headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Cookie");
-
-  return new Response(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers,
-  });
+  const response = new Response(upstream.body, upstream);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Cookie");
+  return response;
 });
 
 // The static files answer other methods with a 405

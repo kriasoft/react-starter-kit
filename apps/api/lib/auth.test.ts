@@ -46,6 +46,142 @@ describe("createAuth", () => {
     expect(authCookies.sessionToken.name).toBe(name);
   });
 
+  describe("auth hint", () => {
+    const week = String(7 * 24 * 60 * 60);
+    const auth = createAuth(db, env);
+    const app = createApp(() => ({ db, auth }));
+
+    const request = (path: string, cookie = "", body?: object) =>
+      app.request(`${env.APP_ORIGIN}/api${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          "content-type": "application/json",
+          origin: env.APP_ORIGIN,
+          // Required by `/delete-user`
+          "X-Confirmed-Organizations": "",
+          cookie,
+        },
+        body: body && JSON.stringify(body),
+      });
+
+    /** Max-Age of the session cookie and the hint, undefined if the response leaves it alone. */
+    const maxAges = (response: Response) =>
+      ["__Secure-better-auth.session_token", "__Host-auth"].map(
+        (name) =>
+          response.headers
+            .getSetCookie()
+            .findLast((cookie) => cookie.startsWith(`${name}=`))
+            ?.match(/Max-Age=(\d+)/)?.[1],
+      );
+
+    const signIn = async () =>
+      request(
+        "/auth/sign-in/email-otp",
+        "",
+        await getSignInBody(auth, "a@example.com", "A"),
+      );
+
+    /** The `Cookie` header of a signed-in browser. */
+    const getSignedInCookie = async () =>
+      (await signIn()).headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(";")[0])
+        .join("; ");
+
+    /** Makes a refresh due. */
+    const passTwoDays = () =>
+      vi.useFakeTimers({
+        now: Date.now() + 2 * 24 * 60 * 60 * 1000,
+        toFake: ["Date"],
+      });
+    afterEach(() => vi.useRealTimers());
+
+    // If it ended with the browser, `/` would show signed-in people the marketing page
+    it("lasts as long as the session cookie", async () => {
+      const response = await signIn();
+      expect(maxAges(response)).toEqual([week, week]);
+      // The value the site worker looks for
+      expect(response.headers.get("set-cookie")).toContain("__Host-auth=1;");
+    });
+
+    it("is renewed with the session by a session check", async () => {
+      const cookie = await getSignedInCookie();
+      const fresh = await request("/auth/get-session", cookie);
+      expect(maxAges(fresh)).toEqual([undefined, undefined]);
+
+      passTwoDays();
+      const response = await request("/auth/get-session", cookie);
+      expect(maxAges(response)).toEqual([week, week]);
+    });
+
+    // A tRPC response carries no cookies, and a refused request can lose them
+    it.each([
+      { path: "/trpc/account.deletionPreview", status: 200 },
+      // Answers null, as a session check does without a session
+      { path: "/auth/organization/get-full-organization", status: 200 },
+      // Refused in `hooks.before`
+      {
+        path: "/auth/organization/invite-member",
+        body: { email: "b@example.com", organizationId: "org_other" },
+        status: 403,
+      },
+      // Refused in a middleware of the endpoint, after the one that reads the session
+      { path: "/auth/passkey/generate-register-options", status: 403 },
+    ])(
+      "is not renewed by $path, which leaves the refresh to the session check",
+      async ({ path, body, status }) => {
+        const cookie = await getSignedInCookie();
+        passTwoDays();
+        const response = await request(path, cookie, body);
+        expect(response.status).toBe(status);
+        expect(maxAges(response)).toEqual([undefined, undefined]);
+
+        const check = await request("/auth/get-session", cookie);
+        expect(maxAges(check)).toEqual([week, week]);
+      },
+    );
+
+    it.each(["/auth/sign-out", "/auth/revoke-sessions", "/auth/delete-user"])(
+      "is cleared with the session by %s",
+      async (path) => {
+        const response = await request(path, await getSignedInCookie(), {});
+        expect(response.status).toBe(200);
+        expect(maxAges(response)).toEqual(["0", "0"]);
+      },
+    );
+
+    it("is cleared by a session check after the session was revoked elsewhere", async () => {
+      const cookie = await getSignedInCookie();
+      await request("/auth/revoke-sessions", cookie, {});
+      const response = await request("/auth/get-session", cookie);
+      expect(maxAges(response)).toEqual(["0", "0"]);
+    });
+
+    // Better Auth leaves a cookie with a wrong signature, as after a change of the secret
+    it.each(["", "__Secure-better-auth.session_token=token.signature; "])(
+      "is cleared by a session check without a valid session cookie: '%s'",
+      async (cookie) => {
+        const response = await request(
+          "/auth/get-session",
+          `${cookie}__Host-auth=1`,
+        );
+        expect(await response.json()).toBeNull();
+        expect(maxAges(response)).toEqual([undefined, "0"]);
+      },
+    );
+
+    it("is kept if the session could not be read", async () => {
+      const cookie = await getSignedInCookie();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const { internalAdapter } = await auth.$context;
+      vi.spyOn(internalAdapter, "findSession").mockRejectedValue(new Error());
+
+      const response = await request("/auth/get-session", cookie);
+      expect(response.status).toBe(500);
+      expect(maxAges(response)).toEqual([undefined, undefined]);
+    });
+  });
+
   // Read from the file, so that the refused value cannot drift from it.
   it("refuses the secret in .env outside development", () => {
     const { BETTER_AUTH_SECRET = "" } = parseEnv(

@@ -174,7 +174,7 @@ Authentication uses these tables, defined in `packages/db/schema/`:
 
 ## Auth Hint Cookie
 
-The API sets a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) on sign-in and clears it on sign-out. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full rationale.
+The API sets, renews and clears a lightweight cookie (`__Host-auth` over HTTPS, `auth` over HTTP) together with the session cookie. The site worker reads this cookie to route `/` – the app when its value is `1`, the marketing page otherwise. This cookie is a routing hint only, not a security boundary. See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full rationale.
 
 ## Environment Variables
 

@@ -16,7 +16,13 @@ import {
   type BetterAuthOptions,
   type GenericEndpointContext,
 } from "better-auth";
-import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getIP,
+  setShouldSkipSessionRefresh,
+} from "better-auth/api";
+import { parseSetCookieHeader } from "better-auth/cookies";
 import { organization } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { z } from "zod";
@@ -413,6 +419,14 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Only the browser's session check, which the app makes often, refreshes the
+        // session. Elsewhere the renewed cookie can get lost: an error can drop it, and
+        // our direct `auth.api` calls, which have no `request`, read only the data. The
+        // next refresh is a day away.
+        if (ctx.path !== "/get-session" || !ctx.request) {
+          await setShouldSkipSessionRefresh(true);
+        }
+
         refuseUnusedOAuthEndpoint(ctx);
         requireOrganizationCustomer(ctx);
         refuseScheduledSwitch(ctx);
@@ -451,41 +465,32 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       after: createAuthMiddleware(async (ctx) => {
         replaceStripeError(ctx, ctx.context.returned);
 
-        // Set/clear auth hint cookie for edge routing
+        // The auth hint copies what the response does to the session cookie, so that
+        // no way to start, renew or end a session has to be listed here
+        const { authCookies, responseHeaders, returned } = ctx.context;
+        const sessionCookie = parseSetCookieHeader(
+          responseHeaders?.get("set-cookie") ?? "",
+        ).get(authCookies.sessionToken.name);
+
         const isSecure = new URL(env.APP_ORIGIN).protocol === "https:";
         // __Host- prefix requires Secure; browsers reject it over HTTP
-        const cookieName = isSecure ? "__Host-auth" : "auth";
-        const cookieOpts = {
-          path: "/",
-          secure: isSecure,
-          httpOnly: true,
-          sameSite: "lax" as const,
-        };
+        const hintName = isSecure ? "__Host-auth" : "auth";
+        // Without a `maxAge` it ends with the browser, as the session cookie then does
+        const setHint = (maxAge: number | undefined) =>
+          ctx.setCookie(hintName, AUTH_HINT_VALUE, {
+            path: "/",
+            secure: isSecure,
+            httpOnly: true,
+            sameSite: "lax",
+            maxAge,
+          });
 
-        // Set hint cookie on session creation (sign-in, sign-up, OAuth callback)
-        if (ctx.context.newSession) {
-          ctx.setCookie(cookieName, AUTH_HINT_VALUE, cookieOpts);
-          return;
-        }
-
-        // Clear hint cookie on sign-out
-        // ctx.path is normalized (base path stripped) by better-call router
-        if (ctx.path.startsWith("/sign-out")) {
-          ctx.setCookie(cookieName, "", { ...cookieOpts, maxAge: 0 });
-          return;
-        }
-
-        // Clear stale hint cookie on session check when session is invalid
-        // Only run on /get-session where ctx.context.session is reliably populated
-        // This handles: expired sessions, revoked sessions, deleted users
-        if (ctx.path === "/get-session" && !ctx.context.session) {
-          const cookies = ctx.request?.headers.get("cookie") ?? "";
-          const hasHintCookie = cookies
-            .split(";")
-            .some((c) => c.trim().startsWith(`${cookieName}=`));
-          if (hasHintCookie) {
-            ctx.setCookie(cookieName, "", { ...cookieOpts, maxAge: 0 });
-          }
+        if (sessionCookie) {
+          setHint(sessionCookie["max-age"]);
+        } else if (ctx.path === "/get-session" && returned === null) {
+          // Better Auth leaves a missing or wrongly signed session cookie alone.
+          // `returned` is an error, not null, if the session could not be read.
+          setHint(0);
         }
       }),
     },
