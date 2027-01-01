@@ -50,6 +50,10 @@ To use it:
 
 Cloudflare then injects the script on all subdomains, staging included. [Rules](https://developers.cloudflare.com/web-analytics/configuration-options/rules/) can limit that, but not on the Free plan. The script reports to `/cdn-cgi/rum` on the same domain, which `default-src 'self'` allows. A snippet you add by hand also needs `connect-src 'self' https://cloudflareinsights.com`.
 
+## Product Analytics
+
+The starter collects no usage data. To see whether people who create a workspace go on to invite someone, follow [Measure Workspace Activation with PostHog](../recipes/posthog.md), which asks for their consent first.
+
 ## Rollback
 
 If a deploy introduces issues, roll back to the previous version:
