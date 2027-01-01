@@ -462,7 +462,7 @@ describe("billing", () => {
     expect(await db.select().from(subscription)).toEqual([]);
   });
 
-  it("refuses while a subscription is live, and names the organization", async () => {
+  it("refuses while a subscription is live, and says which organization", async () => {
     stripe.subscriptions = [{ id: "sub_1", status: "past_due" }];
     const { alex, solo } = await setUp();
     const body = await expectRefusal(

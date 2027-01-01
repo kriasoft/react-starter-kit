@@ -44,8 +44,9 @@ function assertValidName(name: string | undefined) {
 function assertValidSlug(slug: string | undefined) {
   // An update without a slug keeps the stored one, even if it breaks the rule
   if (slug === undefined) return;
-  const error: { code: ApiErrorCode } | undefined =
-    getOrganizationSlugError(slug);
+  const error = getOrganizationSlugError(slug) satisfies
+    | { code: ApiErrorCode }
+    | undefined;
   if (error) throw new APIError("BAD_REQUEST", error);
 }
 

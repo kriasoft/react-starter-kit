@@ -149,7 +149,7 @@ async function requireAdmission(
       "TOO_MANY_REQUESTS",
       {
         code: "TOO_MANY_REQUESTS" satisfies ApiErrorCode,
-        retryAfterSeconds, // Also here, because the auth client drops the headers
+        retryAfterSeconds, // The auth client's errors have no headers
         message: `Too many requests. Try again in ${minutes} ${
           minutes === 1 ? "minute" : "minutes"
         }.`,
