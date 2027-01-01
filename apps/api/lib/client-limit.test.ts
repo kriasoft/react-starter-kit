@@ -103,6 +103,8 @@ it("says how long to wait, and admits again after that", async () => {
   expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(80);
   expect(Number(refused.headers.get("retry-after"))).toBeLessThanOrEqual(90);
   expect(await refused.json()).toMatchObject({
+    code: "TOO_MANY_REQUESTS",
+    retryAfterSeconds: Number(refused.headers.get("retry-after")),
     message: "Too many requests. Try again in 2 minutes.",
   });
 

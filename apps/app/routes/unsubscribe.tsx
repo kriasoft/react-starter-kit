@@ -19,7 +19,8 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { getUiMessage, translate } from "#lib/i18n";
+import { getUiMessage } from "#lib/error-messages";
+import { translate } from "#lib/i18n";
 import {
   type EmailSuppression,
   emailSuppressionQueryOptions,

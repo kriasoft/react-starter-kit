@@ -97,7 +97,7 @@ export const Route = createFileRoute("/(auth)/login")({
 
 ## Search Params
 
-Validate and transform search params with Zod. `returnToSearchSchema` in `apps/app/lib/auth-config.ts` drops an unsafe `returnTo`, which prevents open redirects:
+Validate and transform search params with Zod. `returnToSearchSchema` in `apps/app/lib/return-to.ts` drops an unsafe `returnTo`, which prevents open redirects:
 
 ```tsx
 export const returnToSearchSchema = z.object({

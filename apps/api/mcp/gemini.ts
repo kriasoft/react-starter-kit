@@ -14,6 +14,8 @@ import {
 import { APIError } from "better-auth/api";
 import { and, eq, lt, ne, notExists } from "drizzle-orm";
 
+import type { ApiErrorCode } from "../lib/error-codes";
+
 type Extension = NonNullable<McpOptions["extensions"]>[number];
 type ClientDiscovery = Exclude<
   NonNullable<Extension["clientDiscovery"]>,
@@ -108,6 +110,7 @@ export async function saveGeminiClient(
       .for("share");
     if (!registration || registration.disabled || saved?.disabled) {
       throw new APIError("FORBIDDEN", {
+        code: "OAUTH_CLIENT_DISABLED" satisfies ApiErrorCode,
         message: "This app can no longer connect",
       });
     }
@@ -127,6 +130,7 @@ export async function saveGeminiClient(
       );
     if (otherAccounts.length >= MAX_GEMINI_ACCOUNTS) {
       throw new APIError("FORBIDDEN", {
+        code: "TOO_MANY_GEMINI_ACCOUNTS" satisfies ApiErrorCode,
         message:
           "You’ve connected Gemini from too many Google accounts. Disconnect one first.",
       });

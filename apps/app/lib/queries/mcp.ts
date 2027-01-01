@@ -103,11 +103,12 @@ export function useAnswerConsent(userId: string | undefined, request: string) {
         body: JSON.stringify({ accept: answer.accept, oauth_query: request }),
       });
       if (!response.ok) {
-        const body: { message?: string } = await response
+        const body: { code?: string; message?: string } = await response
           .json()
           .catch(() => ({}));
         throw Object.assign(new Error(body.message), {
           status: response.status,
+          code: body.code,
         });
       }
       const data: { url: string } = await response.json();

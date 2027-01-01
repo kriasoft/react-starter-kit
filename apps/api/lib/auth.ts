@@ -26,6 +26,7 @@ import { deleteAccount } from "./account-deletion";
 import { sendInvitationEmail, sendOTPEmail } from "./email";
 import { createUnsubscribeToken, isEmailSuppressed } from "./email-suppression";
 import type { Env } from "./env";
+import type { ApiErrorCode } from "./error-codes";
 import { formatError, redactSqlParams } from "./format-error";
 import {
   authorizeInvite,
@@ -141,17 +142,19 @@ async function requireAdmission(
   admission: Admission,
 ) {
   if (!admission.admitted) {
-    // Does not say whether the address is registered or whose limit it is. Forms
-    // show the message as is, so it carries the wait.
-    const minutes = Math.ceil(admission.retryAfterSeconds / 60);
+    // Does not say whether the address is registered or whose limit it is
+    const { retryAfterSeconds } = admission;
+    const minutes = Math.ceil(retryAfterSeconds / 60);
     throw new APIError(
       "TOO_MANY_REQUESTS",
       {
+        code: "TOO_MANY_REQUESTS" satisfies ApiErrorCode,
+        retryAfterSeconds, // The auth client's errors have no headers
         message: `Too many requests. Try again in ${minutes} ${
           minutes === 1 ? "minute" : "minutes"
         }.`,
       },
-      { "Retry-After": String(admission.retryAfterSeconds) },
+      { "Retry-After": String(retryAfterSeconds) },
     );
   }
 

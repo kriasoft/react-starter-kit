@@ -16,9 +16,10 @@ import { useCallback, useId, useRef, useState } from "react";
 
 import { SignInAgain } from "#components/auth";
 import type { User } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
 import { formatDate } from "#lib/format-date";
+import { translate } from "#lib/i18n";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
   useCancelInvitation,
@@ -74,7 +75,7 @@ export function Invitations({
   if (error) {
     // Usually lost access, which the member list is about to explain.
     if (getErrorStatus(error) === 403) return null;
-    const message = error.message || t(authConfig.errors.genericError);
+    const message = translate(i18n, getUiMessage(error));
     return (
       <p role="alert" className="text-sm text-destructive">
         {t`Could not load invitations: ${message}`}
@@ -116,7 +117,7 @@ export function Invitations({
 
   const rowAlert = rowError && (
     <p role="alert" className="text-sm wrap-anywhere text-destructive">
-      {rowError.message || t`Something went wrong.`}
+      {translate(i18n, getUiMessage(rowError))}
     </p>
   );
 
@@ -238,7 +239,7 @@ export function Invitations({
             role="alert"
             className="text-sm wrap-anywhere text-destructive"
           >
-            {formError.message || t`Something went wrong.`}
+            {translate(i18n, getUiMessage(formError))}
           </p>
         )}
         {/* The refused action can have emptied the list. */}

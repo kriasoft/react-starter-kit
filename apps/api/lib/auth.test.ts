@@ -298,6 +298,8 @@ describe("createAuth", () => {
         create,
       );
       expect(created.status).toBe(409);
+      const code = "ANOTHER_USER_SIGNED_IN";
+      await expect(created.json()).resolves.toMatchObject({ code });
       await expect(db.select().from(organization)).resolves.toEqual([]);
 
       expect((await request("/auth/organization/list", headers)).status).toBe(
@@ -306,7 +308,7 @@ describe("createAuth", () => {
       const response = await request(invitations, headers);
       expect(response.status).toBe(409);
       await expect(response.json()).resolves.toMatchObject([
-        { error: { data: { code: "CONFLICT" } } },
+        { error: { data: { code: "CONFLICT", reason: code } } },
       ]);
     });
 

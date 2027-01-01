@@ -120,7 +120,7 @@ describe("on the Members page", () => {
     await user.click(button);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No longer pending",
+      "The invitation to jane@example.com is no longer pending.",
     );
     await waitFor(() => expect(button).not.toBeInTheDocument());
     expect(server.pending).toEqual([]);
@@ -247,12 +247,17 @@ describe("on the Members page", () => {
     server.override = (path) => {
       if (path !== "/organization/invite-member") return undefined;
       server.organizations = [{ ...acme, plan: undefined }];
-      return failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", "No places");
+      return Response.json(
+        { code: "NO_FREE_PLACES", limit: 2, message: "No places" },
+        { status: 403 },
+      );
     };
     await user.type(input, "jane@example.com{Enter}");
 
     await screen.findByRole("link", { name: "Go to billing" });
-    expect(await screen.findByRole("alert")).toHaveTextContent("No places");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No free places: your plan’s member limit is 2,",
+    );
     expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
   });
 
@@ -273,7 +278,10 @@ describe("on the Members page", () => {
         isUsable: true,
       }));
       server.pending = [expired, ...taken];
-      return failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", "No places");
+      return Response.json(
+        { code: "NO_FREE_PLACES", limit: 5, message: "No places" },
+        { status: 403 },
+      );
     };
     await user.click(button);
 
@@ -281,7 +289,9 @@ describe("on the Members page", () => {
     await waitFor(() => expect(button).not.toBeInTheDocument());
     expect(screen.getAllByRole("button", { name: /^Resend/ })).toHaveLength(3);
     expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
-    expect(screen.getByRole("alert")).toHaveTextContent("No places");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "No free places: your plan’s member limit is 5,",
+    );
   });
 
   it("does not lose the focus when the form comes back after an upgrade", async () => {
@@ -1090,7 +1100,7 @@ describe("the invitation page", () => {
     const message = "This workspace has no room for new members right now.";
     server.override = (path) =>
       path === "/organization/accept-invitation"
-        ? failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED", message)
+        ? failure(403, "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED")
         : undefined;
     const { user } = await renderApp(link);
     await user.click(await findAccept());

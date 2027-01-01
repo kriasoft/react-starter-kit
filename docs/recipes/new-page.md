@@ -23,6 +23,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
 
 import { useTenantScope } from "#components/workspace";
+import { getUiMessage } from "#lib/error-messages";
+import { translate } from "#lib/i18n";
 import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
@@ -47,7 +49,7 @@ function Projects() {
 }
 
 function CreateProjectForm() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [name, setName] = useState("");
   const nameId = useId();
   const createProject = useCreateProject(useTenantScope());
@@ -81,7 +83,7 @@ function CreateProjectForm() {
       </div>
       {createProject.error && (
         <p role="alert" className="text-sm text-destructive">
-          {createProject.error.message}
+          {translate(i18n, getUiMessage(createProject.error))}
         </p>
       )}
     </form>

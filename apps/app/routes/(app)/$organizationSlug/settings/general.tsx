@@ -8,7 +8,8 @@ import {
   WorkspaceSlugCard,
   useTenantScope,
 } from "#components/workspace";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
+import { translate } from "#lib/i18n";
 import { canManage, hasRole } from "#lib/member-roles";
 import {
   useOrganizationLabel,
@@ -23,12 +24,12 @@ export const Route = createFileRoute(
 });
 
 function General() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const scope = useTenantScope();
   const organizationLabel = useOrganizationLabel(scope);
   // A failed refresh keeps the role, so the cards stay, and with them a draft
   const { data: role, error, isPending } = useOwnRoleQuery(scope);
-  const message = error && (error.message || t(authConfig.errors.genericError));
+  const message = error && translate(i18n, getUiMessage(error));
 
   return (
     <div className="flex max-w-2xl flex-col gap-6 p-6">

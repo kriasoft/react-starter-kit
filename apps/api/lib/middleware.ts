@@ -10,6 +10,7 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
 import type { HonoEnv } from "./context.js";
+import type { ApiErrorCode } from "./error-codes.js";
 import { formatError } from "./format-error.js";
 
 /**
@@ -47,8 +48,11 @@ export function isForAnotherUser(headers: Headers, userId: string): boolean {
   return expected !== null && expected !== userId;
 }
 
-export const ANOTHER_USER_MESSAGE =
-  "Another account is now signed in to this browser. Reload the page.";
+/** The answer to such a request. The code reaches the app from both kinds of routes. */
+export const ANOTHER_USER_SIGNED_IN = {
+  code: "ANOTHER_USER_SIGNED_IN" satisfies ApiErrorCode,
+  message: "Another account is now signed in to this browser. Reload the page.",
+} as const;
 
 /** `isForAnotherUser` for Better Auth's routes; `protectedProcedure` has its own. */
 export const refuseAnotherUser: MiddlewareHandler<HonoEnv> = async (
@@ -64,7 +68,7 @@ export const refuseAnotherUser: MiddlewareHandler<HonoEnv> = async (
     });
     // Without a session the handler answers 401 where it needs one
     if (session && isForAnotherUser(headers, session.user.id)) {
-      return c.json({ message: ANOTHER_USER_MESSAGE }, 409);
+      return c.json(ANOTHER_USER_SIGNED_IN, 409);
     }
   }
   await next();

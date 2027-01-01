@@ -1,12 +1,11 @@
 import { planLimits } from "@repo/shared";
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { endSubscription } from "../lib/end-subscription.js";
 import { canManageOrgBilling, countMembers } from "../lib/membership.js";
 import { findOrganizationPlan, hasUsedTrial } from "../lib/plans.js";
 import { createStripeSettings, getStripeConfig } from "../lib/stripe.js";
-import { organizationProcedure, router } from "../lib/trpc.js";
+import { organizationProcedure, RefusalError, router } from "../lib/trpc.js";
 
 type BillingInterval = "month" | "year";
 
@@ -132,15 +131,17 @@ export const billingRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       if (!canManageOrgBilling(ctx.memberRole)) {
-        throw new TRPCError({
+        throw new RefusalError({
           code: "FORBIDDEN",
+          reason: "BILLING_ROLE_REQUIRED",
           message: "Only owners and admins can end the subscription",
         });
       }
       const stripe = createStripeSettings(ctx.env);
       if (!stripe) {
-        throw new TRPCError({
+        throw new RefusalError({
           code: "PRECONDITION_FAILED",
+          reason: "BILLING_DISABLED",
           message: "Billing is turned off",
         });
       }

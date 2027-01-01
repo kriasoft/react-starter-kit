@@ -29,7 +29,9 @@ import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import { THEME_OPTIONS } from "#components/theme-options";
 import type { User } from "#lib/auth";
+import { getUiMessage } from "#lib/error-messages";
 import { formatDate } from "#lib/format-date";
+import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   type Organization,
@@ -100,11 +102,11 @@ function ErrorAlert({
   error: Error;
   message?: MessageDescriptor;
 }) {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
 
   return (
     <p role="alert" className="text-sm text-destructive">
-      {message ? t(message) : error.message || t`Something went wrong.`}
+      {translate(i18n, message ?? getUiMessage(error))}
     </p>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { getSafeRedirectUrl, returnToSearchSchema } from "./auth-config";
+import { getSafeRedirectUrl, returnToSearchSchema } from "./return-to";
 
 it.each(["/", "/settings", "/settings?tab=profile#account", "/a%20b"])(
   "allows %j",

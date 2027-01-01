@@ -25,7 +25,7 @@ Query the database and call APIs in the procedure body, not in the schema, for e
 
 ## Error Responses
 
-The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response. For a `BAD_REQUEST` caused by a Zod error, such as failed input validation, it holds the [flattened error](https://zod.dev/api?id=flattenerror); otherwise it is `null`. Stack traces are never sent.
+The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response. For a `BAD_REQUEST` caused by a Zod error, such as failed input validation, it holds the [flattened error](https://zod.dev/api?id=flattenerror); otherwise it is `null`. It also adds `error.data.reason`, the code of a [`RefusalError`](#throwing-errors-in-procedures) or `null`. Stack traces are never sent.
 
 An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives unexpected exceptions this code and keeps their messages, which can contain SQL and its parameters. The server log keeps the original error with its [request ID](./context.md#request-id).
 
@@ -40,6 +40,7 @@ Example error response for a failed validation:
       "code": "BAD_REQUEST",
       "httpStatus": 400,
       "path": "post.create",
+      "reason": null,
       "zodError": {
         "formErrors": [],
         "fieldErrors": {
@@ -76,6 +77,18 @@ create: organizationProcedure
     // ... create project
   }),
 ```
+
+The app shows this message as it is. To let the app word the error, also in other languages, throw a `RefusalError` from `lib/trpc.ts`. It is a `TRPCError` with a `reason`, a stable code that reaches the client as `error.data.reason`:
+
+```ts
+throw new RefusalError({
+  code: "CONFLICT",
+  reason: "PROJECT_NAME_TAKEN",
+  message: "Project name already taken",
+});
+```
+
+Add your reason to `ApiErrorCode` in `lib/error-codes.ts`, and [give it a message](../frontend/i18n.md#errors-from-the-server) in the app.
 
 Two concurrent requests can both pass this check. If project names must be unique within an organization, add a unique index on `(organizationId, name)` and return `CONFLICT` when an insert violates it.
 
@@ -129,14 +142,6 @@ if (isUnauthenticatedError(error)) {
 }
 ```
 
-### `getErrorMessage(error)`
+### What the User Reads
 
-Gets what any thrown value tells the user: a string from the API, or a [message of the app](../frontend/i18n.md#messages-in-state-and-lookup-tables), which `translate()` shows in the current language:
-
-```ts
-import { getErrorMessage } from "#lib/errors";
-import { translate } from "#lib/i18n";
-
-const message = translate(i18n, getErrorMessage(error)); // `i18n` from `useLingui()`
-// "Project name already taken" or "An unexpected error occurred"
-```
+`getUiMessage(error)` from `apps/app/lib/error-messages.ts` gets the app's words for an error, or else the server's message. See [Errors from the Server](../frontend/i18n.md#errors-from-the-server).

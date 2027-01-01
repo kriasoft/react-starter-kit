@@ -42,7 +42,7 @@ it("translates an open page: its title, text, accessible names and errors", asyn
   const input = await screen.findByRole("textbox", { name: "Email address" });
   await user.type(input, "jane@example.com{Enter}");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "User is already invited to this workspace",
+    "User is already invited to this workspace.",
   );
   expect(document.documentElement.lang).toBe("en");
 
@@ -52,6 +52,10 @@ it("translates an open page: its title, text, accessible names and errors", asyn
   switchToPolish([
     [msg`Members`, "Członkowie"],
     [msg`Email address`, "Adres e-mail"],
+    [
+      msg`User is already invited to this workspace.`,
+      "Ta osoba ma już zaproszenie.",
+    ],
     [
       msg`Cancel invitation to ${recipient}`,
       "Anuluj zaproszenie dla {recipient}",
@@ -79,10 +83,10 @@ it("translates an open page: its title, text, accessible names and errors", asyn
     }),
   ).toBeVisible();
   expect(screen.getByText("2 z 5 członków")).toBeVisible();
-  // The API's words stay as they are, and so does what the user typed
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "User is already invited to this workspace",
+    "Ta osoba ma już zaproszenie.",
   );
+  // What the user typed stays
   expect(screen.getByRole("textbox", { name: "Adres e-mail" })).toHaveValue(
     "jane@example.com",
   );

@@ -8,10 +8,13 @@ import { mcp } from "@better-auth/mcp";
 import { oauthRefreshToken, type Database } from "@repo/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
+// Only the client entry exports the codes.
+import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { jwt } from "better-auth/plugins";
 import { inArray, lt } from "drizzle-orm";
 
 import type { Env } from "../lib/env";
+import type { ApiErrorCode } from "../lib/error-codes";
 import {
   geminiDiscovery,
   isGeminiClientId,
@@ -174,6 +177,7 @@ async function prepareConsent(
   const query = new URLSearchParams(ctx.body?.oauth_query);
   if (!query.has("resource")) {
     throw new APIError("UNPROCESSABLE_ENTITY", {
+      code: "INCOMPLETE_OAUTH_REQUEST" satisfies ApiErrorCode,
       message: "This app cannot connect, because its request is incomplete",
     });
   }
@@ -183,6 +187,8 @@ async function prepareConsent(
   });
   if (!membership) {
     throw new APIError("FORBIDDEN", {
+      code: ORGANIZATION_ERROR_CODES.YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION
+        .code,
       message: "You are not a member of this workspace",
     });
   }

@@ -76,7 +76,7 @@ These are the errors of the login button.
 | `AUTH_CANCELLED`, other `ERROR_*` codes (e.g. `ERROR_INVALID_RP_ID`) | Unspecified failure, or an authenticator or configuration fault | Asks to try again |
 | No passkey support | `window.PublicKeyCredential` is undefined | Shows browser support message |
 | Network error | Offline or DNS failure | Shows network error message |
-| Server error | No passkey found, invalid credential | Shows server error message |
+| Server error | No passkey found, invalid credential | Says what went wrong, or asks to try again |
 
 ## Browser Support
 

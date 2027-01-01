@@ -7,7 +7,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. The parts that matter, from the form that [Add a Page](../recipes/new-page.md) builds in full:
 
 ```tsx
-const { t } = useLingui();
+const { t, i18n } = useLingui();
 const [name, setName] = useState("");
 const nameId = useId();
 const createProject = useCreateProject(useTenantScope());
@@ -33,7 +33,9 @@ const createProject = useCreateProject(useTenantScope());
   <Button type="submit" disabled={createProject.isPending}>
     {createProject.isPending ? t`Creating...` : t`Create project`}
   </Button>
-  {createProject.error && <p role="alert">{createProject.error.message}</p>}
+  {createProject.error && (
+    <p role="alert">{translate(i18n, getUiMessage(createProject.error))}</p>
+  )}
 </form>;
 ```
 
@@ -117,7 +119,7 @@ Errors have `role="alert"`, so that screen readers announce them. For a mutation
 }
 ```
 
-`getUiMessage()` is for a mutation that can throw the app's own `UiError`. If only the API's errors can arrive, `mutation.error.message` is enough. See [Text & Languages](./i18n.md#messages-in-state-and-lookup-tables).
+`getUiMessage()` finds [the app's words for the error](./i18n.md#errors-from-the-server).
 
 When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, show the field's own error:
 
@@ -129,7 +131,9 @@ const fieldErrors: { email?: string[] } | undefined =
   isTRPCClientError<AppRouter>(mutation.error)
     ? mutation.error.data?.zodError?.fieldErrors
     : undefined;
-const message = fieldErrors?.email?.[0] ?? mutation.error?.message;
+const message =
+  fieldErrors?.email?.[0] ??
+  (mutation.error && translate(i18n, getUiMessage(mutation.error)));
 ```
 
 An empty input is `""`, which an optional `z.email()` refuses too. Send `email || undefined`.

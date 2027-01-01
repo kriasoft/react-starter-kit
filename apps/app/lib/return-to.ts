@@ -1,17 +1,4 @@
-import { msg } from "@lingui/core/macro";
 import { z } from "zod";
-
-// Social providers come from `config.socialProviders`, which is derived from
-// server credentials. Keeping a client-side copy would let the two drift.
-export const authConfig = {
-  api: {
-    basePath: "/api/auth",
-  },
-
-  errors: {
-    genericError: msg`Something went wrong. Please try again.`,
-  },
-} as const;
 
 // Returns `url` if it is a root-relative path, "/" otherwise. Backslashes and
 // control characters are refused too: browsers read `\` as `/` and drop tabs

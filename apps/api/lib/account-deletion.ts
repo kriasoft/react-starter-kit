@@ -1,7 +1,6 @@
 /** @file Deleting one's own account, see docs/adr/0025-account-deletion.md. */
 
 import { getCurrentAuthEndpointContext } from "@better-auth/core/context";
-import { STRIPE_ERROR_CODES } from "@better-auth/stripe/client";
 import {
   invitation,
   member,
@@ -16,6 +15,7 @@ import type { OrganizationOptions } from "better-auth/plugins";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
+import type { ApiErrorCode } from "./error-codes";
 import { lockOrganizations } from "./last-owner";
 
 /**
@@ -68,7 +68,7 @@ function refuseSoleOwner(blocking: Organization[]) {
   if (blocking.length === 0) return;
   const names = blocking.map(describe).join(", ");
   throw new APIError("BAD_REQUEST", {
-    code: "SOLE_OWNER",
+    code: "SOLE_OWNER" satisfies ApiErrorCode,
     message: `You are the only owner of ${names}. ${
       blocking.length === 1
         ? "Make someone else an owner or delete the workspace first."
@@ -80,7 +80,7 @@ function refuseSoleOwner(blocking: Organization[]) {
 function requireUnchanged(isUnchanged: boolean) {
   if (isUnchanged) return;
   throw new APIError("CONFLICT", {
-    code: "ORGANIZATIONS_CHANGED",
+    code: "ORGANIZATIONS_CHANGED" satisfies ApiErrorCode,
     message: "Your workspaces have changed. Check the list and try again.",
   });
 }
@@ -126,18 +126,9 @@ export async function deleteAccount(
       );
     } catch (error) {
       if (!isAPIError(error)) throw error;
-      // Better Auth's text says "organization", and the app cannot reword it once it
-      // follows a name
-      const provider = STRIPE_ERROR_CODES.ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION;
-      const { code, message = "This workspace could not be deleted." } =
-        error.body ?? {};
-      const reason =
-        code === provider.code && message === provider.message
-          ? "This workspace’s subscription must end first."
-          : message;
+      // The ID says which one: the person can have several
       throw new APIError(error.status, {
         ...error.body,
-        message: `${describe(org)}: ${reason}`,
         organizationId: org.id,
       });
     }

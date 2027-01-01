@@ -23,9 +23,10 @@ import {
 
 import { EndSubscription } from "#components/end-subscription";
 import { useTenantScope } from "#components/workspace";
+import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
 import { formatDate } from "#lib/format-date";
-import { getUiMessage, translate } from "#lib/i18n";
+import { translate } from "#lib/i18n";
 import {
   type BillingInterval,
   billingQueryOptions,
@@ -485,13 +486,14 @@ function StripeButton({
 }
 
 function RedirectError({ error }: { error: Error }) {
-  const { t, i18n } = useLingui();
+  const { i18n } = useLingui();
 
   return (
     <p role="alert" className="text-sm text-destructive">
-      {/* An unexpected failure of the API comes without a message */}
-      {translate(i18n, getUiMessage(error)) ||
-        t`Could not open Stripe. Try again.`}
+      {translate(
+        i18n,
+        getUiMessage(error, msg`Could not open Stripe. Try again.`),
+      )}
     </p>
   );
 }

@@ -297,7 +297,9 @@ describe("slugs", () => {
     const created = await create(slug);
     expect(created.status).toBe(400);
     expect(await created.json()).toMatchObject({
-      code: "INVALID_ORGANIZATION_SLUG",
+      code: ["login", "api"].includes(slug)
+        ? "RESERVED_ORGANIZATION_SLUG"
+        : "INVALID_ORGANIZATION_SLUG",
     });
 
     const { id } = (await (await create("acme")).json()) as { id: string };

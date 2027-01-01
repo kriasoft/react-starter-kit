@@ -106,12 +106,15 @@ it("does not retry with another workspace once the only one is gone", async () =
   server.override = (path) => {
     if (path !== "/oauth2/consent") return undefined;
     server.organizations = [northwind];
-    return failure(403);
+    return failure(403, "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION");
   };
   const { user } = await renderApp(page);
   await user.click(await screen.findByRole("button", { name: "Connect" }));
   const radio = await screen.findByRole("radio", { name: northwind.name });
   expect(radio).not.toBeChecked();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "You are not a member of this workspace.",
+  );
   await user.click(screen.getByRole("button", { name: "Connect" }));
   expect(consentHeaders()).toEqual([acme.id]);
 });

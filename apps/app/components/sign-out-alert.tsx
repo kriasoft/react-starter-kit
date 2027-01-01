@@ -1,7 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { cn } from "@repo/ui";
 
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
+import { translate } from "#lib/i18n";
 
 /** Show it wherever a sign-out can fail: the user is still signed in then. */
 export function SignOutAlert({
@@ -11,8 +12,8 @@ export function SignOutAlert({
   error: Error;
   className?: string;
 }) {
-  const { t } = useLingui();
-  const message = error.message || t(authConfig.errors.genericError);
+  const { t, i18n } = useLingui();
+  const message = translate(i18n, getUiMessage(error));
 
   return (
     <p

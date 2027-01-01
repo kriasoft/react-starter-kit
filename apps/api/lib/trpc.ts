@@ -1,9 +1,31 @@
 import { initTRPC, TRPCError } from "@trpc/server";
+import type { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { flattenError, z, ZodError } from "zod";
 
 import type { TRPCContext } from "./context.js";
+import type { ApiErrorCode } from "./error-codes.js";
 import { findMemberRole } from "./membership.js";
-import { ANOTHER_USER_MESSAGE, isForAnotherUser } from "./middleware.js";
+import { ANOTHER_USER_SIGNED_IN, isForAnotherUser } from "./middleware.js";
+
+/** Our own codes, and Better Auth's where one means the same. */
+type RefusalReason = ApiErrorCode | keyof typeof ORGANIZATION_ERROR_CODES;
+
+/**
+ * A refusal that the app words itself. tRPC's `code` is only a kind of error, such as
+ * `FORBIDDEN`, so `reason` says which one it is. The app gets it as `error.data.reason`.
+ */
+export class RefusalError extends TRPCError {
+  readonly reason: RefusalReason;
+
+  constructor(options: {
+    code: TRPCError["code"];
+    reason: RefusalReason;
+    message: string;
+  }) {
+    super(options);
+    this.reason = options.reason;
+  }
+}
 
 const t = initTRPC.context<TRPCContext>().create({
   // Keeps stack traces out of responses. Explicit because the default depends on
@@ -20,6 +42,7 @@ const t = initTRPC.context<TRPCContext>().create({
           : shape.message,
       data: {
         ...shape.data,
+        reason: error instanceof RefusalError ? error.reason : null,
         // Failed input validation has this code. Other Zod errors can describe
         // internal data.
         zodError:
@@ -43,7 +66,8 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
     });
   }
   if (isForAnotherUser(ctx.req.headers, ctx.user.id)) {
-    throw new TRPCError({ code: "CONFLICT", message: ANOTHER_USER_MESSAGE });
+    const { code: reason, message } = ANOTHER_USER_SIGNED_IN;
+    throw new RefusalError({ code: "CONFLICT", reason, message });
   }
   // tRPC merges the returned context into the caller's, so only the narrowed
   // fields are passed.
@@ -65,8 +89,9 @@ export const organizationProcedure = protectedProcedure
       ctx.user.id,
     );
     if (!memberRole) {
-      throw new TRPCError({
+      throw new RefusalError({
         code: "FORBIDDEN",
+        reason: "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION",
         message: "Not a member of this workspace",
       });
     }

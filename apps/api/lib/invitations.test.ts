@@ -408,7 +408,10 @@ describe("inviting again", () => {
 
       expect(
         await owner.invite(orgId, invitee.email, { resend: true }),
-      ).toMatchObject({ status: 400, body: { code: "INVITATION_NOT_FOUND" } });
+      ).toMatchObject({
+        status: 400,
+        body: { code: "INVITATION_NOT_PENDING", email: invitee.email },
+      });
       expect(await statuses()).toEqual([`${action}ed`]);
       expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
     },
@@ -1011,7 +1014,9 @@ describe("limits", () => {
 });
 
 describe("plan member limits", () => {
-  const FULL = {
+  const NO_FREE_PLACES = { status: 403, body: { code: "NO_FREE_PLACES" } };
+  /** For the person who accepts an invitation. */
+  const MEMBERSHIP_LIMIT_REACHED = {
     status: 403,
     body: { code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED" },
   };
@@ -1052,10 +1057,8 @@ describe("plan member limits", () => {
     const { owner, orgId } = await setup(billingEnv);
     await fill(orgId, "free");
     const refused = await owner.invite(orgId, "new@example.com");
-    expect(refused).toMatchObject(FULL);
-    expect(refused.body.message).toContain(
-      `member limit is ${planLimits.free.members},`,
-    );
+    expect(refused).toMatchObject(NO_FREE_PLACES);
+    expect(refused.body).toMatchObject({ limit: planLimits.free.members });
     expect(await statuses()).toEqual([]);
   });
 
@@ -1066,7 +1069,9 @@ describe("plan member limits", () => {
     const last = await owner.invite(orgId, "b@example.com");
     expect(last.status).toBe(200);
 
-    expect(await owner.invite(orgId, "c@example.com")).toMatchObject(FULL);
+    expect(await owner.invite(orgId, "c@example.com")).toMatchObject(
+      NO_FREE_PLACES,
+    );
     // Its place is its own
     expect(
       await owner.invite(orgId, "B@example.com", { resend: true }),
@@ -1093,14 +1098,16 @@ describe("plan member limits", () => {
       resend: true,
     });
     expect(replaced.status).toBe(200);
-    expect(await owner.invite(orgId, "b@example.com")).toMatchObject(FULL);
+    expect(await owner.invite(orgId, "b@example.com")).toMatchObject(
+      NO_FREE_PLACES,
+    );
 
     // Someone else has the place now, so the expired one cannot be renewed
     await expire(replaced.body.id);
     expect((await owner.invite(orgId, "b@example.com")).status).toBe(200);
     expect(
       await owner.invite(orgId, "a@example.com", { resend: true }),
-    ).toMatchObject(FULL);
+    ).toMatchObject(NO_FREE_PLACES);
   });
 
   it("counts neither another organization's places nor an invitation whose inviter has left", async () => {
@@ -1122,9 +1129,9 @@ describe("plan member limits", () => {
     await fill(orgId, "starter");
 
     const refused = await accept(invitee, body.id);
-    expect(refused).toMatchObject(FULL);
+    expect(refused).toMatchObject(MEMBERSHIP_LIMIT_REACHED);
     // Nothing about the plan, which is not the recipient's to know
-    expect(refused.body.message).not.toMatch(/plan|\d/);
+    expect(JSON.stringify(refused.body)).not.toMatch(/plan|\d/);
     expect(await statuses()).toEqual(["pending", "pending"]);
 
     await db
@@ -1141,7 +1148,7 @@ describe("plan member limits", () => {
     // Room to join, but both invitations hold a place, one more than there is
     expect(
       await owner.invite(orgId, invitee.email, { resend: true }),
-    ).toMatchObject(FULL);
+    ).toMatchObject(NO_FREE_PLACES);
     expect((await accept(invitee, body.id)).status).toBe(200);
   });
 
@@ -1170,17 +1177,21 @@ describe("plan member limits", () => {
       invitations: [{ id: body.id, isUsable: true }],
     });
     expect(await db.$count(member)).toBe(planLimits.starter.members - 1);
-    expect(await accept(invitee, body.id)).toMatchObject(FULL);
+    expect(await accept(invitee, body.id)).toMatchObject(
+      MEMBERSHIP_LIMIT_REACHED,
+    );
     // Over the limit, so not even its own place is there to keep
     expect(
       await owner.invite(orgId, invitee.email, { resend: true }),
-    ).toMatchObject(FULL);
+    ).toMatchObject(NO_FREE_PLACES);
   });
 
   it("refuses before the email limits are charged", async () => {
     const { owner, orgId } = await setupStarter({ ENVIRONMENT: "staging" });
     await fill(orgId, "starter");
-    expect(await owner.invite(orgId, "new@example.com")).toMatchObject(FULL);
+    expect(await owner.invite(orgId, "new@example.com")).toMatchObject(
+      NO_FREE_PLACES,
+    );
     expect(await emailCounts()).toEqual({});
   });
 
@@ -1210,7 +1221,9 @@ describe("plan member limits", () => {
     const { body: otherBody } = await owner.invite(orgId, other.email);
 
     expect((await accept(invitee, body.id)).status).toBe(200);
-    expect(await accept(other, otherBody.id)).toMatchObject(FULL);
+    expect(await accept(other, otherBody.id)).toMatchObject(
+      MEMBERSHIP_LIMIT_REACHED,
+    );
 
     // The Members page relies on the plugin's default page size
     const { body: roster } = await owner.request(

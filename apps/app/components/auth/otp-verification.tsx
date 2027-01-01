@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { auth } from "#lib/auth";
+import { getUiMessage } from "#lib/error-messages";
 import { translate, type UiMessage } from "#lib/i18n";
 
 import {
@@ -165,7 +166,7 @@ export function OtpVerification({
         });
       } else if (result.error.status === 429) {
         const now = Date.now();
-        // In whole minutes, like the server's message: people wait as long as it says
+        // In whole minutes, like the message below: people wait as long as it says
         const retryAt = now + Math.ceil(retryAfterSeconds / 60) * 60_000;
         if (retryAfterSeconds > 0 && retryAt >= request.expiresAt) {
           // A resend before then renews this code, but maybe not for long enough
@@ -175,11 +176,12 @@ export function OtpVerification({
             message: msg`This code will expire before you can try again. Request a new code in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`,
           });
         } else {
-          // The server's message names the wait
+          // Names the wait, if the API sent one
           setError({
-            message:
-              result.error.message ||
+            message: getUiMessage(
+              result.error,
               msg`Too many attempts. Please try again later.`,
+            ),
           });
         }
       } else {
@@ -218,7 +220,7 @@ export function OtpVerification({
           resendAt:
             Date.now() + (retryAfterSeconds || RESEND_COOLDOWN_SECONDS) * 1000,
         });
-        // The server's message may name a wait, which would go stale beside
+        // `getUiMessage()` would name the wait, which would go stale beside
         // the countdown
         setError({
           message: msg`Too many requests. No new code was sent.`,

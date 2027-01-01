@@ -25,6 +25,7 @@ import {
   sql,
 } from "drizzle-orm";
 
+import type { ApiErrorCode } from "./error-codes";
 import {
   canManageInvitations,
   countMembers,
@@ -176,7 +177,9 @@ export async function requirePlaceForInvite(
   if (members + pendingInvitations < limit) return;
 
   throw new APIError("FORBIDDEN", {
-    code: ORGANIZATION_ERROR_CODES.ORGANIZATION_MEMBERSHIP_LIMIT_REACHED.code,
+    // Not the plugin's code, which is for people who accept an invitation
+    code: "NO_FREE_PLACES" satisfies ApiErrorCode,
+    limit,
     message: `No free places: your plan's member limit is ${limit}, and pending invitations count.`,
   });
 }
@@ -262,7 +265,8 @@ export function invitationHooks(
         getCurrentAuthEndpointContext().body?.resend
       ) {
         throw new APIError("BAD_REQUEST", {
-          code: ORGANIZATION_ERROR_CODES.INVITATION_NOT_FOUND.code,
+          code: "INVITATION_NOT_PENDING" satisfies ApiErrorCode,
+          email,
           message: `The invitation to ${email} is no longer pending`,
         });
       }

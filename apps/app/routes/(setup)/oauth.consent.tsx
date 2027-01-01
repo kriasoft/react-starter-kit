@@ -23,8 +23,9 @@ import {
 } from "react";
 import { z } from "zod";
 
+import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
-import { getUiMessage, translate } from "#lib/i18n";
+import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   sortOrganizations,
@@ -171,8 +172,7 @@ function ConsentForm({
     <p role="alert" className="text-sm text-destructive">
       {isStale
         ? t`This request is no longer valid. Go back to the app you came from and connect again.`
-        : translate(i18n, getUiMessage(answer.error)) ||
-          t`Something went wrong.`}
+        : translate(i18n, getUiMessage(answer.error))}
     </p>
   );
 

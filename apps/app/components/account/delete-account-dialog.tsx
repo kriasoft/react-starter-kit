@@ -16,8 +16,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { DeleteForm } from "#components/delete-form";
 import { SignOutAlert } from "#components/sign-out-alert";
 import type { User } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import { formatDate } from "#lib/format-date";
+import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   type Organization,
@@ -309,19 +310,31 @@ function DeletionError({
   organizations: Organization[];
   allOrganizations: Organization[];
 }) {
-  const { t } = useLingui();
-  // The API adds the organization that Stripe has a subscription for
-  const organization =
-    isLiveSubscriptionError(error) &&
-    "organizationId" in error &&
-    organizations.find(({ id }) => id === error.organizationId);
-  if (!organization) return error.message || t(authConfig.errors.genericError);
+  const { t, i18n } = useLingui();
+  const message = translate(i18n, getUiMessage(error));
+  // The API adds the organization that could not be deleted
+  if (!("organizationId" in error)) return message;
+  const organization = organizations.find(
+    ({ id }) => id === error.organizationId,
+  );
+  // No longer listed: the message would seem to be about one that is
+  if (!organization) {
+    return t`Your workspaces have changed. Check the list and try again.`;
+  }
+
+  const organizationLabel = getOrganizationLabel(
+    organization,
+    allOrganizations,
+  );
+  if (!isLiveSubscriptionError(error)) {
+    return t`Could not delete ${organizationLabel}: ${message}`;
+  }
 
   return (
     <LiveSubscriptionError
       userId={userId}
       organization={organization}
-      organizationLabel={getOrganizationLabel(organization, allOrganizations)}
+      organizationLabel={organizationLabel}
     />
   );
 }

@@ -34,8 +34,9 @@ import {
 import { DeleteAccountDialog } from "#components/account";
 import { WorkspaceSlugField } from "#components/workspace";
 import type { User } from "#lib/auth";
-import { authConfig } from "#lib/auth-config";
+import { getUiMessage } from "#lib/error-messages";
 import { canEnterApp, hasOrganization } from "#lib/guards";
+import { translate } from "#lib/i18n";
 import { getOrganizationLabel } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useReceivedInvitationsQuery } from "#lib/queries/invitation";
@@ -422,11 +423,11 @@ function RetryNotice({
 }
 
 function ErrorMessage({ error }: { error: Error | null }) {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
   if (!error) return null;
   return (
     <p role="alert" className="text-sm text-destructive">
-      {error.message || t(authConfig.errors.genericError)}
+      {translate(i18n, getUiMessage(error))}
     </p>
   );
 }

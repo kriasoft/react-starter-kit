@@ -140,7 +140,7 @@ it.each([
       failure(400, "STRIPE_UPGRADE_FAILED", "Stripe could not open it"),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Stripe could not open it",
+      "Stripe could not open this plan.",
     );
     expect(buttons()).toEqual([...labels, "Manage billing"]);
     expect(requestsTo("/subscription/upgrade")).toMatchObject([
@@ -244,7 +244,7 @@ it("shows the current state when the payment failed before a switch", async () =
   screen.getByRole("button", { name: "Switch to Pro" }).focus();
   await user.keyboard("{Enter}");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Already subscribed",
+    "This workspace already has a subscription",
   );
   await screen.findByText("Payment failed");
   expect(buttons()).toEqual(["Manage billing"]);
@@ -409,29 +409,30 @@ it.each([
 
 // The second is the plugin's own, for an active subscription with the same plan
 it.each([
-  [409, "SUBSCRIPTION_EXISTS"],
-  [400, "ALREADY_SUBSCRIBED_PLAN"],
-])("replaces stale offers when the API answers %i %s", async (status, code) => {
-  const { user } = await openBilling({ plan: undefined });
-  const upgrade = await screen.findByRole("button", {
-    name: "Upgrade to Pro",
-  });
-  // Another admin subscribed meanwhile
-  server.organizations = [{ ...acme, plan: "pro" }];
-  server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(status, code, "Already subscribed")
-      : undefined;
-  upgrade.focus();
-  await user.keyboard("{Enter}");
+  [409, "SUBSCRIPTION_EXISTS", "already has a subscription"],
+  [400, "ALREADY_SUBSCRIBED_PLAN", "already subscribed to this plan"],
+])(
+  "replaces stale offers when the API answers %i %s",
+  async (status, code, text) => {
+    const { user } = await openBilling({ plan: undefined });
+    const upgrade = await screen.findByRole("button", {
+      name: "Upgrade to Pro",
+    });
+    // Another admin subscribed meanwhile
+    server.organizations = [{ ...acme, plan: "pro" }];
+    server.override = (path) =>
+      path === "/subscription/upgrade"
+        ? failure(status, code, "Already subscribed")
+        : undefined;
+    upgrade.focus();
+    await user.keyboard("{Enter}");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Already subscribed",
-  );
-  await screen.findByText("Active");
-  expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
-  expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
-});
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    await screen.findByText("Active");
+    expect(buttons()).toEqual(["Switch to Starter", "Manage billing"]);
+    expect(screen.getByRole("heading", { name: "Subscription" })).toHaveFocus();
+  },
+);
 
 it("leaves only the portal while just Stripe knows the subscription", async () => {
   const { user } = await openBilling({ plan: undefined });
@@ -453,7 +454,7 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
 
   await user.click(manage);
   await screen.findByText("Stripe is down");
-  expect(screen.getByText("Already subscribed")).toBeVisible();
+  expect(screen.getByText(/^This workspace already has/)).toBeVisible();
   expect(buttons()).toEqual(["Manage billing"]);
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
     { referenceId: acme.id, customerType: "organization" },
@@ -683,7 +684,9 @@ it("offers the plans again after ending the subscription that an upgrade was ref
   );
   await screen.findByText("The subscription has ended.");
   await waitFor(() => expect(heading()).toHaveFocus());
-  expect(screen.queryByText("Already subscribed")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/^This workspace already has/),
+  ).not.toBeInTheDocument();
   expect(buttons()).toEqual(["Upgrade to Starter", "Upgrade to Pro"]);
 });
 
@@ -788,7 +791,7 @@ it.each([
 
     await user.click(confirm);
     expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "The subscription has changed since this page loaded.",
+      "The subscription has changed, or something in it is not settled yet.",
     );
     expect(requestsTo("billing.end")).toEqual([endInput]);
   },

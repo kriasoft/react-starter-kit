@@ -135,6 +135,10 @@ msgstr "A change to the subscription is scheduled. An owner or admin can check i
 msgid "A change to the subscription is scheduled. Check it in the billing portal."
 msgstr "A change to the subscription is scheduled. Check it in the billing portal."
 
+#: lib/error-messages.ts
+msgid "A workspace needs at least one owner."
+msgstr "A workspace needs at least one owner."
+
 #: routes/(setup)/invite.$invitationId.tsx
 msgid "Accept invitation"
 msgstr "Accept invitation"
@@ -193,13 +197,17 @@ msgstr "Already have an account?"
 msgid "An owner or admin can keep the subscription from the billing portal."
 msgstr "An owner or admin can keep the subscription from the billing portal."
 
-#: lib/errors.ts
-msgid "An unexpected error occurred"
-msgstr "An unexpected error occurred"
-
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Annual billing"
 msgstr "Annual billing"
+
+#: lib/error-messages.ts
+msgid "Another account is now signed in to this browser. Reload the page."
+msgstr "Another account is now signed in to this browser. Reload the page."
+
+#: lib/error-messages.ts
+msgid "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it."
+msgstr "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it."
 
 #: components/account/account-cards.tsx
 msgid "Appearance"
@@ -241,6 +249,14 @@ msgstr "Billing"
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Billing is not set up for this app."
 msgstr "Billing is not set up for this app."
+
+#: lib/error-messages.ts
+msgid "Billing is turned off, so the subscription of this workspace cannot be checked. Contact support to delete the workspace."
+msgstr "Billing is turned off, so the subscription of this workspace cannot be checked. Contact support to delete the workspace."
+
+#: lib/error-messages.ts
+msgid "Billing is turned off."
+msgstr "Billing is turned off."
 
 #: components/delete-form.tsx
 #: components/workspace/create-workspace-dialog.tsx
@@ -340,6 +356,10 @@ msgstr "Continue with Google"
 #: components/account/account-cards.tsx
 msgid "Could not add the passkey. Try again."
 msgstr "Could not add the passkey. Try again."
+
+#: components/account/delete-account-dialog.tsx
+msgid "Could not delete {organizationLabel}: {message}"
+msgstr "Could not delete {organizationLabel}: {message}"
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Could not load billing"
@@ -537,6 +557,10 @@ msgstr "Ends on {endDate}"
 #: components/auth/otp-verification.tsx
 msgid "Enter 6-digit code"
 msgstr "Enter 6-digit code"
+
+#: lib/error-messages.ts
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
 
 #: components/account/account-cards.tsx
 #: components/workspace/create-workspace-dialog.tsx
@@ -802,6 +826,10 @@ msgstr "No active subscription"
 msgid "No email? Check your spam folder."
 msgstr "No email? Check your spam folder."
 
+#: lib/error-messages.ts
+msgid "No free places: your plan’s member limit is {limit}, and pending invitations count."
+msgstr "No free places: your plan’s member limit is {limit}, and pending invitations count."
+
 #: components/account/account-cards.tsx
 msgid "No passkeys yet."
 msgstr "No passkeys yet."
@@ -836,6 +864,7 @@ msgctxt "The workspace’s URL"
 msgid "Only owners and admins can change it."
 msgstr "Only owners and admins can change it."
 
+#: lib/error-messages.ts
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Only owners and admins can manage billing."
 msgstr "Only owners and admins can manage billing."
@@ -1106,15 +1135,7 @@ msgstr "Signing out..."
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
-#: components/account/account-cards.tsx
-#: components/workspace/invitations.tsx
-#: components/workspace/member-list.tsx
-#: routes/(setup)/invite.$invitationId.tsx
-#: routes/(setup)/oauth.consent.tsx
-msgid "Something went wrong."
-msgstr "Something went wrong."
-
-#: lib/auth-config.ts
+#: lib/error-messages.ts
 msgid "Something went wrong. Please try again."
 msgstr "Something went wrong. Please try again."
 
@@ -1129,6 +1150,10 @@ msgstr "Stays on {offerName}"
 #: routes/unsubscribe.tsx
 msgid "Stop all invitation emails?"
 msgstr "Stop all invitation emails?"
+
+#: lib/error-messages.ts
+msgid "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support."
+msgstr "Stripe could not open this plan. Your plan has not changed. Try again later, or contact support."
 
 #: lib/queries/billing.ts
 msgid "Stripe sent no page to open. Try again."
@@ -1218,6 +1243,14 @@ msgstr "The app gets access only to the workspace you choose."
 msgid "The app gets access to {onlyWorkspace} only."
 msgstr "The app gets access to {onlyWorkspace} only."
 
+#: lib/error-messages.ts
+msgid "The first payment of a subscription is still pending, usually for less than a day. If it expires, try again. If it goes through, the subscription must end first."
+msgstr "The first payment of a subscription is still pending, usually for less than a day. If it expires, try again. If it goes through, the subscription must end first."
+
+#: lib/error-messages.ts
+msgid "The invitation to {email} is no longer pending."
+msgstr "The invitation to {email} is no longer pending."
+
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
 msgstr "The last payment did not go through. Ask an owner or admin to settle it in the billing portal to keep the {planName} plan."
@@ -1242,9 +1275,17 @@ msgstr "The link no longer works. You can renew it once there’s a free place o
 msgid "The link you used also turns the emails back on."
 msgstr "The link you used also turns the emails back on."
 
+#: lib/error-messages.ts
+msgid "The membership no longer exists. Reload the page."
+msgstr "The membership no longer exists. Reload the page."
+
 #: components/account/account-cards.tsx
 msgid "The name shown to people in your workspaces."
 msgstr "The name shown to people in your workspaces."
+
+#: lib/error-messages.ts
+msgid "The only owner cannot leave, and only an owner can remove another owner."
+msgstr "The only owner cannot leave, and only an owner can remove another owner."
 
 #: components/workspace/invitations.tsx
 msgid "The plan includes {limit, plural, one {# member} other {# members}}, and you have {members}, plus {reserved, plural, one {# pending invitation} other {# pending invitations}} with a working link."
@@ -1265,6 +1306,10 @@ msgstr "The subscription ends on {endDate}. You can delete the workspace after t
 #: components/workspace/general-cards.tsx
 msgid "The subscription ends on {endDate}. You can delete the workspace after that. See <0>Billing</0>."
 msgstr "The subscription ends on {endDate}. You can delete the workspace after that. See <0>Billing</0>."
+
+#: lib/error-messages.ts
+msgid "The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support."
+msgstr "The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support."
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "The subscription has ended, but its new state could not be loaded. Reload the page."
@@ -1290,6 +1335,10 @@ msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan app
 msgid "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
 msgstr "The subscription is unpaid, so the limits of the {freePlanName} plan apply. Settle the payment in the billing portal to get the {planName} plan back."
 
+#: lib/error-messages.ts
+msgid "The subscription of this workspace has to end first."
+msgstr "The subscription of this workspace has to end first."
+
 #: components/end-subscription.tsx
 msgid "The subscription was not ended"
 msgstr "The subscription was not ended"
@@ -1306,6 +1355,14 @@ msgstr "Theme"
 #: components/end-subscription.tsx
 msgid "There is no automatic refund or credit for the time left."
 msgstr "There is no automatic refund or credit for the time left."
+
+#: lib/error-messages.ts
+msgid "This app can no longer connect."
+msgstr "This app can no longer connect."
+
+#: lib/error-messages.ts
+msgid "This app cannot connect, because its request is incomplete."
+msgstr "This app cannot connect, because its request is incomplete."
 
 #: lib/queries/mcp.ts
 msgid "This app has an address that is not safe to open."
@@ -1343,6 +1400,10 @@ msgstr "This invitation is for another account"
 msgid "This invitation is no longer valid"
 msgstr "This invitation is no longer valid"
 
+#: lib/error-messages.ts
+msgid "This invitation is no longer valid."
+msgstr "This invitation is no longer valid."
+
 #: routes/unsubscribe.tsx
 msgid "This link doesn’t work"
 msgstr "This link doesn’t work"
@@ -1367,6 +1428,14 @@ msgstr "This page could not be loaded. Check your connection, then reload the pa
 msgid "This page doesn’t exist, or you don’t have access to it."
 msgstr "This page doesn’t exist, or you don’t have access to it."
 
+#: lib/error-messages.ts
+msgid "This passkey request is no longer valid. Try again."
+msgstr "This passkey request is no longer valid. Try again."
+
+#: lib/error-messages.ts
+msgid "This passkey was not found. It may have been removed."
+msgstr "This passkey was not found. It may have been removed."
+
 #: routes/(setup)/oauth.consent.tsx
 msgid "This request is no longer valid. Go back to the app you came from and connect again."
 msgstr "This request is no longer valid. Go back to the app you came from and connect again."
@@ -1383,10 +1452,34 @@ msgstr "This URL is not allowed any more, so some pages do not open. Ask an owne
 msgid "This URL is not allowed any more, so some pages do not open. Choose another."
 msgstr "This URL is not allowed any more, so some pages do not open. Choose another."
 
+#: lib/error-messages.ts
+msgid "This URL is reserved. Choose another."
+msgstr "This URL is reserved. Choose another."
+
 #. Stands in for the name of a workspace, inside other sentences
 #: lib/queries/organization.ts
 msgid "this workspace"
 msgstr "this workspace"
+
+#: lib/error-messages.ts
+msgid "This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes."
+msgstr "This workspace already has a subscription or a pending payment. Check the billing portal, or reload the page in a few minutes."
+
+#: lib/error-messages.ts
+msgid "This workspace has no room for new members right now. Ask the person who invited you to make room, then try again."
+msgstr "This workspace has no room for new members right now. Ask the person who invited you to make room, then try again."
+
+#: lib/error-messages.ts
+msgid "This workspace has too many pending invitations. Cancel some, then try again."
+msgstr "This workspace has too many pending invitations. Cancel some, then try again."
+
+#: lib/error-messages.ts
+msgid "This workspace is already subscribed to this plan."
+msgstr "This workspace is already subscribed to this plan."
+
+#: lib/error-messages.ts
+msgid "This workspace no longer exists."
+msgstr "This workspace no longer exists."
 
 #: routes/(setup)/onboarding.tsx
 msgid "To join an existing workspace, ask to be invited as {email}, the address you’re signed in with."
@@ -1412,6 +1505,10 @@ msgstr "Too many attempts. Please try again later."
 msgid "Too many requests. No new code was sent."
 msgstr "Too many requests. No new code was sent."
 
+#: lib/error-messages.ts
+msgid "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+msgstr "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+
 #: components/auth/otp-verification.tsx
 msgid "Too many wrong codes. Get a new code to continue."
 msgstr "Too many wrong codes. Get a new code to continue."
@@ -1430,6 +1527,10 @@ msgstr "Trial ends on {trialEndDate}, then the paid subscription starts"
 #: routes/unsubscribe.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: components/auth/auth-error-boundary.tsx
+msgid "Try again. If the problem continues, reload the page."
+msgstr "Try again. If the problem continues, reload the page."
 
 #: routes/unsubscribe.tsx
 msgid "Turn invitation emails back on"
@@ -1488,6 +1589,10 @@ msgstr "URL"
 msgid "URL saved."
 msgstr "URL saved."
 
+#: lib/error-messages.ts
+msgid "Use 3 to 50 lowercase letters, numbers and hyphens, with no hyphen at either end."
+msgstr "Use 3 to 50 lowercase letters, numbers and hyphens, with no hyphen at either end."
+
 #: routes/(setup)/invite.$invitationId.tsx
 msgid "Use another account"
 msgstr "Use another account"
@@ -1503,6 +1608,14 @@ msgstr "Use the email address that received the invitation."
 #: routes/unsubscribe.tsx
 msgid "Use the link in an invitation email"
 msgstr "Use the link in an invitation email"
+
+#: lib/error-messages.ts
+msgid "User is already a member of this workspace."
+msgstr "User is already a member of this workspace."
+
+#: lib/error-messages.ts
+msgid "User is already invited to this workspace."
+msgstr "User is already invited to this workspace."
 
 #: components/auth/otp-verification.tsx
 msgid "Verification code"
@@ -1567,6 +1680,42 @@ msgstr "Workspaces"
 msgid "You already have a workspace with this name."
 msgstr "You already have a workspace with this name."
 
+#: lib/error-messages.ts
+msgid "You are not a member of this workspace."
+msgstr "You are not a member of this workspace."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to cancel this invitation."
+msgstr "You are not allowed to cancel this invitation."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to delete this workspace."
+msgstr "You are not allowed to delete this workspace."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to invite people to this workspace."
+msgstr "You are not allowed to invite people to this workspace."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to remove this member."
+msgstr "You are not allowed to remove this member."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to update this member."
+msgstr "You are not allowed to update this member."
+
+#: lib/error-messages.ts
+msgid "You are not allowed to update this workspace."
+msgstr "You are not allowed to update this workspace."
+
+#: lib/error-messages.ts
+msgid "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
+msgstr "You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace."
+
+#: lib/error-messages.ts
+msgid "You belong to too many workspaces to create another one."
+msgstr "You belong to too many workspaces to create another one."
+
 #: components/account/delete-account-dialog.tsx
 msgid "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
 msgstr "You can cancel it or see its end date in <0>Billing</0>, or add another owner in <1>Members</1>."
@@ -1596,10 +1745,6 @@ msgstr "You don’t have access to this workspace. Switch to another one in the 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
 msgstr "You have more members than {offerName} includes. Everyone stays, but nobody can join until there is room."
-
-#: components/workspace/create-workspace-dialog.tsx
-msgid "You have reached the maximum number of workspaces."
-msgstr "You have reached the maximum number of workspaces."
 
 #: components/account/delete-account-dialog.tsx
 msgid "You logged in more than a day ago. Log in again to delete your account."
@@ -1645,9 +1790,17 @@ msgstr "You’re signed in as <0><1>{userEmail}</1>.</0>"
 msgid "You’re signed in, but the app didn’t load. Reload the page."
 msgstr "You’re signed in, but the app didn’t load. Reload the page."
 
+#: lib/error-messages.ts
+msgid "You’re signed out, or no longer have access. Reload the page."
+msgstr "You’re signed out, or no longer have access. Reload the page."
+
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "You’ve been invited"
 msgstr "You’ve been invited"
+
+#: lib/error-messages.ts
+msgid "You’ve connected Gemini from too many Google accounts. Disconnect one first."
+msgstr "You’ve connected Gemini from too many Google accounts. Disconnect one first."
 
 #: routes/(auth)/login.tsx
 msgid "Your account has been deleted."
@@ -1660,3 +1813,8 @@ msgstr "Your browser doesn’t support passkeys."
 #: routes/(setup)/onboarding.tsx
 msgid "Your name"
 msgstr "Your name"
+
+#: components/account/delete-account-dialog.tsx
+#: lib/error-messages.ts
+msgid "Your workspaces have changed. Check the list and try again."
+msgstr "Your workspaces have changed. Check the list and try again."

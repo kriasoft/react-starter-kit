@@ -13,7 +13,7 @@ A workspace is an organization, one to one. Which word to use depends on who rea
 - **Workspace** in what users read: pages, accessible labels, emails, error messages and what an assistant is told. Also in the names of components and hooks that present it, such as `WorkspaceSwitcher`, so that they match the screen.
 - **Organization** in everything that stores, fetches or guards it: the schema, API, route params, queries, types, error codes and gates such as `OrganizationGate`. Technical docs use it too.
 
-Better Auth's own error messages reach the pages, so `apps/app/lib/auth.ts` rewords them.
+Better Auth's own error messages say organization, so the app shows [its own words](../frontend/i18n.md#errors-from-the-server) for those that people can meet.
 
 ## Alternatives
 
@@ -25,4 +25,5 @@ Better Auth's own error messages reach the pages, so `apps/app/lib/auth.ts` rewo
 
 - Contributors have to know both words, and a search for one finds only half of the code.
 - An API error can say "workspace" next to a code such as `ORGANIZATIONS_CHANGED`. Clients must rely on the code, not the text.
+- An error of Better Auth that the app does not know shows Better Auth's text, which can say "organization".
 - While the two map one to one, a `workspace` table, type or ID would only be a second name for the same data. A product that needs workspaces inside an organization has to revisit this decision.
