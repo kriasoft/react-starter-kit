@@ -11,6 +11,28 @@ Worktrees run side by side, each with its own ports, sign-in sessions and databa
 
 `bun install` and Vitest need no Postgres server. `bun dev`, the browser tests and the database commands that connect need a local one, also when the main checkout uses a hosted one, which worktrees never share. If the default server isn't running, setup [starts it in Docker](./quick-start.md#set-up-the-database). With your own server, the role needs `CREATEDB` only for `bun db:migrate` to create the worktree's database.
 
+## Bring Your Own Keys
+
+Setup copies no keys from the main checkout's `.env.local`. Add only the ones you need, for example Stripe's. In the worktree's root, run:
+
+```bash
+grep '^STRIPE_' "$(git rev-parse --path-format=absolute --git-common-dir)/../.env.local" >> .env.local
+```
+
+Restart `bun dev` if it is running. Don't copy the whole file: with `RESEND_API_KEY`, for example, the worktree sends real email and `bun run test:e2e` refuses to run. Use only Stripe test keys. They turn on [billing](../billing/index.md) and its plan limits, and all worktrees share the one Stripe test account.
+
+To do this for every new worktree, add a personal setup step in your tool. In Paradev, create `.paradev/config.local.toml` in the main checkout. Git ignores it, and its `run` replaces the shared one, so end with `bun run setup`:
+
+```toml
+[setup]
+run = [
+  "(grep '^STRIPE_' \"$SUPERSET_ROOT_PATH/.env.local\" >> .env.local || true)",
+  "bun run setup",
+]
+```
+
+The same steps can link other ignored files your agents need, such as `*.local.md` instructions.
+
 ## How It Works
 
 `bun install` runs `scripts/worktree.ts`, which adds a block like this to the worktree's `.env.local`:
@@ -30,7 +52,7 @@ Each worktree has a random ID in its private Git directory, which keeps it throu
 - **The database** is on the same server as the main checkout's local `DATABASE_URL`, or the default in `.env`, named after the main database, the worktree and its ID, such as `example_wt_fix_login_9ea01c36`. `bun db:migrate` creates it.
 - **Sessions** stay apart because auth cookies are named after the port.
 
-Setup writes the block once and keeps it, so you can edit the ports, database server and credentials; the database must stay local and keep its `_wt_…` suffix. Stop `bun dev` first, since each server restarts on its own. Delete the block, or the file, and the next `bun dev` writes it again from the same ID, without your edits: the same generated database while the main server and database name are unchanged, and usually the same ports. Nothing else is copied from the main checkout: to bring other settings, such as API keys, copy or symlink `.env.local` before setup. Its other lines stay, and a symlink is replaced by a copy, so its target is not changed.
+Setup writes the block once and keeps it, so you can edit the ports, database server and credentials; the database must stay local and keep its `_wt_…` suffix. Stop `bun dev` first, since each server restarts on its own. Delete the block, or the file, and the next `bun dev` writes it again from the same ID, without your edits: the same generated database while the main server and database name are unchanged, and usually the same ports. Other lines of an existing `.env.local` stay, and a symlink is replaced by a copy, so its target is not changed.
 
 The root `bun dev`, each app's `dev` (`bun app:dev`, `bun api:dev`, `bun site:dev`, or `bun dev` in `apps/*`) and every development database command that connects repeat the check, so a worktree installed with `--ignore-scripts` still gets its block before anything connects. The API checks again on every watch restart and the app on every Vite restart, so neither falls back to `.env` if the block disappears while they run. The check stops on:
 
