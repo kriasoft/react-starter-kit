@@ -487,13 +487,9 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
         if (sessionCookie) {
           setHint(sessionCookie["max-age"]);
-        } else if (
+        } else if (ctx.path === "/get-session" && returned === null) {
           // Better Auth leaves a missing or wrongly signed session cookie alone.
           // `returned` is an error, not null, if the session could not be read.
-          ctx.path === "/get-session" &&
-          returned === null &&
-          ctx.getCookie(hintName)
-        ) {
           setHint(0);
         }
       }),

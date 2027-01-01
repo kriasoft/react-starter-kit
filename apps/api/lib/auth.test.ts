@@ -98,11 +98,17 @@ describe("createAuth", () => {
 
     // If it ended with the browser, `/` would show signed-in people the marketing page
     it("lasts as long as the session", async () => {
-      expect(maxAges(await signIn())).toEqual([week, week]);
+      const response = await signIn();
+      expect(maxAges(response)).toEqual([week, week]);
+      // The value the site worker looks for
+      expect(response.headers.get("set-cookie")).toContain("__Host-auth=1;");
     });
 
     it("is renewed with the session by a session check", async () => {
       const cookie = await getSignedInCookie();
+      const fresh = await request("/auth/get-session", cookie);
+      expect(maxAges(fresh)).toEqual([undefined, undefined]);
+
       passTwoDays();
       const response = await request("/auth/get-session", cookie);
       expect(maxAges(response)).toEqual([week, week]);
@@ -111,7 +117,8 @@ describe("createAuth", () => {
     // A tRPC response carries no cookies, and a refused request can lose them
     it.each([
       { path: "/trpc/account.deletionPreview", status: 200 },
-      { path: "/auth/organization/list", status: 200 },
+      // Answers null, as a session check does without a session
+      { path: "/auth/organization/get-full-organization", status: 200 },
       // Refused in `hooks.before`
       {
         path: "/auth/organization/invite-member",

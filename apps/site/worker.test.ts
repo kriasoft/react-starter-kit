@@ -66,9 +66,12 @@ it("adds noindex to organization URLs, and only those", async () => {
 it("routes / by the auth hint, uncached", async () => {
   const visitor = await request("/");
   expect(await visitor.text()).toBe("marketing");
-  const user = await request("/", { Cookie: "auth=1" });
+  const user = await request("/", { Cookie: "__Host-auth=1" });
   expect(await user.text()).toBe("app");
-  const head = await request("/", { Cookie: "auth=1" }, "HEAD");
+  // Over HTTP in development
+  const developer = await request("/", { Cookie: "auth=1" });
+  expect(await developer.text()).toBe("app");
+  const head = await request("/", { Cookie: "__Host-auth=1" }, "HEAD");
   for (const { headers } of [visitor, user, head]) {
     expect(headers.get("Cache-Control")).toBe("private, no-store");
     expect(headers.get("Vary")).toBe("Cookie");
