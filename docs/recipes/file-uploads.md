@@ -394,11 +394,7 @@ uploads.get("/api/uploads/:key{.+}", async (c) => {
   if (!bucket) return c.json({ error: "R2 not configured" }, 503);
 
   const auth = c.get("auth");
-  const session = await auth?.api.getSession({
-    headers: c.req.raw.headers,
-    // This response would not carry the renewed cookie
-    query: { disableRefresh: true },
-  });
+  const session = await auth?.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Unauthorized" }, 401);
 
   // Scope the read to members of the organization whose ID starts the key.

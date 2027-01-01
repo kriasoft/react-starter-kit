@@ -54,11 +54,7 @@ const loggedIn = isValidSession(session);
 
 ### Session Refresh
 
-A session lasts 7 days, and Better Auth extends it at most once a day, in the database and in the browser's cookie. If a response loses the renewed cookie, the browser misses that refresh, and an active user can be signed out. So only the session query's request, `/api/auth/get-session`, refreshes: `hooks.before` in `apps/api/lib/auth.ts` turns it off for the other auth endpoints, and server code that reads the session must do so itself:
-
-```ts
-await auth.api.getSession({ headers, query: { disableRefresh: true } });
-```
+A session lasts 7 days, and Better Auth extends it at most once a day, in the database and in the browser's cookie. If a response loses the renewed cookie, the browser misses that refresh, and an active user can be signed out. So only the session query's request, `/api/auth/get-session`, refreshes: `hooks.before` in `apps/api/lib/auth.ts` turns it off for the other auth endpoints and for server code that calls `auth.api.getSession()`.
 
 ## Several Accounts in One Browser
 

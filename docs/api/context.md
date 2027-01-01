@@ -30,9 +30,6 @@ routes.use("/api/trpc/*", (c) => {
     async createContext({ req, resHeaders, info }) {
       const sessionData = await c.get("auth").api.getSession({
         headers: req.headers,
-        // Left to `/api/auth/get-session`. The renewed cookie would be lost here, and
-        // the next refresh is a day away.
-        query: { disableRefresh: true },
       });
 
       return {

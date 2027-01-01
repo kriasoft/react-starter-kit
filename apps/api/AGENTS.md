@@ -2,7 +2,7 @@
 
 - Server config in `lib/auth.ts`.
 - Auth hint cookie: set, renewed and cleared with the session cookie, in Better Auth's `after` hook, and cleared when `/get-session` finds no session. NOT a security boundary – false positives cause one redirect. See `docs/adr/0001-auth-hint-cookie.md`.
-- Only a request to `/get-session` refreshes the session: `hooks.before` turns it off for the other endpoints, and `auth.api.getSession()` needs `disableRefresh: true`. A refresh whose response loses the cookie extends the session in the database but not in the browser, and the next one is a day away.
+- Only the browser's request to `/get-session` refreshes the session: `hooks.before` turns it off for the other endpoints and for `auth.api` calls. A refresh whose response loses the cookie extends the session in the database but not in the browser, and the next one is a day away.
 - The app never sets `session.activeOrganizationId`, so an endpoint of the organization or Stripe plugin must get an organization ID. See `docs/adr/0020-organization-urls.md`.
 - `organizationHooks` are spread from two objects, `invitationHooks()` and `organizationHooks()`. A hook defined in both would silently win over the other.
 - Stripe config, the paid plans and the checkout rules live in `lib/stripe.ts`; limits in `packages/shared/plans.ts`, entitlement in `lib/plans.ts`.

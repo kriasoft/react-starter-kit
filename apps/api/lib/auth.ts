@@ -419,11 +419,13 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        // Only the session check, which the app makes often, refreshes the session.
-        // Another endpoint could refuse the request after the refresh, and the error
-        // can lose the renewed cookie. The next refresh is a day away.
-        if (ctx.path !== "/get-session")
+        // Only the browser's session check, which the app makes often, refreshes the
+        // session. Elsewhere the renewed cookie can get lost: an error can drop it, and
+        // a direct `auth.api` call, which has no `request`, returns only data. The
+        // next refresh is a day away.
+        if (ctx.path !== "/get-session" || !ctx.request) {
           await setShouldSkipSessionRefresh(true);
+        }
 
         refuseUnusedOAuthEndpoint(ctx);
         requireOrganizationCustomer(ctx);
