@@ -104,15 +104,16 @@ async function clickResend(response: Response) {
   await waitForRequestEnd();
 }
 
-const rateLimited = (headers?: { "Retry-After": string }) =>
-  Response.json(
-    {
-      code: "TOO_MANY_REQUESTS",
-      message: "Slow down",
-      retryAfterSeconds: Number(headers?.["Retry-After"]) || undefined,
-    },
+/** The API says the wait in the header and the body. Without one, it is a proxy's answer. */
+const rateLimited = (headers?: { "Retry-After": string }) => {
+  const retryAfterSeconds = Number(headers?.["Retry-After"]);
+  return Response.json(
+    retryAfterSeconds > 0
+      ? { code: "TOO_MANY_REQUESTS", message: "Slow down", retryAfterSeconds }
+      : {},
     { status: 429, headers },
   );
+};
 
 it.each([
   ["Retry-After", { "Retry-After": "3599" }, "59:59"],
@@ -298,9 +299,9 @@ it.each([
   ["45", 300, "Too many requests. Try again in 1 minute."],
   ["240", 300, "Too many requests. Try again in 4 minutes."],
   // Without a usable header, nothing says that the code won't last
-  [undefined, 10, "Slow down"],
-  ["0", 10, "Slow down"],
-  ["soon", 10, "Slow down"],
+  [undefined, 10, "Too many attempts. Please try again later."],
+  ["0", 10, "Too many attempts. Please try again later."],
+  ["soon", 10, "Too many attempts. Please try again later."],
 ])(
   "says to try again after a 429 with Retry-After %s and %i seconds left",
   async (retryAfter, expiresInSeconds, message) => {

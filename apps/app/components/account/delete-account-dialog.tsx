@@ -317,7 +317,7 @@ function DeletionError({
   const organization = organizations.find(
     ({ id }) => id === error.organizationId,
   );
-  // It has left the list since, so the message would seem to be about another one
+  // No longer listed: the message would seem to be about one that is
   if (!organization) {
     return t`Your workspaces have changed. Check the list and try again.`;
   }
