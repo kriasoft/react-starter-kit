@@ -148,7 +148,7 @@ import { describe, expect, it } from "vitest";
 import { isUnauthenticatedError } from "./errors";
 
 describe("isUnauthenticatedError", () => {
-  it("matches a 401 anywhere in the cause chain", () => {
+  it("finds a 401 in the cause", () => {
     const error = new Error("Failed", { cause: { status: 401 } });
     expect(isUnauthenticatedError(error)).toBe(true);
   });

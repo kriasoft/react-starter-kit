@@ -347,6 +347,8 @@ Export it from `apps/app/components/account/index.ts`, and show it in `apps/app/
            <SessionsCard user={session.user} />
 ```
 
+Better Auth's errors, such as `INVALID_EMAIL_OR_PASSWORD`, `INVALID_OTP` and `OTP_EXPIRED`, show in its own English. To word them yourself, [add their codes to `providerMessages`](../frontend/i18n.md#errors-from-the-server).
+
 Run `bun i18n:extract`, which adds the new text to the [catalog](../frontend/i18n.md).
 
 A new password does not sign out other sessions. People can do that on the same page.
