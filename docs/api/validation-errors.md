@@ -25,7 +25,7 @@ Query the database and call APIs in the procedure body, not in the schema, for e
 
 ## Error Responses
 
-The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response. For a `BAD_REQUEST` caused by a Zod error, such as failed input validation, it holds the [flattened error](https://zod.dev/api?id=flattenerror); otherwise it is `null`. Stack traces are never sent.
+The formatter in `apps/api/lib/trpc.ts` adds `error.data.zodError` to every error response. For a `BAD_REQUEST` caused by a Zod error, such as failed input validation, it holds the [flattened error](https://zod.dev/api?id=flattenerror); otherwise it is `null`. It also adds `error.data.reason`, the code of a [`RefusalError`](#throwing-errors-in-procedures) or `null`. Stack traces are never sent.
 
 An `INTERNAL_SERVER_ERROR` always reaches the client as `Internal Server Error`, because tRPC gives unexpected exceptions this code and keeps their messages, which can contain SQL and its parameters. The server log keeps the original error with its [request ID](./context.md#request-id).
 

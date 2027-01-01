@@ -10,7 +10,7 @@ The text of `apps/app` is written in English where it is used, in whole sentence
 
 - **IDs come from the text.** Nobody invents or looks up keys. Changed English, or a changed context, is a new message, so an old translation cannot silently say something else.
 - **The catalogs are committed and checked.** Production code keeps only the IDs, so users would see the ID of a message that is missing from the catalog. Development and most tests hide this mistake, because they fall back to the English in the code. The app's `build` therefore runs `i18n:check` first, also for a deploy that skips CI.
-- **State and lookup tables hold messages, not translated text.** They are translated when they show, so what is already on screen follows a change of language. A plain string, such as the message of an error that the app does not know, shows as it is.
+- **State and lookup tables hold messages, not translated text.** They are translated when they show, so what is already on screen follows a change of language. A plain string shows as it is.
 - **The app words the server's errors, by their code.** The API stays free of Lingui and of the user's language: it sends a stable code, any values the text needs, and English for everyone else, such as logs and other clients. For this, one code has one meaning. An unknown code shows that English, which tells more than a generic text.
 - **In English, the browser formats dates**, because `en` would give everyone the US format. In another language, that language does, so that dates match the sentences around them.
 
