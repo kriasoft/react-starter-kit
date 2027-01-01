@@ -81,7 +81,7 @@ const apiMessages: Record<ApiErrorCode, ApiMessage> = {
   STRIPE_UPGRADE_FAILED: msg`Stripe could not open this plan. Your plan has not changed. Try again later, or contact support.`,
   BILLING_DISABLED: msg`Billing is turned off.`,
   BILLING_ROLE_REQUIRED: msg`Only owners and admins can manage billing.`,
-  SUBSCRIPTION_NOT_SETTLED: msg`The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support.`,
+  SUBSCRIPTION_NOT_ENDABLE: msg`The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support.`,
 
   // The dialog then lists the workspaces
   SOLE_OWNER: msg`You are the only owner of a workspace that others belong to. Make someone else an owner, or delete the workspace.`,

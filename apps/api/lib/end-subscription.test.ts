@@ -248,9 +248,9 @@ function caller(contextEnv: object = env) {
   } as unknown as TRPCContext);
 }
 
-const NOT_SETTLED = {
+const NOT_ENDABLE = {
   code: "PRECONDITION_FAILED",
-  reason: "SUBSCRIPTION_NOT_SETTLED",
+  reason: "SUBSCRIPTION_NOT_ENDABLE",
 };
 
 const end = ({
@@ -327,7 +327,7 @@ describe("billing.end", () => {
       stripeSubscriptionId: "sub_2",
     });
 
-    await expectRefusal(end({ stripeSubscriptionId: "sub_2" }), NOT_SETTLED);
+    await expectRefusal(end({ stripeSubscriptionId: "sub_2" }), NOT_ENDABLE);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -349,7 +349,7 @@ describe("billing.end", () => {
     ["the user saw another end", () => {}, PERIOD_END - DAY],
   ])("is refused when %s", async (_, change, expectedCancelAt) => {
     change();
-    await expectRefusal(end({ expectedCancelAt }), NOT_SETTLED);
+    await expectRefusal(end({ expectedCancelAt }), NOT_ENDABLE);
   });
 
   it.each<[string, () => void]>([
@@ -399,7 +399,7 @@ describe("billing.end", () => {
     ],
   ])("is refused while %s", async (_, change) => {
     change();
-    await expectRefusal(end(), NOT_SETTLED);
+    await expectRefusal(end(), NOT_ENDABLE);
   });
 
   it("reconciles one that ended already, and leaves its replacement", async () => {

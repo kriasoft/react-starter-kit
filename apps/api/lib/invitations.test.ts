@@ -1016,7 +1016,7 @@ describe("limits", () => {
 describe("plan member limits", () => {
   const NO_FREE_PLACES = { status: 403, body: { code: "NO_FREE_PLACES" } };
   /** For the person who accepts an invitation. */
-  const FULL = {
+  const MEMBERSHIP_LIMIT_REACHED = {
     status: 403,
     body: { code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED" },
   };
@@ -1129,7 +1129,7 @@ describe("plan member limits", () => {
     await fill(orgId, "starter");
 
     const refused = await accept(invitee, body.id);
-    expect(refused).toMatchObject(FULL);
+    expect(refused).toMatchObject(MEMBERSHIP_LIMIT_REACHED);
     // Nothing about the plan, which is not the recipient's to know
     expect(JSON.stringify(refused.body)).not.toMatch(/plan|\d/);
     expect(await statuses()).toEqual(["pending", "pending"]);
@@ -1177,7 +1177,9 @@ describe("plan member limits", () => {
       invitations: [{ id: body.id, isUsable: true }],
     });
     expect(await db.$count(member)).toBe(planLimits.starter.members - 1);
-    expect(await accept(invitee, body.id)).toMatchObject(FULL);
+    expect(await accept(invitee, body.id)).toMatchObject(
+      MEMBERSHIP_LIMIT_REACHED,
+    );
     // Over the limit, so not even its own place is there to keep
     expect(
       await owner.invite(orgId, invitee.email, { resend: true }),
@@ -1219,7 +1221,9 @@ describe("plan member limits", () => {
     const { body: otherBody } = await owner.invite(orgId, other.email);
 
     expect((await accept(invitee, body.id)).status).toBe(200);
-    expect(await accept(other, otherBody.id)).toMatchObject(FULL);
+    expect(await accept(other, otherBody.id)).toMatchObject(
+      MEMBERSHIP_LIMIT_REACHED,
+    );
 
     // The Members page relies on the plugin's default page size
     const { body: roster } = await owner.request(

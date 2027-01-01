@@ -3,9 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { AuthForm } from "#components/auth";
-import { returnToSearchSchema } from "#lib/auth-config";
 import { redirectSignedInUser } from "#lib/guards";
 import { revalidateSession } from "#lib/queries/session";
+import { returnToSearchSchema } from "#lib/return-to";
 
 export const Route = createFileRoute("/(auth)/signup")({
   staticData: { title: msg`Sign up` },

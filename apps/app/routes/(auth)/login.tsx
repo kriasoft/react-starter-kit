@@ -5,9 +5,9 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { AuthForm } from "#components/auth";
-import { returnToSearchSchema } from "#lib/auth-config";
 import { redirectSignedInUser } from "#lib/guards";
 import { revalidateSession } from "#lib/queries/session";
+import { returnToSearchSchema } from "#lib/return-to";
 
 export const Route = createFileRoute("/(auth)/login")({
   staticData: { title: msg`Log in` },

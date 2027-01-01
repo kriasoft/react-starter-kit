@@ -15,7 +15,7 @@ Client-side SPA – no SSR. All rendering happens in the browser.
 - Validity is `isValidSession()` in `lib/queries/session.ts` – both `user` and `session` must be present. `beforeLoad`, `SessionGate`, and the login/signup guard all go through it.
 - A background refetch, which starts each time the tab becomes visible again, must not take the page down: `SessionGate` throws only without a valid cached session or on a 401.
 - After login: call `revalidateSession(queryClient, router)` – empties the cache + invalidates router so `beforeLoad` fetches fresh data and redirects. Navigate yourself only if the login page is still open after that, which means its session request failed.
-- Validate a `returnTo` search param with `returnToSearchSchema` from `lib/auth-config.ts`, which prevents open redirects. Anything else a redirect takes from outside goes through `getSafeRedirectUrl()`.
+- Validate a `returnTo` search param with `returnToSearchSchema` from `lib/return-to.ts`, which prevents open redirects. Anything else a redirect takes from outside goes through `getSafeRedirectUrl()`.
 - `useSignOut()` ends the server session, then writes `null` to the cache and redirects to `/login`, with a `returnTo` if given one. Both happen in `onSuccess` – a failed sign-out must not look like a successful one.
 
 ## Organizations

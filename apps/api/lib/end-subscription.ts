@@ -57,7 +57,7 @@ export async function endSubscription(
     ) {
       throw new RefusalError({
         code: "PRECONDITION_FAILED",
-        reason: "SUBSCRIPTION_NOT_SETTLED",
+        reason: "SUBSCRIPTION_NOT_ENDABLE",
         message:
           "The subscription has changed, or something in it is not settled yet. Check it in the billing portal, or contact support.",
       });

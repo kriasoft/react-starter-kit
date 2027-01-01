@@ -647,7 +647,7 @@ async function respond(
         const data = {
           code: "PRECONDITION_FAILED",
           httpStatus: 412,
-          reason: "SUBSCRIPTION_NOT_SETTLED",
+          reason: "SUBSCRIPTION_NOT_ENDABLE",
         };
         const message = "Not settled";
         return Response.json([{ error: { code: -32012, message, data } }], {
