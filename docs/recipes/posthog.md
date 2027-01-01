@@ -2,9 +2,11 @@
 
 The starter collects no usage data. This recipe answers one question in your own [PostHog](https://posthog.com) project: do people who create a workspace go on to invite someone to it?
 
-The app sends two events, `organization_created` and `member_invited`, and only for people who allow it. Each holds a user ID and an [organization](../adr/0032-workspace-in-the-ui.md) ID. There are no page views, autocapture or replay.
+This is a minimal integration that asks for consent first. The app sends two events, `organization_created` and `member_invited`, and only for people who allow it. Each holds a user ID and an [organization](../adr/0032-workspace-in-the-ui.md) ID. There are no page views, autocapture or replay. You can [add more events](#7-add-more-events) later.
 
-It needs no package. Started on page load with only `opt_out_capturing_by_default` set, PostHog's browser SDK (`posthog-js` 1.469.0) contacts PostHog and stores an ID in the browser before any consent. Its events also have the page's address by default, which here contains organization slugs and invitation IDs. Starting it only after consent, and removing those properties, is possible, but more work than two requests to the [capture API](https://posthog.com/docs/api/capture), whose events have only the properties that you write. Consider the SDK once you need feature flags or replay.
+The funnel shows a trend among the people who opt in. For the rate across all organizations, [query your database](#compare-with-your-database), which needs no PostHog.
+
+The recipe needs no package. A request to PostHog's [capture API](https://posthog.com/docs/api/capture) has only the properties that you write. PostHog's browser SDK adds the page's address, which here contains organization slugs and invitation IDs. If it starts on page load, it also contacts PostHog and stores an ID before consent, even with `opt_out_capturing_by_default` (`posthog-js` 1.469.0).
 
 ## 1. Connect your project
 
@@ -150,7 +152,7 @@ export async function capture(
 
 Consent belongs to one user in one browser, and is read again for each event. So withdrawing it stops all later events at once, in all tabs. If the browser fails to save that, only this tab stops, until it reloads, and the consent box says so. Nothing waits in a queue, and there is no current user to reset on sign-out.
 
-`CONSENT_VERSION` stands for what people agreed to. Raise it when you add an event, a property, a purpose or a recipient. The box is then empty for everyone, and nothing is sent until they check it again.
+`CONSENT_VERSION` stands for what people agreed to. Raise it when you add an event, a property, a purpose or a recipient. The box is then empty for everyone, and nothing is sent until they check it again. After onboarding, they find it only in the account settings.
 
 Create `apps/app/lib/analytics.test.ts`, which fails if someone adds a property:
 
@@ -323,7 +325,7 @@ Run `bun i18n:extract`, which adds the new text to the [catalog](../frontend/i18
 
 ## 4. Capture the two events
 
-Both go in the `onSuccess` of the mutation itself, which runs once for each success, whichever form started it, and not for a failure.
+Both go at the end of the `mutationFn`, which gets there once for each success, whichever form started it. There, the IDs are always those of the request. An `onSuccess` can be replaced by a later render while the request is on its way.
 
 In `apps/app/lib/queries/organization.ts`, which serves onboarding and the **Create workspace** dialog:
 
@@ -333,14 +335,24 @@ In `apps/app/lib/queries/organization.ts`, which serves onboarding and the **Cre
 ```
 
 ```diff
-     onSuccess: async (created) => {
+-    mutationFn: (input: CreateOrganizationInput) => {
++    mutationFn: async (input: CreateOrganizationInput) => {
+```
+
+```diff
+-      return createOrganization(userId, input, previousRef.current.ids);
++      const created = await createOrganization(
++        userId,
++        input,
++        previousRef.current.ids,
++      );
 +      if (userId) {
 +        void capture("organization_created", {
 +          userId,
 +          organizationId: created.id,
 +        });
 +      }
-       previousRef.current = undefined;
++      return created;
 ```
 
 In `apps/app/lib/queries/invitation.ts`, leave out resends, which use the same mutation:
@@ -352,14 +364,10 @@ In `apps/app/lib/queries/invitation.ts`, leave out resends, which use the same m
 
 ```diff
        if (error) throw error;
-     },
-+    onSuccess: (_, { resend }) => {
 +      if (!resend) void capture("member_invited", { userId, organizationId });
-+    },
+     },
      // The same as `useInvalidateMembership`, but waits only for the list, or the form
 ```
-
-Both take the user and the organization that the request was for, not the ones on the page when the answer arrives.
 
 ## 5. Check it
 
@@ -368,12 +376,12 @@ Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTool
 | Do this | Expect |
 | --- | --- |
 | Sign up, leave the box empty, and create a workspace | No request |
-| Turn sharing on in **Settings → Account**, and create workspace A | One `organization_created`, with your user ID and A's ID |
+| Turn sharing on in **Settings → Account**, and create workspace A | One `organization_created`, with your user ID as `distinct_id` and A's as `organization_id` |
 | Invite your own address to A | An error in the form, and no request |
 | Invite someone else to A | One `member_invited`, with the same two IDs |
 | Resend that invitation | No request |
-| Create workspace B, and invite someone to it | One of each event, with B's ID |
-| Create workspace C, then invite someone to your first workspace instead | `organization_created` with C's ID, and `member_invited` with the first one's ID |
+| Create workspace B, and invite someone to it | One of each event, both with a new `organization_id`, B's |
+| Create workspace C, then invite someone to your first workspace instead | One of each event, with two different `organization_id`s |
 | Turn sharing off, and invite someone to C | No request |
 | Turn sharing on, remove `POSTHOG_PROJECT_TOKEN`, restart, and create workspace D | The box is gone, and no request |
 | Restore the token, restart, sign out, sign up with another address, and create a workspace | The box is empty, and no request |
@@ -399,7 +407,36 @@ By default, a funnel counts people: someone who creates C, but invites a teammat
 
 The result is the share of recorded creations that a recorded invitation by the creator followed. People who did not consent are not in it. Someone who withdraws consent before inviting, or whose invitation an ad blocker or a lost response kept from being recorded, counts as not having invited. `member_invited` means that the invitation exists, not that the email arrived.
 
-The events have no `timestamp`, so PostHog uses the time they arrive. The browser's clock can be wrong, while two requests would change places only if the first took longer than the steps between them.
+The events have no `timestamp`, so PostHog uses the time they arrive. The browser's clock can be wrong, while two requests would change places only if the first took longer than the steps between them. PostHog supports this endpoint, but plans to retire it with long notice. Its successor, [Capture v1](https://posthog.com/docs/api/capture-v1), requires a `timestamp` and corrects the clock itself.
+
+### Compare with your database
+
+This query covers everyone. It counts invitations by any member, not only the creator, and misses organizations and invitations that have been deleted:
+
+```sql
+select
+  date_trunc('week', o.created_at) as week,
+  count(*) as created,
+  count(*) filter (where exists (
+    select from invitation i
+    where i.organization_id = o.id
+      and i.created_at < o.created_at + interval '14 days'
+  )) as invited
+from organization o
+-- Only weeks in which everyone has had the 14 days
+where o.created_at < date_trunc('week', now() - interval '14 days')
+group by 1
+order by 1;
+```
+
+## 7. Add more events
+
+Add the name to the type of `event` in `capture`, call it where the action succeeds, and add the event to the consent box. Then raise `CONSENT_VERSION`.
+
+- **Say what was done, not what was written.** `invitation_accepted` is fine. A name, a title, a search or an error message is not.
+- **Send page views by route, not by address.** `/$organizationSlug/settings/members` has no slug in it. The router has it as the `fullPath` of the last match. Let `capture` take it, and send it as the `$pathname` of a `$pageview`.
+- **Use the API for events that you cannot afford to miss,** such as payments, as [PostHog recommends](https://posthog.com/docs/product-analytics/best-practices#7-prefer-backend-to-frontend-tracking). It cannot read `localStorage`, so keep the consent in the database then.
+- **Use the SDK for feature flags or replay.** Start it only after consent, and stop it on withdrawal and sign-out. Remove page addresses from its events and its replays.
 
 ## Before you launch
 

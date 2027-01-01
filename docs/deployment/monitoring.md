@@ -52,7 +52,7 @@ Cloudflare then injects the script on all subdomains, staging included. [Rules](
 
 ## Product Analytics
 
-The starter collects no usage data. To learn whether people who create a workspace go on to invite someone, with their consent, follow [Measure Workspace Activation with PostHog](../recipes/posthog.md).
+The starter collects no usage data. To see whether people who create a workspace go on to invite someone, follow [Measure Workspace Activation with PostHog](../recipes/posthog.md), which asks for their consent first.
 
 ## Rollback
 
