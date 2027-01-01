@@ -6,7 +6,7 @@ This is a minimal integration that asks for consent first. The app sends two eve
 
 The funnel shows a trend among the people who opt in. For the rate across all organizations, [query your database](#compare-with-your-database), which needs no PostHog.
 
-The recipe needs no package. A request to PostHog's [capture API](https://posthog.com/docs/api/capture) has only the properties that you write. PostHog's browser SDK adds the page's address, which here contains organization slugs and invitation IDs. If it starts on page load, it also contacts PostHog and stores an ID before consent, even with `opt_out_capturing_by_default` (`posthog-js` 1.469.0).
+The recipe needs no package. A request to PostHog's [capture API](https://posthog.com/docs/api/capture-v1) has only the properties that you write. PostHog's browser SDK adds the page's address, which here contains organization slugs and invitation IDs, and contacts PostHog as soon as it starts, so it would have to wait for consent.
 
 ## 1. Connect your project
 
@@ -131,14 +131,32 @@ export async function capture(
   if (!isAnalyticsConfigured || getConsent(userId) !== "granted") return;
 
   try {
-    await fetch(`${host}/i/v0/e/`, {
+    const now = new Date().toISOString();
+    await fetch(`${host}/i/v1/analytics/events`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "PostHog-Sdk-Info": "app/1", // Required. Any name and version
+        "PostHog-Request-Id": crypto.randomUUID(),
+        "PostHog-Attempt": "1",
+        // Compared with PostHog's own clock, to correct the event's timestamp
+        "PostHog-Request-Timestamp": now,
+      },
       body: JSON.stringify({
-        api_key: token,
-        event,
-        distinct_id: userId,
-        properties: { organization_id: organizationId, $geoip_disable: true },
+        created_at: now,
+        batch: [
+          {
+            event,
+            uuid: crypto.randomUUID(),
+            distinct_id: userId,
+            timestamp: now,
+            properties: {
+              organization_id: organizationId,
+              $geoip_disable: true,
+            },
+          },
+        ],
       }),
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -183,16 +201,23 @@ it("sends nothing but the event and two IDs", () => {
 
   expect(fetchMock).toHaveBeenCalledOnce();
   const [url, init] = fetchMock.mock.calls[0]!;
-  expect(url).toBe("https://posthog.test/i/v0/e/");
+  expect(url).toBe("https://posthog.test/i/v1/analytics/events");
   expect(init).toMatchObject({
+    headers: { Authorization: "Bearer phc_test" },
     credentials: "omit",
     referrerPolicy: "no-referrer",
   });
   expect(JSON.parse(String(init?.body))).toEqual({
-    api_key: "phc_test",
-    event: "organization_created",
-    distinct_id: "usr_1",
-    properties: { organization_id: "org_1", $geoip_disable: true },
+    created_at: expect.any(String),
+    batch: [
+      {
+        event: "organization_created",
+        uuid: expect.any(String),
+        distinct_id: "usr_1",
+        timestamp: expect.any(String),
+        properties: { organization_id: "org_1", $geoip_disable: true },
+      },
+    ],
   });
 });
 
@@ -363,15 +388,16 @@ In `apps/app/lib/queries/invitation.ts`, leave out resends, which use the same m
 ```
 
 ```diff
+         organizationId,
+         fetchOptions: { headers: forUser(userId) },
+       });
        if (error) throw error;
 +      if (!resend) void capture("member_invited", { userId, organizationId });
-     },
-     // The same as `useInvalidateMembership`, but waits only for the list, or the form
 ```
 
 ## 5. Check it
 
-Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTools by `i/v0/e`, with **Preserve log** on. Count only the `POST` requests, one for each event: the browser also sends `OPTIONS` preflights, but not before every `POST`. The payload has the fields that the test in step 2 lists, and no others. In this order:
+Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTools by `analytics/events`, with **Preserve log** on. Count only the `POST` requests, one for each event: the browser also sends `OPTIONS` preflights, but not before every `POST`. The payload has the fields that the test in step 2 lists, and no others. In this order:
 
 | Do this | Expect |
 | --- | --- |
@@ -386,7 +412,7 @@ Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTool
 | Turn sharing on, remove `POSTHOG_PROJECT_TOKEN`, restart, and create workspace D | The box is gone, and no request |
 | Restore the token, restart, sign out, sign up with another address, and create a workspace | The box is empty, and no request |
 
-Then look for the six events under **Activity** in PostHog. A request in the browser does not prove that PostHog stored its event.
+Then look for the events in your PostHog project. The response shows whether PostHog accepted an event, but says `ok` for an unknown token too.
 
 ## 6. Build the funnel
 
@@ -401,13 +427,11 @@ In PostHog, create a **Funnel** insight:
 
 3. Set the **Conversion window limit** to the time you give people, such as 14 days. The [date range](https://posthog.com/docs/product-analytics/funnels#conversion-window-limit) applies to both steps, so end it 14 days after the last creation you want to judge, and filter the first step to the period you want.
 
-It should show that two of three converted: A and B, but not C. If this is also your production project, then delete your test person with its events, and remove the token from `.env.local`.
+Filter it to your own `distinct_id`: A and B should convert, but not C. If this is also your production project, then delete your test person with its events, and remove the token from `.env.local`.
 
 By default, a funnel counts people: someone who creates C, but invites a teammate only to another organization, would convert. The expression counts each pair of creator and organization instead, so a person who creates three counts three times.
 
 The result is the share of recorded creations that a recorded invitation by the creator followed. People who did not consent are not in it. Someone who withdraws consent before inviting, or whose invitation an ad blocker or a lost response kept from being recorded, counts as not having invited. `member_invited` means that the invitation exists, not that the email arrived.
-
-The events have no `timestamp`, so PostHog uses the time they arrive. The browser's clock can be wrong, while two requests would change places only if the first took longer than the steps between them. PostHog supports this endpoint, but plans to retire it with long notice. Its successor, [Capture v1](https://posthog.com/docs/api/capture-v1), requires a `timestamp` and corrects the clock itself.
 
 ### Compare with your database
 
@@ -435,7 +459,7 @@ Add the name to the type of `event` in `capture`, call it where the action succe
 
 - **Say what was done, not what was written.** `invitation_accepted` is fine. A name, a title, a search or an error message is not.
 - **Send page views by route, not by address.** `/$organizationSlug/settings/members` has no slug in it. The router has it as the `fullPath` of the last match. Let `capture` take it, and send it as the `$pathname` of a `$pageview`.
-- **Use the API for events that you cannot afford to miss,** such as payments, as [PostHog recommends](https://posthog.com/docs/product-analytics/best-practices#7-prefer-backend-to-frontend-tracking). It cannot read `localStorage`, so keep the consent in the database then.
+- **Use the API for events that you cannot afford to miss,** such as payments, as [PostHog recommends](https://posthog.com/docs/product-analytics/best-practices). It cannot read `localStorage`, so keep the consent in the database then.
 - **Use the SDK for feature flags or replay.** Start it only after consent, and stop it on withdrawal and sign-out. Remove page addresses from its events and its replays.
 
 ## Before you launch
