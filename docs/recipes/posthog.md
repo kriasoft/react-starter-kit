@@ -4,7 +4,7 @@ The starter collects no usage data. This recipe answers one question in your own
 
 The app sends two events, `organization_created` and `member_invited`, and only for people who allow it. Each holds a user ID and an [organization](../adr/0032-workspace-in-the-ui.md) ID. There are no page views, autocapture or replay.
 
-It needs no package. Even with capturing opted out by default, PostHog's browser SDK (`posthog-js` 1.469.0) contacts PostHog and stores an ID in the browser as soon as it starts. It also adds the page's address, which here contains organization slugs and invitation IDs. An event sent directly to the [capture API](https://posthog.com/docs/api/capture) has only the properties that you write. If you later need feature flags or replay, use the SDK instead, and review what it sends.
+It needs no package. Started on page load with only `opt_out_capturing_by_default` set, PostHog's browser SDK (`posthog-js` 1.469.0) contacts PostHog and stores an ID in the browser before any consent. Its events also have the page's address by default, which here contains organization slugs and invitation IDs. Starting it only after consent, and removing those properties, is possible, but more work than two requests to the [capture API](https://posthog.com/docs/api/capture), whose events have only the properties that you write. Consider the SDK once you need feature flags or replay.
 
 ## 1. Connect your project
 
@@ -62,8 +62,8 @@ Create `apps/app/lib/analytics.ts`:
 /**
  * @file Product analytics: two events, sent to PostHog for people who allow it.
  *
- * Plain requests, because PostHog's SDK contacts PostHog before consent, adds page
- * addresses, and keeps a current user of its own, apart from the session.
+ * Plain requests, because PostHog's SDK would have to be kept from starting before
+ * consent, from adding page addresses, and in step with who is signed in.
  */
 
 import { useSyncExternalStore } from "react";
@@ -75,24 +75,34 @@ const host = import.meta.env.VITE_POSTHOG_HOST;
 
 export const isAnalyticsConfigured = Boolean(token && host);
 
+// What people agreed to. Change it when you send more, or to someone else, than the
+// consent box said.
+const CONSENT_VERSION = "v1";
+
 // By user, so that a choice does not pass to the next one to sign in here
 const getKey = (userId: string) => `analytics-consent:${userId}`;
 
-function hasConsent(userId: string): boolean {
+/** Users whose last choice the browser did not save. This tab sends nothing for them. */
+const unsavedChoices = new Set<string>();
+
+function getConsent(userId: string): "granted" | "none" | "unsaved" {
+  if (unsavedChoices.has(userId)) return "unsaved";
   try {
-    return localStorage.getItem(getKey(userId)) === "granted";
+    const version = localStorage.getItem(getKey(userId));
+    return version === CONSENT_VERSION ? "granted" : "none";
   } catch {
-    return false; // Storage is blocked
+    return "none"; // Storage is blocked
   }
 }
 
 export function setAnalyticsConsent(userId: string, isGranted: boolean) {
   const key = getKey(userId);
   try {
-    if (isGranted) localStorage.setItem(key, "granted");
+    if (isGranted) localStorage.setItem(key, CONSENT_VERSION);
     else localStorage.removeItem(key);
+    unsavedChoices.delete(userId);
   } catch {
-    // Not saved, so not granted
+    unsavedChoices.add(userId);
   }
   // The browser tells only the other tabs
   window.dispatchEvent(new StorageEvent("storage", { key }));
@@ -103,8 +113,8 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener("storage", listener);
 }
 
-export function useAnalyticsConsent(userId: string): boolean {
-  return useSyncExternalStore(subscribe, () => hasConsent(userId));
+export function useAnalyticsConsent(userId: string) {
+  return useSyncExternalStore(subscribe, () => getConsent(userId));
 }
 
 /**
@@ -116,7 +126,7 @@ export async function capture(
   event: "organization_created" | "member_invited",
   { userId, organizationId }: TenantScope,
 ) {
-  if (!isAnalyticsConfigured || !hasConsent(userId)) return;
+  if (!isAnalyticsConfigured || getConsent(userId) !== "granted") return;
 
   try {
     await fetch(`${host}/i/v0/e/`, {
@@ -138,12 +148,14 @@ export async function capture(
 }
 ```
 
-Consent belongs to one user in one browser, and is read again for each event. So withdrawing it stops all later events at once, in all tabs. Nothing waits in a queue, and there is no current user to reset on sign-out.
+Consent belongs to one user in one browser, and is read again for each event. So withdrawing it stops all later events at once, in all tabs. If the browser fails to save that, only this tab stops, until it reloads, and the consent box says so. Nothing waits in a queue, and there is no current user to reset on sign-out.
+
+`CONSENT_VERSION` stands for what people agreed to. Raise it when you add an event, a property, a purpose or a recipient. The box is then empty for everyone, and nothing is sent until they check it again.
 
 Create `apps/app/lib/analytics.test.ts`, which fails if someone adds a property:
 
 ```ts
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const fetchMock = vi.hoisted(() => {
   vi.stubEnv("VITE_POSTHOG_PROJECT_TOKEN", "phc_test");
@@ -160,6 +172,8 @@ beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue(new Response());
   vi.stubGlobal("fetch", fetchMock);
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 it("sends nothing but the event and two IDs", () => {
   setAnalyticsConsent("usr_1", true);
@@ -199,11 +213,26 @@ it("sends nothing without the consent of the user who acted", () => {
 
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it("stops sending even if the browser does not save a withdrawal", () => {
+  setAnalyticsConsent("usr_1", true);
+  vi.spyOn(localStorage, "removeItem").mockImplementationOnce(() => {
+    throw new DOMException("Denied", "SecurityError");
+  });
+
+  setAnalyticsConsent("usr_1", false);
+  void capture("member_invited", scope);
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  setAnalyticsConsent("usr_1", true);
+  void capture("member_invited", scope);
+  expect(fetchMock).toHaveBeenCalledOnce();
+});
 ```
 
 ## 3. Ask for consent
 
-Create `apps/app/components/analytics-consent.tsx`. It shows nothing until PostHog is configured:
+Create `apps/app/components/analytics-consent.tsx`. It shows nothing until PostHog is configured. The starter has no `/privacy` page, so [publish one](../security/checklist.md#privacy-policy) or change the link:
 
 ```tsx
 import { Trans } from "@lingui/react/macro";
@@ -218,7 +247,7 @@ import {
 
 export function AnalyticsConsent({ userId }: { userId: string }) {
   const id = useId();
-  const isGranted = useAnalyticsConsent(userId);
+  const consent = useAnalyticsConsent(userId);
   if (!isAnalyticsConfigured) return null;
 
   return (
@@ -227,7 +256,7 @@ export function AnalyticsConsent({ userId }: { userId: string }) {
         <Checkbox
           id={id}
           className="mt-0.5"
-          checked={isGranted}
+          checked={consent === "granted"}
           onCheckedChange={(checked) =>
             setAnalyticsConsent(userId, checked === true)
           }
@@ -242,9 +271,22 @@ export function AnalyticsConsent({ userId }: { userId: string }) {
               Optional. Helps us see whether new workspaces become teams. When
               you create a workspace or invite someone, our analytics provider
               PostHog gets your user ID and the workspace’s ID, but no names or
-              email addresses. You can change this in your account settings.
+              email addresses. You can change this in your account settings.{" "}
+              <a href="/privacy" target="_blank" className="underline">
+                Privacy policy
+              </a>
             </Trans>
           </p>
+          {consent === "unsaved" && (
+            <p role="alert" className="text-sm text-destructive">
+              <Trans>
+                Your browser couldn’t save this choice. Sharing is off in this
+                tab, but if it was on before, it can still be on in other tabs
+                and after a reload. To turn it off for good, clear this site’s
+                data in your browser.
+              </Trans>
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -321,7 +363,7 @@ Both take the user and the organization that the request was for, not the ones o
 
 ## 5. Check it
 
-Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTools by `i/v0/e`, with **Preserve log** on. Each event is one `POST`, next to its `OPTIONS` preflight. Its payload has the fields that the test in step 2 lists, and no others. In this order:
+Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTools by `i/v0/e`, with **Preserve log** on. Count only the `POST` requests, one for each event: the browser also sends `OPTIONS` preflights, but not before every `POST`. The payload has the fields that the test in step 2 lists, and no others. In this order:
 
 | Do this | Expect |
 | --- | --- |
@@ -331,11 +373,12 @@ Run `bun dev`, open your `APP_ORIGIN`, and filter the **Network** tab of DevTool
 | Invite someone else to A | One `member_invited`, with the same two IDs |
 | Resend that invitation | No request |
 | Create workspace B, and invite someone to it | One of each event, with B's ID |
-| Turn sharing off, and invite someone to your first workspace | No request |
-| Turn sharing on, remove `POSTHOG_PROJECT_TOKEN`, restart, and create workspace C | The box is gone, and no request |
+| Create workspace C, then invite someone to your first workspace instead | `organization_created` with C's ID, and `member_invited` with the first one's ID |
+| Turn sharing off, and invite someone to C | No request |
+| Turn sharing on, remove `POSTHOG_PROJECT_TOKEN`, restart, and create workspace D | The box is gone, and no request |
 | Restore the token, restart, sign out, sign up with another address, and create a workspace | The box is empty, and no request |
 
-Then look for the four events under **Activity** in PostHog, which shows that the token is right too.
+Then look for the six events under **Activity** in PostHog. A request in the browser does not prove that PostHog stored its event.
 
 ## 6. Build the funnel
 
@@ -350,15 +393,17 @@ In PostHog, create a **Funnel** insight:
 
 3. Set the **Conversion window limit** to the time you give people, such as 14 days. The [date range](https://posthog.com/docs/product-analytics/funnels#conversion-window-limit) applies to both steps, so end it 14 days after the last creation you want to judge, and filter the first step to the period you want.
 
-It should show two conversions, for A and B. If this is also your production project, then delete your test person with its events, and remove the token from `.env.local`.
+It should show that two of three converted: A and B, but not C. If this is also your production project, then delete your test person with its events, and remove the token from `.env.local`.
 
-By default, a funnel counts people: someone who creates one organization, and invites a teammate only to another where they are an admin, would convert. The expression counts each pair of creator and organization instead, so a person who creates three counts three times.
+By default, a funnel counts people: someone who creates C, but invites a teammate only to another organization, would convert. The expression counts each pair of creator and organization instead, so a person who creates three counts three times.
 
 The result is the share of recorded creations that a recorded invitation by the creator followed. People who did not consent are not in it. Someone who withdraws consent before inviting, or whose invitation an ad blocker or a lost response kept from being recorded, counts as not having invited. `member_invited` means that the invitation exists, not that the email arrived.
+
+The events have no `timestamp`, so PostHog uses the time they arrive. The browser's clock can be wrong, while two requests would change places only if the first took longer than the steps between them.
 
 ## Before you launch
 
 - Describe this in your privacy policy, the IP address included, and have whoever is responsible for it check the text of the consent box.
 - Update [Personal Data](../security/personal-data.md): PostHog receives both IDs, the IP address and the browser's usual headers when someone who allowed it creates an organization or invites a member. `analytics-consent:<user ID>` stays in `localStorage` after sign-out, and the sentence that there are no analytics is no longer true.
-- When someone deletes their account, [delete the person in PostHog](https://posthog.com/docs/privacy/data-storage#data-deletion) by their user ID, with their events. The ID is gone from your database by then, so start from Better Auth's [`afterDelete`](../auth/index.md#deleting-an-account). Withdrawing consent deletes nothing that was sent.
+- When someone deletes their account, delete their events too. Your database no longer has the user ID by then, so hand it to a queue that retries, such as [Cloudflare Queues](https://developers.cloudflare.com/queues/), from Better Auth's [`afterDelete`](../auth/index.md#deleting-an-account). If that fails too, log the ID, or nobody can find the person later. The consumer calls PostHog's [`bulk_delete`](https://posthog.com/docs/privacy/data-storage#bulk-delete-response) with the ID in `distinct_ids` and `delete_events: true`, and retries if `deletion_errors` has entries, also with status 202. Its personal API key is a secret of that Worker: never put it in a `VITE_` variable. Withdrawing consent deletes nothing that was sent.
 - If you add a Content Security Policy to the app, allow your `POSTHOG_HOST` in `connect-src`.
