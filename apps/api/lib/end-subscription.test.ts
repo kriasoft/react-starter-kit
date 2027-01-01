@@ -248,6 +248,11 @@ function caller(contextEnv: object = env) {
   } as unknown as TRPCContext);
 }
 
+const NOT_SETTLED = {
+  code: "PRECONDITION_FAILED",
+  reason: "SUBSCRIPTION_NOT_SETTLED",
+};
+
 const end = ({
   stripeSubscriptionId = "sub_1",
   expectedCancelAt = PERIOD_END,
@@ -259,10 +264,13 @@ const end = ({
     expectedCancelAt: toIso(expectedCancelAt),
   });
 
-/** Refused for `reason`, and nothing changed in Stripe or in the database. */
-async function expectRefusal(promise: Promise<unknown>, reason: string) {
+/** Refused, and nothing changed in Stripe or in the database. */
+async function expectRefusal(
+  promise: Promise<unknown>,
+  refusal: { code: string; reason: string },
+) {
   const before = await db.select().from(subscription);
-  await expect(promise).rejects.toMatchObject({ reason });
+  await expect(promise).rejects.toMatchObject(refusal);
   expect(stripe.writes()).toEqual([]);
   expect(await db.select().from(subscription)).toEqual(before);
 }
@@ -306,7 +314,7 @@ describe("billing.end", () => {
     if (role === "member") await db.update(member).set({ role });
     else await db.delete(member);
 
-    await expectRefusal(end(), reason);
+    await expectRefusal(end(), { code: "FORBIDDEN", reason });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -319,10 +327,7 @@ describe("billing.end", () => {
       stripeSubscriptionId: "sub_2",
     });
 
-    await expectRefusal(
-      end({ stripeSubscriptionId: "sub_2" }),
-      "SUBSCRIPTION_NOT_SETTLED",
-    );
+    await expectRefusal(end({ stripeSubscriptionId: "sub_2" }), NOT_SETTLED);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -344,7 +349,7 @@ describe("billing.end", () => {
     ["the user saw another end", () => {}, PERIOD_END - DAY],
   ])("is refused when %s", async (_, change, expectedCancelAt) => {
     change();
-    await expectRefusal(end({ expectedCancelAt }), "SUBSCRIPTION_NOT_SETTLED");
+    await expectRefusal(end({ expectedCancelAt }), NOT_SETTLED);
   });
 
   it.each<[string, () => void]>([
@@ -394,7 +399,7 @@ describe("billing.end", () => {
     ],
   ])("is refused while %s", async (_, change) => {
     change();
-    await expectRefusal(end(), "SUBSCRIPTION_NOT_SETTLED");
+    await expectRefusal(end(), NOT_SETTLED);
   });
 
   it("reconciles one that ended already, and leaves its replacement", async () => {
@@ -439,7 +444,10 @@ describe("billing.end", () => {
   });
 
   it("is refused while billing is off", async () => {
-    await expectRefusal(end({ contextEnv: {} }), "BILLING_DISABLED");
+    await expectRefusal(end({ contextEnv: {} }), {
+      code: "PRECONDITION_FAILED",
+      reason: "BILLING_DISABLED",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

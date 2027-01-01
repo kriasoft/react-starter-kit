@@ -1131,7 +1131,7 @@ describe("plan member limits", () => {
     const refused = await accept(invitee, body.id);
     expect(refused).toMatchObject(FULL);
     // Nothing about the plan, which is not the recipient's to know
-    expect(refused.body.message).not.toMatch(/plan|\d/);
+    expect(JSON.stringify(refused.body)).not.toMatch(/plan|\d/);
     expect(await statuses()).toEqual(["pending", "pending"]);
 
     await db

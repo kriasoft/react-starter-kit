@@ -248,7 +248,7 @@ describe("on the Members page", () => {
       if (path !== "/organization/invite-member") return undefined;
       server.organizations = [{ ...acme, plan: undefined }];
       return Response.json(
-        { code: "NO_FREE_PLACES", limit: 5, message: "No places" },
+        { code: "NO_FREE_PLACES", limit: 2, message: "No places" },
         { status: 403 },
       );
     };
@@ -256,7 +256,7 @@ describe("on the Members page", () => {
 
     await screen.findByRole("link", { name: "Go to billing" });
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No free places: your plan’s member limit is 5,",
+      "No free places: your plan’s member limit is 2,",
     );
     expect(screen.getByRole("heading", { name: "Invitations" })).toHaveFocus();
   });

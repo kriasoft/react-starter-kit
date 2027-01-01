@@ -94,9 +94,11 @@ it("asks to try again when the verification fails, without blaming the user", as
 });
 
 it("says why the server refused a passkey", async () => {
-  auth.signIn.passkey.mockResolvedValue(
-    failed("PASSKEY_NOT_FOUND", "Passkey not found"),
-  );
+  // A 401 that does not mean signed out
+  auth.signIn.passkey.mockResolvedValue({
+    data: null,
+    error: { status: 401, code: "PASSKEY_NOT_FOUND", message: "Not found" },
+  });
   const onError = vi.fn();
   const user = userEvent.setup();
   render(<Harness onSuccess={vi.fn()} onError={onError} />);
