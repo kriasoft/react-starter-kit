@@ -11,7 +11,7 @@ import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import Stripe from "stripe";
 
 import type { Env } from "./env";
-import type { ApiErrorCode } from "./error-codes.js";
+import type { ApiErrorCode } from "./error-codes";
 import { formatError } from "./format-error";
 import { canManageOrgBilling, findMemberRole } from "./membership";
 import { handleSubscriptionEvent } from "./subscription-sync";

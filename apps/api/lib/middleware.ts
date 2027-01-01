@@ -10,6 +10,7 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 
 import type { HonoEnv } from "./context.js";
+import type { ApiErrorCode } from "./error-codes.js";
 import { formatError } from "./format-error.js";
 
 /**
@@ -49,7 +50,7 @@ export function isForAnotherUser(headers: Headers, userId: string): boolean {
 
 /** The answer to such a request. The code reaches the app from both kinds of routes. */
 export const ANOTHER_USER_SIGNED_IN = {
-  code: "ANOTHER_USER_SIGNED_IN",
+  code: "ANOTHER_USER_SIGNED_IN" satisfies ApiErrorCode,
   message: "Another account is now signed in to this browser. Reload the page.",
 } as const;
 

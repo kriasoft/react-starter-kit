@@ -43,7 +43,7 @@ it("names the values that the API sends along", () => {
   expect(textOf({ code, message: "Slow down" })).toBe("Slow down");
 });
 
-it("shows the server's message for an unknown code", () => {
+it("shows the message of an error that it does not know", () => {
   expect(textOf({ code: "NEW_RULE", message: "Not on Sundays" })).toBe(
     "Not on Sundays",
   );

@@ -15,7 +15,7 @@ import type { OrganizationOptions } from "better-auth/plugins";
 import { count, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import type { ApiErrorCode } from "./error-codes.js";
+import type { ApiErrorCode } from "./error-codes";
 import { lockOrganizations } from "./last-owner";
 
 /**

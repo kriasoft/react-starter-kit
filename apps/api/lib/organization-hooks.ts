@@ -14,7 +14,7 @@ import type { OrganizationOptions } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
-import type { ApiErrorCode } from "./error-codes.js";
+import type { ApiErrorCode } from "./error-codes";
 import { findOrganizationPlan } from "./plans";
 import { expireCheckouts, listOpenSubscriptionCheckouts } from "./stripe";
 

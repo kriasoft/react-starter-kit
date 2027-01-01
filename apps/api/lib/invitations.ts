@@ -25,7 +25,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { ApiErrorCode } from "./error-codes.js";
+import type { ApiErrorCode } from "./error-codes";
 import {
   canManageInvitations,
   countMembers,

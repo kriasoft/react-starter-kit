@@ -1,4 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server";
+import type { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { flattenError, z, ZodError } from "zod";
 
 import type { TRPCContext } from "./context.js";
@@ -6,10 +7,8 @@ import type { ApiErrorCode } from "./error-codes.js";
 import { findMemberRole } from "./membership.js";
 import { ANOTHER_USER_SIGNED_IN, isForAnotherUser } from "./middleware.js";
 
-type RefusalReason =
-  | ApiErrorCode
-  // Of Better Auth
-  | "YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION";
+/** Our own codes, and Better Auth's where one means the same. */
+type RefusalReason = ApiErrorCode | keyof typeof ORGANIZATION_ERROR_CODES;
 
 /**
  * A refusal that the app words itself. tRPC's `code` is only a kind of error, such as
@@ -18,16 +17,13 @@ type RefusalReason =
 export class RefusalError extends TRPCError {
   readonly reason: RefusalReason;
 
-  constructor({
-    reason,
-    ...options
-  }: {
+  constructor(options: {
     code: TRPCError["code"];
     reason: RefusalReason;
     message: string;
   }) {
     super(options);
-    this.reason = reason;
+    this.reason = options.reason;
   }
 }
 
