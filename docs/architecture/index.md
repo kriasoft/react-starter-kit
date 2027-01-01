@@ -45,7 +45,7 @@ sequenceDiagram
 The site worker is the only worker attached to a public hostname (`example.com`). It decides where each request goes:
 
 - `/api/*`, and `/mcp` with its two `/.well-known/` paths for [MCP clients](../recipes/mcp-server.md) – forwarded to the API worker
-- The SPA paths listed in `APP_PATHS` (`/invite`, `/login`, `/signup`, `/onboarding`, `/settings`, `/unsubscribe`) and `/_app/*` – forwarded to the app worker
+- The SPA paths listed in `APP_PATHS` (`apps/site/worker.ts`), such as `/login` and `/settings`, and `/_app/*` – forwarded to the app worker
 - `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if its value is `1`, marketing site if not)
 - Marketing pages and static files – served from the site worker's own assets
 - What else can be an [organization's URL](../auth/organizations.md#urls), such as `/acme/settings` – forwarded to the app worker
@@ -55,15 +55,13 @@ The site worker is the only worker attached to a public hostname (`example.com`)
 // apps/site/worker.ts (simplified)
 app.all("/api/*", (c) => c.env.API_SERVICE.fetch(c.req.raw));
 
-// Exact path plus descendants – never a bare prefix, which would send
-// /settings.php to the SPA fallback. `apps/app/lib/edge-routing.test.ts`
-// checks this list against the route files.
+// `/login/*` also matches `/login` itself, but not `/login.php`.
+// `apps/app/lib/edge-routing.test.ts` checks this list against the route files.
 for (const path of APP_PATHS) {
-  app.all(`/${path}`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
   app.all(`/${path}/*`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
 }
 
-app.on(["GET", "HEAD"], "/", async (c) => {
+app.get("/", async (c) => {
   const hasAuthHint =
     getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
   const upstream = await (hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS).fetch(

@@ -7,10 +7,10 @@ import worker from "./worker";
 const fetcher = (name: string) =>
   ({ fetch: async () => new Response(name) }) as unknown as Fetcher;
 
-const request = (path: string, headers?: HeadersInit) =>
+const request = (path: string, headers?: HeadersInit, method = "GET") =>
   worker.request(
     path,
-    { headers },
+    { method, headers },
     {
       ASSETS: fetcher("marketing"),
       APP_SERVICE: fetcher("app"),
@@ -68,7 +68,8 @@ it("routes / by the auth hint, uncached", async () => {
   expect(await visitor.text()).toBe("marketing");
   const user = await request("/", { Cookie: "auth=1" });
   expect(await user.text()).toBe("app");
-  for (const { headers } of [visitor, user]) {
+  const head = await request("/", { Cookie: "auth=1" }, "HEAD");
+  for (const { headers } of [visitor, user, head]) {
     expect(headers.get("Cache-Control")).toBe("private, no-store");
     expect(headers.get("Vary")).toBe("Cookie");
   }

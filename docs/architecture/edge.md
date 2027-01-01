@@ -105,7 +105,7 @@ The site worker's `/` route uses the auth hint cookie to choose between the app 
 
 ```ts
 // apps/site/worker.ts
-app.on(["GET", "HEAD"], "/", async (c) => {
+app.get("/", async (c) => {
   const hasAuthHint =
     getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
 
@@ -114,15 +114,10 @@ app.on(["GET", "HEAD"], "/", async (c) => {
   );
 
   // Prevent caching – response varies by auth state
-  const headers = new Headers(upstream.headers);
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Cookie");
-
-  return new Response(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers,
-  });
+  const response = new Response(upstream.body, upstream);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Cookie");
+  return response;
 });
 ```
 

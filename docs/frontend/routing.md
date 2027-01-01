@@ -15,7 +15,9 @@ apps/app/routes/
 ├── (setup)/
 │   ├── route.tsx           → Layout for all (setup) routes
 │   ├── invite.$invitationId.tsx → /invite/:invitationId
+│   ├── oauth.consent.tsx   → /oauth/consent
 │   └── onboarding.tsx      → /onboarding
+├── unsubscribe.tsx         → /unsubscribe
 └── (app)/
     ├── route.tsx           → Layout for all (app) routes
     ├── index.tsx           → / (redirects to the organization used last)
@@ -43,7 +45,7 @@ The route groups differ in what they require:
 | Group | Purpose | Auth behavior |
 | --- | --- | --- |
 | `(app)` | Pages in the app shell. Those of an organization go in `$organizationSlug/` | Redirects to `/login` without a session, and to `/onboarding` without an [organization](../auth/organizations.md#onboarding) |
-| `(setup)` | Onboarding and invitations | Redirects to `/login` without a session |
+| `(setup)` | Onboarding, invitations and the consent for [MCP clients](../recipes/mcp-server.md) | Redirects to `/login` without a session |
 | `(auth)` | Login/signup pages | None for the group. Login and signup share a guard that redirects to `returnTo`, or `/`, if already authenticated |
 
 ## Root Route
