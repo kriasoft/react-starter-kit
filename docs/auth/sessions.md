@@ -231,27 +231,17 @@ Auth errors (401) get the auth-specific fallback. Other errors (500, network) ge
 
 ## Auth Hint Cookie
 
-The API worker manages a lightweight routing cookie alongside the session. It is `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev).
+The API worker manages a lightweight routing cookie alongside the session: `__Host-auth=1` (HTTPS) or `auth=1` (HTTP dev). The site worker reads it to [route `/`](../architecture/edge.md#auth-hint-cookie-routing).
 
-The site worker reads this cookie to decide how to route `/`:
+This cookie is **not a security boundary** – it's a performance optimization. A stale one, such as after the session was revoked on another device, causes one extra redirect to `/login`, and the session check clears it. The API worker is always the authority for session validation.
 
-```ts
-// apps/site/worker.ts
-const hasAuthHint =
-  getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
-
-const upstream = hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS;
-```
-
-This cookie is **not a security boundary** – it's a performance optimization. False positives (stale cookie after session expiry) cause one extra redirect to `/login`. The API worker is always the authority for session validation.
-
-Better Auth's `after` hook copies what a response does to the session cookie:
+The `after` hook in `apps/api/lib/auth.ts` makes the hint follow the session cookie:
 
 | Event | Action |
 | --- | --- |
 | New session (sign-in, sign-up, OAuth) | Set the hint for as long as the session cookie |
 | Session refresh | Renew it |
-| Sign-out, revoked session, deleted account | Clear it |
+| Sign-out, or revoking this session or deleting the account in this browser | Clear it |
 | Session check with no valid session | Clear it, even if there is no session cookie |
 
 See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the design rationale.

@@ -97,7 +97,7 @@ describe("createAuth", () => {
     afterEach(() => vi.useRealTimers());
 
     // If it ended with the browser, `/` would show signed-in people the marketing page
-    it("lasts as long as the session", async () => {
+    it("lasts as long as the session cookie", async () => {
       const response = await signIn();
       expect(maxAges(response)).toEqual([week, week]);
       // The value the site worker looks for

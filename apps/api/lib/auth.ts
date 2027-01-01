@@ -421,7 +421,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
       before: createAuthMiddleware(async (ctx) => {
         // Only the browser's session check, which the app makes often, refreshes the
         // session. Elsewhere the renewed cookie can get lost: an error can drop it, and
-        // a direct `auth.api` call, which has no `request`, returns only data. The
+        // our direct `auth.api` calls, which have no `request`, read only the data. The
         // next refresh is a day away.
         if (ctx.path !== "/get-session" || !ctx.request) {
           await setShouldSkipSessionRefresh(true);
