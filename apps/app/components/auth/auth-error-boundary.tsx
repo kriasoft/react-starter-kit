@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
 import {
@@ -89,7 +90,14 @@ function GenericErrorFallback({
         <p className="mb-6 text-muted-foreground">
           {needsReload
             ? t`This page could not be loaded. Check your connection, then reload the page.`
-            : translate(i18n, getUiMessage(error))}
+            : translate(
+                i18n,
+                // The usual fallback would repeat the heading
+                getUiMessage(
+                  error,
+                  msg`Try again. If the problem continues, reload the page.`,
+                ),
+              )}
         </p>
         <Button
           size="lg"

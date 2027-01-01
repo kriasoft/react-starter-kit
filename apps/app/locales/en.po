@@ -1528,6 +1528,10 @@ msgstr "Trial ends on {trialEndDate}, then the paid subscription starts"
 msgid "Try again"
 msgstr "Try again"
 
+#: components/auth/auth-error-boundary.tsx
+msgid "Try again. If the problem continues, reload the page."
+msgstr "Try again. If the problem continues, reload the page."
+
 #: routes/unsubscribe.tsx
 msgid "Turn invitation emails back on"
 msgstr "Turn invitation emails back on"
