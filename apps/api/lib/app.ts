@@ -64,25 +64,6 @@ const appRouter = router({
 // HTTP routes
 const routes = new Hono<HonoEnv>();
 
-routes.get("/", (c) => c.redirect("/api"));
-
-// Root endpoint with API information
-routes.get("/api", (c) => {
-  return c.json({
-    name: "@repo/api",
-    version: "0.0.0",
-    endpoints: {
-      trpc: "/api/trpc",
-      auth: "/api/auth",
-      health: "/api/health",
-    },
-    documentation: {
-      trpc: "https://trpc.io",
-      auth: "https://www.better-auth.com",
-    },
-  });
-});
-
 // Health check endpoint
 routes.get("/api/health", (c) => {
   return c.json({ status: "healthy", timestamp: new Date().toISOString() });
