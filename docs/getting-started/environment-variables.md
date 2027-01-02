@@ -65,7 +65,7 @@ Neon's connection strings include `sslmode=require`, which makes `pg` 8 print a 
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `BETTER_AUTH_SECRET` | Yes | Secret for signing sessions and tokens. Generate with `bun -e "console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'))"` |
+| `BETTER_AUTH_SECRET` | Yes | Secret for signing sessions and tokens. Generate with `bun -p "crypto.getRandomValues(new Uint8Array(32)).toHex()"` |
 | `GOOGLE_CLIENT_ID` | No | Google OAuth client ID ([console](https://console.cloud.google.com/apis/credentials)) |
 | `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
 
