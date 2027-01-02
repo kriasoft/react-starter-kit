@@ -10,9 +10,8 @@
 /404
   X-Robots-Tag: noindex
 
-/*.html
-  Cache-Control: public, max-age=0, must-revalidate
-
+# Images can be a day out of date. Other files in public/ get Cloudflare's default:
+# browsers check for a new version on every use.
 /*.svg
   Cache-Control: public, max-age=86400
 
@@ -31,6 +30,8 @@
 /*.ico
   Cache-Control: public, max-age=86400
 
+# Only these files can be kept for a year: Astro's content hash gives a changed file a new
+# URL. `!` removes the image value first, or Cloudflare would join the two.
 /_astro/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
