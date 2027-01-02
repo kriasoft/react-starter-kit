@@ -66,7 +66,7 @@ See [Environment Variables](../getting-started/environment-variables.md) for the
 
 ## Secrets
 
-Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
+Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. `bun -e "console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'))"` generates a value for the first:
 
 ```bash
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env staging

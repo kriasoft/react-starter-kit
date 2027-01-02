@@ -29,7 +29,7 @@ Run `bun hyperdrive:<environment>`, which only reads. Show the user the account,
 
 ## 4. Secrets
 
-Run `bun deploy:<environment> --preflight`. If secrets are missing, it stops before the build and prints a command for each, which the user runs in their own terminal. `bunx auth@latest secret` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
+Run `bun deploy:<environment> --preflight`. If secrets are missing, it stops before the build and prints a command for each, which the user runs in their own terminal. `bun -e "console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'))"` generates the value for `BETTER_AUTH_SECRET`. If the preflight passes, do not repeat it in the release unless a file changed.
 
 The preflight does not know targets that GitHub holds. With those, run `bun wrangler secret list` with the flags from "Secrets" in `docs/deployment/cloudflare.md`, and have the user set only what is missing: a new `BETTER_AUTH_SECRET` signs everyone out. Only "not found" means that there are none yet; stop on any other error.
 
