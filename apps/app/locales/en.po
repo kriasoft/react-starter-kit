@@ -1815,6 +1815,7 @@ msgid "Your account has been deleted."
 msgstr "Your account has been deleted."
 
 #: components/auth/passkey-login.tsx
+#: lib/queries/passkey.ts
 msgid "Your browser doesn’t support passkeys."
 msgstr "Your browser doesn’t support passkeys."
 

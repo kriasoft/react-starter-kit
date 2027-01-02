@@ -61,9 +61,9 @@ export function PasskeyLogin({
       if (result.data) {
         onSuccess();
       } else if (result.error) {
-        // Only these two codes mean a dismissed prompt or a timeout. Better Auth's client
-        // makes up `AUTH_CANCELLED` for other failures, also a connection lost after
-        // the prompt.
+        // These two codes mostly mean a dismissed prompt or a timeout, though browsers use
+        // the error behind the second for more. Better Auth's client makes up
+        // `AUTH_CANCELLED` for other failures, also a connection lost after the prompt.
         const errorCode =
           "code" in result.error ? result.error.code : undefined;
         if (

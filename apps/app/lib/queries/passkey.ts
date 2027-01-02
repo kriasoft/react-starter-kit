@@ -3,6 +3,7 @@
  * can outlive a session that another tab has replaced.
  */
 
+import { msg } from "@lingui/core/macro";
 import {
   queryOptions,
   useMutation,
@@ -13,6 +14,7 @@ import {
 import { auth } from "../auth";
 import { isDeniedError, retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
+import { UiError } from "../i18n";
 
 /**
  * Cached in place of the rows when access is denied. As data rather than an
@@ -49,6 +51,10 @@ export function useAddPasskey(userId: string) {
 
   return useMutation({
     mutationFn: async (name: string | undefined) => {
+      // Better Auth would answer with `UNKNOWN_ERROR`, its code for other failures too
+      if (!window.PublicKeyCredential) {
+        throw new UiError(msg`Your browser doesn’t support passkeys.`);
+      }
       const fetchOptions = { headers: forUser(userId) };
       // The browser prompt starts before the server can refuse another user, so
       // check first. A switch during the prompt can still leave a credential.

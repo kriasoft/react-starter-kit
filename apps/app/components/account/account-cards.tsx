@@ -613,24 +613,20 @@ export function DeleteAccountCard({ user }: { user: User }) {
   );
 }
 
-/** Replaces the technical messages of a failed browser prompt. */
+/** Words the codes of a failed browser prompt. `getUiMessage()` words the rest. */
 function promptFailureMessage(error: Error): MessageDescriptor | undefined {
   const code = "code" in error ? error.code : undefined;
   if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
     return msg`This device already has a passkey for your account.`;
   }
-  // Browsers report a dismissed prompt and a timeout alike
+  // Mostly a dismissed prompt or a timeout, which browsers report alike
   if (
     code === "ERROR_CEREMONY_ABORTED" ||
     code === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
   ) {
     return msg`Adding the passkey was canceled or timed out.`;
   }
-  // Other codes carry SimpleWebAuthn's or the plugin's own text, which is not for users
-  if (
-    code === "AUTH_CANCELLED" ||
-    (typeof code === "string" && code.startsWith("ERROR_"))
-  ) {
+  if (typeof code === "string" && code.startsWith("ERROR_")) {
     return msg`Could not add the passkey. Try again.`;
   }
   return undefined;

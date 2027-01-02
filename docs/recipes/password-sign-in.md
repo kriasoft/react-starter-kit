@@ -340,6 +340,15 @@ export function PasswordCard({ user }: { user: User }) {
 Export it from `apps/app/components/account/index.ts`, and show it in `apps/app/routes/(app)/settings/account.tsx`:
 
 ```diff
+   DeleteAccountCard,
+   PasskeysCard,
++  PasswordCard,
+   ProfileCard,
+   SessionsCard,
+ } from "#components/account";
+```
+
+```diff
            <PasskeysCard user={session.user} />
 +          <PasswordCard user={session.user} />
            <SessionsCard user={session.user} />

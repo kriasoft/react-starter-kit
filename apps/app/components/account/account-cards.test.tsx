@@ -77,6 +77,7 @@ const findRemoveButton = () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubGlobal("PublicKeyCredential", class {});
   auth.updateUser.mockResolvedValue({ error: null });
   auth.revokeOtherSessions.mockResolvedValue({ error: null });
   auth.passkey.listUserPasskeys.mockResolvedValue({
@@ -223,6 +224,18 @@ it("shows a plain message, not the browser's technical text, for other WebAuthn 
     "Could not add the passkey. Try again.",
   );
   expect(screen.queryByText("Raw SimpleWebAuthn text")).toBeNull();
+});
+
+it("says that the browser does not support passkeys", async () => {
+  vi.stubGlobal("PublicKeyCredential", undefined);
+  const { user } = renderCard(<PasskeysCard user={alex} />);
+
+  await user.click(await screen.findByRole("button", { name: "Add passkey" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Your browser doesn’t support passkeys.",
+  );
+  expect(auth.passkey.addPasskey).not.toHaveBeenCalled();
 });
 
 it("shows a new passkey when the list failed to load and the add recovers it", async () => {

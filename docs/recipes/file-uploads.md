@@ -360,23 +360,45 @@ async function uploadFile(file: File, scope: TenantScope) {
 Wire it to a file input. Upload for the organization on the page:
 
 ```tsx
+import { useLingui } from "@lingui/react/macro";
 import { UPLOAD_ACCEPT } from "@repo/shared";
+import { useMutation } from "@tanstack/react-query";
+
 import { useTenantScope } from "#components/workspace";
+import { getUiMessage } from "#lib/error-messages";
 
 function FileUpload() {
+  const { t } = useLingui();
   const scope = useTenantScope();
+  const upload = useMutation({
+    mutationFn: (file: File) => uploadFile(file, scope),
+  });
 
-  async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const result = await uploadFile(file, scope);
-    console.log("Uploaded:", result.key);
-  }
-
-  return <input type="file" accept={UPLOAD_ACCEPT} onChange={handleChange} />;
+  return (
+    <div>
+      <input
+        type="file"
+        aria-label={t`Upload a file`}
+        accept={UPLOAD_ACCEPT}
+        disabled={upload.isPending}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = ""; // So that the same file can be chosen again
+          if (file) upload.mutate(file);
+        }}
+      />
+      {upload.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(getUiMessage(upload.error))}
+        </p>
+      )}
+      <output>{upload.isSuccess && t`File uploaded.`}</output>
+    </div>
+  );
 }
 ```
+
+Run `bun i18n:extract`, which adds the new text to the [catalog](../frontend/i18n.md).
 
 `accept` is a picker filter, not a check – it is trivially bypassed, and the server allowlist is what enforces the rule. Deriving it from the same constant just stops the dialog from offering files the API will reject.
 
