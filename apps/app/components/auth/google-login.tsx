@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
@@ -12,11 +13,10 @@ import {
 
 import { auth } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
-import type { UiMessage } from "#lib/i18n";
 import { sessionQueryKey } from "#lib/queries/session";
 
 interface GoogleLoginProps {
-  onError: (error: UiMessage | null) => void;
+  onError: (error: MessageDescriptor | null) => void;
   isDisabled?: boolean;
   onLoadingChange?: (loading: boolean) => void;
   /** Post-auth redirect destination (already validated by caller). */
@@ -83,7 +83,7 @@ export function GoogleLogin({
       }
     } catch (err) {
       console.error("Google login error:", err);
-      onError(msg`Failed to sign in with Google`);
+      onError(getUiMessage(err, msg`Failed to sign in with Google`));
       setLoading(false);
     }
   };

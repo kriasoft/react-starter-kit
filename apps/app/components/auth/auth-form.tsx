@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
@@ -12,7 +13,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { translate, type UiMessage } from "#lib/i18n";
 import { useSocialProviders } from "#lib/queries/config";
 
 import { GoogleLogin } from "./google-login";
@@ -65,7 +65,7 @@ export function AuthForm({
     setChildBusy,
   } = useAuthForm({ onSuccess, mode, returnTo });
 
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const emailMethodRef = useRef<HTMLButtonElement>(null);
   const backToMethodStep = () => {
     // The back button is about to go. Without this, the focus drops to the body.
@@ -86,7 +86,7 @@ export function AuthForm({
     : returnTo?.startsWith("/oauth/consent?")
       ? t`Next, you can connect the app.`
       : undefined;
-  const errorText = error && translate(i18n, error);
+  const errorText = error && t(error);
 
   return (
     <div
@@ -175,7 +175,7 @@ interface MethodSelectionProps {
   emailMethodRef: RefObject<HTMLButtonElement | null>;
   onEmailClick: () => void;
   onSuccess: () => void;
-  onError: (error: UiMessage | null) => void;
+  onError: (error: MessageDescriptor | null) => void;
   onLoadingChange: (loading: boolean) => void;
   returnTo?: string;
 }

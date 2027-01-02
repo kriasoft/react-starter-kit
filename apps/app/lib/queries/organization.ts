@@ -24,7 +24,6 @@ import { auth } from "../auth";
 import { getUiMessage } from "../error-messages";
 import { retryUnlessDenied } from "../errors";
 import { forUser } from "../for-user";
-import { translate } from "../i18n";
 import { getOrganizationLabel, type Organization } from "../organization-names";
 import { getCachedSession, sessionQueryKey, type TenantScope } from "./session";
 
@@ -390,7 +389,7 @@ export function useSlugErrorMessage(
   error: Error | null,
   slug: string | undefined,
 ): string | undefined {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   if (isSlugTakenError(error)) {
     return t`“${slug}” is already taken. Try adding a word, such as your city or team.`;
   }
@@ -399,7 +398,7 @@ export function useSlugErrorMessage(
     "code" in error &&
     (error.code === "INVALID_ORGANIZATION_SLUG" ||
       error.code === "RESERVED_ORGANIZATION_SLUG")
-    ? translate(i18n, getUiMessage(error))
+    ? t(getUiMessage(error))
     : undefined;
 }
 

@@ -24,7 +24,6 @@ import { useId, useState } from "react";
 
 import { useTenantScope } from "#components/workspace";
 import { getUiMessage } from "#lib/error-messages";
-import { translate } from "#lib/i18n";
 import { useCreateProject, useProjectsQuery } from "#lib/queries/project";
 
 export const Route = createFileRoute("/(app)/$organizationSlug/projects")({
@@ -49,7 +48,7 @@ function Projects() {
 }
 
 function CreateProjectForm() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const [name, setName] = useState("");
   const nameId = useId();
   const createProject = useCreateProject(useTenantScope());
@@ -83,7 +82,7 @@ function CreateProjectForm() {
       </div>
       {createProject.error && (
         <p role="alert" className="text-sm text-destructive">
-          {translate(i18n, getUiMessage(createProject.error))}
+          {t(getUiMessage(createProject.error))}
         </p>
       )}
     </form>

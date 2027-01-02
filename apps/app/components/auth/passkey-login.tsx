@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui";
@@ -6,11 +7,10 @@ import { useCallback, useState } from "react";
 
 import { auth } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
-import type { UiMessage } from "#lib/i18n";
 
 interface PasskeyLoginProps {
   onSuccess: () => void;
-  onError: (error: UiMessage | null) => void;
+  onError: (error: MessageDescriptor | null) => void;
   onLoadingChange?: (loading: boolean) => void;
   isDisabled?: boolean;
 }
@@ -54,16 +54,16 @@ export function PasskeyLogin({
     onError(null);
 
     try {
-      // Better Auth passkey client returns errors via result.error for HTTP/WebAuthn errors,
-      // but network failures (offline, DNS) can still reject
+      // Returns refusals and WebAuthn errors, but rejects if there is no connection
+      // before the prompt
       const result = await auth.signIn.passkey();
 
       if (result.data) {
         onSuccess();
       } else if (result.error) {
-        // Better Auth passes WebAuthn codes through, but its message is always
-        // "Auth cancelled". Other ERROR_* codes are authenticator or
-        // configuration faults, so they must not read as a cancel.
+        // Only these two codes mean a dismissed prompt or a timeout. Better Auth's client
+        // makes up `AUTH_CANCELLED` for other failures, also a connection lost after
+        // the prompt.
         const errorCode =
           "code" in result.error ? result.error.code : undefined;
         if (
@@ -71,12 +71,9 @@ export function PasskeyLogin({
           errorCode === "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
         ) {
           onError(msg`Passkey authentication was canceled or timed out.`);
-        } else if (
-          errorCode === "AUTH_CANCELLED" ||
-          errorCode?.startsWith("ERROR_")
-        ) {
-          onError(msg`Passkey login could not be completed. Try again.`);
         } else {
+          // A WebAuthn fault makes no request, so nothing else shows its code
+          console.error("Passkey login error:", result.error);
           onError(
             getUiMessage(
               result.error,
@@ -85,9 +82,14 @@ export function PasskeyLogin({
           );
         }
       }
-    } catch {
-      // Network-level failures (offline, DNS, connection refused)
-      onError(msg`Network error. Please check your connection and try again.`);
+    } catch (err) {
+      console.error("Passkey login error:", err);
+      onError(
+        getUiMessage(
+          err,
+          msg`Passkey login could not be completed. Try again.`,
+        ),
+      );
     } finally {
       setLoading(false);
     }

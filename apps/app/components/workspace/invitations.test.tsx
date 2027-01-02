@@ -553,7 +553,7 @@ describe("on the Members page", () => {
     ).toContainElement(alert);
     const input = screen.getByRole("textbox", { name: "Email address" });
     expect(input).toHaveAttribute("aria-invalid", "false");
-    expect(input).not.toHaveAccessibleDescription(/Server error/);
+    expect(input).not.toHaveAccessibleDescription(/Something went wrong/);
   });
 
   it("does not leave a canceled invitation when the list cannot be refreshed", async () => {

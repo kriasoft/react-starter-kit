@@ -1,10 +1,10 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { SubmitEvent } from "react";
 import { useCallback, useRef, useState } from "react";
 
 import { auth } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
-import type { UiMessage } from "#lib/i18n";
 
 import {
   clearOtpRequest,
@@ -52,7 +52,7 @@ export function useAuthForm({
   const [isLoading, setIsLoading] = useState(false);
   // Counter-based to handle overlapping child operations (e.g., rapid double-click)
   const [pendingOps, setPendingOps] = useState(0);
-  const [error, setError] = useState<UiMessage | null>(null);
+  const [error, setError] = useState<MessageDescriptor | null>(null);
 
   // Post-auth work runs once per form. Disabling is state-backed and therefore
   // not synchronous, so two completions can still land before React rerenders.
@@ -157,7 +157,9 @@ export function useAuthForm({
       }
     } catch (err) {
       console.error("Email OTP error:", err);
-      setError(msg`Couldn’t send the code. Please try again.`);
+      setError(
+        getUiMessage(err, msg`Couldn’t send the code. Please try again.`),
+      );
     } finally {
       setIsLoading(false);
     }

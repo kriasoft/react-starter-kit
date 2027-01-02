@@ -143,8 +143,10 @@ it("keeps the name for another try when creating fails", async () => {
   });
   await user.type(input, "Harbor Studio{Enter}");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
-  expect(input).toHaveAccessibleDescription(/Server error/);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Something went wrong. Please try again.",
+  );
+  expect(input).toHaveAccessibleDescription(/Something went wrong/);
   expect(input).toHaveValue("Harbor Studio");
   expect(input).toHaveFocus();
 
@@ -205,7 +207,7 @@ it.each([
     await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
     // The failure of the creation, not of the lookup
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Failed to fetch",
+      "Network error. Please check your connection and try again.",
     );
 
     // A refetch finds the created organization
@@ -228,14 +230,14 @@ it("is not stuck with an organization that got no owner", async () => {
   const { user } = await renderApp();
   server.createFailsAt = "membership";
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
-  await screen.findByText("Server error");
+  await screen.findByText("Something went wrong. Please try again.");
 
   // The slug is taken. While the lookup fails, that can be by the user
   server.createFailsAt = undefined;
   server.override = (path) =>
-    path === "/organization/list" ? failure(503, undefined, "Down") : undefined;
+    path === "/organization/list" ? failure(429) : undefined;
   await user.keyboard("{Enter}");
-  await screen.findByText("Down");
+  await screen.findByText("Too many attempts. Please try again later.");
   server.override = undefined;
   await user.keyboard("{Enter}");
   await screen.findByText(/^“harbor-studio” is already taken/);
@@ -424,10 +426,10 @@ it("does not duplicate a workspace when the user tries another name in between",
   await screen.findByRole("alert");
 
   const input = screen.getByRole("textbox", { name: "Workspace name" });
-  server.override = () => failure(503, undefined, "Unavailable");
+  server.override = () => Promise.reject(new TypeError("Failed to fetch"));
   await user.clear(input);
   await user.type(input, "Port Studio{Enter}");
-  await screen.findByText("Unavailable");
+  await screen.findByText(/^Network error/);
 
   server.createFailsAt = undefined;
   server.override = undefined;
@@ -443,7 +445,9 @@ it("lets the user leave the dialog after a creation submitted offline", async ()
   goOffline();
   await submitCreateDialog(user, "Acme Inc", "Harbor Studio");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Network error. Please check your connection and try again.",
+  );
   await user.keyboard("{Escape}");
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

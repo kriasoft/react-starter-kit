@@ -135,8 +135,7 @@ export function useUpgradeSubscription({
 }: TenantScope) {
   const queryClient = useQueryClient();
   return useMutation({
-    // Not `onError`, which would replace the default one that logs the failure
-    onSettled: (_, error) =>
+    onError: (error) =>
       isSubscriptionExistsError(error)
         ? queryClient.invalidateQueries({ queryKey: billingQueryKey })
         : undefined,

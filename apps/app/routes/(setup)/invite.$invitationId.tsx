@@ -17,7 +17,6 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SignInAgain } from "#components/auth";
 import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
-import { translate } from "#lib/i18n";
 import { getOrganizationLabel } from "#lib/organization-names";
 import {
   invitationQueryOptions,
@@ -68,7 +67,7 @@ function Invitation({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const reject = useRejectInvitation(userId, invitationId);
   const isRejecting = useIsRejectingInvitation(userId, invitationId);
   const isAccepting = useIsAcceptingInvitation(userId);
@@ -157,7 +156,7 @@ function Invitation({
     return (
       <Notice
         title={t`Could not load the invitation`}
-        description={translate(i18n, getUiMessage(shownError))}
+        description={t(getUiMessage(shownError))}
       >
         <div className="flex flex-wrap gap-2">
           <Button
@@ -239,7 +238,7 @@ function Invitation({
       </div>
       {failure && (
         <p role="alert" className="text-sm text-destructive">
-          {translate(i18n, getUiMessage(failure))}
+          {t(getUiMessage(failure))}
         </p>
       )}
     </Notice>
@@ -252,7 +251,7 @@ function InvalidInvitation() {
   return (
     <Notice
       title={t`This invitation is no longer valid`}
-      description={t`It has expired, was canceled or has already been used. If you still need access, ask for a new one.`}
+      description={t`It may have expired, been canceled or already been used. If you still need access, ask for a new one.`}
     >
       <ContinueLink />
     </Notice>

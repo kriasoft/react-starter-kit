@@ -265,7 +265,7 @@ describe("with a live subscription", () => {
     [
       "SUBSCRIPTION_PAYMENT_PENDING",
       solo.id,
-      /^Could not delete Solo Studio: The first payment/,
+      /^Could not delete Solo Studio\. The first payment/,
     ],
     // Not on the list any more
     [

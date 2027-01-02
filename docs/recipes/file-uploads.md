@@ -316,7 +316,7 @@ const appRouter = router({
 
 ```tsx
 import { msg } from "@lingui/core/macro";
-import { isUploadContentType } from "@repo/shared";
+import { isUploadContentType, MAX_UPLOAD_SIZE_BYTES } from "@repo/shared";
 
 import { UiError } from "#lib/i18n";
 import type { TenantScope } from "#lib/queries/session";
@@ -328,10 +328,13 @@ async function uploadFile(file: File, scope: TenantScope) {
   const options = { context: { userId } };
 
   // `File.type` is an unvalidated `string` – and empty when the browser cannot
-  // guess the type. Narrow it here so the mutation typechecks and the user gets
-  // a real message instead of a rejected round-trip.
+  // guess the type. Narrow it here so the mutation typechecks. For both checks,
+  // the app shows only a generic text if the API refuses the file.
   if (!isUploadContentType(file.type)) {
     throw new UiError(msg`This type of file is not supported.`);
+  }
+  if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+    throw new UiError(msg`This file is larger than 10 MB.`);
   }
 
   // 1. Get a presigned URL from the API

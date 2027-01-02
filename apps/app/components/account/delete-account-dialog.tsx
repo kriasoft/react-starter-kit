@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
@@ -18,7 +19,6 @@ import { SignOutAlert } from "#components/sign-out-alert";
 import type { User } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   type Organization,
@@ -310,10 +310,9 @@ function DeletionError({
   organizations: Organization[];
   allOrganizations: Organization[];
 }) {
-  const { t, i18n } = useLingui();
-  const message = translate(i18n, getUiMessage(error));
+  const { t } = useLingui();
   // The API adds the organization that could not be deleted
-  if (!("organizationId" in error)) return message;
+  if (!("organizationId" in error)) return t(getUiMessage(error));
   const organization = organizations.find(
     ({ id }) => id === error.organizationId,
   );
@@ -327,7 +326,8 @@ function DeletionError({
     allOrganizations,
   );
   if (!isLiveSubscriptionError(error)) {
-    return t`Could not delete ${organizationLabel}: ${message}`;
+    const message = t(getUiMessage(error, msg`Please try again.`));
+    return t`Could not delete ${organizationLabel}. ${message}`;
   }
 
   return (

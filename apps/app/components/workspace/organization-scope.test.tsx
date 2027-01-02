@@ -37,11 +37,9 @@ it("shows and changes the organization in the URL, whatever another tab does", a
   await findSwitcher("Acme Inc");
   expect(screen.getByText("Subscription of Acme Inc")).toBeVisible();
   server.override = (path) =>
-    path === "/subscription/billing-portal"
-      ? failure(500, undefined, "Stripe is down")
-      : undefined;
+    path === "/subscription/billing-portal" ? failure(500) : undefined;
   await user.click(screen.getByRole("button", { name: "Manage billing" }));
-  await screen.findByText("Stripe is down");
+  await screen.findByText("Could not open Stripe. Try again.");
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
     { referenceId: acme.id },
   ]);
@@ -452,7 +450,7 @@ it("does not show the next user's view of the members", async () => {
   server.user = sam;
   const release = hold("/get-session");
   returnToTab();
-  await screen.findByText(/^Could not load members: Another account/);
+  await screen.findByText(/^Could not load members\. Another account/);
   expect(screen.queryByText("Sam Lee")).not.toBeInTheDocument();
   release();
   expect(await screen.findByText("Sam Lee")).toBeVisible();
@@ -545,11 +543,9 @@ it("does not take a firewall's refusal for lost access", async () => {
   await renderApp();
   await screen.findByText("Priya Shah");
   server.override = (path) =>
-    path === "/organization/list-members"
-      ? failure(403, undefined, "Blocked")
-      : undefined;
+    path === "/organization/list-members" ? failure(403) : undefined;
   returnToTab();
-  await screen.findByText("Could not load members: Blocked");
+  await screen.findByText("Could not load members. Please try again.");
   expect(screen.getByText("Priya Shah")).toBeVisible();
 });
 

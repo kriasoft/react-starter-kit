@@ -148,8 +148,8 @@ it("does not save a blank name", async () => {
   expect(auth.updateUser).not.toHaveBeenCalled();
 });
 
-it("keeps the draft and shows the API's reason when saving fails", async () => {
-  auth.updateUser.mockResolvedValue(refusal("Reload the page"));
+it("keeps the draft and says so when saving fails", async () => {
+  auth.updateUser.mockResolvedValue(refusal("No"));
   const { user } = renderCard(<ProfileCard user={alex} />);
   const input = screen.getByRole("textbox", { name: "Name" });
 
@@ -157,7 +157,9 @@ it("keeps the draft and shows the API's reason when saving fails", async () => {
   await user.type(input, "Sam");
   await user.click(screen.getByRole("button", { name: "Save name" }));
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Reload the page");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Something went wrong. Please try again.",
+  );
   expect(input).toHaveValue("Sam");
 });
 
@@ -188,7 +190,7 @@ it("does not start the browser prompt for another user, and hides the list", asy
     .mockResolvedValueOnce({ data: [macbook], error: null }) // mount
     .mockResolvedValueOnce({
       data: null,
-      error: { message: "Another account", status: 409 },
+      error: { code: "ANOTHER_USER_SIGNED_IN", status: 409 },
     }) // check before the prompt
     .mockResolvedValue({
       data: null,
@@ -199,7 +201,9 @@ it("does not start the browser prompt for another user, and hides the list", asy
 
   await user.click(screen.getByRole("button", { name: "Add passkey" }));
 
-  expect(await screen.findByText("Another account")).toBeVisible();
+  expect(
+    await screen.findByText(/^Another account is now signed in/),
+  ).toBeVisible();
   expect(auth.passkey.listUserPasskeys).toHaveBeenNthCalledWith(2, {
     fetchOptions,
   });
@@ -265,7 +269,9 @@ it("shows only the last failure", async () => {
   auth.passkey.addPasskey.mockResolvedValue(
     refusal("Not allowed", "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"),
   );
-  auth.passkey.deletePasskey.mockResolvedValue(refusal("Passkey not found"));
+  auth.passkey.deletePasskey.mockResolvedValue(
+    refusal("No", "PASSKEY_NOT_FOUND"),
+  );
   const { user } = renderCard(<PasskeysCard user={alex} />);
   const removeButton = await findRemoveButton();
 
@@ -273,7 +279,7 @@ it("shows only the last failure", async () => {
   expect(await screen.findByText(/canceled or timed out/)).toBeVisible();
 
   await user.click(removeButton);
-  expect(await screen.findByText("Passkey not found")).toBeVisible();
+  expect(await screen.findByText(/^This passkey was not found/)).toBeVisible();
   expect(screen.queryByText(/canceled or timed out/)).not.toBeInTheDocument();
 });
 
@@ -398,12 +404,12 @@ it("hides the cached list when access to it is denied", async () => {
 });
 
 it("clears a failed add once the name changes", async () => {
-  auth.passkey.addPasskey.mockResolvedValue(refusal("Passkey not found"));
+  auth.passkey.addPasskey.mockResolvedValue(refusal("No", "PASSKEY_NOT_FOUND"));
   const { user } = renderCard(<PasskeysCard user={alex} />);
 
   await user.click(await screen.findByRole("button", { name: "Add passkey" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Passkey not found",
+    "This passkey was not found.",
   );
 
   await user.type(
@@ -444,15 +450,17 @@ it("signs out the other sessions", async () => {
   ).toBeVisible();
 });
 
-it("shows the reason when signing out other sessions fails", async () => {
-  auth.revokeOtherSessions.mockResolvedValue(refusal("Reload the page"));
+it("says so when signing out other sessions fails", async () => {
+  auth.revokeOtherSessions.mockResolvedValue(refusal("No"));
   const { user } = renderCard(<SessionsCard user={alex} />);
 
   await user.click(
     screen.getByRole("button", { name: "Sign out other sessions" }),
   );
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Reload the page");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Something went wrong. Please try again.",
+  );
   expect(
     screen.queryByText("Other sessions are signed out."),
   ).not.toBeInTheDocument();

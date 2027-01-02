@@ -16,7 +16,6 @@ import { ORGANIZATION_ERROR_CODES } from "better-auth/client/plugins";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 import { getUiMessage } from "#lib/error-messages";
-import { translate } from "#lib/i18n";
 import { hasOrganizationNamed } from "#lib/organization-names";
 import { suggestOrganizationSlug } from "#lib/organization-slug";
 import { useSlugErrorMessage } from "#lib/queries/organization";
@@ -66,7 +65,7 @@ function CreateWorkspaceForm({
 }: {
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { closeCreateDialog, creation, organizations, createOrganization } =
     useWorkspaceSwitcher();
   const [name, setName] = useState("");
@@ -161,7 +160,7 @@ function CreateWorkspaceForm({
 
       {error && (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-          {translate(i18n, getUiMessage(error))}
+          {t(getUiMessage(error))}
         </p>
       )}
 

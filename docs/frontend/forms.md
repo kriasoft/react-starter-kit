@@ -7,7 +7,7 @@ Forms use controlled React inputs with Zod for validation. There's no form libra
 An application-owned form keeps input values in `useState` and calls a mutation hook from a query module. The parts that matter, from the form that [Add a Page](../recipes/new-page.md) builds in full:
 
 ```tsx
-const { t, i18n } = useLingui();
+const { t } = useLingui();
 const [name, setName] = useState("");
 const nameId = useId();
 const createProject = useCreateProject(useTenantScope());
@@ -34,7 +34,7 @@ const createProject = useCreateProject(useTenantScope());
     {createProject.isPending ? t`Creating...` : t`Create project`}
   </Button>
   {createProject.error && (
-    <p role="alert">{translate(i18n, getUiMessage(createProject.error))}</p>
+    <p role="alert">{t(getUiMessage(createProject.error))}</p>
   )}
 </form>;
 ```
@@ -70,7 +70,7 @@ Each step renders conditionally based on the current state:
 
 ```tsx
 export function AuthForm({ mode = "login", onSuccess, returnTo }) {
-  const { i18n } = useLingui();
+  const { t } = useLingui();
   const { step, email, isDisabled, error /* actions */ } = useAuthForm({
     onSuccess,
     mode,
@@ -85,7 +85,7 @@ export function AuthForm({ mode = "login", onSuccess, returnTo }) {
           role="alert"
           className="text-center text-sm text-balance text-destructive"
         >
-          {translate(i18n, error)}
+          {t(error)}
         </div>
       )}
 
@@ -113,7 +113,7 @@ Errors have `role="alert"`, so that screen readers announce them. For a mutation
 {
   mutation.error && (
     <div role="alert" className="text-sm text-destructive">
-      {translate(i18n, getUiMessage(mutation.error))}
+      {t(getUiMessage(mutation.error))}
     </div>
   );
 }
@@ -121,7 +121,7 @@ Errors have `role="alert"`, so that screen readers announce them. For a mutation
 
 `getUiMessage()` finds [the app's words for the error](./i18n.md#errors-from-the-server).
 
-When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, show the field's own error:
+When the API refuses an input, tRPC's message is the list of issues as JSON. The browser's own checks, such as `required` and `maxLength`, prevent most of these. For the rest, such as `jane@example`, which `type="email"` accepts and `z.email()` does not, find the field in `zodError` and word the error in the app:
 
 ```tsx
 import type { AppRouter } from "@repo/api";
@@ -131,9 +131,9 @@ const fieldErrors: { email?: string[] } | undefined =
   isTRPCClientError<AppRouter>(mutation.error)
     ? mutation.error.data?.zodError?.fieldErrors
     : undefined;
-const message =
-  fieldErrors?.email?.[0] ??
-  (mutation.error && translate(i18n, getUiMessage(mutation.error)));
+const message = fieldErrors?.email
+  ? t`Enter a valid email address.`
+  : mutation.error && t(getUiMessage(mutation.error));
 ```
 
 An empty input is `""`, which an optional `z.email()` refuses too. Send `email || undefined`.

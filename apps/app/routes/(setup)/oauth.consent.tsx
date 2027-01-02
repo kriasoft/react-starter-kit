@@ -25,7 +25,6 @@ import { z } from "zod";
 
 import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
-import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   sortOrganizations,
@@ -83,7 +82,7 @@ function ConsentForm({
   userId: string | undefined;
   userEmail: string | undefined;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const id = useId();
   // Only shown. A changed query fails the API's check of its signature.
   const params = new URLSearchParams(request);
@@ -172,7 +171,7 @@ function ConsentForm({
     <p role="alert" className="text-sm text-destructive">
       {isStale
         ? t`This request is no longer valid. Go back to the app you came from and connect again.`
-        : translate(i18n, getUiMessage(answer.error))}
+        : t(getUiMessage(answer.error))}
     </p>
   );
 
@@ -289,11 +288,10 @@ function ConsentForm({
             <Trans>It will be able to</Trans>
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {scopes.map((scope) => (
-              <li key={scope}>
-                {translate(i18n, SCOPE_LABELS[scope] ?? scope)}
-              </li>
-            ))}
+            {scopes.map((scope) => {
+              const label = SCOPE_LABELS[scope];
+              return <li key={scope}>{label ? t(label) : scope}</li>;
+            })}
           </ul>
         </div>
 

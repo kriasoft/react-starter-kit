@@ -154,11 +154,11 @@ describe("rename", () => {
     const { user } = await renderPage();
     await findNameInput();
     server.override = (path) =>
-      path === "/organization/update"
-        ? failure(500, undefined, "Try later")
-        : undefined;
+      path === "/organization/update" ? failure(500) : undefined;
     await rename(user, "Globex");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Try later");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again.",
+    );
     expect(await findNameInput()).toHaveValue("Globex");
     await findSwitcher("Acme Inc");
   });
@@ -417,7 +417,7 @@ describe("permissions", () => {
         : undefined;
     await renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load your role: Something went wrong. Please try again.",
+      "Could not load your role. Please try again.",
     );
   });
 

@@ -114,10 +114,27 @@ it("describes the email field with the error and the hint", async () => {
   fireEvent.click(screen.getByRole("button", continueWithEmail));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Too many requests.",
+    "Too many attempts. Please try again later.",
   );
   expect(field).toHaveAccessibleDescription(
-    "Too many requests. Use the email address that received the invitation.",
+    "Too many attempts. Please try again later. Use the email address that received the invitation.",
+  );
+});
+
+it("names a lost connection", async () => {
+  vi.mocked(auth.emailOtp.sendVerificationOtp).mockRejectedValueOnce(
+    new TypeError("Failed to fetch"),
+  );
+  renderAuthPage("/login");
+  const continueWithEmail = { name: "Continue with email" };
+  fireEvent.click(await screen.findByRole("button", continueWithEmail));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "alex@example.com" },
+  });
+  fireEvent.click(screen.getByRole("button", continueWithEmail));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Network error. Please check your connection and try again.",
   );
 });
 

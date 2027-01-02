@@ -5,7 +5,8 @@ import { msg, plural } from "@lingui/core/macro";
 import type { ApiErrorCode } from "@repo/api";
 
 import type { auth } from "./auth";
-import { UiError, type UiMessage } from "./i18n";
+import { getErrorStatus, isConnectionError } from "./errors";
+import { UiError } from "./i18n";
 
 type ProviderCode = keyof typeof auth.$ERROR_CODES;
 
@@ -58,7 +59,9 @@ type ApiMessage =
 /** Our API's own errors. */
 const apiMessages: Record<ApiErrorCode, ApiMessage> = {
   TOO_MANY_REQUESTS: ({ retryAfterSeconds }) => {
-    if (typeof retryAfterSeconds !== "number") return undefined;
+    if (typeof retryAfterSeconds !== "number") {
+      return msg`Too many attempts. Please try again later.`;
+    }
     const minutes = Math.ceil(retryAfterSeconds / 60);
     return msg`Too many requests. Try again in ${plural(minutes, { one: "# minute", other: "# minutes" })}.`;
   },
@@ -98,24 +101,8 @@ const messages: ReadonlyMap<unknown, ApiMessage> = new Map(
   Object.entries({ ...providerMessages, ...apiMessages }),
 );
 
-/** Failures whose English says nothing that helps the user. They get the fallback. */
-const unexplained: ReadonlySet<unknown> = new Set<
-  ProviderCode | "INTERNAL_SERVER_ERROR"
->([
-  "INTERNAL_SERVER_ERROR",
-  "AUTHENTICATION_FAILED",
-  "FAILED_TO_CREATE_VERIFICATION",
-  "FAILED_TO_GET_SESSION",
-  "FAILED_TO_VERIFY_REGISTRATION",
-  "UNABLE_TO_CREATE_BILLING_PORTAL",
-  "UNABLE_TO_CREATE_CUSTOMER",
-  "UNABLE_TO_CREATE_SESSION",
-]);
-
 /** The fields of an error of Better Auth or tRPC that can say what happened. */
 interface ServerError {
-  message?: unknown;
-  status?: unknown;
   /** Better Auth */
   code?: unknown;
   /** tRPC, whose own `code` tells only the kind of error */
@@ -127,29 +114,31 @@ interface ServerError {
 }
 
 /**
- * What an error tells the user: the app's own words if it knows the error, else the
- * server's. The fallback is for an error that says nothing.
+ * What an error tells the user, in the app's own words. The fallback is for an error that
+ * the app does not know. Never the text of the error itself: it is in English, and can be
+ * raw JSON or about the code.
  */
 export function getUiMessage(
   error: unknown,
   fallback: MessageDescriptor = msg`Something went wrong. Please try again.`,
-): UiMessage {
+): MessageDescriptor {
   if (error instanceof UiError) return error.uiMessage;
   if (!(error instanceof Object)) return fallback;
 
   const serverError: ServerError = error;
-  const { message, status, data } = serverError;
+  const status = getErrorStatus(error);
+  if (status === undefined && isConnectionError(error)) {
+    return msg`Network error. Please check your connection and try again.`;
+  }
+
   const code =
+    // A firewall sends a code of its own, or none
+    (status === 429 ? "TOO_MANY_REQUESTS" : undefined) ??
     serverError.code ??
-    data?.reason ??
-    data?.code ??
+    serverError.data?.reason ??
+    serverError.data?.code ??
     // Better Auth often sends no code when the session has ended
     (status === 401 ? "UNAUTHORIZED" : undefined);
-  if (unexplained.has(code)) return fallback;
-
   const known = messages.get(code);
-  return (
-    (typeof known === "function" ? known(serverError) : known) ??
-    (typeof message === "string" && message ? message : fallback)
-  );
+  return (typeof known === "function" ? known(serverError) : known) ?? fallback;
 }

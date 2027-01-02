@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { i18n, translate } from "#lib/i18n";
+import { i18n } from "#lib/i18n";
 
 import { PasskeyLogin } from "./passkey-login";
 
@@ -36,7 +36,7 @@ function Harness({
         isDisabled={busy}
         onLoadingChange={setBusy}
         onSuccess={onSuccess}
-        onError={(error) => onError(error && translate(i18n, error))}
+        onError={(error) => onError(error && i18n.t(error))}
       />
     </I18nProvider>
   );
@@ -107,6 +107,19 @@ it("says why the server refused a passkey", async () => {
 
   expect(onError).toHaveBeenLastCalledWith(
     "This passkey was not found. It may have been removed.",
+  );
+});
+
+it("names a lost connection", async () => {
+  auth.signIn.passkey.mockRejectedValue(new TypeError("Load failed"));
+  const onError = vi.fn();
+  const user = userEvent.setup();
+  render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+  await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
+
+  expect(onError).toHaveBeenLastCalledWith(
+    "Network error. Please check your connection and try again.",
   );
 });
 
