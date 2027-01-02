@@ -1,0 +1,6 @@
+[install]
+# Wait 3 days after a package version is published before installing it, so a
+# hijacked release is usually caught and unpublished before it reaches us.
+# For an urgent fix, skip the wait for a single install:
+#   bun add --minimum-release-age=0 <package>@<version>
+minimumReleaseAge = 259200 # 3 days, in seconds
