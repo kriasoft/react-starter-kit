@@ -87,12 +87,15 @@ This convention is specific to the starter kit ([ADR-0021](../docs/adr/0021-kit-
 3. **Verify before pushing:**
 
    ```bash
-   bun run test --run && bun lint && bun run format:check && bun typecheck && bun docs:check && bun i18n:check
+   bun run format:check && bun lint && bun docs:check && bun i18n:check &&
+     bun db:check && bun typecheck && bun run test --run
    ```
 
-   `bun docs:check` finds dead links in the docs. `bun i18n:check` finds app text that is missing from the translation file: run `bun i18n:extract` to add it, and commit the result.
+   If `bun i18n:check` fails, the app's text has changed: run `bun i18n:extract` and commit the updated `apps/app/locales/en.po`.
 
-   CI runs `bun db:check` and `bun infra:check` too. Run them when you change the database schema or `infra/`; the second needs [OpenTofu](https://opentofu.org).
+   If you change `infra/`, also run `bun infra:check`, which needs [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or a later 1.x.
+
+   CI runs all of these, builds the apps, and tests the API container and the main [browser flows](../docs/testing.md#browser-tests).
 
 4. **Open a pull request** against `main` with a clear description. Reference related issues and include screenshots for UI changes.
 
