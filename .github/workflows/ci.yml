@@ -76,6 +76,8 @@ jobs:
 
       # Every run, not just PRs: whether `main` only receives reviewed commits
       # is a branch-protection setting this repository cannot assert.
+      #
+      # Add a new check to .github/CONTRIBUTING.md too.
       - run: bun run format:check
       - run: bun lint
       - run: bun docs:check

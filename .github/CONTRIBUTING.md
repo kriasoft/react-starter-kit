@@ -91,9 +91,9 @@ This convention is specific to the starter kit ([ADR-0021](../docs/adr/0021-kit-
      bun db:check && bun typecheck && bun run test --run
    ```
 
-   If `bun i18n:check` fails, the app's text has changed: run `bun i18n:extract` and commit the updated `apps/app/locales/en.po`.
+   If `bun i18n:check` fails, the app's text has changed: run `bun i18n:extract` and commit the changes in `apps/app/locales/`.
 
-   If you change `infra/`, also run `bun infra:check`, which needs [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or a later 1.x.
+   If you change `infra/`, also run `bun infra:check`, which needs [OpenTofu](https://opentofu.org/docs/intro/install/).
 
    CI runs all of these, builds the apps, and tests the API container and the main [browser flows](../docs/testing.md#browser-tests).
 
