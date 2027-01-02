@@ -107,6 +107,7 @@ export function PasswordLogin({
       if (data) onSuccess();
       else onError(getUiMessage(error));
     } catch (error) {
+      console.error("Password login error:", error);
       onError(getUiMessage(error));
     } finally {
       onLoadingChange(false);
@@ -201,8 +202,8 @@ import { getUiMessage } from "#lib/error-messages";
 import { forUser } from "#lib/for-user";
 
 /** Better Auth answers a refusal with `error`; a mutation needs it thrown. */
-function check({ error }: { error: { message?: string } | null }) {
-  if (error) throw Object.assign(new Error(error.message), error);
+function check({ error }: { error: unknown }) {
+  if (error) throw error;
 }
 
 export function PasswordCard({ user }: { user: User }) {

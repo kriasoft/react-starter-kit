@@ -133,12 +133,13 @@ export function getUiMessage(
 
   const code =
     // A firewall sends a code of its own, or none
-    (status === 429 ? "TOO_MANY_REQUESTS" : undefined) ??
-    serverError.code ??
-    serverError.data?.reason ??
-    serverError.data?.code ??
-    // Better Auth often sends no code when the session has ended
-    (status === 401 ? "UNAUTHORIZED" : undefined);
+    status === 429
+      ? "TOO_MANY_REQUESTS"
+      : (serverError.code ??
+        serverError.data?.reason ??
+        serverError.data?.code ??
+        // Better Auth often sends no code when the session has ended
+        (status === 401 ? "UNAUTHORIZED" : undefined));
   const known = messages.get(code);
   return (typeof known === "function" ? known(serverError) : known) ?? fallback;
 }

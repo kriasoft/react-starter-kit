@@ -72,17 +72,11 @@ export function PasskeyLogin({
         ) {
           onError(msg`Passkey authentication was canceled or timed out.`);
         } else {
-          // A WebAuthn fault makes no request, so nothing else shows its code
-          console.error("Passkey login error:", result.error);
-          onError(
-            getUiMessage(
-              result.error,
-              msg`Passkey login could not be completed. Try again.`,
-            ),
-          );
+          throw result.error;
         }
       }
     } catch (err) {
+      // A WebAuthn fault makes no request, so nothing else shows its code
       console.error("Passkey login error:", err);
       onError(
         getUiMessage(
