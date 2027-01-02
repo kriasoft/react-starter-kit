@@ -17,6 +17,8 @@ In development, `/login` and `/signup` redirect to the app at `APP_ORIGIN`, so `
 
 Style links as buttons with `class={buttonVariants()}`: `<Button asChild>` loses its classes in `.astro` files.
 
+React components render to static HTML here. `client:*` components and inline `<script is:inline>` code work in `bun dev` but fail the build, because the Content-Security-Policy in `public/_headers` blocks inline scripts. Use a plain `<script>` in the `.astro` file for small interactions, and build interactive React in `apps/app`.
+
 ## Routing
 
 - `/api/*`, and `/mcp` with its two `/.well-known/` paths → API worker
