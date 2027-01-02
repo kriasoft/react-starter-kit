@@ -8,7 +8,7 @@ Use this checklist when changing authentication, authorization, data access, or 
 - Better Auth validates its own requests against `APP_ORIGIN`; sessions use HTTP-only cookies.
 - `protectedProcedure` rejects requests without both a session and user.
 - Hyperdrive's query cache is [turned off](../database/index.md#connection-architecture), so session, membership, and billing checks read current rows.
-- API responses pass through Hono's `secureHeaders()` middleware. The site and the app set security headers for their static files in `apps/site/public/_headers` and `apps/app/public/_headers`. Only the site has a CSP.
+- Security headers come from Hono's `secureHeaders()` in the API, and from `public/_headers` in `apps/site` and `apps/app`. Only the site has a CSP.
 - Wrangler requires `BETTER_AUTH_SECRET` and `RESEND_API_KEY` before a deployed API version is accepted. Optional integrations validate complete credential sets at their feature boundary.
 - CI runs formatting, linting, type checking, tests, builds, and validation of the optional OpenTofu. Application deployment remains disabled in the starter kit until credentials are configured.
 
