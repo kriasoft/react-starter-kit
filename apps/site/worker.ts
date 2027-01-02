@@ -5,6 +5,8 @@
  * - Set to "1": proxy to app (the SPA checks the session with the API)
  * - Otherwise: serve marketing site
  *
+ * "/home" serves the homepage to those with the hint, and redirects others to "/".
+ *
  * See docs/adr/0001-auth-hint-cookie.md
  *
  * Marketing pages and static files are served before this worker runs, so it sees
@@ -12,7 +14,7 @@
  */
 
 import { getOrganizationSlugError } from "@repo/shared";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { getCookie } from "hono/cookie";
 
 interface Env {
@@ -65,25 +67,38 @@ for (const path of APP_PATHS) {
   app.all(`/${path}/*`, (c) => c.env.APP_SERVICE.fetch(c.req.raw));
 }
 
-// Home page: route based on the auth-hint cookie. Hono answers HEAD with GET routes.
-// __Host-auth (HTTPS) or auth (HTTP dev) – see docs/adr/0001-auth-hint-cookie.md
-app.get("/", async (c) => {
-  const hasAuthHint =
-    getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
+/** `__Host-auth` (HTTPS) or `auth` (HTTP dev), see docs/adr/0001-auth-hint-cookie.md */
+const hasAuthHint = (c: Context) =>
+  getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
 
-  const upstream = await (hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS).fetch(
-    c.req.raw,
-  );
-
-  // Prevent caching – response varies by auth state
+/** For an answer that depends on the auth hint */
+function uncached(upstream: Response) {
   const response = new Response(upstream.body, upstream);
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Vary", "Cookie");
   return response;
+}
+
+// Hono answers HEAD with GET routes
+app.get("/", async (c) => {
+  const service = hasAuthHint(c) ? c.env.APP_SERVICE : c.env.ASSETS;
+  return uncached(await service.fetch(c.req.raw));
 });
 
 // The static files answer other methods with a 405
 app.all("/", (c) => c.env.ASSETS.fetch(c.req.raw));
+
+// The homepage for signed-in users, whose `/` is the app. Others have it at `/`, its
+// canonical address. Cannot loop: `/` never redirects here.
+app.get("/home", async (c) => {
+  if (!hasAuthHint(c)) {
+    return uncached(c.redirect(`/${new URL(c.req.url).search}`, 302));
+  }
+  return uncached(await c.env.ASSETS.fetch(new URL("/", c.req.url)));
+});
+
+// As the static files do for pages
+app.get("/home/", (c) => c.redirect(`/home${new URL(c.req.url).search}`, 307));
 
 // What can be an organization's URL, such as `/acme/settings`, goes to the app, which
 // alone can tell whether it is one. Only the first segment counts, so a missing

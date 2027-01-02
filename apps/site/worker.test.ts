@@ -39,6 +39,7 @@ it.each([
   { path: "/.well-known/oauth-authorization-server/api/auth", answer: "api" },
   // The first segment cannot be a slug
   { path: "/pricing/typo", answer: "marketing" },
+  { path: "/home/typo", answer: "marketing" },
   { path: "/blog/post", answer: "marketing" },
   { path: "/members", answer: "marketing" },
   { path: "/mcp/typo", answer: "marketing" },
@@ -76,6 +77,47 @@ it("routes / by the auth hint, uncached", async () => {
     expect(headers.get("Cache-Control")).toBe("private, no-store");
     expect(headers.get("Vary")).toBe("Cookie");
   }
+});
+
+it("serves the homepage at /home with the auth hint, else redirects to /, uncached", async () => {
+  const fetch = vi.fn(
+    async (_url: URL) =>
+      new Response("homepage", {
+        headers: { "Cache-Control": "public, max-age=0" },
+      }),
+  );
+  const open = (cookie?: string) =>
+    worker.request(
+      "/home",
+      { headers: cookie ? { Cookie: cookie } : {} },
+      { ASSETS: { fetch } },
+    );
+
+  // Both cookie names. A stale hint gets the page too: the worker checks nothing else
+  for (const cookie of ["__Host-auth=1", "auth=1"]) {
+    const user = await open(cookie);
+    expect(user.status).toBe(200);
+    expect(await user.text()).toBe("homepage");
+    expect(user.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(user.headers.get("Vary")).toBe("Cookie");
+  }
+  expect(fetch.mock.calls.map(([url]) => url.pathname)).toEqual(["/", "/"]);
+
+  // Only the value 1 is a hint
+  for (const cookie of [undefined, "__Host-auth=0"]) {
+    const visitor = await open(cookie);
+    expect(visitor.status).toBe(302);
+    expect(visitor.headers.get("Location")).toBe("/");
+    expect(visitor.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(visitor.headers.get("Vary")).toBe("Cookie");
+  }
+  // No loop: without a hint, `/` answers
+  expect((await request("/")).status).toBe(200);
+
+  const location = async (path: string) =>
+    (await request(path)).headers.get("Location");
+  expect(await location("/home?utm_source=x")).toBe("/?utm_source=x");
+  expect(await location("/home/?utm_source=x")).toBe("/home?utm_source=x");
 });
 
 it("answers a missing page with the 404 page, its headers and status 404", async () => {

@@ -22,4 +22,5 @@ Style links as buttons with `class={buttonVariants()}`: `<Button asChild>` loses
 - `/api/*`, and `/mcp` with its two `/.well-known/` paths → API worker
 - App routes, and what can be an [organization's URL](https://reactstarter.com/adr/0020-organization-urls) → App worker
 - `/` → App worker or the marketing page, by the [auth hint cookie](https://reactstarter.com/adr/0001-auth-hint-cookie)
+- `/home` → the marketing page with that cookie, a redirect to `/` without it
 - Everything else → marketing pages and static files, or `pages/404.astro` with status 404
