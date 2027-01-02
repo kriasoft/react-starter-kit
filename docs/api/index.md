@@ -28,7 +28,6 @@ createApp(init)
   ├── timing() on /api/trpc/*
   ├── init → db, auth
   └── routes
-        ├── GET       /api         → API info (JSON)
         ├── GET       /api/health  → health check
         ├── GET, POST /api/auth/*  → Better Auth handler
         └── *         /api/trpc/*  → tRPC fetch adapter
@@ -48,8 +47,6 @@ export default createApp<CloudflareEnv>((c) => {
 
 | Path | Method | Handler | Description |
 | --- | --- | --- | --- |
-| `/` | GET | Hono | Redirects to `/api` |
-| `/api` | GET | Hono | API metadata (name, version, endpoints) |
 | `/api/health` | GET | Hono | Health check – returns `{ status, timestamp }` |
 | `/api/auth/*` | GET, POST | Better Auth | Authentication routes ([docs](https://www.better-auth.com/docs/api-reference)) |
 | `/api/trpc/*` | \* | tRPC | Type-safe RPC – application-owned queries and mutations |

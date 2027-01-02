@@ -104,11 +104,11 @@ bun dev
 
 This starts all three apps. To start one, use `bun app:dev`, `bun api:dev` or `bun site:dev`.
 
-| App            | URL                     |
-| -------------- | ----------------------- |
-| React app      | <http://localhost:5173> |
-| Marketing site | <http://localhost:4321> |
-| API server     | <http://127.0.0.1:8787> |
+| App            | URL                                |
+| -------------- | ---------------------------------- |
+| React app      | <http://localhost:5173>            |
+| Marketing site | <http://localhost:4321>            |
+| API server     | <http://127.0.0.1:8787/api/health> |
 
 If a port is taken, `bun dev` stops with an error. [Change the port](https://reactstarter.com/getting-started/environment-variables#application) in `.env.local`. A linked Git worktree gets its own ports and database; see [Worktrees](https://reactstarter.com/getting-started/worktrees).
 
