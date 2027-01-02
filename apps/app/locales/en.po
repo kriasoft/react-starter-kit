@@ -67,7 +67,7 @@ msgstr "{offerLimit, plural, one {Up to # member} other {Up to # members}}"
 msgid "{organizationLabel} has no free places."
 msgstr "{organizationLabel} has no free places."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "{passkeyLabel} removed."
 msgstr "{passkeyLabel} removed."
 
@@ -123,7 +123,7 @@ msgstr "{trialDays, plural, one {Free for # day, then paid} other {Free for # da
 msgid "{trimmedName}’s workspace"
 msgstr "{trimmedName}’s workspace"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "{workspace}, connected <0>{connectedAt}</0>"
 msgstr "{workspace}, connected <0>{connectedAt}</0>"
 
@@ -161,19 +161,19 @@ msgstr "Account menu, {name}, {email}"
 msgid "Active"
 msgstr "Active"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Add passkey"
 msgstr "Add passkey"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Added {addedAt}"
 msgstr "Added {addedAt}"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Adding the passkey was canceled or timed out."
 msgstr "Adding the passkey was canceled or timed out."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Adding..."
 msgstr "Adding..."
 
@@ -209,11 +209,11 @@ msgstr "Another account is now signed in to this browser. Reload the page."
 msgid "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it."
 msgstr "Another checkout was just started for this workspace. If you have it open, continue there. Otherwise, try again to replace it."
 
-#: components/account/account-cards.tsx
+#: components/account/appearance-card.tsx
 msgid "Appearance"
 msgstr "Appearance"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Apps you’ve given access to a workspace."
 msgstr "Apps you’ve given access to a workspace."
 
@@ -302,7 +302,7 @@ msgstr "Choose another owner"
 msgid "Choose another owner of {organizationLabel}"
 msgstr "Choose another owner of {organizationLabel}"
 
-#: components/account/account-cards.tsx
+#: components/account/appearance-card.tsx
 msgid "Choose light, dark, or follow your OS setting."
 msgstr "Choose light, dark, or follow your OS setting."
 
@@ -332,7 +332,7 @@ msgstr "Connect an app"
 msgid "Connect it only if you started this. Another app could be using its name."
 msgstr "Connect it only if you started this. Another app could be using its name."
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Connected apps"
 msgstr "Connected apps"
 
@@ -353,7 +353,7 @@ msgstr "Continue with email"
 msgid "Continue with Google"
 msgstr "Continue with Google"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Could not add the passkey. Try again."
 msgstr "Could not add the passkey. Try again."
 
@@ -369,7 +369,7 @@ msgstr "Could not load billing"
 msgid "Could not load billing."
 msgstr "Could not load billing."
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Could not load connected apps."
 msgstr "Could not load connected apps."
 
@@ -385,7 +385,7 @@ msgstr "Could not load members"
 msgid "Could not load members. {message}"
 msgstr "Could not load members. {message}"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Could not load passkeys."
 msgstr "Could not load passkeys."
 
@@ -478,7 +478,7 @@ msgstr "Declining..."
 msgid "Delete {organizationLabel}?"
 msgstr "Delete {organizationLabel}?"
 
-#: components/account/account-cards.tsx
+#: components/account/delete-account-card.tsx
 #: components/account/delete-account-dialog.tsx
 #: routes/(setup)/onboarding.tsx
 msgid "Delete account"
@@ -501,23 +501,23 @@ msgstr "Delete your account?"
 msgid "Deleting..."
 msgstr "Deleting..."
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Disconnect"
 msgstr "Disconnect"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Disconnect {clientName} from {organizationLabel}"
 msgstr "Disconnect {clientName} from {organizationLabel}"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Disconnect {clientName} from {organizationLabel} (disconnecting)"
 msgstr "Disconnect {clientName} from {organizationLabel} (disconnecting)"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Disconnected {clientName} from {organizationLabel}"
 msgstr "Disconnected {clientName} from {organizationLabel}"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 msgid "Disconnected Unnamed app from {organizationLabel}"
 msgstr "Disconnected Unnamed app from {organizationLabel}"
 
@@ -562,7 +562,7 @@ msgstr "Enter 6-digit code"
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 #: components/workspace/create-workspace-dialog.tsx
 #: components/workspace/general-cards.tsx
 #: routes/(setup)/onboarding.tsx
@@ -722,8 +722,8 @@ msgstr "Loading invitation..."
 msgid "Loading members..."
 msgstr "Loading members..."
 
-#: components/account/account-cards.tsx
 #: components/account/delete-account-dialog.tsx
+#: components/account/passkeys-card.tsx
 #: components/auth/session-gate.tsx
 #: components/workspace/membership-gate.tsx
 #: components/workspace/organization-gate.tsx
@@ -741,8 +741,8 @@ msgstr "Loading..."
 msgid "Log in"
 msgstr "Log in"
 
-#: components/account/account-cards.tsx
 #: components/account/delete-account-dialog.tsx
+#: components/account/passkeys-card.tsx
 #: components/workspace/invitations.tsx
 #: routes/(setup)/invite.$invitationId.tsx
 msgid "Log in again"
@@ -756,7 +756,7 @@ msgstr "Log in to {APP_NAME}"
 msgid "Log in with passkey"
 msgstr "Log in with passkey"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Log in with your fingerprint, face, screen lock or security key instead of an email code."
 msgstr "Log in with your fingerprint, face, screen lock or security key instead of an email code."
 
@@ -795,7 +795,7 @@ msgstr "Monthly billing"
 msgid "Name"
 msgstr "Name"
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 msgctxt "A person’s name"
 msgid "Name"
 msgstr "Name"
@@ -804,7 +804,7 @@ msgstr "Name"
 msgid "Name saved."
 msgstr "Name saved."
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 msgctxt "A person’s name"
 msgid "Name saved."
 msgstr "Name saved."
@@ -830,7 +830,7 @@ msgstr "No email? Check your spam folder."
 msgid "No free places: your plan’s member limit is {limit}, and pending invitations count."
 msgstr "No free places: your plan’s member limit is {limit}, and pending invitations count."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "No passkeys yet."
 msgstr "No passkeys yet."
 
@@ -885,7 +885,7 @@ msgstr "Opening checkout..."
 msgid "Opening portal..."
 msgstr "Opening portal..."
 
-#: components/account/account-cards.tsx
+#: components/account/sessions-card.tsx
 msgid "Other sessions are signed out."
 msgstr "Other sessions are signed out."
 
@@ -897,7 +897,7 @@ msgstr "Owner"
 msgid "Page not found"
 msgstr "Page not found"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Passkey added."
 msgstr "Passkey added."
 
@@ -909,11 +909,11 @@ msgstr "Passkey authentication was canceled or timed out."
 msgid "Passkey login could not be completed. Try again."
 msgstr "Passkey login could not be completed. Try again."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Passkey name (optional)"
 msgstr "Passkey name (optional)"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Passkeys"
 msgstr "Passkeys"
 
@@ -945,7 +945,7 @@ msgstr "People with access to {organizationLabel}"
 msgid "Permanently deletes {organizationLabel} for everyone in it."
 msgstr "Permanently deletes {organizationLabel} for everyone in it."
 
-#: components/account/account-cards.tsx
+#: components/account/delete-account-card.tsx
 msgid "Permanently deletes your account, and the workspaces that only you belong to."
 msgstr "Permanently deletes your account, and the workspaces that only you belong to."
 
@@ -969,7 +969,7 @@ msgstr "Please sign in to access this page."
 msgid "Please try again."
 msgstr "Please try again."
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 msgid "Profile"
 msgstr "Profile"
 
@@ -977,7 +977,7 @@ msgstr "Profile"
 msgid "Reload page"
 msgstr "Reload page"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 #: components/workspace/member-list.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -994,11 +994,11 @@ msgstr "Remove {memberLabel} (removing)"
 msgid "Remove {name}?"
 msgstr "Remove {name}?"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Remove {passkeyLabel}, added {addedAt}"
 msgstr "Remove {passkeyLabel}, added {addedAt}"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Remove {passkeyLabel}, added {addedAt} (removing)"
 msgstr "Remove {passkeyLabel}, added {addedAt} (removing)"
 
@@ -1053,7 +1053,7 @@ msgstr "Role of {memberLabel}"
 msgid "Save name"
 msgstr "Save name"
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 msgctxt "A person’s name"
 msgid "Save name"
 msgstr "Save name"
@@ -1062,11 +1062,11 @@ msgstr "Save name"
 msgid "Save URL"
 msgstr "Save URL"
 
-#: components/account/account-cards.tsx
+#: components/account/appearance-card.tsx
 msgid "Saved in this browser only."
 msgstr "Saved in this browser only."
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 #: components/workspace/general-cards.tsx
 #: routes/unsubscribe.tsx
 msgid "Saving..."
@@ -1077,7 +1077,7 @@ msgstr "Saving..."
 msgid "See whether you can invite people, and how many places are free"
 msgstr "See whether you can invite people, and how many places are free"
 
-#: components/account/account-cards.tsx
+#: components/account/sessions-card.tsx
 msgid "Sessions"
 msgstr "Sessions"
 
@@ -1115,11 +1115,11 @@ msgstr "Sign in"
 msgid "Sign out"
 msgstr "Sign out"
 
-#: components/account/account-cards.tsx
+#: components/account/sessions-card.tsx
 msgid "Sign out every other browser and device. This one stays signed in."
 msgstr "Sign out every other browser and device. This one stays signed in."
 
-#: components/account/account-cards.tsx
+#: components/account/sessions-card.tsx
 msgid "Sign out other sessions"
 msgstr "Sign out other sessions"
 
@@ -1133,8 +1133,8 @@ msgstr "Sign up"
 msgid "Signed in as {email}"
 msgstr "Signed in as {email}"
 
-#: components/account/account-cards.tsx
 #: components/account/delete-account-dialog.tsx
+#: components/account/sessions-card.tsx
 #: components/auth/sign-in-again.tsx
 msgid "Signing out..."
 msgstr "Signing out..."
@@ -1287,7 +1287,7 @@ msgstr "The link you used also turns the emails back on."
 msgid "The membership no longer exists. Reload the page."
 msgstr "The membership no longer exists. Reload the page."
 
-#: components/account/account-cards.tsx
+#: components/account/profile-card.tsx
 msgid "The name shown to people in your workspaces."
 msgstr "The name shown to people in your workspaces."
 
@@ -1355,7 +1355,7 @@ msgstr "The subscription was not ended"
 msgid "The workspace still has a subscription. Cancel it in <0>Billing</0> first, and delete the workspace once it has ended."
 msgstr "The workspace still has a subscription. Cancel it in <0>Billing</0> first, and delete the workspace once it has ended."
 
-#: components/account/account-cards.tsx
+#: components/account/appearance-card.tsx
 #: components/layout/account-menu.tsx
 msgid "Theme"
 msgstr "Theme"
@@ -1396,7 +1396,7 @@ msgstr "This deletes your profile, passkeys, and the invitations you sent or rec
 msgid "This deletes your profile, passkeys, and the invitations you sent or received. Workspaces with other members stay, without you. It cannot be undone."
 msgstr "This deletes your profile, passkeys, and the invitations you sent or received. Workspaces with other members stay, without you. It cannot be undone."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "This device already has a passkey for your account."
 msgstr "This device already has a passkey for your account."
 
@@ -1556,16 +1556,16 @@ msgstr "Unavailable"
 msgid "Undo"
 msgstr "Undo"
 
-#: components/account/account-cards.tsx
+#: components/account/connected-apps-card.tsx
 #: routes/(setup)/oauth.consent.tsx
 msgid "Unnamed app"
 msgstr "Unnamed app"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Unnamed passkey"
 msgstr "Unnamed passkey"
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "Unnamed passkey removed."
 msgstr "Unnamed passkey removed."
 
@@ -1758,7 +1758,7 @@ msgstr "You have more members than {offerName} includes. Everyone stays, but nob
 msgid "You logged in more than a day ago. Log in again to delete your account."
 msgstr "You logged in more than a day ago. Log in again to delete your account."
 
-#: components/account/account-cards.tsx
+#: components/account/passkeys-card.tsx
 msgid "You logged in more than a day ago. To add a passkey, log in again first."
 msgstr "You logged in more than a day ago. To add a passkey, log in again first."
 
