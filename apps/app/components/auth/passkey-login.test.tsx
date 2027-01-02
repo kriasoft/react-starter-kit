@@ -4,7 +4,7 @@ import { I18nProvider } from "@lingui/react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 
 import { i18n } from "#lib/i18n";
 
@@ -110,17 +110,26 @@ it("says why the server refused a passkey", async () => {
   );
 });
 
-it("names a lost connection", async () => {
-  auth.signIn.passkey.mockRejectedValue(new TypeError("Load failed"));
+it.each([
+  ["Load failed", "Network error. Please check your connection and try again."],
+  // A bug must not blame the connection
+  [
+    "undefined is not an object",
+    "Passkey login could not be completed. Try again.",
+  ],
+])("logs the rejection “%s”, and says “%s”", async (text, message) => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => log.mockRestore());
+  const error = new TypeError(text);
+  auth.signIn.passkey.mockRejectedValue(error);
   const onError = vi.fn();
   const user = userEvent.setup();
   render(<Harness onSuccess={vi.fn()} onError={onError} />);
 
   await user.click(screen.getByRole("button", { name: "Log in with passkey" }));
 
-  expect(onError).toHaveBeenLastCalledWith(
-    "Network error. Please check your connection and try again.",
-  );
+  expect(onError).toHaveBeenLastCalledWith(message);
+  expect(log).toHaveBeenCalledWith("Passkey login error:", error);
 });
 
 it("keeps its focus while its own request runs, and after a cancel", async () => {

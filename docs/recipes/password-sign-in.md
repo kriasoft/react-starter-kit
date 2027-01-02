@@ -353,6 +353,9 @@ The app [never shows the server's text](../frontend/i18n.md#errors-from-the-serv
 
 ```ts
 INVALID_EMAIL_OR_PASSWORD: msg`Wrong email or password.`,
+// The right password, from before this recipe. The code verifies the address, and
+// Better Auth then deletes that password.
+EMAIL_NOT_VERIFIED: msg`Your email address is not verified. Continue with email, then set a new password in Settings.`,
 INVALID_OTP: msg`That code didn’t work. Check the latest email or resend the code.`,
 OTP_EXPIRED: msg`This code has expired. Resend the code.`,
 TOO_MANY_ATTEMPTS: msg`Too many wrong codes. Resend the code.`,

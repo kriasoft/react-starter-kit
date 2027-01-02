@@ -93,9 +93,15 @@ it("keeps the app's own message translatable", () => {
 });
 
 it("does not compile without `getUiMessage()`", () => {
-  const show = (t: ReturnType<typeof useLingui>["t"], error: Error) => [
+  const show = (
+    t: ReturnType<typeof useLingui>["t"],
+    error: Error,
+    apiError: { code: string; message: string },
+  ) => [
     // @ts-expect-error -- Would show the server's text. See `lingui.d.ts`
     t(error),
+    // @ts-expect-error -- The same
+    t(apiError),
     // @ts-expect-error -- The same
     t(error.message),
     t(getUiMessage(error)),
