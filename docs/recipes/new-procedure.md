@@ -40,6 +40,8 @@ export const projectRouter = router({
 
 Use `organizationProcedure` for organization data. It takes `organizationId` as input, checks the caller's membership before the handler runs, and puts the verified `organizationId` and `memberRole` in `ctx`. Use `protectedProcedure` for signed-in data that belongs to no organization, and `publicProcedure` for unauthenticated ones.
 
+If a procedure can refuse a request for a reason that people should read, throw a [`RefusalError`](../api/validation-errors.md#throwing-errors-in-procedures). The app shows a generic text for any other error, never its message.
+
 The organization is an input, not `ctx.session.activeOrganizationId`, because all tabs share the session, and each can show another organization. Both procedures scope their queries by `ctx.organizationId`, not by the input.
 
 ## 2. Register the router

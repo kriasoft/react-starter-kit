@@ -233,12 +233,11 @@ it("moves along the theme row with the keyboard", async () => {
 
 it("says so when signing out fails, and stays signed in", async () => {
   const { user, router } = await renderApp("/");
-  server.override = (path) =>
-    path === "/sign-out" ? failure(500, undefined, "Try later") : undefined;
+  server.override = (path) => (path === "/sign-out" ? failure(500) : undefined);
   await user.click(await findAccountMenu());
   await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Could not sign out: Try later",
+    "Could not sign out. Please try again.",
   );
   expect(router.state.location.pathname).toBe("/acme");
   expect(await findAccountMenu()).toHaveFocus();

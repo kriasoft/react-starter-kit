@@ -12,7 +12,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 
 import { auth } from "#lib/auth";
 import { i18n } from "#lib/i18n";
@@ -25,7 +25,7 @@ vi.mock("#components/devtools", () => ({ Devtools: () => null }));
 
 vi.mock("#lib/auth", () => ({
   auth: {
-    signIn: { social: vi.fn(() => new Promise(() => {})) },
+    signIn: { social: vi.fn(() => new Promise(() => {})), passkey: vi.fn() },
     emailOtp: {
       sendVerificationOtp: vi.fn(async () => ({
         error: { message: "Too many requests.", status: 429 },
@@ -114,10 +114,44 @@ it("describes the email field with the error and the hint", async () => {
   fireEvent.click(screen.getByRole("button", continueWithEmail));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Too many requests.",
+    "Too many attempts. Please try again later.",
   );
   expect(field).toHaveAccessibleDescription(
-    "Too many requests. Use the email address that received the invitation.",
+    "Too many attempts. Please try again later. Use the email address that received the invitation.",
+  );
+});
+
+it("names a lost connection", async () => {
+  vi.mocked(auth.emailOtp.sendVerificationOtp).mockRejectedValueOnce(
+    new TypeError("Failed to fetch"),
+  );
+  renderAuthPage("/login");
+  const continueWithEmail = { name: "Continue with email" };
+  fireEvent.click(await screen.findByRole("button", continueWithEmail));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "alex@example.com" },
+  });
+  fireEvent.click(screen.getByRole("button", continueWithEmail));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Network error. Please check your connection and try again.",
+  );
+});
+
+it("shows a failed method below the buttons", async () => {
+  vi.stubGlobal("PublicKeyCredential", class {});
+  onTestFinished(() => void vi.unstubAllGlobals());
+  vi.mocked(auth.signIn.passkey).mockRejectedValueOnce(
+    new TypeError("Failed to fetch"),
+  );
+  renderAuthPage("/login");
+  const passkey = await screen.findByRole("button", { name: /passkey$/ });
+  fireEvent.click(passkey);
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(/^Network error/);
+  expect(passkey.compareDocumentPosition(alert)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
   );
 });
 

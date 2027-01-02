@@ -31,7 +31,6 @@ import { type KeyboardEvent, useRef, useState } from "react";
 import { getAvatarInitial } from "#lib/avatar-initial";
 import { getUiMessage } from "#lib/error-messages";
 import { focusFirstReachable } from "#lib/focus";
-import { translate } from "#lib/i18n";
 import {
   assignableRoles,
   canManage,
@@ -84,11 +83,11 @@ export function MemberList({ scope }: { scope: TenantScope }) {
 
   // A failed refresh keeps the roster, so the focused control and the result of the
   // last change stay in place. Losing access does not: the roster is not theirs to see
-  const message = error && translate(i18n, getUiMessage(error));
+  const message = error && t(getUiMessage(error, msg`Please try again.`));
   const errorMessage =
     data === null
       ? t`You don’t have access to this workspace. Switch to another one in the sidebar.`
-      : message && t`Could not load members: ${message}`;
+      : message && t`Could not load members. ${message}`;
 
   if (!data) {
     return errorMessage ? (
@@ -275,7 +274,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
         <div aria-live="assertive">
           {(failure || errorMessage) && (
             <p className="mb-2 text-sm text-destructive">
-              {failure ? translate(i18n, getUiMessage(failure)) : errorMessage}
+              {failure ? t(getUiMessage(failure)) : errorMessage}
             </p>
           )}
         </div>
@@ -358,7 +357,7 @@ export function MemberList({ scope }: { scope: TenantScope }) {
                             hasActions && "sm:px-3",
                           )}
                         >
-                          {translate(i18n, getRoleLabel(member.role))}
+                          {getRoleLabel(i18n, member.role)}
                         </span>
                       )}
                     </div>
@@ -526,7 +525,7 @@ function RoleSelect({
         <SelectGroup>
           {options.map((option) => (
             <SelectItem key={option} value={option} className="max-sm:min-h-11">
-              {translate(i18n, getRoleLabel(option))}
+              {getRoleLabel(i18n, option)}
             </SelectItem>
           ))}
         </SelectGroup>

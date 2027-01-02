@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Input, cn } from "@repo/ui";
 import { Link } from "@tanstack/react-router";
@@ -12,7 +13,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { translate, type UiMessage } from "#lib/i18n";
 import { useSocialProviders } from "#lib/queries/config";
 
 import { GoogleLogin } from "./google-login";
@@ -65,7 +65,7 @@ export function AuthForm({
     setChildBusy,
   } = useAuthForm({ onSuccess, mode, returnTo });
 
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const emailMethodRef = useRef<HTMLButtonElement>(null);
   const backToMethodStep = () => {
     // The back button is about to go. Without this, the focus drops to the body.
@@ -86,7 +86,7 @@ export function AuthForm({
     : returnTo?.startsWith("/oauth/consent?")
       ? t`Next, you can connect the app.`
       : undefined;
-  const errorText = error && translate(i18n, error);
+  const errorText = error && t(error);
 
   return (
     <div
@@ -113,21 +113,12 @@ export function AuthForm({
         <p className="text-center text-sm text-muted-foreground">{notice}</p>
       )}
 
-      {/* The email step shows its error at the field */}
-      {errorText && step !== "email" && (
-        <div
-          role="alert"
-          className="text-center text-sm text-balance text-destructive"
-        >
-          {errorText}
-        </div>
-      )}
-
       {/* Step: Method Selection */}
       {step === "method" && (
         <MethodSelection
           isSignup={isSignup}
           hint={hint}
+          error={errorText}
           isDisabled={isDisabled}
           emailMethodRef={emailMethodRef}
           onEmailClick={goToEmailStep}
@@ -156,6 +147,7 @@ export function AuthForm({
       {step === "otp" && otpRequest && (
         <OtpStep
           request={otpRequest}
+          error={errorText}
           isDisabled={isDisabled}
           onRequestChange={updateOtpRequest}
           onSuccess={onAuthSuccess}
@@ -171,11 +163,12 @@ export function AuthForm({
 interface MethodSelectionProps {
   isSignup: boolean;
   hint?: string;
+  error: string | null;
   isDisabled: boolean;
   emailMethodRef: RefObject<HTMLButtonElement | null>;
   onEmailClick: () => void;
   onSuccess: () => void;
-  onError: (error: UiMessage | null) => void;
+  onError: (error: MessageDescriptor | null) => void;
   onLoadingChange: (loading: boolean) => void;
   returnTo?: string;
 }
@@ -183,6 +176,7 @@ interface MethodSelectionProps {
 function MethodSelection({
   isSignup,
   hint,
+  error,
   isDisabled,
   emailMethodRef,
   onEmailClick,
@@ -235,6 +229,7 @@ function MethodSelection({
             isDisabled={isDisabled}
           />
         )}
+        {error && <FormError>{error}</FormError>}
       </div>
 
       {/* Account switch link */}
@@ -329,15 +324,7 @@ function EmailInput({
           required
           className="max-sm:h-11"
         />
-        {error && (
-          <p
-            id={`${emailId}-error`}
-            role="alert"
-            className="text-center text-sm text-balance text-destructive"
-          >
-            {error}
-          </p>
-        )}
+        {error && <FormError id={`${emailId}-error`}>{error}</FormError>}
         <Button
           type="submit"
           variant="default"
@@ -357,10 +344,12 @@ function EmailInput({
 
 // Step 3: OTP Verification
 interface OtpStepProps extends ComponentProps<typeof OtpVerification> {
+  /** Of what follows a correct code. `OtpVerification` shows its own. */
+  error: string | null;
   onBack: () => void;
 }
 
-function OtpStep({ onBack, ...props }: OtpStepProps) {
+function OtpStep({ error, onBack, ...props }: OtpStepProps) {
   const { email } = props.request;
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -379,11 +368,22 @@ function OtpStep({ onBack, ...props }: OtpStepProps) {
       </div>
 
       <OtpVerification {...props} />
+      {error && <FormError>{error}</FormError>}
 
       <BackButton onClick={onBack} disabled={props.isDisabled}>
         <Trans>Back to email</Trans>
       </BackButton>
     </div>
+  );
+}
+
+function FormError(props: Pick<ComponentProps<"p">, "children" | "id">) {
+  return (
+    <p
+      role="alert"
+      className="text-center text-sm text-balance text-destructive"
+      {...props}
+    />
   );
 }
 

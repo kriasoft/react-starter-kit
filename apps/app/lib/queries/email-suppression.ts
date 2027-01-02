@@ -50,16 +50,19 @@ export function useSetEmailSuppressed(token: string) {
           token,
           isSuppressed,
         });
-      } catch {
+      } catch (error) {
         // The choice may have been saved, and only the response lost. Checked here,
         // so that the change stays pending until the answer is known.
         const status = await getEmailSuppression(token).catch((cause) => {
-          throw new UiError(msg`We could not confirm your choice. Try again.`, {
-            cause,
-          });
+          throw new UiError(
+            msg`We could not confirm your choice. Check your connection and try again.`,
+            { cause },
+          );
         });
         if (status && status.isSuppressed !== isSuppressed) {
-          throw new UiError(msg`Could not save your choice. Try again.`);
+          throw new UiError(msg`Could not save your choice. Try again.`, {
+            cause: error,
+          });
         }
         return status;
       }

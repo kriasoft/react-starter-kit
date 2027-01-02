@@ -71,18 +71,17 @@ it("logs in with a password that was set with an emailed code", async () => {
 Create `apps/app/components/auth/password-login.tsx`:
 
 ```tsx
-import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { Trans } from "@lingui/react/macro";
 import { Button, Input, Label } from "@repo/ui";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { auth } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
-import type { UiMessage } from "#lib/i18n";
 
 interface PasswordLoginProps {
   onSuccess: () => void;
-  onError: (error: UiMessage | null) => void;
+  onError: (error: MessageDescriptor | null) => void;
   onLoadingChange: (loading: boolean) => void;
   isDisabled: boolean;
 }
@@ -107,8 +106,9 @@ export function PasswordLogin({
       });
       if (data) onSuccess();
       else onError(getUiMessage(error));
-    } catch {
-      onError(msg`Network error. Please check your connection and try again.`);
+    } catch (error) {
+      console.error("Password login error:", error);
+      onError(getUiMessage(error));
     } finally {
       onLoadingChange(false);
     }
@@ -200,15 +200,14 @@ import { useId, useState } from "react";
 import { auth, type User } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
 import { forUser } from "#lib/for-user";
-import { translate } from "#lib/i18n";
 
 /** Better Auth answers a refusal with `error`; a mutation needs it thrown. */
-function check({ error }: { error: { message?: string } | null }) {
-  if (error) throw Object.assign(new Error(error.message), error);
+function check({ error }: { error: unknown }) {
+  if (error) throw error;
 }
 
 export function PasswordCard({ user }: { user: User }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { email } = user;
   const fetchOptions = { headers: forUser(user.id) };
   const id = useId();
@@ -316,7 +315,7 @@ export function PasswordCard({ user }: { user: User }) {
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {translate(i18n, getUiMessage(error))}
+            {t(getUiMessage(error))}
           </p>
         )}
         <output className="text-sm text-muted-foreground">
@@ -342,16 +341,37 @@ export function PasswordCard({ user }: { user: User }) {
 Export it from `apps/app/components/account/index.ts`, and show it in `apps/app/routes/(app)/settings/account.tsx`:
 
 ```diff
+   DeleteAccountCard,
+   PasskeysCard,
++  PasswordCard,
+   ProfileCard,
+   SessionsCard,
+ } from "#components/account";
+```
+
+```diff
            <PasskeysCard user={session.user} />
 +          <PasswordCard user={session.user} />
            <SessionsCard user={session.user} />
 ```
 
-Better Auth's errors, such as `INVALID_EMAIL_OR_PASSWORD`, `INVALID_OTP` and `OTP_EXPIRED`, show in its own English. To word them yourself, [add messages for their codes to `providerMessages`](../frontend/i18n.md#errors-from-the-server).
+A new password does not sign out other sessions. People can do that on the same page.
+
+## 4. Word the errors
+
+The app [never shows the server's text](../frontend/i18n.md#errors-from-the-server), so without these a wrong password says only “Something went wrong”. Add them to `providerMessages` in `apps/app/lib/error-messages.ts`:
+
+```ts
+INVALID_EMAIL_OR_PASSWORD: msg`Wrong email or password.`,
+// The right password, from before this recipe. The code verifies the address, and
+// Better Auth then deletes that password.
+EMAIL_NOT_VERIFIED: msg`Your email address is not verified. Continue with email, then set a new password in Settings.`,
+INVALID_OTP: msg`That code didn’t work. Check the latest email or resend the code.`,
+OTP_EXPIRED: msg`This code has expired. Resend the code.`,
+TOO_MANY_ATTEMPTS: msg`Too many wrong codes. Resend the code.`,
+```
 
 Run `bun i18n:extract`, which adds the new text to the [catalog](../frontend/i18n.md).
-
-A new password does not sign out other sessions. People can do that on the same page.
 
 ## Before you launch
 

@@ -54,11 +54,10 @@ Example error response for a failed validation:
 
 ## Throwing Errors in Procedures
 
-For business logic errors, throw `TRPCError` with the code that describes the failure and a message for the user. If you pass a `cause`, set `message` too: without one, tRPC sends the cause's message to the client.
+For an error that people can meet, throw a `RefusalError`. Its `code` is the kind of failure, and its `reason` a stable code of your own, which [the app words](../frontend/i18n.md#errors-from-the-server):
 
 ```ts
-import { TRPCError } from "@trpc/server";
-import { organizationProcedure } from "../lib/trpc.js";
+import { organizationProcedure, RefusalError } from "../lib/trpc.js";
 
 create: organizationProcedure
   .input(z.object({ name: z.string().min(1) }))
@@ -68,8 +67,9 @@ create: organizationProcedure
     });
 
     if (existing) {
-      throw new TRPCError({
+      throw new RefusalError({
         code: "CONFLICT",
+        reason: "PROJECT_NAME_TAKEN",
         message: "Project name already taken",
       });
     }
@@ -78,17 +78,9 @@ create: organizationProcedure
   }),
 ```
 
-The app shows this message as it is. To let the app word the error, also in other languages, throw a `RefusalError` from `lib/trpc.ts`. It is a `TRPCError` with a `reason`, a stable code that reaches the client as `error.data.reason`:
+Add the reason to `ApiErrorCode` in `lib/error-codes.ts`. `bun typecheck` then fails until the app has words for it. The client gets it as `error.data.reason`.
 
-```ts
-throw new RefusalError({
-  code: "CONFLICT",
-  reason: "PROJECT_NAME_TAKEN",
-  message: "Project name already taken",
-});
-```
-
-Add your reason to `ApiErrorCode` in `lib/error-codes.ts`, and [give it a message](../frontend/i18n.md#errors-from-the-server) in the app.
+The `message` is in English, for logs and other clients. **The app never shows it.** For any other error, such as one that only a bug can cause, throw a plain `TRPCError`: people then read a generic text. If you pass it a `cause`, set `message` too: without one, tRPC sends the cause's message to the client.
 
 Two concurrent requests can both pass this check. If project names must be unique within an organization, add a unique index on `(organizationId, name)` and return `CONFLICT` when an insert violates it.
 
@@ -144,4 +136,4 @@ if (isUnauthenticatedError(error)) {
 
 ### What the User Reads
 
-`getUiMessage(error)` from `apps/app/lib/error-messages.ts` gets the app's words for an error, or else the server's message. See [Errors from the Server](../frontend/i18n.md#errors-from-the-server).
+`getUiMessage(error)` from `apps/app/lib/error-messages.ts` gets the app's words for an error, and never shows the server's message. See [Errors from the Server](../frontend/i18n.md#errors-from-the-server).

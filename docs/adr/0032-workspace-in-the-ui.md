@@ -25,5 +25,4 @@ Better Auth's own error messages say organization, so the app shows [its own wor
 
 - Contributors have to know both words, and a search for one finds only half of the code.
 - An API error can say "workspace" next to a code such as `ORGANIZATIONS_CHANGED`. Clients must rely on the code, not the text.
-- An error of Better Auth that the app does not know shows Better Auth's text, which can say "organization".
 - While the two map one to one, a `workspace` table, type or ID would only be a second name for the same data. A product that needs workspaces inside an organization has to revisit this decision.

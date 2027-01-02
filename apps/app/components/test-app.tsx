@@ -690,8 +690,6 @@ async function respondToBatch(url: URL, headers: Headers): Promise<Response> {
   });
 }
 
-const consoleError = console.error;
-
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -726,10 +724,6 @@ beforeEach(() => {
       headers,
       init?.body ? JSON.parse(String(init.body)) : undefined,
     );
-  });
-  // Many tests make a mutation fail. Anything else logged is worth seeing.
-  vi.spyOn(console, "error").mockImplementation((...args) => {
-    if (args[0] !== "Mutation failed:") consoleError(...args);
   });
 });
 

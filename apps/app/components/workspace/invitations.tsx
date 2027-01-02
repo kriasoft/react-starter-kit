@@ -19,7 +19,6 @@ import type { User } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import { useMemberLimit } from "#lib/queries/billing";
 import {
   useCancelInvitation,
@@ -75,10 +74,10 @@ export function Invitations({
   if (error) {
     // Usually lost access, which the member list is about to explain.
     if (getErrorStatus(error) === 403) return null;
-    const message = translate(i18n, getUiMessage(error));
+    const message = t(getUiMessage(error, msg`Please try again.`));
     return (
       <p role="alert" className="text-sm text-destructive">
-        {t`Could not load invitations: ${message}`}
+        {t`Could not load invitations. ${message}`}
       </p>
     );
   }
@@ -117,7 +116,7 @@ export function Invitations({
 
   const rowAlert = rowError && (
     <p role="alert" className="text-sm wrap-anywhere text-destructive">
-      {translate(i18n, getUiMessage(rowError))}
+      {t(getUiMessage(rowError))}
     </p>
   );
 
@@ -239,7 +238,7 @@ export function Invitations({
             role="alert"
             className="text-sm wrap-anywhere text-destructive"
           >
-            {translate(i18n, getUiMessage(formError))}
+            {t(getUiMessage(formError))}
           </p>
         )}
         {/* The refused action can have emptied the list. */}

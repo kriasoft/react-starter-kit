@@ -25,7 +25,6 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { DeleteForm } from "#components/delete-form";
 import { getUiMessage } from "#lib/error-messages";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import { type Subscription, useBillingQuery } from "#lib/queries/billing";
 import {
   isLiveSubscriptionError,
@@ -46,7 +45,7 @@ export function WorkspaceNameCard({
   scope: TenantScope;
   canRename: boolean;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const id = useId();
   const organization = useOrganization(scope);
   const rename = useUpdateOrganization(scope);
@@ -129,7 +128,7 @@ export function WorkspaceNameCard({
         )}
         {rename.error && draft !== undefined && (
           <p role="alert" className="text-sm text-destructive">
-            {translate(i18n, getUiMessage(rename.error))}
+            {t(getUiMessage(rename.error))}
           </p>
         )}
         {/* Mounted before the message, or the first one is not announced */}
@@ -150,7 +149,7 @@ export function WorkspaceSlugCard({
   scope: TenantScope;
   canChange: boolean;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const organization = useOrganization(scope);
   const update = useUpdateOrganization(scope);
   // Follows the slug until edited
@@ -229,7 +228,7 @@ export function WorkspaceSlugCard({
         )}
         {update.error && !slugError && draft !== undefined && (
           <p role="alert" className="text-sm text-destructive">
-            {translate(i18n, getUiMessage(update.error))}
+            {t(getUiMessage(update.error))}
           </p>
         )}
         {/* Mounted before the message, or the first one is not announced */}
@@ -244,7 +243,7 @@ export function WorkspaceSlugCard({
 }
 
 export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const organization = useOrganization(scope);
   const organizationLabel = useOrganizationLabel(scope);
   const billing = useBillingQuery(scope);
@@ -321,7 +320,7 @@ export function DeleteWorkspaceCard({ scope }: { scope: TenantScope }) {
                     minutes to appear there.
                   </Trans>
                 ) : (
-                  translate(i18n, getUiMessage(deletion.error))
+                  t(getUiMessage(deletion.error))
                 ))
               }
               onSubmit={() => {

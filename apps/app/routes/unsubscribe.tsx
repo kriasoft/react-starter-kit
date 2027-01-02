@@ -20,7 +20,6 @@ import {
 import { z } from "zod";
 
 import { getUiMessage } from "#lib/error-messages";
-import { translate } from "#lib/i18n";
 import {
   type EmailSuppression,
   emailSuppressionQueryOptions,
@@ -138,7 +137,7 @@ const choices: Record<
 > = { invitation: InvitationChoice };
 
 function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { email, isSuppressed } = data;
   const change = useSetEmailSuppressed(token);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -182,7 +181,7 @@ function InvitationChoice({ token, data, focusTitle }: ChoiceProps) {
       </Button>
       {change.isError && (
         <p role="alert" className="mt-4 text-sm text-destructive">
-          {translate(i18n, getUiMessage(change.error))}
+          {t(getUiMessage(change.error))}
         </p>
       )}
     </form>

@@ -358,8 +358,8 @@ msgid "Could not add the passkey. Try again."
 msgstr "Could not add the passkey. Try again."
 
 #: components/account/delete-account-dialog.tsx
-msgid "Could not delete {organizationLabel}: {message}"
-msgstr "Could not delete {organizationLabel}: {message}"
+msgid "Could not delete {organizationLabel}. {message}"
+msgstr "Could not delete {organizationLabel}. {message}"
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Could not load billing"
@@ -374,16 +374,16 @@ msgid "Could not load connected apps."
 msgstr "Could not load connected apps."
 
 #: components/workspace/invitations.tsx
-msgid "Could not load invitations: {message}"
-msgstr "Could not load invitations: {message}"
+msgid "Could not load invitations. {message}"
+msgstr "Could not load invitations. {message}"
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Could not load members"
 msgstr "Could not load members"
 
 #: components/workspace/member-list.tsx
-msgid "Could not load members: {message}"
-msgstr "Could not load members: {message}"
+msgid "Could not load members. {message}"
+msgstr "Could not load members. {message}"
 
 #: components/account/account-cards.tsx
 msgid "Could not load passkeys."
@@ -398,8 +398,8 @@ msgid "Could not load your choice"
 msgstr "Could not load your choice"
 
 #: routes/(app)/$organizationSlug/settings/general.tsx
-msgid "Could not load your role: {message}"
-msgstr "Could not load your role: {message}"
+msgid "Could not load your role. {message}"
+msgstr "Could not load your role. {message}"
 
 #: routes/(app)/$organizationSlug/settings/billing.tsx
 msgid "Could not open Stripe. Try again."
@@ -410,8 +410,8 @@ msgid "Could not save your choice. Try again."
 msgstr "Could not save your choice. Try again."
 
 #: components/sign-out-alert.tsx
-msgid "Could not sign out: {message}"
-msgstr "Could not sign out: {message}"
+msgid "Could not sign out. {message}"
+msgstr "Could not sign out. {message}"
 
 #: routes/(setup)/onboarding.tsx
 msgid "Couldn’t check for invitations."
@@ -664,10 +664,6 @@ msgstr "Inviting..."
 msgid "It does not decline any invitation, and you still get sign-in codes."
 msgstr "It does not decline any invitation, and you still get sign-in codes."
 
-#: routes/(setup)/invite.$invitationId.tsx
-msgid "It has expired, was canceled or has already been used. If you still need access, ask for a new one."
-msgstr "It has expired, was canceled or has already been used. If you still need access, ask for a new one."
-
 #: components/account/delete-account-dialog.tsx
 msgid "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, end the subscription now in <0>Billing</0>, or add another owner in <1>Members</1>."
 msgstr "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, end the subscription now in <0>Billing</0>, or add another owner in <1>Members</1>."
@@ -675,6 +671,10 @@ msgstr "It is already set to end on {endDate}, and its plan stays until then. Co
 #: components/account/delete-account-dialog.tsx
 msgid "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, or add another owner in <0>Members</0>. See <1>Billing</1>."
 msgstr "It is already set to end on {endDate}, and its plan stays until then. Come back after that to delete your account, or add another owner in <0>Members</0>. See <1>Billing</1>."
+
+#: routes/(setup)/invite.$invitationId.tsx
+msgid "It may have expired, been canceled or already been used. If you still need access, ask for a new one."
+msgstr "It may have expired, been canceled or already been used. If you still need access, ask for a new one."
 
 #: routes/(setup)/oauth.consent.tsx
 msgid "It will be able to"
@@ -809,7 +809,7 @@ msgctxt "A person’s name"
 msgid "Name saved."
 msgstr "Name saved."
 
-#: components/auth/passkey-login.tsx
+#: lib/error-messages.ts
 msgid "Network error. Please check your connection and try again."
 msgstr "Network error. Please check your connection and try again."
 
@@ -960,6 +960,14 @@ msgstr "Plan"
 #: components/auth/auth-error-boundary.tsx
 msgid "Please sign in to access this page."
 msgstr "Please sign in to access this page."
+
+#: components/account/delete-account-dialog.tsx
+#: components/sign-out-alert.tsx
+#: components/workspace/invitations.tsx
+#: components/workspace/member-list.tsx
+#: routes/(app)/$organizationSlug/settings/general.tsx
+msgid "Please try again."
+msgstr "Please try again."
 
 #: components/account/account-cards.tsx
 msgid "Profile"
@@ -1497,7 +1505,7 @@ msgstr "To open this invitation, log in again and choose “Continue with email�
 msgid "To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us."
 msgstr "To turn invitation emails off or back on, open the unsubscribe link at the end of any invitation email you got from us."
 
-#: components/auth/otp-verification.tsx
+#: lib/error-messages.ts
 msgid "Too many attempts. Please try again later."
 msgstr "Too many attempts. Please try again later."
 
@@ -1638,8 +1646,8 @@ msgid "We could not confirm that the subscription has ended. Try again: if it ha
 msgstr "We could not confirm that the subscription has ended. Try again: if it has, nothing more happens."
 
 #: lib/queries/email-suppression.ts
-msgid "We could not confirm your choice. Try again."
-msgstr "We could not confirm your choice. Try again."
+msgid "We could not confirm your choice. Check your connection and try again."
+msgstr "We could not confirm your choice. Check your connection and try again."
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Welcome"
@@ -1807,6 +1815,7 @@ msgid "Your account has been deleted."
 msgstr "Your account has been deleted."
 
 #: components/auth/passkey-login.tsx
+#: lib/queries/passkey.ts
 msgid "Your browser doesn’t support passkeys."
 msgstr "Your browser doesn’t support passkeys."
 

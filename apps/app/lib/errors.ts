@@ -53,3 +53,15 @@ export function isModuleLoadError(error: unknown): boolean {
     )
   );
 }
+
+// Whether a request got no answer, such as when offline. `fetch()` rejects with a
+// `TypeError`, as a bug does, so only the message tells: from Chrome, Firefox, then
+// Safari. tRPC wraps the error but keeps its message.
+export function isConnectionError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /^(Failed to fetch|Load failed)( \(|$)|^NetworkError when attempting to fetch|^The (Internet connection appears to be offline|network connection was lost)/.test(
+      error.message,
+    )
+  );
+}

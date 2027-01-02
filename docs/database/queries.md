@@ -58,12 +58,15 @@ Inside a `db.transaction()` callback, query only through `tx`. On Workers and in
 
 ```ts
 if (ctx.memberRole !== "owner" && ctx.memberRole !== "admin") {
-  throw new TRPCError({
+  throw new RefusalError({
     code: "FORBIDDEN",
+    reason: "ADMIN_ROLE_REQUIRED",
     message: "Only owners and admins can do this",
   });
 }
 ```
+
+The `reason` is a code of your own, which [the app words](../api/validation-errors.md#throwing-errors-in-procedures).
 
 Call `findMemberRole()` from `apps/api/lib/membership.ts` directly only where the organization does not come from the input, such as an upload key.
 

@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   Button,
@@ -18,7 +19,6 @@ import { SignOutAlert } from "#components/sign-out-alert";
 import type { User } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import {
   getOrganizationLabel,
   type Organization,
@@ -57,12 +57,14 @@ export function DeleteAccountDialog({
   });
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
   const isSignInTooOld = isSignInTooOldError(deletion.error);
-  // After a failed refetch, `data` is still the earlier answer
-  const found = preview.isSuccess ? preview.data : undefined;
+  // After a failed refetch, `data` is still the earlier answer. Once submitted, it
+  // stays, with the form and its error: the API refuses if the list has changed.
+  const found =
+    preview.isSuccess || !deletion.isIdle ? preview.data : undefined;
   const blockingCount = found?.blocking.length ?? 0;
   const toDeleteCount = found?.toDelete.length ?? 0;
   const isBlocked = !isSignInTooOld && !!found && blockingCount > 0;
-  const hasFailed = preview.isError && !preview.isFetching;
+  const hasFailed = !found && preview.isError && !preview.isFetching;
   // To tell apart equal names. The preview can be newer than the list
   const allOrganizations = [
     ...organizations,
@@ -310,10 +312,9 @@ function DeletionError({
   organizations: Organization[];
   allOrganizations: Organization[];
 }) {
-  const { t, i18n } = useLingui();
-  const message = translate(i18n, getUiMessage(error));
+  const { t } = useLingui();
   // The API adds the organization that could not be deleted
-  if (!("organizationId" in error)) return message;
+  if (!("organizationId" in error)) return t(getUiMessage(error));
   const organization = organizations.find(
     ({ id }) => id === error.organizationId,
   );
@@ -327,7 +328,8 @@ function DeletionError({
     allOrganizations,
   );
   if (!isLiveSubscriptionError(error)) {
-    return t`Could not delete ${organizationLabel}: ${message}`;
+    const message = t(getUiMessage(error, msg`Please try again.`));
+    return t`Could not delete ${organizationLabel}. ${message}`;
   }
 
   return (

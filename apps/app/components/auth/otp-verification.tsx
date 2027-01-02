@@ -1,3 +1,4 @@
+import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
@@ -17,7 +18,6 @@ import {
 
 import { auth } from "#lib/auth";
 import { getUiMessage } from "#lib/error-messages";
-import { translate, type UiMessage } from "#lib/i18n";
 
 import {
   type OtpRequest,
@@ -27,7 +27,7 @@ import {
 } from "./otp-request";
 
 interface OtpError {
-  message: UiMessage;
+  message: MessageDescriptor;
   /** The API refused what is in the field. */
   isInputInvalid?: boolean;
 }
@@ -76,7 +76,7 @@ export function OtpVerification({
   onLoadingChange,
   isDisabled,
 }: OtpVerificationProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const { email } = request;
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -113,7 +113,7 @@ export function OtpVerification({
     }
   }, [disabled, needsNewOtp]);
 
-  const requireNewOtp = (message: UiMessage) => {
+  const requireNewOtp = (message: MessageDescriptor) => {
     onRequestChange(getEndedOtpRequest(request));
     setOtp("");
     setNeedsNewOtp(true);
@@ -177,19 +177,19 @@ export function OtpVerification({
           });
         } else {
           // Names the wait, if the API sent one
-          setError({
-            message: getUiMessage(
-              result.error,
-              msg`Too many attempts. Please try again later.`,
-            ),
-          });
+          setError({ message: getUiMessage(result.error) });
         }
       } else {
         setError({ message: msg`Couldn’t check the code. Please try again.` });
       }
     } catch (err) {
       console.error("OTP verification error:", err);
-      setError({ message: msg`Couldn’t check the code. Please try again.` });
+      setError({
+        message: getUiMessage(
+          err,
+          msg`Couldn’t check the code. Please try again.`,
+        ),
+      });
     } finally {
       setLoading(false);
     }
@@ -238,7 +238,10 @@ export function OtpVerification({
     } catch (err) {
       console.error("Email OTP error:", err);
       setError({
-        message: msg`Couldn’t send the code. Please try again.`,
+        message: getUiMessage(
+          err,
+          msg`Couldn’t send the code. Please try again.`,
+        ),
       });
     } finally {
       setLoading(false);
@@ -296,7 +299,7 @@ export function OtpVerification({
           tabIndex={-1}
           className="text-center text-sm text-balance text-destructive outline-none"
         >
-          {translate(i18n, error.message)}
+          {t(error.message)}
         </p>
       )}
       {!needsNewOtp && (

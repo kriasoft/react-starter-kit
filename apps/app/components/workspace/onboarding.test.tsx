@@ -222,7 +222,9 @@ describe("a new user", () => {
     server.override = (path) =>
       path === "/organization/create" ? failure(500) : undefined;
     await user.click(submitButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Server error");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Something went wrong. Please try again.",
+    );
     expect(server.user?.name).toBe("Alex Kim");
     expect(await nameField()).toHaveValue("Alex Kim");
 
@@ -270,7 +272,7 @@ describe("a new user", () => {
       await waitFor(() =>
         expect(requestsTo("/organization/create")).toHaveLength(attempt),
       );
-      await screen.findByText("Server error");
+      await screen.findByText("Something went wrong. Please try again.");
       await screen.findByRole("button", { name: "Create workspace" });
     }
 
@@ -291,7 +293,7 @@ describe("a new user", () => {
       return undefined;
     };
     await user.click(submitButton());
-    await screen.findByText("Server error");
+    await screen.findByText("Something went wrong. Please try again.");
     expect(server.user?.name).toBe("Alex Kim Jr");
 
     server.override = undefined;

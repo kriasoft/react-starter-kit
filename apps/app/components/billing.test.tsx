@@ -153,15 +153,17 @@ it("shows only the error of the last button", async () => {
   const { user } = await openBilling({ plan: "starter" });
   server.override = (path) =>
     path.startsWith("/subscription/")
-      ? failure(500, undefined, `Failed: ${path}`)
+      ? path.endsWith("/upgrade")
+        ? failure(400, "STRIPE_UPGRADE_FAILED")
+        : failure(500)
       : undefined;
-  for (const [name, path] of [
-    ["Switch to Pro", "/subscription/upgrade"],
-    ["Manage billing", "/subscription/billing-portal"],
-    ["Switch to Pro", "/subscription/upgrade"],
-  ]) {
+  for (const [name, message] of [
+    ["Switch to Pro", /^Stripe could not open this plan/],
+    ["Manage billing", "Could not open Stripe. Try again."],
+    ["Switch to Pro", /^Stripe could not open this plan/],
+  ] as const) {
     await user.click(screen.getByRole("button", { name }));
-    await screen.findByText(`Failed: ${path}`);
+    await screen.findByText(message);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   }
 });
@@ -180,11 +182,9 @@ it("offers annual billing at checkout if it has a price", async () => {
     "Upgrade to Pro annual",
   ]);
   server.override = (path) =>
-    path === "/subscription/upgrade"
-      ? failure(500, undefined, "No Stripe")
-      : undefined;
+    path === "/subscription/upgrade" ? failure(500) : undefined;
   await user.click(screen.getByRole("button", { name: /annual/ }));
-  await screen.findByText("No Stripe");
+  await screen.findByText("Could not open Stripe. Try again.");
   expect(requestsTo("/subscription/upgrade")).toMatchObject([
     { plan: "pro", annual: true },
   ]);
@@ -331,8 +331,8 @@ it.each(["Starter", "Pro"])("checks out the %s plan", async (plan) => {
   }
   expect(upgrade).toHaveFocus();
 
-  answer.resolve(failure(500, undefined, "No Stripe"));
-  await screen.findByText("No Stripe");
+  answer.resolve(failure(500));
+  await screen.findByText("Could not open Stripe. Try again.");
   for (const button of upgrades) {
     expect(button).toHaveAttribute("aria-disabled", "false");
   }
@@ -355,8 +355,8 @@ it("opens one checkout, whatever is clicked while it opens", async () => {
   const upgrades = await screen.findAllByRole("button", { name: /^Upgrade/ });
   for (const button of [...upgrades, ...upgrades]) await user.click(button);
 
-  answer.resolve(failure(500, undefined, "No Stripe"));
-  await screen.findByText("No Stripe");
+  answer.resolve(failure(500));
+  await screen.findByText("Could not open Stripe. Try again.");
   expect(requestsTo("/subscription/upgrade")).toMatchObject([
     { plan: "starter" },
   ]);
@@ -441,7 +441,7 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
       return failure(409, "SUBSCRIPTION_EXISTS", "Already subscribed");
     }
     if (path === "/subscription/billing-portal") {
-      return failure(500, undefined, "Stripe is down");
+      return failure(500);
     }
   };
   const upgrade = await screen.findByRole("button", { name: "Upgrade to Pro" });
@@ -453,7 +453,7 @@ it("leaves only the portal while just Stripe knows the subscription", async () =
   expect(screen.queryByText("No active subscription")).not.toBeInTheDocument();
 
   await user.click(manage);
-  await screen.findByText("Stripe is down");
+  await screen.findByText("Could not open Stripe. Try again.");
   expect(screen.getByText(/^This workspace already has/)).toBeVisible();
   expect(buttons()).toEqual(["Manage billing"]);
   expect(requestsTo("/subscription/billing-portal")).toMatchObject([
@@ -527,8 +527,8 @@ it("opens the portal once, however often it is clicked", async () => {
   await user.click(manage);
   await user.click(manage);
 
-  answer.resolve(failure(500, undefined, "No Stripe"));
-  await screen.findByText("No Stripe");
+  answer.resolve(failure(500));
+  await screen.findByText("Could not open Stripe. Try again.");
   expect(requestsTo("/subscription/billing-portal")).toHaveLength(1);
 });
 
@@ -578,9 +578,18 @@ const trpcFailure = (
   code: number,
   name: string,
   message: string,
+  reason?: string,
 ) =>
   Response.json(
-    [{ error: { code, message, data: { code: name, httpStatus: status } } }],
+    [
+      {
+        error: {
+          code,
+          message,
+          data: { code: name, httpStatus: status, reason },
+        },
+      },
+    ],
     { status },
   );
 
@@ -691,7 +700,6 @@ it("offers the plans again after ending the subscription that an upgrade was ref
 });
 
 it("shows why the API refused, and loads billing again", async () => {
-  const message = "It has changed or is not settled yet.";
   const { user, dialog, confirm } = await openEndDialog();
   server.override = (path) => {
     if (path !== "/api/trpc/billing.end") return;
@@ -699,11 +707,19 @@ it("shows why the API refused, and loads billing again", async () => {
     server.organizations = [
       { ...acme, plan: "pro", subscription: { periodEnd: later } },
     ];
-    return trpcFailure(412, -32012, "PRECONDITION_FAILED", message);
+    return trpcFailure(
+      412,
+      -32012,
+      "PRECONDITION_FAILED",
+      "No",
+      "SUBSCRIPTION_NOT_ENDABLE",
+    );
   };
   await user.click(confirm);
 
-  expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "The subscription has changed",
+  );
   expect(
     dialog.getAllByRole("button").map((button) => button.textContent),
   ).toEqual(["Close"]);
@@ -727,11 +743,11 @@ it("shows a refusal to an admin who has just lost the role", async () => {
         subscription: { periodEnd: date, cancelAt: date },
       },
     ];
-    return trpcFailure(403, -32003, "FORBIDDEN", "Only owners and admins");
+    return trpcFailure(403, -32003, "FORBIDDEN", "No", "BILLING_ROLE_REQUIRED");
   };
   await user.click(confirm);
   expect(await dialog.findByRole("alert")).toHaveTextContent(
-    "Only owners and admins",
+    "Only owners and admins can manage billing.",
   );
   await user.click(dialog.getByRole("button", { name: "Close" }));
   await waitFor(() => expect(heading()).toHaveFocus());

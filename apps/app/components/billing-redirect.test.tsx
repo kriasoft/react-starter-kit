@@ -44,9 +44,9 @@ it.each([
     server.organizations = [northwind, { ...acme, plan }];
     const { user } = await renderApp("/acme/settings/billing");
     server.override = (requested) =>
-      requested === path ? failure(500, undefined, "No Stripe") : undefined;
+      requested === path ? failure(500) : undefined;
     await user.click(await screen.findByRole("button", { name: button }));
-    await screen.findByText("No Stripe");
+    await screen.findByText("Could not open Stripe. Try again.");
 
     const [body] = requestsTo(path);
     expect(body).toMatchObject({

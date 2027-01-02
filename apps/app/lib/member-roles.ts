@@ -1,9 +1,7 @@
 /** @file Which roles a member has, and which the viewer may give. Mirrors the plugin, see `update-member-role`. */
 
-import type { MessageDescriptor } from "@lingui/core";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-
-import type { UiMessage } from "./i18n";
 
 const ROLE_LABELS: Record<string, MessageDescriptor> = {
   owner: msg`Owner`,
@@ -11,8 +9,11 @@ const ROLE_LABELS: Record<string, MessageDescriptor> = {
   member: msg`Member`,
 };
 
-export const getRoleLabel = (role: string): UiMessage =>
-  ROLE_LABELS[role] ?? role;
+/** A role that the app does not know shows as it is. */
+export function getRoleLabel(i18n: I18n, role: string): string {
+  const label = ROLE_LABELS[role];
+  return label ? i18n.t(label) : role;
+}
 
 /** Better Auth stores roles as a comma-separated list, and the plugin reads it so. */
 export const hasRole = (role: string | undefined, name: string) =>

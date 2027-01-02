@@ -12,7 +12,6 @@ import { ErrorBoundary } from "react-error-boundary";
 import { useDocumentTitle } from "#components/document-title";
 import { getUiMessage } from "#lib/error-messages";
 import { isModuleLoadError, isUnauthenticatedError } from "#lib/errors";
-import { translate } from "#lib/i18n";
 import { revalidateSession, sessionQueryKey } from "#lib/queries/session";
 
 interface ResetProps {
@@ -75,7 +74,7 @@ function GenericErrorFallback({
   error,
   resetErrorBoundary,
 }: ErrorFallbackProps) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   useDocumentTitle(t`Something went wrong`);
   // The router keeps a failed import, so rendering again cannot help
   const needsReload = isModuleLoadError(error);
@@ -90,8 +89,7 @@ function GenericErrorFallback({
         <p className="mb-6 text-muted-foreground">
           {needsReload
             ? t`This page could not be loaded. Check your connection, then reload the page.`
-            : translate(
-                i18n,
+            : t(
                 // The usual fallback would repeat the heading
                 getUiMessage(
                   error,

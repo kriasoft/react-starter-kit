@@ -26,7 +26,6 @@ import { useTenantScope } from "#components/workspace";
 import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import {
   type BillingInterval,
   billingQueryOptions,
@@ -486,14 +485,11 @@ function StripeButton({
 }
 
 function RedirectError({ error }: { error: Error }) {
-  const { i18n } = useLingui();
+  const { t } = useLingui();
 
   return (
     <p role="alert" className="text-sm text-destructive">
-      {translate(
-        i18n,
-        getUiMessage(error, msg`Could not open Stripe. Try again.`),
-      )}
+      {t(getUiMessage(error, msg`Could not open Stripe. Try again.`))}
     </p>
   );
 }

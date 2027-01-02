@@ -166,6 +166,20 @@ it("keeps the code and allows another resend after a server error", async () => 
   expect(resendButton()).toBeEnabled();
 });
 
+it.each(["Verify code", "Resend code"])(
+  "names a lost connection after %s",
+  async (name) => {
+    setup();
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Network error. Please check your connection and try again.",
+    );
+    expect(codeField()).toHaveValue("123456");
+  },
+);
+
 it("clears and focuses the input, then waits 30 seconds after a resend", async () => {
   setup();
   await clickResend(Response.json({ success: true }));

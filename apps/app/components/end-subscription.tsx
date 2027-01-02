@@ -15,7 +15,6 @@ import { type RefObject, useRef, useState } from "react";
 import { getUiMessage } from "#lib/error-messages";
 import { getErrorStatus } from "#lib/errors";
 import { formatDate } from "#lib/format-date";
-import { translate } from "#lib/i18n";
 import {
   formatPlan,
   type Subscription,
@@ -110,7 +109,7 @@ export function EndSubscription({
             </DialogTitle>
             {isRefused ? (
               <DialogDescription key="refusal" role="alert">
-                {translate(i18n, getUiMessage(end.error))}
+                {t(getUiMessage(end.error))}
               </DialogDescription>
             ) : (
               <DialogDescription>

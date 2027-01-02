@@ -114,11 +114,11 @@ describe("changing a role", () => {
       name: /^Role of Priya Shah/,
     });
     server.override = (path) =>
-      path === "/organization/update-member-role"
-        ? failure(500, undefined, "Try later")
-        : undefined;
+      path === "/organization/update-member-role" ? failure(500) : undefined;
     await chooseRole(user, select, "Admin");
-    expect(await screen.findByText("Try later")).toBeVisible();
+    expect(
+      await screen.findByText("Something went wrong. Please try again."),
+    ).toBeVisible();
     expect(select).toHaveTextContent("Member");
 
     server.override = undefined;
@@ -126,7 +126,9 @@ describe("changing a role", () => {
     await chooseRole(user, select, "Admin");
 
     expect(select).toHaveTextContent("Admin");
-    expect(screen.queryByText("Try later")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Something went wrong. Please try again."),
+    ).not.toBeInTheDocument();
     release();
   });
 
@@ -352,7 +354,9 @@ describe("leaving", () => {
     await waitFor(() => expect(leaving).toHaveFocus());
 
     gate.resolve(undefined);
-    expect(await screen.findByText("Server error")).toBeVisible();
+    expect(
+      await screen.findByText("Something went wrong. Please try again."),
+    ).toBeVisible();
     expect(leaving).toHaveFocus();
   });
 
@@ -585,7 +589,7 @@ it("keeps the roster when a refresh fails, and says so", async () => {
   expect(screen.getByText("Priya Shah")).toBeInTheDocument();
 });
 
-it("shows a generic message when the API sends none", async () => {
+it("shows a generic message for an unexpected error", async () => {
   // What the API answers to an unexpected error
   server.override = (path) =>
     path === "/organization/list-members"
@@ -594,8 +598,6 @@ it("shows a generic message when the API sends none", async () => {
   await renderApp();
 
   expect(
-    await screen.findByText(
-      "Could not load members: Something went wrong. Please try again.",
-    ),
+    await screen.findByText("Could not load members. Please try again."),
   ).toBeVisible();
 });
