@@ -17,6 +17,7 @@ import {
   alex,
   failure,
   goOffline,
+  goOnline,
   hold,
   northwind,
   type Organization,
@@ -409,6 +410,30 @@ it("offers to retry when offline, instead of loading forever", async () => {
   goOffline();
   const dialog = await openDialog(user);
   await dialog.findByRole("button", { name: "Retry" });
+});
+
+it("keeps the form and names a lost connection", async () => {
+  const { user } = await renderApp("/settings/account");
+  const dialog = await openDialog(user);
+  await dialog.findByRole("textbox");
+  goOffline();
+  await confirm(user, dialog);
+  const message = "Network error. Please check your connection and try again.";
+  expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+  await settle(); // The list fails to load again too
+  expect(dialog.getByRole("alert")).toHaveTextContent(message);
+  expect(dialog.getByRole("textbox")).toHaveValue(alex.email);
+
+  goOnline();
+  const release = hold("/delete-user");
+  await user.click(dialog.getByRole("button", { name: "Delete account" }));
+  expect(
+    await dialog.findByRole("button", { name: "Deleting..." }),
+  ).toBeDisabled();
+  release();
+  await waitFor(() =>
+    expect(leave).toHaveBeenCalledWith("/login?deleted=true"),
+  );
 });
 
 it("works from onboarding, after the last workspace is gone", async () => {

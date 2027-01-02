@@ -57,12 +57,14 @@ export function DeleteAccountDialog({
   });
   const { data: organizations = [] } = useOrganizationsQuery(user.id);
   const isSignInTooOld = isSignInTooOldError(deletion.error);
-  // After a failed refetch, `data` is still the earlier answer
-  const found = preview.isSuccess ? preview.data : undefined;
+  // After a failed refetch, `data` is still the earlier answer. Once submitted, it
+  // stays, with the form and its error: the API refuses if the list has changed.
+  const found =
+    preview.isSuccess || !deletion.isIdle ? preview.data : undefined;
   const blockingCount = found?.blocking.length ?? 0;
   const toDeleteCount = found?.toDelete.length ?? 0;
   const isBlocked = !isSignInTooOld && !!found && blockingCount > 0;
-  const hasFailed = preview.isError && !preview.isFetching;
+  const hasFailed = !found && preview.isError && !preview.isFetching;
   // To tell apart equal names. The preview can be newer than the list
   const allOrganizations = [
     ...organizations,

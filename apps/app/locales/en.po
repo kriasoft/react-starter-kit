@@ -1646,8 +1646,8 @@ msgid "We could not confirm that the subscription has ended. Try again: if it ha
 msgstr "We could not confirm that the subscription has ended. Try again: if it has, nothing more happens."
 
 #: lib/queries/email-suppression.ts
-msgid "We could not confirm your choice. Try again."
-msgstr "We could not confirm your choice. Try again."
+msgid "We could not confirm your choice. Check your connection and try again."
+msgstr "We could not confirm your choice. Check your connection and try again."
 
 #: routes/(app)/$organizationSlug/index.tsx
 msgid "Welcome"

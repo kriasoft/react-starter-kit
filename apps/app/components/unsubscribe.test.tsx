@@ -164,7 +164,7 @@ it("says that it does not know when the check fails too", async () => {
 
   await user.click(button("Unsubscribe"));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "We could not confirm your choice. Try again.",
+    "We could not confirm your choice. Check your connection and try again.",
   );
   expect(button("Unsubscribe")).toHaveFocus();
 
