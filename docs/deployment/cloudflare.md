@@ -66,7 +66,13 @@ See [Environment Variables](../getting-started/environment-variables.md) for the
 
 ## Secrets
 
-Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. `bunx auth@latest secret` generates a value for the first:
+Secrets are set per worker via the Wrangler CLI. The commands are for staging; for production, use `--env=""` instead of `--env staging`. The API worker requires two. Generate a value for `BETTER_AUTH_SECRET`:
+
+```bash
+bun -p "crypto.getRandomValues(new Uint8Array(32)).toHex()"
+```
+
+Then set both:
 
 ```bash
 bun wrangler secret put BETTER_AUTH_SECRET --config apps/api/wrangler.jsonc --env staging
@@ -98,7 +104,7 @@ STRIPE_PRO_MONTHLY_PRICE_ID=price_...
 > [!WARNING]
 > Do not add a group with one `secret put` per value. Each one [deploys immediately](https://developers.cloudflare.com/workers/configuration/secrets/), and the API refuses a partial group, naming the missing keys: every API request fails until the last value is set.
 
-Every command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
+Every Wrangler command carries `--config` because a secret binds to whichever worker the config names – run one from the repository root without it and Wrangler has no worker to attach it to.
 
 Only `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are mandatory – the default email sign-in flow requires both. `apps/api/wrangler.jsonc` lists exactly those two under `secrets.required` for staging and production, and CI's preflight, `--preflight` and Wrangler all enforce it. Set both before the first release. Google sign-in and Stripe are optional and stay out of that list, because requiring them would block deploys for anyone not using them. Running `secret put` against a worker that does not exist yet is fine – Wrangler offers to create an empty placeholder to hold the secret, which the deploy then overwrites.
 

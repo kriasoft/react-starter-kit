@@ -211,7 +211,7 @@ export function createAuth(db: Database, env: AuthEnv): Auth {
     env.BETTER_AUTH_SECRET === PUBLIC_SECRET
   ) {
     throw new Error(
-      "BETTER_AUTH_SECRET is the public placeholder from .env. Generate your own with `bunx auth@latest secret`, and set it for this environment.",
+      'BETTER_AUTH_SECRET is the public placeholder from .env. Generate your own with `bun -p "crypto.getRandomValues(new Uint8Array(32)).toHex()"`, and set it for this environment.',
     );
   }
 

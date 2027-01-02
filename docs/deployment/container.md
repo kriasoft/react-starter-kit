@@ -28,7 +28,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   api:latest
 ```
 
-`-e NAME` without a value passes the variable through from your shell, so secrets stay out of the command line and shell history. `BETTER_AUTH_SECRET` must be random, at least 32 characters, and the same across restarts and replicas, or every session is signed out; generate one with `openssl rand -base64 32`.
+`-e NAME` without a value passes the variable through from your shell, so secrets stay out of the command line and shell history. `BETTER_AUTH_SECRET` must be random, at least 32 characters, and the same across restarts and replicas, or every session is signed out; generate one with `bun -p "crypto.getRandomValues(new Uint8Array(32)).toHex()"`. Without Bun on the host, put `docker run --rm api:latest` in front of it.
 
 The quotes around `EMAIL_FROM` are for the shell. In a file for `docker run --env-file`, leave them out: Docker would make them part of the value, and the server would refuse it.
 
