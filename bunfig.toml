@@ -1,0 +1,6 @@
+[install]
+# Ignore releases less than 3 days old to give compromised versions time
+# to be detected. This does not affect locked versions or `bunx`.
+# For an urgent fix, bypass the age check for all dependencies in this command:
+#   bun add --minimum-release-age=0 <package>@<version>
+minimumReleaseAge = 259200 # 3 days, in seconds
