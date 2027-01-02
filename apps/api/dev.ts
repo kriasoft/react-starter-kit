@@ -103,7 +103,8 @@ try {
   // Not `localhost`: on Linux that lets two servers share a port, one on ::1
   // and one on 127.0.0.1, so a second checkout would not notice the conflict.
   const server = Bun.serve({ hostname: "127.0.0.1", port, fetch: app.fetch });
-  console.log(`Started development server: ${server.url.origin}`);
+  // The health check, since the origin itself is a 404 and terminals link this URL
+  console.log(`Started development server: ${server.url.origin}/api/health`);
 } catch (error) {
   console.error(error);
   process.exit(1);

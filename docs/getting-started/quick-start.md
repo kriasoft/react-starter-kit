@@ -136,7 +136,7 @@ To receive these emails too, see [Local Delivery](../email.md#local-delivery).
 ## Explore the Stack
 
 - **App** at `http://localhost:5173` – your React app with TanStack Router
-- **API** at `http://127.0.0.1:8787` – tRPC endpoints
+- **API** at `http://127.0.0.1:8787` – open `/api/health` to check that it is running
 - **Database GUI** – run `bun db:studio` to open Drizzle Studio
 - **Email preview** – run `bun email:dev` for template preview at `http://localhost:3001`
 
