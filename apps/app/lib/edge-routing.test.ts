@@ -190,6 +190,7 @@ describe("edge routing", () => {
     // without an extension can fail here, and `acme.html`, which also answers `/acme`.
     const names = [
       "api",
+      "home",
       "mcp",
       ...forwardedPaths(),
       ...topLevelRoutes(),
@@ -209,6 +210,12 @@ describe("edge routing", () => {
   it("does not forward paths the marketing site owns", () => {
     const forwarded = forwardedPaths();
     expect(forwarded.filter((p) => MARKETING_OWNED.has(p))).toEqual([]);
+  });
+
+  it("has no marketing page at /home, which the site worker answers", () => {
+    // A page would answer before the worker, so signed-out visitors would not be
+    // redirected to `/`
+    expect([...MARKETING_OWNED]).not.toContain("home");
   });
 
   it("runs the site worker after the static files", () => {

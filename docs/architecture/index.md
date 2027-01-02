@@ -47,6 +47,7 @@ The site worker is the only worker attached to a public hostname (`example.com`)
 - `/api/*`, and `/mcp` with its two `/.well-known/` paths for [MCP clients](../recipes/mcp-server.md) – forwarded to the API worker
 - The SPA paths listed in `APP_PATHS` (`apps/site/worker.ts`), such as `/login` and `/settings`, and `/_app/*` – forwarded to the app worker
 - `/` – routed by [auth hint cookie](#auth-hint-cookie) (app if its value is `1`, marketing site if not)
+- `/home` – the marketing page with the auth hint, a redirect to `/` without it
 - Marketing pages and static files – served from the site worker's own assets
 - What else can be an [organization's URL](../auth/organizations.md#urls), such as `/acme/settings` – forwarded to the app worker
 - Everything else – the marketing site's 404
@@ -62,12 +63,8 @@ for (const path of APP_PATHS) {
 }
 
 app.get("/", async (c) => {
-  const hasAuthHint =
-    getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
-  const upstream = await (hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS).fetch(
-    c.req.raw,
-  );
-  // ...
+  const service = hasAuthHint(c) ? c.env.APP_SERVICE : c.env.ASSETS;
+  return uncached(await service.fetch(c.req.raw));
 });
 ```
 

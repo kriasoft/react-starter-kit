@@ -72,7 +72,7 @@ The site worker serves marketing pages from `apps/site/dist/`. The `run_worker_f
 }
 ```
 
-On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. `/mcp` and two `/.well-known/` paths go to the API, for [MCP clients](../recipes/mcp-server.md). The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
+On `/`, the worker checks the auth hint cookie to decide between the marketing page and the app. On `/api`, this keeps a static file from answering for the API. Everywhere else a matching static file is served first; otherwise the worker runs. It forwards the paths in `APP_PATHS` to the app, and also those whose first segment can be an organization's [slug](../auth/organizations.md#slugs), with `X-Robots-Tag: noindex`. `/mcp` and two `/.well-known/` paths go to the API, for [MCP clients](../recipes/mcp-server.md), and `/home` [depends on the auth hint](#auth-hint-cookie-routing). The rest, such as `/pricing/typo` or `/wp-login.php`, gets `pages/404.astro` with status 404.
 
 Do not set `not_found_handling` for that page. With a list in `run_worker_first`, it would answer every path without a file, `/login` and `/acme` included, before the worker runs.
 
@@ -106,22 +106,14 @@ The site worker's `/` route uses the auth hint cookie to choose between the app 
 ```ts
 // apps/site/worker.ts
 app.get("/", async (c) => {
-  const hasAuthHint =
-    getCookie(c, "__Host-auth") === "1" || getCookie(c, "auth") === "1";
-
-  const upstream = await (hasAuthHint ? c.env.APP_SERVICE : c.env.ASSETS).fetch(
-    c.req.raw,
-  );
-
-  // Prevent caching – response varies by auth state
-  const response = new Response(upstream.body, upstream);
-  response.headers.set("Cache-Control", "private, no-store");
-  response.headers.set("Vary", "Cookie");
-  return response;
+  const service = hasAuthHint(c) ? c.env.APP_SERVICE : c.env.ASSETS;
+  return uncached(await service.fetch(c.req.raw));
 });
 ```
 
-The `Cache-Control: private, no-store` and `Vary: Cookie` headers prevent CDN and browser caches from serving the wrong version (marketing page to a logged-in user or vice versa). See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full decision record.
+The worker also answers `/home`, which has no file: with the marketing page if there is a hint, else with a temporary redirect to `/`.
+
+`uncached()` sets `Cache-Control: private, no-store` and `Vary: Cookie` on the answers for both paths. These headers keep CDN and browser caches from reusing an answer for someone else, or after a sign-in or sign-out. See [ADR-0001](../adr/0001-auth-hint-cookie.md) for the full decision record.
 
 ## Infrastructure
 
