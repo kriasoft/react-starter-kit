@@ -60,7 +60,7 @@ To add it, put a persistent email field on the first step, mark it `autoComplete
 
 ## Managing Passkeys
 
-`PasskeysCard` in `apps/app/components/account/account-cards.tsx` lists, adds and removes the user's passkeys in Settings, through `apps/app/lib/queries/passkey.ts`.
+`PasskeysCard` in `apps/app/components/account/passkeys-card.tsx` lists, adds and removes the user's passkeys in Settings, through `apps/app/lib/queries/passkey.ts`.
 
 The optional name is sent as the plugin's `context`, and `registration.afterVerification` in `apps/api/lib/auth.ts` stores it. Sent as `name`, it would also become the account name that the browser shows at login.
 
