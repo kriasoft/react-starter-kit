@@ -41,6 +41,9 @@ export default defineConfig({
   vite: {
     // Astro recommends Tailwind v4's dedicated Vite plugin.
     plugins: [tailwindcss(), devAppRedirects],
+    // The Content-Security-Policy in `public/_headers` blocks inline code, so small
+    // scripts and styles must be files too. The dev server does not send that policy.
+    build: { assetsInlineLimit: 0 },
     // Fail when the port is taken instead of moving away from SITE_ORIGIN.
     server: { strictPort: true },
   },
